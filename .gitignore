@@ -60,3 +60,7 @@ desktop.ini
 # Art reference package (large concept images, kept locally, not production assets)
 art_reference/*
 !art_reference/ART_INDEX.md
+
+# GdUnit4 ships its own self-test suite. It is not game code, and some of its
+# paths exceed the Windows 260 character limit, which breaks a clean clone.
+game/addons/gdUnit4/test/
