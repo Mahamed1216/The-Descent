@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Staggers almost anything, including the Bone Hulk whose 0.35 stagger resistance makes blunt the only real answer.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"hammer_heavy"
+display_name = "Crush"
+damage = 26.0
+kind = 2
+stagger = 85.0
+knockback = 170.0
+windup = 0.52
+active = 0.14
+recovery = 0.52
+reach = 28.0
+arc_degrees = 80.0
+stamina_cost = 32.0
+parryable = true
+blockable = true

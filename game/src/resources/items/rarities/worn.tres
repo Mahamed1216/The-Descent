@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
+
+; Salvage. No affixes, and rolls at the bottom of every range.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
+
+[resource]
+script = ExtResource("1_band")
+rarity = 0
+affix_min = 0
+affix_max = 0
+stat_affix_cap = 0
+requires_trait = false
+quality_min = 0.0
+quality_max = 0.30
+loot_weight = 24.0
+loot_weight_per_depth = 0.0

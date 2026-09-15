@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=4 format=3]
+
+; Punishes plate and skeletons with stagger. Blunt, which the catacomb dead take 1.5x from.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_weapon"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/hammer_light.tres" id="2_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/hammer_heavy.tres" id="3_heavy"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"iron_hammer"
+display_name = "Iron Hammer"
+slot = 0
+family = &"hammer"
+tier = 1
+grid_size = Vector2i(2, 3)
+weight = 5.4
+condition_range = Vector2(0.45, 1)
+light = ExtResource("2_light")
+heavy = ExtResource("3_heavy")
+heavy_hold_time = 0.34
+attack_move_multiplier = 0.22
+block_move_multiplier = 0.45
+damage_scale_range = Vector2(0.85, 1.2)
+guard_break_range = Vector2(1.2, 1.5)

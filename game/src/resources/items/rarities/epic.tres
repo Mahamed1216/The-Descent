@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
+
+; Rarely found this shallow. Mostly properties rather than numbers.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
+
+[resource]
+script = ExtResource("1_band")
+rarity = 4
+affix_min = 3
+affix_max = 4
+stat_affix_cap = 2
+requires_trait = false
+quality_min = 0.60
+quality_max = 0.95
+loot_weight = 1.2
+loot_weight_per_depth = 0.5

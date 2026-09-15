@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RarityTable" load_steps=8 format=3]
+
+; The Forgotten Catacombs: iron, leather and bone. Worn and Common dominate,
+; Legendary is roughly one item in five hundred on the first floor and climbs
+; slowly with depth. Mythic and above are deliberately absent: the rungs exist
+; as plumbing, but "unusual tactics" is content for a later biome.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_table.gd" id="1_table"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/worn.tres" id="2_worn"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/common.tres" id="3_common"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/uncommon.tres" id="4_uncommon"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/rare.tres" id="5_rare"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/epic.tres" id="6_epic"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/legendary.tres" id="7_legendary"]
+
+[resource]
+script = ExtResource("1_table")
+bands = [ExtResource("2_worn"), ExtResource("3_common"), ExtResource("4_uncommon"), ExtResource("5_rare"), ExtResource("6_epic"), ExtResource("7_legendary")]

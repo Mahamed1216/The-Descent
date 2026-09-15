@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
+
+; A step up. Two affixes, only one of which can be a plain stat.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
+
+[resource]
+script = ExtResource("1_band")
+rarity = 2
+affix_min = 1
+affix_max = 2
+stat_affix_cap = 1
+requires_trait = false
+quality_min = 0.30
+quality_max = 0.70
+loot_weight = 16.0
+loot_weight_per_depth = 0.4

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; The trait the relic Nothing is built on: it makes no sound at all.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"silent_edge"
+display_name = "Silent Edge"
+kind = 2
+group = &"sound_trait"
+tags = [&"quiet"]
+excludes_tags = []
+allowed_slots = []
+allowed_families = [&"dagger"]
+min_rarity = 5
+weight = 1.0
+damage_scale = 1.0
+protection_scale = 1.0
+weight_scale = 1.0
+noise_scale = 0.0
+move_scale = 1.0
+stamina_scale = 1.0

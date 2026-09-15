@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
+
+; Worth carrying out. The window overlaps Legendary, so a superb Rare can beat a poor one.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
+
+[resource]
+script = ExtResource("1_band")
+rarity = 3
+affix_min = 2
+affix_max = 3
+stat_affix_cap = 2
+requires_trait = false
+quality_min = 0.45
+quality_max = 0.90
+loot_weight = 6.0
+loot_weight_per_depth = 0.7

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_armour"]
+
+[resource]
+script = ExtResource("1_armour")
+id = &"knight_sabatons"
+display_name = "Knight's Sabatons"
+slot = 6
+family = &"knight"
+set_id = &"knight"
+tier = 1
+grid_size = Vector2i(2, 1)
+weight = 3.1
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.24
+reduction_pierce = 0.22
+reduction_blunt = 0.16
+reduction_stagger = 0.09
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 1.34
+move_multiplier = 0.98
+stamina_multiplier = 1.04

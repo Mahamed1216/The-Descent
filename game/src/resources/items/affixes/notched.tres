@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; Loud, and excludes anything tagged quiet. Cheap and common.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"notched"
+display_name = "Notched"
+kind = 1
+group = &""
+tags = []
+excludes_tags = [&"quiet"]
+allowed_slots = []
+allowed_families = []
+min_rarity = 0
+weight = 3.0
+damage_scale = 0.95
+protection_scale = 1.0
+weight_scale = 1.0
+noise_scale = 1.25
+move_scale = 1.0
+stamina_scale = 1.0

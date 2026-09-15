@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; Lighter and cheaper to swing. Conflicts with heavy_head by group.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"balanced"
+display_name = "Balanced"
+kind = 1
+group = &"heft"
+tags = []
+excludes_tags = []
+allowed_slots = []
+allowed_families = []
+min_rarity = 1
+weight = 3.5
+damage_scale = 1.0
+protection_scale = 1.0
+weight_scale = 0.8
+noise_scale = 1.0
+move_scale = 1.0
+stamina_scale = 0.9

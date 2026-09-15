@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=34 format=3]
+
+; A rattler is bones and scraps. Most are carrying nothing at all, which is what makes a searched body worth noticing.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="2_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="3_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="4_heavy_head"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="5_balanced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/wrapped.tres" id="6_wrapped"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="7_notched"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/silent_edge.tres" id="8_silent_edge"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bellringer.tres" id="9_bellringer"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="10_reinforced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="11_boiled"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="12_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="13_rusted"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="14_featherlight"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="15_gravewalker"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_sword.tres" id="16_e_sword"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_dagger.tres" id="17_e_dagger"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_axe.tres" id="18_e_axe"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_hammer.tres" id="19_e_hammer"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_helm.tres" id="20_e_k_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_cuirass.tres" id="21_e_k_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_gauntlets.tres" id="22_e_k_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_greaves.tres" id="23_e_k_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_sabatons.tres" id="24_e_k_sabatons"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_mantle.tres" id="25_e_k_mantle"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_hood.tres" id="26_e_a_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_jerkin.tres" id="27_e_a_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_wraps.tres" id="28_e_a_wraps"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_leggings.tres" id="29_e_a_leggings"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_boots.tres" id="30_e_a_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_cloak.tres" id="31_e_a_cloak"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_cord.tres" id="32_e_cord"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="33_rarity"]
+
+[resource]
+script = ExtResource("1_table")
+entries = [ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("19_e_hammer"), ExtResource("20_e_k_helm"), ExtResource("21_e_k_cuirass"), ExtResource("22_e_k_gauntlets"), ExtResource("23_e_k_greaves"), ExtResource("24_e_k_sabatons"), ExtResource("25_e_k_mantle"), ExtResource("26_e_a_hood"), ExtResource("27_e_a_jerkin"), ExtResource("28_e_a_wraps"), ExtResource("29_e_a_leggings"), ExtResource("30_e_a_boots"), ExtResource("31_e_a_cloak"), ExtResource("32_e_cord")]
+nothing_weight = 14.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("2_keen"), ExtResource("3_honed"), ExtResource("4_heavy_head"), ExtResource("5_balanced"), ExtResource("6_wrapped"), ExtResource("7_notched"), ExtResource("8_silent_edge"), ExtResource("9_bellringer"), ExtResource("10_reinforced"), ExtResource("11_boiled"), ExtResource("12_padded"), ExtResource("13_rusted"), ExtResource("14_featherlight"), ExtResource("15_gravewalker")]
+rarity_table = ExtResource("33_rarity")

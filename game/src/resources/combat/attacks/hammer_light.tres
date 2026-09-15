@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Blunt. Skeletons take 1.5x from this, straight off their resistance profile.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"hammer_light"
+display_name = "Swing"
+damage = 13.0
+kind = 2
+stagger = 34.0
+knockback = 70.0
+windup = 0.22
+active = 0.10
+recovery = 0.30
+reach = 24.0
+arc_degrees = 90.0
+stamina_cost = 15.0
+parryable = true
+blockable = true

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_armour"]
+
+[resource]
+script = ExtResource("1_armour")
+id = &"knight_cuirass"
+display_name = "Knight's Cuirass"
+slot = 3
+family = &"knight"
+set_id = &"knight"
+tier = 1
+grid_size = Vector2i(2, 3)
+weight = 9.5
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.62
+reduction_pierce = 0.54
+reduction_blunt = 0.38
+reduction_stagger = 0.22
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 1.30
+move_multiplier = 0.96
+stamina_multiplier = 1.08

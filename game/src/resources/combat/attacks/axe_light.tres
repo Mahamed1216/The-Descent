@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Slower than a sword and hits harder. Slash.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"axe_light"
+display_name = "Chop"
+damage = 15.0
+kind = 0
+stagger = 20.0
+knockback = 55.0
+windup = 0.19
+active = 0.10
+recovery = 0.28
+reach = 25.0
+arc_degrees = 95.0
+stamina_cost = 14.0
+parryable = true
+blockable = true

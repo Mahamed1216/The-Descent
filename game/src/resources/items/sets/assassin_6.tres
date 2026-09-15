@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SetBonusTier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/set_bonus_tier.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+pieces_required = 6
+description = "Unheard: footsteps make no sound"
+reduction_slash = 0.02
+reduction_pierce = 0.03
+reduction_blunt = 0.02
+reduction_stagger = 0.0
+noise_multiplier = 0.35
+move_multiplier = 1.03
+stamina_multiplier = 0.95
+carry_capacity_bonus = 0.0
+behaviour_id = &""

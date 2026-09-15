@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SetBonusTier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/set_bonus_tier.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+pieces_required = 2
+description = "Plated: physical damage reduced"
+reduction_slash = 0.30
+reduction_pierce = 0.26
+reduction_blunt = 0.20
+reduction_stagger = 0.0
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 1.0
+carry_capacity_bonus = 0.0
+behaviour_id = &""

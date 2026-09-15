@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SetBonusTier" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/set_bonus_tier.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+pieces_required = 6
+description = "Bulwark: guarding costs less"
+reduction_slash = 0.05
+reduction_pierce = 0.04
+reduction_blunt = 0.03
+reduction_stagger = 0.10
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 0.80
+carry_capacity_bonus = 4.0
+behaviour_id = &""

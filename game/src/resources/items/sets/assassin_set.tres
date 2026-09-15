@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmourSet" load_steps=5 format=3]
+
+; The Assassin identity expressed through the Phase 4 noise system, ending in footsteps that make no sound at all.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_set.gd" id="1_set"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/assassin_2.tres" id="2_two"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/assassin_4.tres" id="3_four"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/assassin_6.tres" id="4_six"]
+
+[resource]
+script = ExtResource("1_set")
+id = &"assassin"
+display_name = "Assassin"
+description = "Leather and cloth for not being found. Little forgiveness, and almost no sound."
+tiers = [ExtResource("2_two"), ExtResource("3_four"), ExtResource("4_six")]

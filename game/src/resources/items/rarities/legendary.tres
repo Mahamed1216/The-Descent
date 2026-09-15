@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
+
+; Guarantees an identity defining trait, and can never be six damage rolls.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
+
+[resource]
+script = ExtResource("1_band")
+rarity = 5
+affix_min = 3
+affix_max = 5
+stat_affix_cap = 2
+requires_trait = true
+quality_min = 0.70
+quality_max = 1.00
+loot_weight = 0.18
+loot_weight_per_depth = 0.16

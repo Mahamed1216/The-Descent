@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Still quick. Narrow arc: the dagger rewards being where you meant to be.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"dagger_heavy"
+display_name = "Thrust"
+damage = 19.0
+kind = 1
+stagger = 10.0
+knockback = 35.0
+windup = 0.24
+active = 0.08
+recovery = 0.24
+reach = 24.0
+arc_degrees = 50.0
+stamina_cost = 15.0
+parryable = true
+blockable = true
