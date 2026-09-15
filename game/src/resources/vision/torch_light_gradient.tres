@@ -1,0 +1,17 @@
+[gd_resource type="GradientTexture2D" load_steps=2 format=3]
+
+; Radial falloff for torchlight. The art direction asks for a tight readable
+; centre rather than a smooth wash, so the gradient holds near full brightness
+; through the core and then falls away quickly.
+
+[sub_resource type="Gradient" id="Gradient_torch"]
+offsets = PackedFloat32Array(0, 0.42, 0.72, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.94, 0.94, 0.94, 1, 0.42, 0.42, 0.42, 1, 0, 0, 0, 1)
+
+[resource]
+gradient = SubResource("Gradient_torch")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)

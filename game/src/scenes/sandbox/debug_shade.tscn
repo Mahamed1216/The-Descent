@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/sandbox/debug_shade.gd" id="1_shade"]
+[ext_resource type="Script" path="res://src/scenes/vision/concealable.gd" id="2_concealable"]
+
+[node name="DebugShade" type="Node2D"]
+script = ExtResource("1_shade")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Concealable" type="Node2D" parent="." groups=["concealable_debug"]]
+position = Vector2(0, -7)
+script = ExtResource("2_concealable")
+sample_radius = 6.0
+sample_ring_points = 4

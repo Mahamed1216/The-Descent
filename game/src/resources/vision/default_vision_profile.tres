@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="VisionProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/vision/vision_profile.gd" id="1_vision"]
+
+[resource]
+script = ExtResource("1_vision")
+view_distance = 190.0
+dark_vision_radius = 0.0
+personal_glow_radius = 11.0
+light_sensitivity_threshold = 0.0

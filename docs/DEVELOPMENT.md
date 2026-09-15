@@ -130,6 +130,35 @@ game and pressing any key at the boot screen, or run it directly:
 It is fully lit **on purpose** and is not how the game looks. Darkness is a
 gameplay system and arrives in Phase 2.
 
+## Verifying darkness
+
+Darkness has a failure mode the test suite cannot catch: the rules can be right
+while the screen still shows something it should not, or shows nothing at all.
+A boolean clipping bug once produced a completely black screen while every
+visibility test passed.
+
+Capture the acceptance conditions as images:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_darkness.tscn -- --output-dir=<folder>
+```
+
+This writes seven frames: torch lit and out, an unlit and then lit adjacent
+room, a closed and then open door with a brazier burning behind it, and a long
+corridor. Run it after any change to the visibility, lighting or overlay code.
+
+It is a scene rather than a `--script` entry point because Godot does not start
+autoloads for `--script`, so `Log` would be missing and every scene that uses it
+would fail to compile. It must also run windowed: a headless process renders
+nothing to capture.
+
+Press F3 in the sandbox for the live debug view: visibility polygon, registered
+occluder segments, light radii, explored cells, and which entities are currently
+concealed. A wall that was never registered shows up there as a missing red
+line. The overlay removes itself from non-debug builds, because a key that
+reveals the level is a cheat once multiplayer exists.
+
 ## Secrets
 
 `.env` is git ignored. `.env.example` is the committed template and must never
