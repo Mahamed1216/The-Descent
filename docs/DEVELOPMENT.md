@@ -159,6 +159,25 @@ concealed. A wall that was never registered shows up there as a missing red
 line. The overlay removes itself from non-debug builds, because a key that
 reveals the level is a cheat once multiplayer exists.
 
+## Looking at generated floors
+
+Procedural generation fails in ways a test does not describe well: a floor can
+satisfy every rule and still read as a mess. Capture one:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_floor.tscn -- --output-dir=<folder> --seed=1234
+```
+
+This writes the entrance in the dark, the entrance with a torch, the extraction
+chamber, and a pulled back fully lit overview for judging the layout.
+
+In game, F5 rerolls the floor and F3 shows the visibility debug view.
+
+Every floor records the run seed on screen. A misbehaving floor is reproduced
+exactly by starting a run with that number, which is why nothing in generation
+may touch an unseeded random source.
+
 ## Secrets
 
 `.env` is git ignored. `.env.example` is the committed template and must never

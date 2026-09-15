@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+
+; The stair the player descends by. Never trapped, never locked behind.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+id = &"catacomb_entrance"
+display_name = "Descent Stair"
+purpose = 4
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 1.0
+interior_walls = [Rect2(24, 24, 24, 10), Rect2(144, 110, 24, 10)]
+enemy_spawns = []
+hazard_points = []
+light_points = [Vector2(96, 44)]
+focal_point = Vector2(96, 78)

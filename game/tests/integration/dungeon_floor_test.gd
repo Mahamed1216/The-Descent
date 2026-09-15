@@ -1,0 +1,171 @@
+extends GdUnitTestSuite
+## Verifies that a generated plan becomes a playable floor.
+##
+## The unit tests prove the plan is sound. These prove the builder honours it:
+## that the locked door in the plan is a locked door in the scene, that its key
+## opens it, and that extraction ends the run.
+
+const CONFIG_PATH: String = "res://src/resources/dungeon/forgotten_catacombs.tres"
+
+var _controller: VisibilityController
+var _root: Node2D
+var _plan: FloorPlan
+var _built: FloorBuilder.Built
+
+
+func before_test() -> void:
+	RunState.reset()
+	RunState.start_run(2468)
+
+	_controller = auto_free(VisibilityController.new())
+	_controller.vision_profile = VisionProfile.new()
+	_controller.track_explored = false
+	add_child(_controller)
+
+	_root = auto_free(Node2D.new())
+	add_child(_root)
+
+	var config: FloorConfig = load(CONFIG_PATH) as FloorConfig
+	var result: FloorGenerator.Result = FloorGenerator.generate(
+		config, RunState.rng_for("dungeon"), 1, RunState.run_seed
+	)
+	(
+		assert_bool(result.is_ok())
+		. override_failure_message("generation failed: %s" % ", ".join(result.problems))
+		. is_true()
+	)
+
+	_plan = result.plan
+	_built = FloorBuilder.build(_plan, config, _root, _controller)
+
+
+func after_test() -> void:
+	RunState.reset()
+
+
+func test_every_planned_door_is_built() -> void:
+	assert_int(_built.doors.size()).is_equal(_plan.doors.size())
+
+
+func test_doors_start_shut() -> void:
+	# A floor of open doorways would give away its shape the moment a torch
+	# reached any of them.
+	for door in _built.doors:
+		assert_bool(door.closed).is_true()
+
+
+func test_every_planned_trap_is_built_and_armed() -> void:
+	assert_int(_built.traps.size()).is_equal(_plan.trap_count())
+	for trap in _built.traps:
+		assert_bool(trap.is_armed()).is_true()
+
+
+func test_the_extraction_point_stands_where_the_plan_says() -> void:
+	assert_object(_built.extraction).is_not_null()
+	assert_vector(_built.extraction.global_position).is_equal(_plan.extraction_position)
+
+
+func test_walls_are_registered_with_the_visibility_system() -> void:
+	# Without this a generated floor would be fully visible, whatever the
+	# darkness system does.
+	assert_int(_controller.get_segments().size()).is_greater(100)
+
+
+func test_a_locked_door_refuses_until_the_key_is_carried() -> void:
+	var locked: Door = null
+	for door in _built.doors:
+		if door.locked:
+			locked = door
+			break
+	if locked == null:
+		# Not every seed locks a door; this seed does, but do not assume it.
+		return
+
+	assert_bool(locked.can_unlock()).is_false()
+	locked.interact(null)
+	(
+		assert_bool(locked.closed)
+		. override_failure_message("a locked door opened without its key")
+		. is_true()
+	)
+
+	RunState.grant_key(locked.key_id)
+	assert_bool(locked.can_unlock()).is_true()
+	locked.interact(null)
+	assert_bool(locked.closed).is_false()
+
+
+func test_the_key_is_built_and_grants_its_key_on_use() -> void:
+	if _plan.key_room_index == -1:
+		return
+
+	assert_object(_built.key).is_not_null()
+	assert_bool(RunState.has_key(_plan.key_id)).is_false()
+
+	_built.key.interact(null)
+	assert_bool(RunState.has_key(_plan.key_id)).is_true()
+
+
+func test_a_key_cannot_be_taken_twice() -> void:
+	if _built.key == null:
+		return
+	assert_bool(_built.key.can_interact(null)).is_true()
+	_built.key.interact(null)
+	assert_bool(_built.key.can_interact(null)).is_false()
+
+
+func test_extraction_ends_the_run_as_extracted() -> void:
+	assert_int(RunState.phase).is_equal(RunState.Phase.IN_RUN)
+
+	_built.extraction.interact(null)
+
+	assert_int(RunState.phase).is_equal(RunState.Phase.ENDED)
+	assert_bool(RunState.extracted).is_true()
+
+
+func test_a_trap_springs_once_and_costs_stamina() -> void:
+	if _built.traps.is_empty():
+		return
+
+	var player: Player = auto_free(load("res://src/scenes/player/player.tscn").instantiate())
+	add_child(player)
+	await get_tree().process_frame
+
+	var trap: Trap = _built.traps[0]
+	var before: float = player.get_stamina().get_current()
+
+	trap.spring(player)
+	assert_bool(trap.is_armed()).is_false()
+	assert_float(player.get_stamina().get_current()).is_less(before)
+
+	# A sprung trap is spent, not a permanent stamina drain.
+	var after: float = player.get_stamina().get_current()
+	trap.spring(player)
+	assert_float(player.get_stamina().get_current()).is_equal_approx(after, 0.001)
+
+
+func test_keys_do_not_survive_the_end_of_a_run() -> void:
+	# A key carried out through extraction and reused would break every locked
+	# route on every later floor.
+	if _plan.key_room_index == -1:
+		return
+	RunState.grant_key(_plan.key_id)
+	assert_bool(RunState.has_key(_plan.key_id)).is_true()
+
+	RunState.start_run(999)
+	assert_bool(RunState.has_key(_plan.key_id)).is_false()
+
+
+func test_the_same_seed_rebuilds_the_same_floor() -> void:
+	var config: FloorConfig = load(CONFIG_PATH) as FloorConfig
+	RunState.reset()
+	RunState.start_run(2468)
+
+	var again: FloorPlan = (
+		FloorGenerator.generate(config, RunState.rng_for("dungeon"), 1, RunState.run_seed).plan
+	)
+
+	assert_int(again.rooms.size()).is_equal(_plan.rooms.size())
+	assert_vector(again.extraction_position).is_equal(_plan.extraction_position)
+	for index in _plan.rooms.size():
+		assert_vector(again.rooms[index].cell).is_equal(_plan.rooms[index].cell)

@@ -18,6 +18,8 @@ signal run_started(seed_value: int)
 signal run_ended(extracted: bool)
 ## Emitted when the player moves to a new floor.
 signal floor_changed(floor_number: int)
+## Emitted when a key is picked up.
+signal key_gained(key_id: StringName)
 
 enum Phase { IDLE, IN_RUN, ENDED }
 
@@ -27,6 +29,7 @@ var floor_number: int = 0
 var extracted: bool = false
 
 var _rng: DeterministicRng = null
+var _keys_held: Dictionary = {}
 
 
 ## Begins a run from a numeric seed.
@@ -35,6 +38,7 @@ func start_run(seed_value: int) -> void:
 	floor_number = 1
 	extracted = false
 	phase = Phase.IN_RUN
+	_keys_held.clear()
 	_rng = DeterministicRng.new(seed_value)
 	Log.info("RunState", "run started with seed %d" % seed_value)
 	run_started.emit(seed_value)
@@ -58,6 +62,28 @@ func rng_for(stream_name: String) -> DeterministicRng:
 ## independently reproducible.
 func rng_for_floor(stream_name: String) -> DeterministicRng:
 	return rng_for("floor:%d:%s" % [floor_number, stream_name])
+
+
+## Records that the player picked up a dungeon key.
+##
+## Keys are run scoped: they are lost when the run ends, whether the player
+## extracted or died. Nothing about a key survives into the stash.
+func grant_key(id: StringName) -> void:
+	if id == &"" or _keys_held.has(id):
+		return
+	_keys_held[id] = true
+	Log.info("RunState", "picked up key %s" % id)
+	key_gained.emit(id)
+
+
+## Whether the player is carrying [param id].
+func has_key(id: StringName) -> bool:
+	return _keys_held.has(id)
+
+
+## Every key carried, for the run readout.
+func get_keys() -> Array:
+	return _keys_held.keys()
 
 
 ## Advances to the next floor.
@@ -87,6 +113,7 @@ func reset() -> void:
 	floor_number = 0
 	extracted = false
 	_rng = null
+	_keys_held.clear()
 
 
 ## Snapshot for save files and bug reports.

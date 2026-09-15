@@ -8,9 +8,9 @@ extends Control
 ## Later phases replace the placeholder action with the real main menu and run
 ## preparation screen.
 
-## Development scene entered from the boot screen, until Phase 3 provides a real
-## dungeon to load into.
-const SANDBOX: String = "res://src/scenes/sandbox/sandbox.tscn"
+## The generated dungeon floor entered from the boot screen. A real main menu
+## and run preparation screen replace this later.
+const DUNGEON: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _version_label: Label = %VersionLabel
@@ -22,9 +22,7 @@ func _ready() -> void:
 	_version_label.text = (
 		"build %s  |  save format v%d" % [GameVersion.BUILD, GameVersion.SAVE_FORMAT_VERSION]
 	)
-	_status_label.text = (
-		"%s\n\npress any key to enter the phase 1 sandbox" % _describe_boot_checks()
-	)
+	_status_label.text = ("%s\n\npress any key to descend" % _describe_boot_checks())
 	Log.info("Boot", "boot scene ready, build %s" % GameVersion.BUILD)
 
 
@@ -35,7 +33,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed_button: bool = event is InputEventMouseButton and event.is_pressed()
 	if pressed_key or pressed_button:
 		get_viewport().set_input_as_handled()
-		SceneRouter.goto(SANDBOX)
+		SceneRouter.goto(DUNGEON)
 
 
 ## Reports the state of the foundation services so a broken autoload or missing
@@ -57,7 +55,7 @@ func _describe_boot_checks() -> String:
 	lines.append(_check("run state", RunState != null))
 	lines.append(_check("audio service", AudioService != null))
 	lines.append(_check("scene router", SceneRouter != null))
-	lines.append(_check("sandbox scene", ResourceLoader.exists(SANDBOX)))
+	lines.append(_check("dungeon floor scene", ResourceLoader.exists(DUNGEON)))
 
 	return "\n".join(lines)
 

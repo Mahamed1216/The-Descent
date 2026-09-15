@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+
+; The workhorse. Accepts any arrangement of doors, so there is always a legal
+; filling for a cell no matter how the graph turned out.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+id = &"catacomb_hall"
+display_name = "Pillared Hall"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 4.0
+interior_walls = [Rect2(56, 40, 16, 16), Rect2(120, 40, 16, 16), Rect2(56, 88, 16, 16), Rect2(120, 88, 16, 16)]
+enemy_spawns = [Vector2(96, 40), Vector2(48, 104), Vector2(148, 72)]
+hazard_points = [Vector2(96, 72)]
+light_points = [Vector2(28, 72), Vector2(164, 72)]
+focal_point = Vector2(96, 72)

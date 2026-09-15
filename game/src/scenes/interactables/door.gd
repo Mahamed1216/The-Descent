@@ -33,9 +33,13 @@ const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
 		_apply_state()
 		open_changed.emit(not closed)
 
-## A locked door cannot be opened. It still occupies its space and still blocks
-## sight, because a lock is a gameplay state rather than an absence.
+## A locked door cannot be opened without its key. It still occupies its space
+## and still blocks sight, because a lock is a gameplay state rather than an
+## absence.
 @export var locked: bool = false
+
+## Key that opens this door. Empty means no key exists and the lock is absolute.
+@export var key_id: StringName = &""
 
 var _controller: VisibilityController = null
 var _body: StaticBody2D = null
@@ -54,17 +58,22 @@ func _exit_tree() -> void:
 		_controller.clear_blocker(self)
 
 
-## Locked doors refuse interaction until Phase 5 provides keys.
-func can_interact(actor: Node) -> bool:
-	return super.can_interact(actor)
+## Whether the carried keys open this door.
+func can_unlock() -> bool:
+	return not locked or (key_id != &"" and RunState.has_key(key_id))
 
 
-## Opens a shut door, shuts an open one.
+## Opens a shut door, shuts an open one. A locked door consumes nothing: the key
+## stays carried, so a route once opened stays open for the rest of the run.
 func _on_interact(actor: Node) -> void:
-	if locked and closed:
+	if closed and not can_unlock():
 		Log.info("Door", "%s is locked" % name)
 		refused.emit(actor)
 		return
+
+	if locked:
+		locked = false
+		Log.info("Door", "%s unlocked with %s" % [name, key_id])
 	closed = not closed
 
 

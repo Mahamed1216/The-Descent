@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+
+; The way out. Kept deliberately open: the design bible makes extraction a
+; moment of tension, and a cluttered room would hide the approach.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+id = &"extraction_chamber"
+display_name = "Extraction Gate"
+purpose = 5
+allowed_doors = 15
+min_doors = 1
+max_doors = 2
+weight = 1.0
+interior_walls = [Rect2(24, 56, 12, 32), Rect2(156, 56, 12, 32)]
+enemy_spawns = [Vector2(96, 116)]
+hazard_points = []
+light_points = [Vector2(96, 40)]
+focal_point = Vector2(96, 72)

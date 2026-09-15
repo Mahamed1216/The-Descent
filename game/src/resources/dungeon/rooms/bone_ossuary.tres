@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+
+; Cluttered with bone racks. Broken sightlines make it an ambush space, which is
+; why it carries more spawns and more hazard points than a plain hall.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+id = &"bone_ossuary"
+display_name = "Ossuary"
+purpose = 3
+allowed_doors = 15
+min_doors = 1
+max_doors = 3
+weight = 2.5
+interior_walls = [Rect2(32, 32, 48, 12), Rect2(112, 32, 48, 12), Rect2(32, 100, 48, 12), Rect2(112, 100, 48, 12), Rect2(88, 56, 16, 32)]
+enemy_spawns = [Vector2(56, 72), Vector2(136, 72), Vector2(96, 120)]
+hazard_points = [Vector2(56, 24), Vector2(136, 120)]
+light_points = [Vector2(96, 24)]
+focal_point = Vector2(96, 72)

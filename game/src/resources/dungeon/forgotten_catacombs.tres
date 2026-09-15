@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=7 format=3]
+
+; Floors 1 to 3 of the design bible: iron, leather, bones, undead, basic
+; secrets. Later biomes are new resources of this shape, not new code.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="3_hall"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/bone_ossuary.tres" id="4_ossuary"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+
+[resource]
+script = ExtResource("1_config")
+room_templates = [ExtResource("2_entrance"), ExtResource("3_hall"), ExtResource("4_ossuary"), ExtResource("5_choke"), ExtResource("6_extraction")]
+cell_size = Vector2i(192, 144)
+wall_thickness = 8
+door_width = 32
+room_count = 12
+branch_chance = 0.28
+extra_connections = 3
+min_route_length = 4
+trap_count = 2
+lit_point_count = 2
+max_attempts = 24

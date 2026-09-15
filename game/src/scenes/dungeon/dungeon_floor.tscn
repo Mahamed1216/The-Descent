@@ -1,0 +1,62 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/dungeon/dungeon_floor.gd" id="1_floor"]
+[ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://src/scenes/vision/visibility_controller.gd" id="3_visibility"]
+[ext_resource type="Resource" path="res://src/resources/vision/default_vision_profile.tres" id="4_profile"]
+[ext_resource type="Script" path="res://src/scenes/vision/shadow_overlay.gd" id="5_shadow"]
+[ext_resource type="Script" path="res://src/scenes/vision/vision_debug_overlay.gd" id="6_debug"]
+
+[node name="DungeonFloor" type="Node2D"]
+script = ExtResource("1_floor")
+
+[node name="Visibility" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_visibility")
+vision_profile = ExtResource("4_profile")
+track_explored = true
+
+[node name="Darkness" type="CanvasModulate" parent="."]
+color = Color(0, 0, 0, 1)
+
+[node name="Geometry" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+unique_name_in_owner = true
+
+[node name="ShadowOverlay" type="Node2D" parent="."]
+script = ExtResource("5_shadow")
+
+[node name="VisionDebug" type="Node2D" parent="."]
+script = ExtResource("6_debug")
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position_smoothing_enabled = false
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Readout" type="Label" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 4.0
+offset_top = 3.0
+offset_right = 200.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.82, 0.8, 0.76, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 8
+text = "floor"
+
+[node name="Hint" type="Label" parent="Hud"]
+offset_left = 4.0
+offset_top = 150.0
+offset_right = 316.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(0.52, 0.5, 0.48, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 8
+text = "WASD move  Shift sprint  Space dodge  E interact
+F3 debug view   F5 reroll floor"

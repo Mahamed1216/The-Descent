@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+
+; A caved-in passage. Allows only north and south with exactly two doors, so it
+; can only ever be placed on a straight vertical run. This is the template that
+; makes compatibility a real constraint rather than a formality.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+
+[resource]
+script = ExtResource("1_room")
+id = &"collapsed_choke"
+display_name = "Collapsed Passage"
+purpose = 1
+allowed_doors = 5
+min_doors = 2
+max_doors = 2
+weight = 2.0
+interior_walls = [Rect2(0, 52, 72, 40), Rect2(120, 52, 72, 40)]
+enemy_spawns = [Vector2(96, 36)]
+hazard_points = [Vector2(96, 72)]
+light_points = []
+focal_point = Vector2(96, 72)
