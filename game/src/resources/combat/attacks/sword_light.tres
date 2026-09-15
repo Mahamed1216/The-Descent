@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The tap swing. Quick enough to punish a recovery, cheap enough to throw out.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"sword_light"
+display_name = "Slash"
+damage = 13.0
+kind = 0
+stagger = 14.0
+knockback = 45.0
+windup = 0.14
+active = 0.09
+recovery = 0.22
+reach = 26.0
+arc_degrees = 105.0
+stamina_cost = 11.0
+parryable = true
+blockable = true

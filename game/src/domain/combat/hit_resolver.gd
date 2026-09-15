@@ -10,6 +10,9 @@ extends RefCounted
 ## from its sensor: overlap answers "is something near", and the game needs
 ## "did that swing land", which is a different question.
 
+## Returned when a swing connects with nothing.
+const NONE: int = -1
+
 
 ## Whether [param attack] thrown from [param attacker_position] facing
 ## [param attacker_facing] lands on a target of [param target_radius] at
@@ -47,7 +50,7 @@ static func nearest_connecting_index(
 	positions: PackedVector2Array,
 	target_radius: float = 0.0
 ) -> int:
-	var best: int = -1
+	var best: int = NONE
 	var best_distance: float = INF
 
 	for index in positions.size():

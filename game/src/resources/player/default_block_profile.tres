@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BlockProfile" load_steps=2 format=3]
+
+; The parry timeline, to the owner's specification: a 0.30s window, a 0.20s gap
+; where the guard is down after a miss, and a 1.20s cooldown before another
+; window can be earned.
+
+[ext_resource type="Script" path="res://src/domain/combat/block_profile.gd" id="1_block"]
+
+[resource]
+script = ExtResource("1_block")
+parry_window = 0.3
+parry_recovery = 0.2
+parry_cooldown = 1.2
+arc_degrees = 120.0
+damage_reduction = 0.7
+stamina_per_damage = 0.85
+parry_stagger = 70.0
+guard_break_stagger = 45.0

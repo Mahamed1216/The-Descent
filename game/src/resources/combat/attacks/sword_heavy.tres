@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The held swing. Slow enough to be read and parried, heavy enough to break a
+; guard that is already worn down.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"sword_heavy"
+display_name = "Overhead"
+damage = 27.0
+kind = 0
+stagger = 42.0
+knockback = 110.0
+windup = 0.38
+active = 0.12
+recovery = 0.40
+reach = 31.0
+arc_degrees = 80.0
+stamina_cost = 26.0
+parryable = true
+blockable = true

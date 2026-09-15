@@ -114,7 +114,16 @@ GdUnit4 has three key helpers and they are easy to confuse:
 | `simulate_key_pressed(key)` | A **tap**: press, one frame, release |
 
 Use `simulate_key_press` to test held movement. `simulate_key_pressed` looks
-like the right call and is not, and there is no `simulate_key_released`.
+like the right call and is not, and there is no `simulate_key_released`. Mouse
+follows the same pattern: `simulate_mouse_button_press` holds,
+`simulate_mouse_button_pressed` taps.
+
+**Only one `scene_runner` may be live per test.** Creating a second one stops
+the first being driven, and the symptom is silent: an action simply never
+happens, and the rest of the suite is abandoned without being reported as
+skipped. Two tests were found passing for the wrong reason this way. To compare
+two configurations, use one runner and change the thing under test partway
+through, which isolates the variable better anyway.
 
 ## Development scenes
 

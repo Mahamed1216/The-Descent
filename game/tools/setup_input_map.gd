@@ -36,9 +36,13 @@ func _initialize() -> void:
 		"debug_reload_run": [KEY_F5],
 	}
 
+	# One attack button rather than two. A tap is a light swing and a hold is a
+	# heavy one, so a separate heavy action would have nothing left to bind to.
+	# Right mouse belongs entirely to the guard, which also opens the parry
+	# window. The earlier map had attack_heavy and block both on right mouse,
+	# which only worked while neither existed.
 	var mouse_actions: Dictionary = {
-		"attack_light": [MOUSE_BUTTON_LEFT],
-		"attack_heavy": [MOUSE_BUTTON_RIGHT],
+		"attack": [MOUSE_BUTTON_LEFT],
 		"block": [MOUSE_BUTTON_RIGHT],
 	}
 

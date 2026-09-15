@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; The design bible weapon identities, as arithmetic. An arrow passes between
+; ribs and a hammer shatters them, so hammers punishing skeletons is data rather
+; than a special case in the damage code.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 1.0
+pierce = 0.5
+blunt = 1.5
+stagger = 1.0

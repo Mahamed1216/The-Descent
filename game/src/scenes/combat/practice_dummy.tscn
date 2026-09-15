@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/combat/practice_dummy.gd" id="1_dummy"]
+[ext_resource type="Script" path="res://src/scenes/combat/combatant.gd" id="2_combatant"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_dummy"]
+radius = 6.0
+
+[node name="PracticeDummy" type="CharacterBody2D"]
+motion_mode = 1
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_dummy")
+
+[node name="Body" type="CollisionShape2D" parent="."]
+position = Vector2(0, -6)
+shape = SubResource("CircleShape2D_dummy")
+
+[node name="Combatant" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_combatant")
+health_capacity = 60.0
+stagger_threshold = 40.0
+stagger_decay = 15.0
+stagger_duration = 0.5
+
+[node name="Visual" type="Node2D" parent="."]

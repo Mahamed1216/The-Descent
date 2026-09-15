@@ -157,19 +157,22 @@ func test_exhausted_player_cannot_sprint() -> void:
 
 
 func test_carried_weight_slows_the_player() -> void:
-	var unburdened: GdUnitSceneRunner = _runner()
-	var light: Player = unburdened.scene()
-	unburdened.simulate_key_press(KEY_D)
-	await unburdened.simulate_frames(90)
-	var light_speed: float = light.velocity.length()
+	# One runner, loading the same player up mid-run. This previously used two
+	# runners and passed for the wrong reason: only one of two live scene
+	# runners drives its scene, so the burdened player simply never moved and
+	# zero compared favourably against any speed at all.
+	var runner: GdUnitSceneRunner = _runner()
+	var player: Player = runner.scene()
 
-	var burdened: GdUnitSceneRunner = _runner()
-	var heavy: Player = burdened.scene()
-	heavy.carried_load_ratio = 1.0
-	burdened.simulate_key_press(KEY_D)
-	await burdened.simulate_frames(90)
+	runner.simulate_key_press(KEY_D)
+	await runner.simulate_frames(90)
+	var light_speed: float = player.velocity.length()
+	assert_float(light_speed).is_greater(0.0)
 
-	assert_float(heavy.velocity.length()).is_less(light_speed)
+	player.carried_load_ratio = 1.0
+	await runner.simulate_frames(90)
+
+	assert_float(player.velocity.length()).is_less(light_speed)
 
 
 func test_disabling_input_stops_the_player_responding() -> void:
