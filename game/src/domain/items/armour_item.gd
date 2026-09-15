@@ -7,9 +7,21 @@ extends ItemDefinition
 ## mobility and stealth but provides little forgiveness." Those are the three
 ## multipliers below, and Phase 4 already built every system they feed.
 
-## Damage multipliers this piece contributes. Composed with every other worn
-## piece into the single [Resistances] that [Combatant] consumes.
-@export var resistances: Resistances
+## How much damage this piece takes off, per kind. These are REDUCTIONS, not
+## multipliers, and they add across the six worn pieces before being converted
+## once by [method Resistances.from_reductions].
+##
+## Multiplying six multipliers together would trend towards zero and hand out
+## accidental immunity. Adding reductions and converting at the end gives
+## natural diminishing returns that can never reach zero.
+@export_range(0.0, 8.0, 0.01) var reduction_slash: float = 0.0
+
+@export_range(0.0, 8.0, 0.01) var reduction_pierce: float = 0.0
+
+@export_range(0.0, 8.0, 0.01) var reduction_blunt: float = 0.0
+
+## Reduces incoming stagger impact rather than damage.
+@export_range(0.0, 8.0, 0.01) var reduction_stagger: float = 0.0
 
 ## Protection multiplier at the worst and best roll quality. Scales how far this
 ## piece's resistances move away from neutral.

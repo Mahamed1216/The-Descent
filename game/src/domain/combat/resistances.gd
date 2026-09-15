@@ -43,3 +43,53 @@ func resists(kind: int) -> bool:
 ## Whether [param kind] is a weakness of this profile.
 func is_weak_to(kind: int) -> bool:
 	return multiplier_for(kind) > 1.05
+
+
+## Turns additive damage reductions into multipliers.
+##
+## Armour pieces contribute reductions that add across the six worn slots, and
+## are converted once here. Multiplying six multipliers together instead would
+## trend towards zero and hand out accidental immunity; this curve gives natural
+## diminishing returns and can never reach zero:
+##
+## [codeblock]
+## multiplier = 1 / (1 + reduction)
+##
+## reduction 0 -> 1.00x     reduction 1 -> 0.50x
+## reduction 3 -> 0.25x     reduction 7 -> 0.125x
+## [/codeblock]
+static func from_reductions(
+	slash_reduction: float,
+	pierce_reduction: float,
+	blunt_reduction: float,
+	stagger_reduction: float
+) -> Resistances:
+	var result: Resistances = Resistances.new()
+	result.slash = _from_reduction(slash_reduction)
+	result.pierce = _from_reduction(pierce_reduction)
+	result.blunt = _from_reduction(blunt_reduction)
+	result.stagger = _from_reduction(stagger_reduction)
+	return result
+
+
+## Multiplies two profiles together, channel by channel.
+##
+## A creature's own profile and the armour it wears are independent facts about
+## the same body: a skeleton resists piercing because of what it is, and its
+## breastplate resists slashing because of what it is wearing. Both apply.
+static func combine(a: Resistances, b: Resistances) -> Resistances:
+	if a == null:
+		return b
+	if b == null:
+		return a
+
+	var result: Resistances = Resistances.new()
+	result.slash = a.slash * b.slash
+	result.pierce = a.pierce * b.pierce
+	result.blunt = a.blunt * b.blunt
+	result.stagger = a.stagger * b.stagger
+	return result
+
+
+static func _from_reduction(reduction: float) -> float:
+	return 1.0 / (1.0 + maxf(0.0, reduction))

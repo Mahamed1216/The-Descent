@@ -1,0 +1,212 @@
+class_name ItemInstance
+extends RefCounted
+## One actual item, rolled from a base.
+##
+## The design bible: "Each item combines a base item, equipment tier, rarity,
+## stat rolls, affixes, condition, and possibly a special trait." All of those
+## live here, and [method get_stats] composes them into the flat [ItemStats]
+## everything downstream reads.
+##
+## The composition is one-way and happens in exactly one function:
+##
+## [codeblock]
+## base item and tier
+##   -> quality roll        one value scaling every range at once
+##   -> affixes             multiply performance, add reductions
+##   -> condition           applied LAST, and only to performance
+## = ItemStats
+## [/codeblock]
+##
+## Condition touching only performance is deliberate. A rusted sword swings
+## worse, but it is not lighter and it is not worth less to carry out through
+## extraction, so weight and capacity are exempt.
+##
+## Quality is a single number rather than a roll per stat. One value scaling
+## everything is what makes "a high roll Rare can outperform a poor Legendary"
+## hold across every stat at once instead of only sometimes.
+##
+## Saves store ids and the normalised rolls, never resolved values, so a balance
+## change re-derives old items correctly.
+
+var definition: ItemDefinition = null
+
+## Which rung of the ladder this rolled on.
+var rarity: int = ItemRarity.Tier.COMMON
+
+## Where this item sits inside its base's ranges, from 0 to 1.
+var quality: float = 0.5
+
+## The affixes it rolled. Guaranteed legal by [AffixRoller].
+var affixes: Array[AffixDefinition] = []
+
+## How worn it is, from 0 to 1.
+var condition: float = 1.0
+
+var provenance: ItemProvenance = ItemProvenance.new()
+
+var _stats: ItemStats = null
+
+
+func _init(base: ItemDefinition = null) -> void:
+	definition = base
+
+
+## The composed numbers. Computed once and cached until something changes.
+func get_stats() -> ItemStats:
+	if _stats == null:
+		_stats = _resolve()
+	return _stats
+
+
+## Throws away the cached numbers. Called by anything that changes the item.
+func mark_dirty() -> void:
+	_stats = null
+
+
+func set_condition(value: float) -> void:
+	condition = clampf(value, 0.0, 1.0)
+	mark_dirty()
+
+
+## Wears the item down by [param amount].
+func apply_wear(amount: float) -> void:
+	set_condition(Condition.degraded(condition, amount))
+
+
+## Whether it is too damaged to use.
+func is_broken() -> bool:
+	return Condition.is_broken(condition)
+
+
+## What to call it: an earned name if it has one, otherwise the base name.
+func get_display_name() -> String:
+	if provenance != null and provenance.earned_name != "":
+		return provenance.earned_name
+	return "" if definition == null else definition.display_name
+
+
+## Footprint in inventory cells, before rotation.
+func get_grid_size() -> Vector2i:
+	return Vector2i.ONE if definition == null else definition.grid_size
+
+
+## Weight in kilograms, after any affix that lightens it.
+func get_weight() -> float:
+	return get_stats().weight
+
+
+## Which slot it goes in.
+func get_slot() -> int:
+	return ItemSlot.Slot.WEAPON if definition == null else int(definition.slot)
+
+
+## Whether it carries an identity defining trait.
+func has_trait() -> bool:
+	return AffixRules.count_of_kind(affixes, AffixDefinition.Kind.TRAIT) > 0
+
+
+func to_dictionary() -> Dictionary:
+	var affix_ids: Array = []
+	for affix in affixes:
+		affix_ids.append(String(affix.id))
+
+	return {
+		"definition": "" if definition == null else String(definition.id),
+		"rarity": rarity,
+		"quality": quality,
+		"condition": condition,
+		"affixes": affix_ids,
+		"provenance": provenance.to_dictionary(),
+	}
+
+
+## Rebuilds an item from saved data. Returns [code]null[/code] when its base is
+## no longer in the catalogue, rather than producing a half item.
+static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemInstance:
+	if catalogue == null:
+		return null
+	var base: ItemDefinition = catalogue.find_definition(
+		StringName(str(data.get("definition", "")))
+	)
+	if base == null:
+		return null
+
+	var instance: ItemInstance = ItemInstance.new(base)
+	instance.rarity = int(data.get("rarity", ItemRarity.Tier.COMMON))
+	instance.quality = clampf(float(data.get("quality", 0.5)), 0.0, 1.0)
+	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
+	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
+
+	for id: Variant in data.get("affixes", []):
+		var affix: AffixDefinition = catalogue.find_affix(StringName(str(id)))
+		if affix != null:
+			instance.affixes.append(affix)
+	return instance
+
+
+## Composes everything into the flat block. The one place it happens.
+func _resolve() -> ItemStats:
+	var stats: ItemStats = ItemStats.new()
+	if definition == null:
+		return stats
+
+	stats.weight = definition.weight
+	_apply_base(stats)
+	_apply_affixes(stats)
+	_apply_condition(stats)
+	return stats
+
+
+## The base item and its quality roll.
+func _apply_base(stats: ItemStats) -> void:
+	var weapon: WeaponItem = definition as WeaponItem
+	if weapon != null:
+		stats.damage_scale = lerpf(
+			weapon.damage_scale_range.x, weapon.damage_scale_range.y, quality
+		)
+		stats.guard_break_scale = lerpf(
+			weapon.guard_break_range.x, weapon.guard_break_range.y, quality
+		)
+		return
+
+	var armour: ArmourItem = definition as ArmourItem
+	if armour == null:
+		return
+
+	var protection: float = lerpf(
+		armour.protection_scale_range.x, armour.protection_scale_range.y, quality
+	)
+	stats.reduction_slash = armour.reduction_slash * protection
+	stats.reduction_pierce = armour.reduction_pierce * protection
+	stats.reduction_blunt = armour.reduction_blunt * protection
+	stats.reduction_stagger = armour.reduction_stagger * protection
+	stats.noise_multiplier = armour.noise_multiplier
+	stats.move_multiplier = armour.move_multiplier
+	stats.stamina_multiplier = armour.stamina_multiplier
+
+
+func _apply_affixes(stats: ItemStats) -> void:
+	for affix in affixes:
+		if affix == null:
+			continue
+		stats.damage_scale *= affix.damage_scale
+		stats.noise_multiplier *= affix.noise_scale
+		stats.move_multiplier *= affix.move_scale
+		stats.stamina_multiplier *= affix.stamina_scale
+		stats.weight *= affix.weight_scale
+
+		stats.reduction_slash *= affix.protection_scale
+		stats.reduction_pierce *= affix.protection_scale
+		stats.reduction_blunt *= affix.protection_scale
+		stats.reduction_stagger *= affix.protection_scale
+
+
+## Condition, applied last, and only to what an item does rather than what it is.
+func _apply_condition(stats: ItemStats) -> void:
+	var wear: float = Condition.performance_multiplier(condition)
+	stats.damage_scale *= wear
+	stats.guard_break_scale *= wear
+	stats.reduction_slash *= wear
+	stats.reduction_pierce *= wear
+	stats.reduction_blunt *= wear
+	stats.reduction_stagger *= wear
