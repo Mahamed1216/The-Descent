@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# The Descent - repository ignore rules
+# ---------------------------------------------------------------------------
+
+# Godot engine artifacts
+.godot/
+game/.godot/
+*.tmp
+*.translation
+
+# Godot export artifacts
+exports/
+build/
+*.pck
+*.exe
+
+# Local configuration and secrets.
+# Never commit RPC keys, deployer keys, treasury keys or seed phrases.
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.keystore
+keystore/
+
+# Third-party source checkouts and vendored tooling (not shipped)
+The_Descent_Repo_Setup/repositories/
+The_Descent_Repo_Setup/.venv/
+tools/godot/
+tools/**/*.zip
+
+# Original handoff archives
+*.zip
+
+# Node and backend
+node_modules/
+dist/
+coverage/
+out/
+
+# Solidity / Foundry (blockchain milestone)
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Test and report output
+reports/
+*.log
+
+# Operating systems and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vs/
+*.swp
+
+# Art reference package (large concept images, kept locally, not production assets)
+art_reference/*
+!art_reference/ART_INDEX.md

@@ -1,0 +1,80 @@
+# Implementation Roadmap for Claude
+
+## Phase 0: Project foundation
+
+Create the Godot project under `game/`, repository hygiene, input map, test framework, formatting, folder structure, and a boot scene. Add a deterministic test command and document it.
+
+Acceptance: clean clone opens, tests run, boot scene launches, no secrets are committed.
+
+## Phase 1: Player controller
+
+Implement eight direction movement, acceleration, collision, stamina, sprinting, dodging, facing, interaction targeting, and placeholder animation states.
+
+Acceptance: movement feels deliberate at stable frame rates and stamina rules have unit tests.
+
+## Phase 2: Darkness and visibility
+
+Implement dynamic lights, wall and door occlusion, corridor falloff, current visibility, explored memory, and debug visualization.
+
+Acceptance: an unlit adjacent room is black; closed doors block vision; a long corridor disappears past light range; removing a torch immediately hides live information.
+
+## Phase 3: Rooms and procedural floor
+
+Build at least three handcrafted room templates and connect them through a seeded graph generator. Add doors, one locked route, one trap, spawn points, and reachable extraction.
+
+Acceptance: one hundred generated seeds pass connectivity and extraction reachability tests.
+
+## Phase 4: Combat and enemies
+
+Add melee hitboxes, blocking, stagger, damage types, death, lootable corpses, and three skeleton variants. Enemy perception must depend on light, sound, and line of sight.
+
+Acceptance: the player can fight, disengage through a door, and use darkness without enemies receiving impossible information.
+
+## Phase 5: Items and inventory
+
+Add four weapon definitions, two armor sets, one accessory, limited grid inventory, weight, equipment, rarity, affixes, condition, and loot tables.
+
+Acceptance: item generation is deterministic by seed; invalid affix combinations cannot roll; inventory placement and weight are tested.
+
+## Phase 6: Run, extraction, and stash
+
+Add run creation, entry loadout, death loss, extraction, persistent stash, save versioning, and recovery from interrupted saves.
+
+Acceptance: extracted loot persists; dead players do not retain unsecured carried loot; duplicate extraction cannot duplicate items.
+
+## Phase 7: Organ prototype
+
+Add one rare vision organ with a meaningful advantage and disadvantage. Implement installation in a safe test interface using local currency.
+
+Acceptance: the organ changes darkness behavior through a data driven effect and can be removed without corrupting saves.
+
+## Phase 8: Local economy simulation
+
+Implement the EconomyProvider interface, mock token balances, immutable local ledger, crafting or repair sink, transaction IDs, and tests for duplicate requests.
+
+Acceptance: the vertical slice is fully playable without a wallet or network.
+
+## Phase 9: Authoritative service
+
+Create the backend, PostgreSQL schema, authentication, authoritative stash, run settlement, immutable ledger, queues, and observability.
+
+Acceptance: the client cannot manufacture loot or alter its own balance.
+
+## Phase 10: Robinhood Chain testnet
+
+Create Foundry contracts from reviewed libraries, deploy an ERC 20 test token to Robinhood Chain Testnet, implement wallet challenge login, deposit indexing, withdrawals, reconciliation, and testnet explorer links.
+
+Acceptance: deposits and withdrawals reconcile exactly once, secrets remain server side, and all contract tests pass.
+
+## Phase 11: Multiplayer foundation
+
+Only after the single player loop is stable, add server authoritative movement, combat, party state, instancing, reconnect handling, and abuse protections.
+
+## Phase 12: Content and polish
+
+Expand rooms, biomes, weapons, sets, monsters, organs, audio, effects, onboarding, accessibility, performance, telemetry, balancing, and marketplace UX.
+
+## Phase 13: Production review
+
+Complete security audits, threat modeling, economy simulation, legal review, privacy review, load tests, rollback plans, multisignature controls, and launch checklists before any mainnet or real value release.
+

@@ -1,0 +1,207 @@
+extends Node
+## Versioned, atomic save and load for persistent player data.
+##
+## Registered as the [code]SaveService[/code] autoload.
+##
+## Every save carries a [code]save_version[/code]. Loading a file from an older
+## supported version runs it through [method _migrate] before returning it, so
+## an engine or content update never silently discards a stash. Loading a file
+## from a newer version is refused rather than misread.
+##
+## Writes are atomic: data goes to a temporary file that is flushed and closed
+## before replacing the real slot. A crash mid write leaves the previous save
+## intact instead of a truncated file. Phase 6 builds run recovery on top of
+## this guarantee.
+##
+## This is local player convenience data only. Once the authoritative backend
+## exists it owns stash contents, balances and extraction results. A local file
+## is never evidence of ownership or currency.
+
+## Emitted after a slot is written successfully.
+signal slot_saved(slot: String)
+## Emitted after a slot is read successfully.
+signal slot_loaded(slot: String)
+
+enum Status {
+	OK,
+	NOT_FOUND,
+	UNREADABLE,
+	CORRUPT,
+	VERSION_TOO_NEW,
+	VERSION_UNSUPPORTED,
+	WRITE_FAILED,
+}
+
+const SAVE_DIR: String = "user://saves"
+const SLOT_EXTENSION: String = ".save.json"
+const TEMP_EXTENSION: String = ".save.tmp"
+
+
+func _ready() -> void:
+	_ensure_save_dir()
+
+
+## Absolute path for a slot name.
+func slot_path(slot: String) -> String:
+	return "%s/%s%s" % [SAVE_DIR, slot, SLOT_EXTENSION]
+
+
+## Returns [code]true[/code] when the slot exists on disk.
+func has_slot(slot: String) -> bool:
+	return FileAccess.file_exists(slot_path(slot))
+
+
+## Returns every existing slot name, sorted.
+func list_slots() -> PackedStringArray:
+	var slots: PackedStringArray = PackedStringArray()
+	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	if dir == null:
+		return slots
+	for file_name in dir.get_files():
+		if file_name.ends_with(SLOT_EXTENSION):
+			slots.append(file_name.trim_suffix(SLOT_EXTENSION))
+	slots.sort()
+	return slots
+
+
+## Writes [param payload] to [param slot], stamping the current save version.
+## Returns a [enum Status].
+func save_slot(slot: String, payload: Dictionary) -> Status:
+	_ensure_save_dir()
+
+	var document: Dictionary = payload.duplicate(true)
+	document["save_version"] = GameVersion.SAVE_FORMAT_VERSION
+	document["build"] = GameVersion.BUILD
+	document["saved_at_unix"] = Time.get_unix_time_from_system()
+
+	var temp_path: String = "%s/%s%s" % [SAVE_DIR, slot, TEMP_EXTENSION]
+	if not _write_text(temp_path, JSON.stringify(document, "\t")):
+		return Status.WRITE_FAILED
+
+	# The real slot is only replaced once the temporary file is fully on disk.
+	if not _replace_slot(temp_path, slot_path(slot)):
+		return Status.WRITE_FAILED
+
+	slot_saved.emit(slot)
+	return Status.OK
+
+
+## Reads [param slot], migrating older formats forward.
+## On success [code]result.status[/code] is [constant Status.OK] and
+## [code]result.data[/code] holds the migrated payload.
+func load_slot(slot: String) -> Dictionary:
+	var read_result: Dictionary = _read_document(slot)
+	if read_result["status"] != Status.OK:
+		return read_result
+
+	var document: Dictionary = read_result["data"]
+	var version_status: Status = _check_version(document, slot)
+	if version_status != Status.OK:
+		return {"status": version_status, "data": {}}
+
+	var migrated: Dictionary = _migrate(document, int(document["save_version"]))
+	slot_loaded.emit(slot)
+	return {"status": Status.OK, "data": migrated}
+
+
+## Deletes a slot. Returns [code]true[/code] when the slot no longer exists.
+func delete_slot(slot: String) -> bool:
+	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	if dir == null:
+		return not has_slot(slot)
+	var path: String = slot_path(slot)
+	if not dir.file_exists(path):
+		return true
+	return dir.remove(path) == OK
+
+
+## Reads and parses a slot without interpreting its version.
+func _read_document(slot: String) -> Dictionary:
+	var path: String = slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return {"status": Status.NOT_FOUND, "data": {}}
+
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		Log.error("SaveService", "cannot read %s" % path)
+		return {"status": Status.UNREADABLE, "data": {}}
+	var text: String = file.get_as_text()
+	file.close()
+
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		Log.error("SaveService", "slot %s is not a JSON object" % slot)
+		return {"status": Status.CORRUPT, "data": {}}
+
+	return {"status": Status.OK, "data": parsed}
+
+
+## Decides whether this build may read [param document].
+func _check_version(document: Dictionary, slot: String) -> Status:
+	if not document.has("save_version"):
+		Log.error("SaveService", "slot %s has no save_version" % slot)
+		return Status.CORRUPT
+
+	var version: int = int(document["save_version"])
+	if version > GameVersion.SAVE_FORMAT_VERSION:
+		Log.error("SaveService", "slot %s was written by a newer build (v%d)" % [slot, version])
+		return Status.VERSION_TOO_NEW
+	if version < GameVersion.MIN_SUPPORTED_SAVE_VERSION:
+		Log.error("SaveService", "slot %s is too old to migrate (v%d)" % [slot, version])
+		return Status.VERSION_UNSUPPORTED
+
+	return Status.OK
+
+
+## Upgrades [param document] from [param from_version] to the current format.
+## Each future version adds one step here and never rewrites earlier steps.
+func _migrate(document: Dictionary, from_version: int) -> Dictionary:
+	var working: Dictionary = document.duplicate(true)
+	var version: int = from_version
+
+	# Version 1 is the current format, so there is nothing to migrate yet.
+	# Future steps take the shape:
+	#   if version == 1:
+	#       working["stash"] = _migrate_stash_v1_to_v2(working.get("stash", {}))
+	#       version = 2
+
+	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
+	if version != GameVersion.SAVE_FORMAT_VERSION:
+		Log.warn("SaveService", "migration left version %d" % version)
+	return working
+
+
+## Writes [param text] to [param path]. Returns [code]true[/code] on success.
+func _write_text(path: String, text: String) -> bool:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		Log.error("SaveService", "cannot open %s for writing" % path)
+		return false
+	file.store_string(text)
+	file.close()
+	return true
+
+
+## Moves a completed temporary file over the real slot.
+func _replace_slot(temp_path: String, target_path: String) -> bool:
+	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	if dir == null:
+		Log.error("SaveService", "cannot open %s" % SAVE_DIR)
+		return false
+
+	if dir.file_exists(target_path) and dir.remove(target_path) != OK:
+		Log.error("SaveService", "cannot replace %s" % target_path)
+		return false
+
+	if dir.rename(temp_path, target_path) != OK:
+		Log.error("SaveService", "cannot rename %s" % temp_path)
+		return false
+
+	return true
+
+
+func _ensure_save_dir() -> void:
+	if DirAccess.dir_exists_absolute(SAVE_DIR):
+		return
+	if DirAccess.make_dir_recursive_absolute(SAVE_DIR) != OK:
+		Log.error("SaveService", "cannot create %s" % SAVE_DIR)

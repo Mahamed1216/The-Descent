@@ -1,0 +1,139 @@
+# The Descent: Condensed Game Design Bible
+
+## High concept
+
+The Descent is a top down pixel art dark fantasy extraction RPG. Players enter a shifting underground world alone or in small parties. They explore, fight monsters and rival groups, collect equipment and biological relics, descend for better loot, and extract before death takes everything they carried.
+
+The memorable part of the game is not simply finding higher damage. Rare items change how players interact with darkness, movement, rooms, enemies, and risk.
+
+## Player experience pillars
+
+1. Darkness makes information valuable.
+2. Every floor creates a leave or descend decision.
+3. Combat rewards aim, positioning, timing, stamina, and environment use.
+4. Equipment changes behavior and role rather than only increasing numbers.
+5. Rare organs create dramatic rule changes.
+6. Extraction turns valuable loot into tension.
+7. Items accumulate history and economic identity.
+
+## Camera and presentation
+
+Use a top down perspective similar in readability to classic creature collecting RPGs, but with dense modern dark fantasy pixel art. The camera follows the player without revealing undiscovered rooms. Walls, doors, elevation, fog, lighting, and line of sight must preserve uncertainty.
+
+## Core run loop
+
+1. Prepare equipment, consumables, one protected item, and party composition.
+2. Enter the current dungeon instance.
+3. Explore rooms while managing light, sound, health, stamina, weight, and durability.
+4. Fight monsters, solve environmental problems, detect secrets, and loot.
+5. Decide whether to extract or descend.
+6. Extract successfully to secure carried items and currency rewards.
+7. Repair, trade, craft, perform organ surgery, and prepare again.
+
+## Darkness and information
+
+No perfect minimap exists. Players do not automatically know extraction positions, the next room, enemies, traps, or other parties.
+
+Torches illuminate nearby geometry and create risk by revealing the party. A carried torch occupies a hand unless attached equipment permits otherwise. Torches can be placed, extinguished, thrown, or destroyed. Closed doors block light and vision. Corners and walls block line of sight. Ambient dungeon art may show only a faint boundary immediately around the player, never readable enemies or loot in unlit space.
+
+Special abilities can bend the rule with tradeoffs. The Eye of Cthulhu provides complete darkness vision but creates severe sensitivity to bright light. A Void Lantern produces darkness rather than light. Ranger equipment improves distant clarity only inside valid visible space.
+
+## Combat
+
+Combat is real time, deliberate, and skill based. Characters aim attacks, block, parry, dodge, manage stamina, control distance, and use doorways, bridges, furniture, traps, and elevation.
+
+Running, heavy attacks, blocking, dodging, climbing, and jumping use stamina. Heavy armor protects well but is loud and expensive to move in. Light armor improves mobility and stealth but provides little forgiveness.
+
+Weapon families have physical identities:
+
+1. Swords are flexible and defensive.
+2. Daggers are fast, quiet, and lethal from advantage.
+3. Axes break armor, shields, doors, and objects.
+4. Hammers punish plate and skeletons with stagger.
+5. Spears and polearms control corridors but collide with cramped walls.
+6. Bows reward vision and preparation.
+7. Crossbows provide high ambush burst with long reloads.
+8. Shields create cover, block sightlines, and protect teams.
+9. Fist weapons enable mobility and environmental manipulation.
+10. Magic focuses on utility, control, support, perception, and terrain.
+
+## Archetypes
+
+Knight: blocks passages, moves heavy objects, breaks reinforced doors, and protects allies.
+
+Assassin: scouts silently, uses darkness, flanks, and punishes distracted targets.
+
+Ranger: detects distant threats, identifies weak points, and controls long sightlines.
+
+Thief: finds traps, opens locks, detects secrets, and improves loot movement.
+
+Berserker: creates pressure through stagger, low health play, and aggressive recovery.
+
+Cleric: identifies curses and undead, produces light, supports revives, and resists corruption.
+
+Mystic: interacts with magical structures, controls space, and manipulates information.
+
+## Items and rarity
+
+Each item combines a base item, equipment tier, rarity, stat rolls, affixes, condition, and possibly a special trait. Tier represents material and dungeon depth. Rarity represents unusual rolls and mechanics. A high roll Rare can outperform a poor Legendary in raw use.
+
+Rarities are Worn, Common, Uncommon, Rare, Epic, Legendary, Mythic, Relic, Artifact, and Named Unique. Legendary items guarantee an identity defining trait. Mythic and higher items should introduce unusual tactics. The rarest items must not simply multiply damage.
+
+Example relics include Gatekeeper, a plantable tower shield; Horizon, a bow that reveals distant targets while holding aim; Bellringer, a hammer whose shockwaves attract distant enemies; Nothing, a dagger that produces no sound; and Hands of Atlas, which changes object and weapon handling.
+
+## Armor sets
+
+Set bonuses encourage behavior. Knight sets reward blocking doorways and protecting allies. Assassin sets reward concealment and broken line of sight. Ranger sets reward stationary observation and distance. Thief sets reward interaction, secrets, inventory management, and escape.
+
+Mixed sets must remain competitive. A hybrid using two Knight, two Assassin, and two Ranger pieces should have a legitimate purpose.
+
+## Organs
+
+Rare monster organs can be surgically installed. Surgery is expensive and risky. Organs create powerful tradeoffs and are major economic sinks.
+
+Eyes modify vision. Hearts modify survival and recovery. Brains modify information and fear. Lungs modify stamina, gases, water, or breath abilities. Spines modify carrying, climbing, falling, and weapon handling.
+
+Examples include Eye of Cthulhu, Golden Heart, Vampire Heart, Leviathan Lung, Spider Spine, Titan Spine, Oracle Brain, and Dragon Eye.
+
+## Inventory, weight, and extraction
+
+Inventory uses a limited grid. Large objects occupy multiple cells. Weight affects movement and stamina. Valuable heavy objects create escort decisions.
+
+Extraction points vary. Some open periodically, need keys, require an item, follow a boss, or allow only one player. A player who dies loses carried loot unless a specific protection, binding, or insurance rule applies.
+
+## Dungeon progression
+
+Floors 1 to 3: Forgotten Catacombs. Iron, leather, bones, undead, basic secrets.
+
+Floors 4 to 6: Plague Warrens. Poison, disease, rats, thieves, and contaminated loot.
+
+Floors 7 to 9: Black Fortress. Blacksteel, royal soldiers, heavy weapons, and siege spaces.
+
+Floors 10 to 12: Spider Abyss. Webs, vertical paths, poison, climbing, and strange organs.
+
+Floors 13 to 15: Dragon Crypt. Fire, dragon equipment, elite armor, and large monsters.
+
+Floors 16 to 18: The Void. Reality bending rooms, curses, assassins, and ancient organs.
+
+Floor 19 and beyond: The Ancient City. Artifacts, uniques, hidden history, and world changing discoveries.
+
+Hidden biomes include the Drowned Temple, Crystal Cavern, Blood Cathedral, Titan Graveyard, Moon Temple, Upside Down Library, Dragon Nursery, Merchant Vault, Forgotten Prison, and Celestial Observatory.
+
+## PvPvE
+
+The long term target is four to six small parties in one large instance. Teams might never meet, but sound, opened doors, extinguished torches, corpses, and missing loot reveal activity. Proximity voice can create negotiation, deception, cooperation, and betrayal.
+
+Build and balance the PvE vertical slice before multiplayer.
+
+## Economy
+
+The economy includes equipment trading, crafting, repair, upgrading, rerolling, enchantment, binding, insurance, organ surgery, dungeon keys, cosmetics, and marketplace fees.
+
+The external project memecoin is the blockchain based game currency. Currency design must not make the game pay to win. Powerful gear should create options and specialization, while player skill remains decisive.
+
+Major items retain provenance such as finder, dungeon depth, prior owners, player kills, and boss kills. Famous weapons can earn permanent names through play.
+
+## Seasons
+
+Do not wipe valuable player items each season. Seasons introduce wings, monsters, bosses, organs, item families, environmental rules, and events. Examples include Blood Moon, Golden Depth, Dragon Hunt, Plague, Eclipse, and Goblin Market.
+

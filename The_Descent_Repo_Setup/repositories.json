@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "generated_for": "The Descent",
+  "repositories": [
+    {
+      "name": "godot-demo-projects",
+      "url": "https://github.com/godotengine/godot-demo-projects.git",
+      "license": "MIT",
+      "stage": "prototype-reference",
+      "usage": "Reference examples only"
+    },
+    {
+      "name": "Pixelorama",
+      "url": "https://github.com/Orama-Interactive/Pixelorama.git",
+      "license": "MIT",
+      "stage": "art",
+      "usage": "External pixel-art editor; prefer a stable release"
+    },
+    {
+      "name": "gdUnit4",
+      "url": "https://github.com/godot-gdunit-labs/gdUnit4.git",
+      "license": "MIT",
+      "stage": "prototype",
+      "usage": "Godot testing framework"
+    },
+    {
+      "name": "beehave",
+      "url": "https://github.com/bitbrain/beehave.git",
+      "license": "MIT",
+      "stage": "ai-optional",
+      "usage": "Behaviour trees after basic state-machine AI"
+    },
+    {
+      "name": "ldtk",
+      "url": "https://github.com/deepnight/ldtk.git",
+      "license": "MIT",
+      "stage": "level-editor-optional",
+      "usage": "External level editor; use stable binaries"
+    },
+    {
+      "name": "netfox",
+      "url": "https://github.com/foxssake/netfox.git",
+      "license": "MIT",
+      "stage": "multiplayer-later",
+      "usage": "Godot rollback/networking add-ons"
+    },
+    {
+      "name": "nakama-godot",
+      "url": "https://github.com/heroiclabs/nakama-godot.git",
+      "license": "Apache-2.0",
+      "stage": "services-later",
+      "usage": "Nakama Godot client"
+    },
+    {
+      "name": "sentry-godot",
+      "url": "https://github.com/getsentry/sentry-godot.git",
+      "license": "MIT",
+      "stage": "production-later",
+      "usage": "Crash reporting; install a compatible release binary"
+    },
+    {
+      "name": "godot-gdscript-toolkit",
+      "url": "https://github.com/Scony/godot-gdscript-toolkit.git",
+      "license": "MIT",
+      "stage": "prototype",
+      "usage": "GDScript formatter and linter"
+    },
+    {
+      "name": "game-programming-patterns",
+      "url": "https://github.com/munificent/game-programming-patterns.git",
+      "license": "CC-BY-NC-3.0 for book text; inspect repository notices",
+      "stage": "reference",
+      "usage": "Architecture reference; do not ship copied book content"
+    },
+    {
+      "name": "openzeppelin-contracts",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts.git",
+      "license": "MIT",
+      "stage": "blockchain-later",
+      "usage": "Audited contract primitives installed through Foundry/npm"
+    },
+    {
+      "name": "foundry",
+      "url": "https://github.com/foundry-rs/foundry.git",
+      "license": "MIT OR Apache-2.0",
+      "stage": "blockchain-later",
+      "usage": "Smart-contract development and testing toolchain"
+    },
+    {
+      "name": "viem",
+      "url": "https://github.com/wevm/viem.git",
+      "license": "MIT",
+      "stage": "blockchain-later",
+      "usage": "TypeScript EVM client for backend settlement services"
+    }
+  ]
+}
+

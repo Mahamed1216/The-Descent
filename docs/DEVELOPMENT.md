@@ -1,0 +1,110 @@
+# Development
+
+Practical commands for working on The Descent. Read `CLAUDE.md` and the rest of
+`docs/` first; this file only covers tooling.
+
+## Requirements
+
+| Tool | Version used | Notes |
+|---|---|---|
+| Godot | 4.7.1 stable, standard (not .NET) | Vendored in `tools/godot/`, git ignored |
+| GdUnit4 | 6.2.1 | Vendored in `game/addons/gdUnit4/` |
+| gdtoolkit | `gdformat` / `gdlint` | In `The_Descent_Repo_Setup/.venv/` |
+| Git | any recent | |
+| Node.js | LTS | Not needed until the backend milestone |
+
+Godot 4.7.1 is pinned because GdUnit4 6.2.1 lists compatibility through 4.7.1.
+Do not upgrade the engine past the GdUnit4 compatibility table without
+upgrading GdUnit4 in the same change.
+
+### Getting Godot
+
+The engine is not committed. Either:
+
+- set `GODOT_BIN` to an existing Godot 4.7.1 executable, or
+- place a build in `tools/godot/` (the scripts pick up `Godot_v*_console.exe`), or
+- put `godot` on `PATH`.
+
+The scripts resolve it in that order.
+
+## Commands
+
+Run all of these from the repository root.
+
+```powershell
+# Run every test suite headlessly. This is the deterministic test command.
+.\scripts\run_tests.ps1
+
+# Run one suite or one directory.
+.\scripts\run_tests.ps1 -Path res://tests/unit/deterministic_rng_test.gd
+
+# Format every GDScript file in place.
+.\scripts\format.ps1
+
+# Fail instead of rewriting. Use this in CI and before committing.
+.\scripts\format.ps1 -Check
+
+# Lint every GDScript file.
+.\scripts\lint.ps1
+```
+
+Open the editor with the vendored engine:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64.exe --path game
+```
+
+Regenerate the input map after changing a binding, then commit `project.godot`:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/setup_input_map.gd
+```
+
+Bindings are defined in `game/tools/setup_input_map.gd` and written through the
+engine, so key codes always match Godot's `Key` enum rather than hand-copied
+numbers.
+
+## Determinism
+
+Tests must pass on any machine, in any order, at any frame rate.
+
+- Never call the global `randi()`, `randf()` or `Array.shuffle()` in gameplay
+  code. They draw from the engine's global generator and destroy
+  reproducibility.
+- Take a generator from `RunState.rng_for("name")` or
+  `RunState.rng_for_floor("name")` instead. Each named stream is independent,
+  so rolling loot cannot shift the dungeon layout.
+- `DeterministicRng` hashes stream names with an FNV-1a implementation defined
+  in the project, not with the engine's `hash()`, so a recorded run seed keeps
+  regenerating the same floor across engine upgrades.
+- Every run records its seed. Reproduce a reported bug by starting a run with
+  the same seed.
+
+## Test layout
+
+```
+game/tests/unit/          domain logic with no scene tree dependency
+game/tests/integration/   scenes, autoloads and services working together
+```
+
+Test suites extend `GdUnitTestSuite` and are named `*_test.gd`.
+
+Autoloads live for the whole session. When monitoring their signals, pass
+`false` as the second argument to `monitor_signals`, otherwise GdUnit4 frees the
+autoload at the end of the test and every later suite crashes:
+
+```gdscript
+var monitor: Object = monitor_signals(RunState, false)
+```
+
+The runner prints an expected `Remote Debugger: Unable to connect` line. The
+test command intentionally points Godot's debugger at an unbound port so a
+parse error fails the run instead of dropping into an interactive debugger
+prompt that would hang CI.
+
+## Secrets
+
+`.env` is git ignored. `.env.example` is the committed template and must never
+hold a real value. No private key, deployer key, treasury key or seed phrase
+belongs in this repository, in the Godot client, or in a prompt.

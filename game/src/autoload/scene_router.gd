@@ -1,0 +1,48 @@
+extends Node
+## Central scene transitions.
+##
+## Registered as the [code]SceneRouter[/code] autoload.
+##
+## Scenes are swapped through this node rather than by calling
+## [method SceneTree.change_scene_to_file] from gameplay code, so that entering
+## and leaving a run has one place to hook loading screens, run teardown and,
+## later, server handshakes.
+
+## Emitted before the outgoing scene is freed.
+signal scene_changing(to_path: String)
+## Emitted once the new scene is the active scene.
+signal scene_changed(to_path: String)
+
+const BOOT: String = "res://src/scenes/boot/boot.tscn"
+
+var current_path: String = ""
+
+
+## Changes to the scene at [param path]. Returns [code]true[/code] when the
+## change was accepted.
+func goto(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		Log.error("SceneRouter", "no scene at %s" % path)
+		return false
+
+	scene_changing.emit(path)
+	var result: Error = get_tree().change_scene_to_file(path)
+	if result != OK:
+		Log.error("SceneRouter", "failed to change to %s (error %d)" % [path, result])
+		return false
+
+	current_path = path
+	# The swap happens at the end of the current frame, so report completion
+	# only once the new scene is actually the active one.
+	_emit_when_ready(path)
+	return true
+
+
+## Returns to the boot scene.
+func goto_boot() -> bool:
+	return goto(BOOT)
+
+
+func _emit_when_ready(path: String) -> void:
+	await get_tree().process_frame
+	scene_changed.emit(path)
