@@ -103,6 +103,33 @@ test command intentionally points Godot's debugger at an unbound port so a
 parse error fails the run instead of dropping into an interactive debugger
 prompt that would hang CI.
 
+## Simulating input in tests
+
+GdUnit4 has three key helpers and they are easy to confuse:
+
+| Call | Behaviour |
+|---|---|
+| `simulate_key_press(key)` | Presses and **holds** |
+| `simulate_key_release(key)` | Releases |
+| `simulate_key_pressed(key)` | A **tap**: press, one frame, release |
+
+Use `simulate_key_press` to test held movement. `simulate_key_pressed` looks
+like the right call and is not, and there is no `simulate_key_released`.
+
+## Development scenes
+
+`res://src/scenes/sandbox/sandbox.tscn` is a Phase 1 test bed for movement,
+collision, stamina, dodging, facing and interaction. Reach it by launching the
+game and pressing any key at the boot screen, or run it directly:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64.exe --path game `
+    res://src/scenes/sandbox/sandbox.tscn
+```
+
+It is fully lit **on purpose** and is not how the game looks. Darkness is a
+gameplay system and arrives in Phase 2.
+
 ## Secrets
 
 `.env` is git ignored. `.env.example` is the committed template and must never

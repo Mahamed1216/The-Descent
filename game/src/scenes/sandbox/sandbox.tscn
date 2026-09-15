@@ -1,0 +1,45 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/sandbox/sandbox.gd" id="1_sandbox"]
+[ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
+
+[node name="Sandbox" type="Node2D"]
+script = ExtResource("1_sandbox")
+
+[node name="Geometry" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+unique_name_in_owner = true
+position = Vector2(0, 0)
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position_smoothing_enabled = false
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Readout" type="Label" parent="Hud"]
+unique_name_in_owner = true
+offset_left = 4.0
+offset_top = 3.0
+offset_right = 160.0
+offset_bottom = 80.0
+theme_override_colors/font_color = Color(0.85, 0.84, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 8
+text = "state"
+
+[node name="Hint" type="Label" parent="Hud"]
+offset_left = 4.0
+offset_top = 158.0
+offset_right = 316.0
+offset_bottom = 176.0
+theme_override_colors/font_color = Color(0.55, 0.54, 0.52, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 8
+text = "WASD move   Shift sprint   Space dodge   E interact
+Phase 1 sandbox: lit on purpose, darkness arrives in Phase 2"

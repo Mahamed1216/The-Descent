@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StaminaProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/player/stamina_profile.gd" id="1_stamina"]
+
+[resource]
+script = ExtResource("1_stamina")
+capacity = 100.0
+regen_per_second = 18.0
+regen_delay = 0.75
+recovery_ratio = 0.25
+sprint_cost_per_second = 16.0
+dodge_cost = 22.0
