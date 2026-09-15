@@ -1,0 +1,58 @@
+class_name WeaponItem
+extends ItemDefinition
+## A weapon base, carrying the two swings it offers.
+##
+## Replaces the standalone [WeaponDefinition] from Phase 4, which existed only
+## because items did not. The field names and the two methods are deliberately
+## unchanged, so the player controller needed almost no edits.
+##
+## The design bible gives each family a physical identity rather than a damage
+## number, and these fields are how that is said: a dagger has a short windup
+## and a narrow arc, a hammer trades damage for stagger, an axe breaks guards.
+
+## The tap swing: quick, cheap, low stagger.
+@export var light: AttackDefinition
+
+## The held swing: slow, expensive, heavy stagger.
+@export var heavy: AttackDefinition
+
+## How long the attack button must be held to commit to the heavy swing.
+@export_range(0.05, 1.5, 0.01) var heavy_hold_time: float = 0.28
+
+## Movement speed multiplier while swinging.
+@export_range(0.0, 1.0, 0.05) var attack_move_multiplier: float = 0.30
+
+## Movement speed multiplier while guarding.
+@export_range(0.0, 1.0, 0.05) var block_move_multiplier: float = 0.55
+
+## Damage multiplier at the worst and best roll quality. A high roll of a lesser
+## rarity can reach into the range of a poor roll of a better one.
+@export var damage_scale_range: Vector2 = Vector2(0.85, 1.25)
+
+## Guard damage multiplier at worst and best quality. Axes set this high: the
+## bible has them breaking armour, shields and doors.
+@export var guard_break_range: Vector2 = Vector2(1.0, 1.0)
+
+
+## The swing earned by holding the button for [param held_seconds].
+func swing_for(held_seconds: float) -> AttackDefinition:
+	if heavy != null and held_seconds >= heavy_hold_time:
+		return heavy
+	return light
+
+
+## Longest reach of either swing, for sizing an attack sensor.
+func max_reach() -> float:
+	var reach: float = 0.0 if light == null else light.reach
+	if heavy != null:
+		reach = maxf(reach, heavy.reach)
+	return reach
+
+
+func describe_problems() -> PackedStringArray:
+	var problems: PackedStringArray = super.describe_problems()
+	if light == null:
+		problems.append("%s: a weapon needs a light swing" % id)
+	if slot != ItemSlot.Slot.WEAPON and slot != ItemSlot.Slot.OFFHAND:
+		problems.append("%s: a weapon must occupy a hand" % id)
+	return problems
