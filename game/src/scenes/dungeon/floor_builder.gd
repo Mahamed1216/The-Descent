@@ -11,7 +11,21 @@ extends RefCounted
 ## occlusion and visibility segments from the same rectangles, and Phase 2
 ## darkness applies to procedural floors with no extra work.
 
+const ENEMY_SCENE: String = "res://src/scenes/enemies/enemy.tscn"
 const DOOR_SCENE: String = "res://src/scenes/interactables/door.tscn"
+
+## Creature roster for the Forgotten Catacombs, with selection weights. Deeper
+## biomes will carry their own roster on the floor config; this stays here only
+## while the catacombs are the sole biome.
+const ENEMY_ROSTER: Array[String] = [
+	"res://src/resources/enemies/skeleton_rattler.tres",
+	"res://src/resources/enemies/skeleton_warrior.tres",
+	"res://src/resources/enemies/bone_hulk.tres",
+]
+
+## Weights matching [constant ENEMY_ROSTER]. The elite is rare on purpose: a
+## hulk should be a decision about whether to fight at all.
+const ENEMY_WEIGHTS: Array[float] = [4.0, 3.0, 0.6]
 const TRAP_SCENE: String = "res://src/scenes/interactables/trap.tscn"
 const KEY_SCENE: String = "res://src/scenes/interactables/dungeon_key.tscn"
 const EXTRACTION_SCENE: String = "res://src/scenes/interactables/extraction_point.tscn"
@@ -30,6 +44,7 @@ class Built:
 	var doors: Array[Door] = []
 	var traps: Array[Trap] = []
 	var torches: Array[Torch] = []
+	var enemies: Array[Enemy] = []
 	var extraction: ExtractionPoint = null
 	var key: DungeonKey = null
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
@@ -128,6 +143,28 @@ static func _build_doors(
 		built.doors.append(door)
 
 
+## Places a creature at every validated spawn point.
+##
+## Selection is drawn from a stream derived from the recorded run seed, so the
+## same seed always produces the same creatures in the same places. Nothing here
+## may touch an unseeded random source.
+static func _build_enemies(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+	var rng: DeterministicRng = DeterministicRng.new(plan.plan_seed).derive("enemies")
+	var scene: PackedScene = load(ENEMY_SCENE)
+
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	for weight in ENEMY_WEIGHTS:
+		weights.append(weight)
+
+	for spawn in built.enemy_spawns:
+		var definition: EnemyDefinition = load(ENEMY_ROSTER[rng.pick_weighted_index(weights)])
+		var enemy: Enemy = scene.instantiate()
+		enemy.definition = definition
+		parent.add_child(enemy)
+		enemy.global_position = spawn
+		built.enemies.append(enemy)
+
+
 static func _build_contents(plan: FloorPlan, parent: Node2D, built: Built) -> void:
 	var trap_scene: PackedScene = load(TRAP_SCENE)
 	var torch_scene: PackedScene = load(TORCH_SCENE)
@@ -148,6 +185,8 @@ static func _build_contents(plan: FloorPlan, parent: Node2D, built: Built) -> vo
 			built.torches.append(torch)
 
 		built.enemy_spawns.append_array(room.enemy_spawns)
+
+	_build_enemies(plan, parent, built)
 
 	var extraction: ExtractionPoint = load(EXTRACTION_SCENE).instantiate()
 	extraction.name = "ExtractionPoint"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Still bone, so still weak to blunt, but massive enough to shrug off the
+; impact that rocks a lesser skeleton.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.8
+pierce = 0.45
+blunt = 1.4
+stagger = 0.35

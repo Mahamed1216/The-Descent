@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The warrior. A long readable windup, which is the swing the parry window was
+; designed around.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"rusted_cleave"
+display_name = "Cleave"
+damage = 15.0
+kind = 0
+stagger = 24.0
+knockback = 70.0
+windup = 0.42
+active = 0.11
+recovery = 0.38
+reach = 26.0
+arc_degrees = 100.0
+stamina_cost = 12.0
+parryable = true
+blockable = true

@@ -39,6 +39,13 @@ extends Resource
 ## How many traps to arm, subject to available hazard points.
 @export_range(0, 12, 1) var trap_count: int = 2
 
+## How many creatures to place, subject to available spawn points.
+##
+## Sampled rather than filling every authored point. Templates offer more
+## positions than a floor should use so that the same room reads differently
+## from one run to the next, and so a floor is dangerous rather than crowded.
+@export_range(0, 60, 1) var enemy_count: int = 9
+
 ## How many light points to actually light. Kept low: an already lit floor would
 ## undo the darkness rule.
 @export_range(0, 20, 1) var lit_point_count: int = 2

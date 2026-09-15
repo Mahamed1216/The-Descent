@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The elite. Unparryable and heavy enough to break a guard outright, so the only
+; answer is to not be there. Blunt, which its own kind are weak to.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"hulk_slam"
+display_name = "Slam"
+damage = 30.0
+kind = 2
+stagger = 70.0
+knockback = 190.0
+windup = 0.62
+active = 0.14
+recovery = 0.55
+reach = 32.0
+arc_degrees = 120.0
+stamina_cost = 20.0
+parryable = false
+blockable = true

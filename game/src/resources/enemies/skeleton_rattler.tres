@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=7 format=3]
+
+; Normal. Fragile and quick, with no guard at all. It closes distance and forces
+; movement rather than rewarding patience, so it is the variant that punishes a
+; player who stands still to charge a heavy swing.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/combat/skeleton_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/skeleton_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/bone_claw.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/rattler_movement.tres" id="6_movement"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"skeleton_rattler"
+display_name = "Rattler"
+health = 26.0
+resistances = ExtResource("2_resist")
+stagger_threshold = 30.0
+stagger_decay = 20.0
+stagger_duration = 0.55
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+attack_cooldown = 0.95
+engage_ratio = 0.85
+body_radius = 4.5
+silhouette_height = 13.0
+silhouette_width = 7.0
+body_colour = Color(0.82, 0.80, 0.72, 1)
+eye_colour = Color(0.95, 0.72, 0.35, 1)
+footstep_loudness = 55.0

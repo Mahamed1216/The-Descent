@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The elite. Half blind and slow to notice, but once it has committed it holds
+; the memory far longer than the lesser dead, so hiding from it is a matter of
+; leaving rather than waiting.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 110.0
+fov_degrees = 100.0
+dark_sight_range = 22.0
+hearing_sensitivity = 1.6
+hearing_wall_penalty = 60.0
+awareness_gain = 1.8
+awareness_decay = 0.2
+hearing_awareness = 0.55
+memory_seconds = 16.0

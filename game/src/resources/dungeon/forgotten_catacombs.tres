@@ -21,5 +21,6 @@ branch_chance = 0.28
 extra_connections = 3
 min_route_length = 4
 trap_count = 2
+enemy_count = 9
 lit_point_count = 2
 max_attempts = 24

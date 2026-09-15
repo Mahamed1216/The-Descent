@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=7 format=3]
+
+; Elite. Slow, half blind, and almost impossible to stagger, with a slam that
+; cannot be parried and will break a worn guard outright. The answer is not to
+; be standing there, which is what makes it a room controller rather than a
+; chaser. Its stagger resistance is 0.35, so hammers are the only real answer.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/hulk_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/hulk_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/hulk_slam.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/hulk_movement.tres" id="6_movement"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"bone_hulk"
+display_name = "Bone Hulk"
+health = 120.0
+resistances = ExtResource("2_resist")
+stagger_threshold = 140.0
+stagger_decay = 26.0
+stagger_duration = 0.9
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+attack_cooldown = 2.4
+engage_ratio = 0.9
+body_radius = 8.0
+silhouette_height = 22.0
+silhouette_width = 15.0
+body_colour = Color(0.62, 0.58, 0.52, 1)
+eye_colour = Color(0.95, 0.40, 0.32, 1)
+footstep_loudness = 150.0

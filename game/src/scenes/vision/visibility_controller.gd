@@ -116,6 +116,16 @@ func get_segments() -> PackedVector2Array:
 	return _segments
 
 
+## Every light currently burning on this floor.
+##
+## Creatures need this to judge whether a point is lit, exactly as the player's
+## field does. A creature that could see an unlit target the player cannot would
+## be receiving impossible information.
+func get_lights() -> Array[LightSource]:
+	_rebuild_lights()
+	return _light_list
+
+
 ## Sets whose eyes the level is seen through.
 func set_viewer(viewer: Node2D) -> void:
 	_viewer = viewer

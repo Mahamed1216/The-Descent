@@ -32,7 +32,14 @@ func _ready() -> void:
 
 	_player.global_position = _plan.entrance_position
 	_visibility.set_viewer(_player)
-	Log.info("Floor", _plan.describe())
+	_player.died.connect(_on_player_died)
+
+	# Offering the player to a creature tells it nothing. Whether it ever knows
+	# anything depends entirely on light, line of sight, range and noise.
+	for enemy in _built.enemies:
+		enemy.set_sense_candidate(_player)
+
+	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
 
 
 func _process(_delta: float) -> void:
@@ -75,6 +82,14 @@ func _on_extracted(_actor: Node) -> void:
 	SceneRouter.goto_boot()
 
 
+## Dying ends the run with nothing secured. Phase 6 adds what that costs.
+func _on_player_died() -> void:
+	RunState.end_run(false)
+	Log.info("Floor", "the run ended in the dark")
+	await get_tree().create_timer(1.5).timeout
+	SceneRouter.goto_boot()
+
+
 func _describe_state() -> String:
 	if _plan == null:
 		return "floor generation failed, see the log"
@@ -98,6 +113,11 @@ func _describe_state() -> String:
 						% _plan.route_length(_plan.entrance_index, _plan.extraction_index)
 					),
 					"traps     %d armed of %d" % [armed, _built.traps.size()],
+					"creatures %d alive of %d" % [_living_enemies(), _built.enemies.size()],
+					(
+						"health    %d%%"
+						% roundi(_player.get_combatant().get_health().get_ratio() * 100.0)
+					),
 					"keys      %s" % ("none" if keys.is_empty() else ", ".join(keys)),
 					"explored  %d cells" % _visibility.get_explored_map().get_explored_count(),
 					"fps       %d" % Engine.get_frames_per_second(),
@@ -105,3 +125,11 @@ func _describe_state() -> String:
 			)
 		)
 	)
+
+
+func _living_enemies() -> int:
+	var alive: int = 0
+	for enemy in _built.enemies:
+		if is_instance_valid(enemy) and not enemy.get_combatant().is_dead():
+			alive += 1
+	return alive

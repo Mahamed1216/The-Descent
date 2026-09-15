@@ -277,19 +277,19 @@ static func _choose_key_room(plan: FloorPlan, door: FloorPlan.Doorway) -> int:
 static func _place_contents(plan: FloorPlan, config: FloorConfig, rng: DeterministicRng) -> void:
 	var trap_slots: Array[Array] = []
 	var light_slots: Array[Array] = []
+	var enemy_slots: Array[Array] = []
 
 	for index in plan.rooms.size():
 		var room: FloorPlan.PlacedRoom = plan.rooms[index]
 		var origin: Vector2 = plan.cell_origin(room.cell)
 
-		for spawn in room.definition.enemy_spawns:
-			room.enemy_spawns.append(origin + spawn)
-
-		# The entrance is never trapped. Dying to a floor spike before the run
-		# has begun is not tension, it is a bad joke.
+		# The entrance is left clear. Neither a trap nor a creature belongs in
+		# the room a run begins in, before the player has taken a step.
 		if index != plan.entrance_index:
 			for point in room.definition.hazard_points:
 				trap_slots.append([index, origin + point])
+			for spawn in room.definition.enemy_spawns:
+				enemy_slots.append([index, origin + spawn])
 		for point in room.definition.light_points:
 			light_slots.append([index, origin + point])
 
@@ -300,6 +300,10 @@ static func _place_contents(plan: FloorPlan, config: FloorConfig, rng: Determini
 	rng.shuffle(light_slots)
 	for lit in mini(config.lit_point_count, light_slots.size()):
 		plan.rooms[light_slots[lit][0]].lights.append(light_slots[lit][1])
+
+	rng.shuffle(enemy_slots)
+	for placed in mini(config.enemy_count, enemy_slots.size()):
+		plan.rooms[enemy_slots[placed][0]].enemy_spawns.append(enemy_slots[placed][1])
 
 
 static func _resolve_positions(plan: FloorPlan) -> void:

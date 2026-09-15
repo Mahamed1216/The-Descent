@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BlockProfile" load_steps=2 format=3]
+
+; A shield with no parry of its own: the window is zero, so it only ever blocks.
+; Parrying is the player's tool, not the dead's.
+
+[ext_resource type="Script" path="res://src/domain/combat/block_profile.gd" id="1_block"]
+
+[resource]
+script = ExtResource("1_block")
+parry_window = 0.0
+parry_recovery = 0.0
+parry_cooldown = 0.0
+arc_degrees = 110.0
+damage_reduction = 0.6
+stamina_per_damage = 1.1
+parry_stagger = 0.0
+guard_break_stagger = 55.0
