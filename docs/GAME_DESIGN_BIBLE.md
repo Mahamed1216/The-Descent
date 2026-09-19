@@ -123,9 +123,19 @@ Hidden biomes include the Drowned Temple, Crystal Cavern, Blood Cathedral, Titan
 
 ## PvPvE
 
-The long term target is four to six small parties in one large instance. Teams might never meet, but sound, opened doors, extinguished torches, corpses, and missing loot reveal activity. Proximity voice can create negotiation, deception, cooperation, and betrayal.
+The target is **six parties of three, eighteen players, in one instance**. Teams might never meet, but sound, opened doors, extinguished torches, corpses, and missing loot reveal activity. Proximity voice can create negotiation, deception, cooperation, and betrayal.
 
 Build and balance the PvE vertical slice before multiplayer.
+
+### Floor size is set by the party count
+
+Eighteen players in one instance is a design constraint on the generator, not only a server number. **Meeting another party must read as an event rather than as the default.** A floor small enough that six parties are on top of each other from the first minute turns every descent into a deathmatch, which is not the game: the tension is supposed to come from not knowing whether anyone else is down there.
+
+That is what sets floor size, and it is why floor size cannot wait for multiplayer. Every room template and every generator rule authored against a twelve room floor would have to be redone once the floor grew, so **the floors grow first and the multiplayer that needs them stays Phase 11**.
+
+### Six parties need six ways in
+
+A second consequence, recorded now so the generator is not built twice against a single entrance assumption: the floor currently has exactly one entrance, hardcoded to the first room grown. Six parties arriving through one door arrive on top of each other however large the floor is, so the generator eventually needs **several entry points, chosen far apart on the room graph**. The implementation is Phase 11; the assumption it invalidates is in the generator today.
 
 ## Economy
 

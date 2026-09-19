@@ -236,3 +236,56 @@ func test_a_light_that_does_not_dazzle_leaves_the_viewer_clear_sighted() -> void
 	assert_float(field.effective_view_distance()).is_equal(profile.view_distance)
 	# It still lights what it lights. Only glare ignores it.
 	assert_float(field.light_level_at(Vector2.ZERO)).is_greater(0.45)
+
+
+func test_culling_distant_walls_never_changes_the_answer() -> void:
+	# The field drops walls too far away to block any lighting ray, so deciding
+	# whether one urn is lit costs rays against a room rather than against a
+	# floor. That is only allowed if it is exact, so this asks the same questions
+	# of a field holding a whole floor's walls and of one holding only the near
+	# wall, and requires the same answers.
+	var profile: VisionProfile = _profile(190.0)
+	var torch: LightSource = LightSource.new(Vector2(40.0, 0.0), 150.0)
+	var lights: Array[LightSource] = [torch]
+
+	var near: PackedVector2Array = _two_rooms_with_doorway()
+	var far: PackedVector2Array = near.duplicate()
+	# Walls a long way off, which cannot stand between the torch and anything the
+	# viewer can see, and so must not change a single verdict.
+	for step in 200:
+		var x: float = 4000.0 + float(step) * 64.0
+		far.append(Vector2(x, -2000.0))
+		far.append(Vector2(x, 2000.0))
+
+	var culled: VisionField = VisionField.new()
+	culled.update(Vector2.ZERO, profile, far, lights)
+	var whole: VisionField = VisionField.new()
+	whole.update(Vector2.ZERO, profile, near, lights)
+
+	var disagreements: Array[String] = []
+	for y in range(-160, 161, 20):
+		for x in range(-160, 241, 20):
+			var point: Vector2 = Vector2(float(x), float(y))
+			if culled.is_point_visible(point) != whole.is_point_visible(point):
+				disagreements.append("%d,%d" % [x, y])
+	(
+		assert_array(disagreements)
+		. override_failure_message(
+			"culling changed the verdict at %s" % [disagreements.slice(0, 5)]
+		)
+		. is_empty()
+	)
+
+
+func test_a_wall_inside_the_lighting_reach_is_still_obeyed() -> void:
+	# The other half of the rule above: the cull must not be so keen that it
+	# drops the wall the light is actually standing behind. Without this the
+	# test above would pass on a field that had stopped looking at walls at all.
+	var profile: VisionProfile = _profile(400.0)
+	var torch: LightSource = LightSource.new(Vector2(200.0, 0.0), 300.0)
+	var lights: Array[LightSource] = [torch]
+
+	var field: VisionField = VisionField.new()
+	field.update(Vector2.ZERO, profile, _two_rooms_with_doorway(), lights)
+	# Behind the wall from the viewer, and the torch is on the far side of it.
+	assert_bool(field.is_point_visible(Vector2(ROOM_WALL_X - 10.0, 90.0))).is_false()

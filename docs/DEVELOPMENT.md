@@ -370,10 +370,14 @@ The prototype room also measures whether light crosses a wall:
 `-- --no-overlay --probe` prints the brightness on both sides of a lit wall pair,
 and the far side must read 0.000.
 
-`tools/migrate_world_scale.gd` doubled the world for the move to 480x270 and is
-kept as the record of what it changed. It is one shot: running it again would
-double everything a second time. See
-[decision 0009](decisions/0009-480x270-and-doubled-world-scale.md).
+`tools/migrate_world_scale.gd` doubled the world for the move to 480x270 and
+again for the move to 960x540, and is kept as the record of what it changed. It
+doubles whatever it finds, so running it again would double everything a third
+time. It also only knows the rules it is given: before the second run, five
+classes of value authored since the first were invisible to it and would have
+been left at half scale. **Audit the resource classes against its rules before
+ever running it again.** See
+[decision 0011](decisions/0011-960x540-and-a-character-worth-sixty-four-pixels.md).
 
 ### Characters
 

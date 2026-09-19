@@ -1,7 +1,8 @@
 # 0009: 480x270 internal resolution and a doubled world scale
 
 Date: 2026-09-17
-Status: Accepted. Supersedes the resolution in [0002](0002-pixel-resolution-and-scaling.md).
+Status: Superseded by [0011](0011-960x540-and-a-character-worth-sixty-four-pixels.md).
+Superseded the resolution in [0002](0002-pixel-resolution-and-scaling.md).
 
 ## Context
 

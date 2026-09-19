@@ -25,6 +25,15 @@ const ENDPOINT_EPSILON: float = 0.01
 ## from its corners, in pixels. Smaller than any tile, larger than any rounding.
 const PROBE: float = 1.0
 
+## Side of the grid the buried edge test buckets walls into, in pixels.
+##
+## Wider than a wall is thick and narrower than a room, so a wall lands in a
+## handful of buckets and a bucket holds a handful of walls.
+const BUCKET: float = 256.0
+
+## Returned for a grid cell no wall reaches, so the lookup allocates nothing.
+const EMPTY_BUCKET: Array = []
+
 
 ## Distance along [param direction] to the nearest segment, or [constant NO_HIT].
 ##
@@ -108,7 +117,14 @@ static func cull_to_radius(
 ##
 ## Measured on the catacombs: 613 segments a floor before, 405 after, and the
 ## median sweep from 344ms back to the low hundreds.
+##
+## The test for a buried edge used to ask every other rectangle on the floor,
+## which is quadratic and showed up the moment floors were made bigger: 6ms at
+## twelve rooms, 111ms at forty eight, 183ms at sixty. A wall can only be buried
+## by one it touches, so the rectangles are bucketed by position first and each
+## edge asks its own neighbourhood.
 static func rects_to_segments(rects: Array[Rect2]) -> PackedVector2Array:
+	var buckets: Dictionary = _bucket(rects)
 	var segments: PackedVector2Array = PackedVector2Array()
 	for index in rects.size():
 		var rect: Rect2 = rects[index]
@@ -122,7 +138,7 @@ static func rects_to_segments(rects: Array[Rect2]) -> PackedVector2Array:
 		for edge in 4:
 			var from: Vector2 = corners[edge]
 			var to: Vector2 = corners[(edge + 1) % 4]
-			if _is_buried(rects, index, from, to, outwards[edge]):
+			if _is_buried(rects, buckets, index, from, to, outwards[edge]):
 				continue
 			segments.append(from)
 			segments.append(to)
@@ -135,18 +151,53 @@ static func rects_to_segments(rects: Array[Rect2]) -> PackedVector2Array:
 ## Two rectangles that each cover half of it do not count. The test is deliberately
 ## the simple one: missing a buried edge costs a little speed, wrongly dropping a
 ## visible one would open a hole in a wall.
+##
+## Only the rectangles registered in the near probe's own bucket are asked, which
+## is exact rather than an approximation: burying requires covering that probe,
+## and anything covering it was registered there.
 static func _is_buried(
-	rects: Array[Rect2], index: int, from: Vector2, to: Vector2, outward: Vector2
+	rects: Array[Rect2],
+	buckets: Dictionary,
+	index: int,
+	from: Vector2,
+	to: Vector2,
+	outward: Vector2
 ) -> bool:
 	var along: Vector2 = (to - from).normalized() * PROBE
 	var near: Vector2 = from + outward * PROBE + along
 	var far: Vector2 = to + outward * PROBE - along
-	for other in rects.size():
+	for other: int in buckets.get(_cell_of(near), EMPTY_BUCKET):
 		if other == index:
 			continue
 		if rects[other].has_point(near) and rects[other].has_point(far):
 			return true
 	return false
+
+
+## Which rectangles touch each grid cell, as cell to indices into [param rects].
+static func _bucket(rects: Array[Rect2]) -> Dictionary:
+	var buckets: Dictionary = {}
+	for index in rects.size():
+		var rect: Rect2 = rects[index]
+		# Grown by the probe distance, so a rectangle that buries an edge lying
+		# just outside it is registered in the cell that edge probes into.
+		var grown: Rect2 = rect.grow(PROBE)
+		var first: Vector2i = _cell_of(grown.position)
+		var last: Vector2i = _cell_of(grown.end)
+		for y in range(first.y, last.y + 1):
+			for x in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(x, y)
+				if not buckets.has(cell):
+					buckets[cell] = []
+				# Held as an Array rather than a packed one: a packed array is a
+				# value, so appending through the dictionary would append to a copy.
+				var list: Array = buckets[cell]
+				list.append(index)
+	return buckets
+
+
+static func _cell_of(point: Vector2) -> Vector2i:
+	return Vector2i((point / BUCKET).floor())
 
 
 ## Builds the four segments of a rectangle, for walls and closed doors.

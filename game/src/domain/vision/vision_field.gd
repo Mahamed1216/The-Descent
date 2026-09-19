@@ -25,6 +25,21 @@ var adapted_dark_sight: float = 0.0
 var _origin: Vector2 = Vector2.ZERO
 var _profile: VisionProfile = null
 var _segments: PackedVector2Array = PackedVector2Array()
+## The walls close enough to matter to this viewer, worked out once per update.
+##
+## Every lighting question this field answers is a ray between a light in range
+## of a point and a point inside the sweep, so no such ray leaves a disc around
+## the origin of the view distance plus the widest light. A wall outside that
+## disc cannot cross any of them, which makes dropping it exact rather than an
+## approximation.
+##
+## Without this, deciding whether one urn is lit costs a ray against every wall
+## on the floor, and that is paid per sample point, per concealable, per frame.
+## Measured on the catacombs at 48 rooms: 1.19ms for one such query against the
+## whole floor, against 0.28ms at 12 rooms. It is the one cost that grows with
+## how big the floor is rather than with what is near the viewer, which is why
+## floors could not be made bigger until it was gone.
+var _near_segments: PackedVector2Array = PackedVector2Array()
 var _lights: Array[LightSource] = []
 var _polygon: PackedVector2Array = PackedVector2Array()
 var _display_polygon: PackedVector2Array = PackedVector2Array()
@@ -47,6 +62,7 @@ func update(
 	_profile = profile
 	_segments = segments
 	_lights = lights
+	_near_segments = Occlusion.cull_to_radius(origin, segments, _lighting_reach())
 
 	# Lights and segments are assigned first because how far this viewer can see
 	# depends on how much light it is standing in, and that cannot be measured
@@ -111,7 +127,7 @@ func is_point_revealed(point: Vector2) -> bool:
 	var dark_sight: float = effective_dark_vision_radius()
 	if dark_sight > 0.0 and _origin.distance_to(point) <= dark_sight:
 		return true
-	return LightField.is_lit(point, _lights, _segments)
+	return LightField.is_lit(point, _lights, _near_segments)
 
 
 ## How far the viewer sees with no light at all right now: an organ's dark vision
@@ -136,7 +152,7 @@ func is_any_point_visible(points: PackedVector2Array) -> bool:
 
 ## Combined brightness at [param point], for light sensitivity and for art.
 func light_level_at(point: Vector2) -> float:
-	return LightField.level_at(point, _lights, _segments)
+	return LightField.level_at(point, _lights, _near_segments)
 
 
 ## Whether the viewer is standing in light bright enough to impair it.
@@ -162,4 +178,24 @@ func light_on_viewer() -> float:
 	for light in _lights:
 		if light.dazzles:
 			outside.append(light)
-	return LightField.level_at(_origin, outside, _segments)
+	return LightField.level_at(_origin, outside, _near_segments)
+
+
+## How far from the origin a lighting ray can reach, which is what
+## [member _near_segments] is culled to.
+##
+## Taken from the profile rather than from [method effective_view_distance],
+## because that asks whether the viewer is dazzled, which asks how much light
+## reaches them, which is the question this is being worked out to answer. The
+## unreduced distance is an upper bound on the reduced one either way, and a
+## radius that is too generous only costs a little speed.
+func _lighting_reach() -> float:
+	var sight: float = effective_dark_vision_radius()
+	if _profile != null:
+		var dazzled: float = _profile.view_distance * maxf(0.0, _profile.dazzled_view_multiplier)
+		sight = maxf(sight, maxf(_profile.view_distance, dazzled))
+
+	var widest: float = 0.0
+	for light in _lights:
+		widest = maxf(widest, light.radius)
+	return sight + widest
