@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ArmourSet" load_steps=5 format=3]
+
+; The ranger's armour. Light leather between the Knight's plate and the
+; Assassin's cloth, built around watching from the dark: Keen Sense at four
+; pieces sees further in darkness, and further still for standing still.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_set.gd" id="1_set"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/archer_2.tres" id="2_two"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/archer_4.tres" id="3_four"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/archer_6.tres" id="4_six"]
+
+[resource]
+script = ExtResource("1_set")
+id = &"archer"
+display_name = "Archer"
+description = "Leather for watching from the dark. Sees further there than anyone, and furthest for keeping still."
+tiers = [ExtResource("2_two"), ExtResource("3_four"), ExtResource("4_six")]

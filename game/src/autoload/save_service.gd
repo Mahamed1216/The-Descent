@@ -159,11 +159,12 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 	var working: Dictionary = document.duplicate(true)
 	var version: int = from_version
 
-	# Version 1 is the current format, so there is nothing to migrate yet.
-	# Future steps take the shape:
-	#   if version == 1:
-	#       working["stash"] = _migrate_stash_v1_to_v2(working.get("stash", {}))
-	#       version = 2
+	# v1 predates the profile entirely. It is given an empty one rather than
+	# being refused: the file is readable, it simply has nothing in it yet.
+	if version == 1:
+		if not working.has("profile"):
+			working["profile"] = {}
+		version = 2
 
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:

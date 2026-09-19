@@ -1,9 +1,112 @@
-[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=22 format=3]
 
-; Cluttered with bone racks. Broken sightlines make it an ambush space, which is
-; why it carries more spawns and more hazard points than a plain hall.
+; A crypt, in the shape language of the references: the north end is the altar
+; end, its wall thickened into niches with statues standing in them and its
+; corners stepped in stone. The south end is the way in, flanked by two stubs of
+; wall, and left open.
+;
+; That is also why the lights are in the north half. A brazier reaches most of a
+; room, so a lit room only keeps somewhere dark to stand if its light sits at one
+; end and the other end is open floor. The dark corners a careful player uses are
+; the two the room is entered through.
+;
+; Broken sightlines still make it an ambush space, which is why it carries more
+; spawns and more hazard points than a plain hall. The tomb and the sarcophagi do
+; not block sight, so what breaks it is the shape: the niches, the alcoves down
+; each side, and the stubs at the entry.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="3_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/bone_shelf.tres" id="4_shelf"]
+[ext_resource type="Resource" path="res://src/resources/props/tomb.tres" id="5_tomb"]
+[ext_resource type="Resource" path="res://src/resources/props/candelabra.tres" id="6_candelabra"]
+[ext_resource type="Resource" path="res://src/resources/props/sarcophagus.tres" id="7_sarcophagus"]
+[ext_resource type="Resource" path="res://src/resources/props/skull_pile.tres" id="8_skulls"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="9_chain"]
+[ext_resource type="Resource" path="res://src/resources/props/skeleton.tres" id="10_skeleton"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="11_bones"]
+
+[sub_resource type="Resource" id="Prop_statue_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(160, 124)
+
+[sub_resource type="Resource" id="Prop_statue_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(608, 124)
+flip = true
+
+[sub_resource type="Resource" id="Prop_shelf_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_shelf")
+position = Vector2(96, 188)
+
+[sub_resource type="Resource" id="Prop_shelf_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_shelf")
+position = Vector2(672, 188)
+flip = true
+
+[sub_resource type="Resource" id="Prop_tomb"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_tomb")
+position = Vector2(384, 320)
+
+[sub_resource type="Resource" id="Prop_candelabra_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_candelabra")
+position = Vector2(304, 320)
+
+[sub_resource type="Resource" id="Prop_candelabra_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_candelabra")
+position = Vector2(464, 320)
+flip = true
+
+[sub_resource type="Resource" id="Prop_sarcophagus_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_sarcophagus")
+position = Vector2(224, 240)
+
+[sub_resource type="Resource" id="Prop_sarcophagus_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_sarcophagus")
+position = Vector2(544, 240)
+flip = true
+
+[sub_resource type="Resource" id="Prop_skulls_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_skulls")
+position = Vector2(256, 160)
+
+[sub_resource type="Resource" id="Prop_skulls_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_skulls")
+position = Vector2(512, 160)
+flip = true
+
+[sub_resource type="Resource" id="Prop_chain_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("9_chain")
+position = Vector2(256, 128)
+
+[sub_resource type="Resource" id="Prop_chain_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("9_chain")
+position = Vector2(512, 128)
+
+[sub_resource type="Resource" id="Prop_skeleton"]
+script = ExtResource("2_placement")
+definition = ExtResource("10_skeleton")
+position = Vector2(192, 480)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("11_bones")
+position = Vector2(352, 416)
+flip = true
 
 [resource]
 script = ExtResource("1_room")
@@ -14,8 +117,11 @@ allowed_doors = 15
 min_doors = 1
 max_doors = 3
 weight = 2.5
-interior_walls = [Rect2(32, 32, 48, 12), Rect2(112, 32, 48, 12), Rect2(32, 100, 48, 12), Rect2(112, 100, 48, 12), Rect2(88, 56, 16, 32)]
-enemy_spawns = [Vector2(56, 72), Vector2(136, 72), Vector2(96, 120)]
-hazard_points = [Vector2(56, 24), Vector2(136, 120)]
-light_points = [Vector2(96, 24)]
-focal_point = Vector2(96, 72)
+interior_walls = [Rect2(64, 64, 64, 64), Rect2(192, 64, 128, 64), Rect2(448, 64, 128, 64), Rect2(640, 64, 64, 64), Rect2(128, 128, 64, 64), Rect2(576, 128, 64, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = [Vector2(224, 288), Vector2(544, 288), Vector2(384, 416)]
+hazard_points = [Vector2(224, 384), Vector2(544, 384)]
+loot_points = [Vector2(96, 288), Vector2(672, 288), Vector2(192, 416), Vector2(576, 416)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 480)
+prop_points = [SubResource("Prop_statue_west"), SubResource("Prop_statue_east"), SubResource("Prop_shelf_west"), SubResource("Prop_shelf_east"), SubResource("Prop_tomb"), SubResource("Prop_candelabra_west"), SubResource("Prop_candelabra_east"), SubResource("Prop_sarcophagus_west"), SubResource("Prop_sarcophagus_east"), SubResource("Prop_skulls_west"), SubResource("Prop_skulls_east"), SubResource("Prop_chain_west"), SubResource("Prop_chain_east"), SubResource("Prop_skeleton"), SubResource("Prop_bones")]
+decal_density = 0.12

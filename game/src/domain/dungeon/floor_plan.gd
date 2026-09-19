@@ -10,6 +10,18 @@ extends RefCounted
 ## generating the same seed, which is why nothing here may come from an
 ## unseeded random source.
 
+## How lit a room is.
+##
+## [b]DARK[/b] has nothing burning and is the default, because darkness is the
+## game rather than the absence of content. [b]SPARSE[/b] has one brazier, which
+## marks a room without making it safe. [b]LIT[/b] burns everything authored in
+## it and is a landmark: somewhere to fight on your terms, and somewhere you can
+## be seen doing it.
+enum Lighting { DARK, SPARSE, LIT }
+
+## Names matching [enum Lighting], for logs and test failures.
+const LIGHTING_NAMES: Array[String] = ["dark", "sparse", "lit"]
+
 
 ## One room placed on the grid.
 class PlacedRoom:
@@ -27,6 +39,12 @@ class PlacedRoom:
 	var lights: PackedVector2Array = PackedVector2Array()
 	## Enemy spawn positions in world pixels.
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
+	## Searchable container positions in world pixels.
+	var containers: PackedVector2Array = PackedVector2Array()
+	## Burning wall sconce positions in world pixels.
+	var sconces: PackedVector2Array = PackedVector2Array()
+	## How lit this room is, as a [enum FloorPlan.Lighting] value.
+	var lighting: int = Lighting.DARK
 
 	func _init(room_cell: Vector2i = Vector2i.ZERO) -> void:
 		cell = room_cell
@@ -54,11 +72,18 @@ class Doorway:
 
 var plan_seed: int = 0
 var depth: int = 1
-var cell_size: Vector2i = Vector2i(192, 144)
+var cell_size: Vector2i = Vector2i(768, 576)
 var rooms: Array[PlacedRoom] = []
 var doors: Array[Doorway] = []
 var entrance_index: int = -1
 var extraction_index: int = -1
+
+## Room holding the stairs down, or -1 on a floor with no way deeper.
+##
+## Deliberately a different room from the extraction point. If the way out and
+## the way down were the same place, "extract or descend" would not be a decision
+## about where to walk, only about which key to press when you arrived.
+var descent_index: int = -1
 
 ## Room holding the key to the locked door, or -1 when the floor has no lock.
 var key_room_index: int = -1
@@ -69,6 +94,8 @@ var key_position: Vector2 = Vector2.ZERO
 var entrance_position: Vector2 = Vector2.ZERO
 ## Where the extraction point stands, in world pixels.
 var extraction_position: Vector2 = Vector2.ZERO
+## Where the stairs down stand, in world pixels.
+var descent_position: Vector2 = Vector2.ZERO
 
 
 ## World position of a cell's top left corner.
@@ -148,6 +175,14 @@ func trap_count() -> int:
 	var total: int = 0
 	for room in rooms:
 		total += room.traps.size()
+	return total
+
+
+## Total searchable containers placed on this floor.
+func container_count() -> int:
+	var total: int = 0
+	for room in rooms:
+		total += room.containers.size()
 	return total
 
 

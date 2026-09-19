@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/scenes/interactables/extraction_point.gd" id="1_extraction"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
-size = Vector2(28, 36)
+size = Vector2(112, 144)
 
 [node name="ExtractionPoint" type="Area2D"]
 collision_layer = 8
@@ -13,7 +13,7 @@ script = ExtResource("1_extraction")
 prompt = "Extract"
 
 [node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -18)
+position = Vector2(0, -72)
 shape = SubResource("RectangleShape2D_gate")
 
 [node name="Visual" type="Node2D" parent="."]

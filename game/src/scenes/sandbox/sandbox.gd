@@ -20,36 +20,36 @@ extends Node2D
 
 const WALLS: Array[Rect2] = [
 	# Starting chamber, west side, split to leave the corridor mouth open
-	# between y = -20 and y = 28.
-	Rect2(-120.0, -80.0, 8.0, 60.0),
-	Rect2(-120.0, 28.0, 8.0, 60.0),
+	# between y = -40 and y = 56.
+	Rect2(-480.0, -320.0, 32.0, 240.0),
+	Rect2(-480.0, 112.0, 32.0, 240.0),
 	# Starting chamber, north side, split to leave the doorway the north door
-	# fills, between x = -18 and x = 18.
-	Rect2(-120.0, -80.0, 102.0, 8.0),
-	Rect2(18.0, -80.0, 50.0, 8.0),
-	Rect2(-120.0, 80.0, 176.0, 8.0),
-	# East dividing wall, with a doorway gap between y = -14 and y = 14.
-	Rect2(48.0, -80.0, 8.0, 66.0),
-	Rect2(48.0, 14.0, 8.0, 74.0),
+	# fills, between x = -36 and x = 36.
+	Rect2(-480.0, -320.0, 408.0, 32.0),
+	Rect2(72.0, -320.0, 200.0, 32.0),
+	Rect2(-480.0, 320.0, 704.0, 32.0),
+	# East dividing wall, with a doorway gap between y = -28 and y = 28.
+	Rect2(192.0, -320.0, 32.0, 264.0),
+	Rect2(192.0, 56.0, 32.0, 296.0),
 	# East room.
-	Rect2(48.0, -80.0, 180.0, 8.0),
-	Rect2(48.0, 80.0, 180.0, 8.0),
-	Rect2(220.0, -80.0, 8.0, 168.0),
+	Rect2(192.0, -320.0, 720.0, 32.0),
+	Rect2(192.0, 320.0, 720.0, 32.0),
+	Rect2(880.0, -320.0, 32.0, 672.0),
 	# North room, reached through the door in the wall above.
-	Rect2(-60.0, -220.0, 8.0, 148.0),
-	Rect2(60.0, -220.0, 8.0, 148.0),
-	Rect2(-60.0, -220.0, 128.0, 8.0),
+	Rect2(-240.0, -880.0, 32.0, 592.0),
+	Rect2(240.0, -880.0, 32.0, 592.0),
+	Rect2(-240.0, -880.0, 512.0, 32.0),
 	# West corridor, long enough to run out of both light and view distance.
-	Rect2(-460.0, -28.0, 340.0, 8.0),
-	Rect2(-460.0, 28.0, 340.0, 8.0),
-	Rect2(-468.0, -28.0, 8.0, 64.0),
+	Rect2(-1840.0, -112.0, 1360.0, 32.0),
+	Rect2(-1840.0, 112.0, 1360.0, 32.0),
+	Rect2(-1872.0, -112.0, 32.0, 256.0),
 ]
 
 const FLOORS: Array[Rect2] = [
-	Rect2(-112.0, -72.0, 160.0, 152.0),
-	Rect2(56.0, -72.0, 164.0, 152.0),
-	Rect2(-52.0, -212.0, 112.0, 140.0),
-	Rect2(-460.0, -20.0, 348.0, 48.0),
+	Rect2(-448.0, -288.0, 640.0, 608.0),
+	Rect2(224.0, -288.0, 656.0, 608.0),
+	Rect2(-208.0, -848.0, 448.0, 560.0),
+	Rect2(-1840.0, -80.0, 1392.0, 192.0),
 ]
 
 const FLOOR_COLOUR: Color = Color(0.30, 0.27, 0.31)
@@ -67,7 +67,7 @@ var _north_door: Door = null
 @onready var _player: Player = %Player
 @onready var _camera: Camera2D = %Camera
 @onready var _visibility: VisibilityController = %Visibility
-@onready var _readout: Label = %Readout
+@onready var _readout: PixelLabel = %Readout
 @onready var _geometry: Node2D = %Geometry
 
 
@@ -89,15 +89,6 @@ func _process(_delta: float) -> void:
 	_readout.text = _describe_state()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("torch_toggle"):
-		_carried_torch.toggle()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("torch_drop"):
-		_drop_or_take_torch()
-		get_viewport().set_input_as_handled()
-
-
 func _build_lights() -> void:
 	var scene: PackedScene = load(TORCH_SCENE)
 
@@ -105,27 +96,30 @@ func _build_lights() -> void:
 	# makes the light both an advantage and a give-away.
 	_carried_torch = scene.instantiate()
 	_carried_torch.name = "CarriedTorch"
-	_carried_torch.radius = 74.0
+	_carried_torch.radius = 296.0
 	_carried_torch.add_to_group("torch")
-	_player.add_child(_carried_torch)
-	_carried_torch.position = Vector2(0.0, -6.0)
+	add_child(_carried_torch)
+	# Carrying, lighting and putting down a torch are the player's behaviour, so
+	# the sandbox only supplies the light. It used to own all three, which is why
+	# F and G did nothing at all on a real dungeon floor.
+	_player.attach_torch(_carried_torch, self)
 
 	# East room brazier, unlit. Touch it to light the adjacent room.
 	_east_brazier = scene.instantiate()
 	_east_brazier.name = "EastBrazier"
-	_east_brazier.radius = 96.0
+	_east_brazier.radius = 384.0
 	_east_brazier.lit = false
 	_east_brazier.add_to_group("torch")
-	_east_brazier.position = Vector2(150.0, 0.0)
+	_east_brazier.position = Vector2(600.0, 0.0)
 	add_child(_east_brazier)
 
 	# North room brazier, already burning behind a closed door. The room must
 	# stay black until the door opens.
 	var north_brazier: Torch = scene.instantiate()
 	north_brazier.name = "NorthBrazier"
-	north_brazier.radius = 110.0
+	north_brazier.radius = 440.0
 	north_brazier.add_to_group("torch")
-	north_brazier.position = Vector2(0.0, -150.0)
+	north_brazier.position = Vector2(0.0, -600.0)
 	add_child(north_brazier)
 
 
@@ -134,8 +128,10 @@ func _build_doors() -> void:
 
 	_north_door = scene.instantiate()
 	_north_door.name = "NorthDoor"
-	_north_door.panel = Rect2(-18.0, -4.0, 36.0, 8.0)
-	_north_door.position = Vector2(0.0, -76.0)
+	_north_door.panel = Rect2(-72.0, -16.0, 144.0, 32.0)
+	# A north door, so its two halves split across the passage rather than along it.
+	_north_door.side = RoomSide.Side.NORTH
+	_north_door.position = Vector2(0.0, -304.0)
 	_north_door.prompt = "Open door"
 	add_child(_north_door)
 
@@ -144,22 +140,12 @@ func _build_shade() -> void:
 	# A stand-in for a creature. It exists to prove that darkness hides entities
 	# as nodes rather than merely drawing them dark.
 	var shade: Node2D = load(SHADE_SCENE).instantiate()
-	shade.position = Vector2(140.0, 30.0)
+	shade.position = Vector2(560.0, 120.0)
 	add_child(shade)
 
 
-func _drop_or_take_torch() -> void:
-	if _carried_torch.get_parent() == _player:
-		# Placed torches stay where they were left, lighting a room the player
-		# has walked away from.
-		var world_position: Vector2 = _carried_torch.global_position
-		_carried_torch.reparent(self)
-		_carried_torch.global_position = world_position
-	else:
-		_carried_torch.reparent(_player)
-		_carried_torch.position = Vector2(0.0, -6.0)
-
-
+## Drawn at the depth of a real floor's tiles, which is where the scene puts the
+## geometry node, so a dropped item or a trap plate lies on top of it.
 func _on_geometry_draw() -> void:
 	for floor_rect in FLOORS:
 		_geometry.draw_rect(floor_rect, FLOOR_COLOUR, true)

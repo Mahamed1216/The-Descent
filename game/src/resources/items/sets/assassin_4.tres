@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tier")
 pieces_required = 4
-description = "Fleet: faster and cheaper to move"
+description = "Fleet: faster and cheaper to move, and sees 3x as far in the dark once still"
 reduction_slash = 0.04
 reduction_pierce = 0.05
 reduction_blunt = 0.03
@@ -15,3 +15,4 @@ move_multiplier = 1.06
 stamina_multiplier = 0.88
 carry_capacity_bonus = 0.0
 behaviour_id = &""
+still_darkness_sight = 3.0

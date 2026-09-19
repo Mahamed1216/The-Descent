@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RelicItem" load_steps=2 format=3]
+
+; The ultra rare protection relic. Five deaths it will answer for, and then it
+; is a cold lump of bone you are still carrying.
+;
+; Deliberately in the accessory slot, so wearing it costs the Pallbearer's Cord
+; and the carrying capacity that comes with it. Insurance you pay for in space
+; rather than in coin.
+
+[ext_resource type="Script" path="res://src/domain/items/relic_item.gd" id="1_relic"]
+
+[resource]
+script = ExtResource("1_relic")
+id = &"pallid_seal"
+display_name = "Pallid Seal"
+description = "A grave seal that answers for you. Five times it will take the debt a death leaves behind, and then it is only bone."
+slot = 8
+family = &"seal"
+tier = 3
+grid_size = Vector2i(1, 1)
+weight = 0.3
+condition_range = Vector2(1, 1)
+charges = 5
+protects_gear_on_death = true

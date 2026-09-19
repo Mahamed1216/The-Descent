@@ -12,7 +12,7 @@ extends RefCounted
 
 ## Edge length of one memory cell, in pixels. Coarser than a tile on purpose:
 ## map memory is meant to be approximate, not a free survey of the floor.
-const DEFAULT_CELL_SIZE: int = 16
+const DEFAULT_CELL_SIZE: int = 64
 
 var _cell_size: int
 var _cells: Dictionary = {}
@@ -62,12 +62,23 @@ func mark_polygon(polygon: PackedVector2Array) -> void:
 	var bounds: Rect2 = _polygon_bounds(polygon)
 	var first: Vector2i = cell_at(bounds.position)
 	var last: Vector2i = cell_at(bounds.position + bounds.size)
+	var size: float = float(_cell_size)
 
-	for x in range(first.x, last.x + 1):
-		for y in range(first.y, last.y + 1):
-			var cell: Vector2i = Vector2i(x, y)
-			if Geometry2D.is_point_in_polygon(cell_centre(cell), polygon):
-				_cells[cell] = true
+	# One row of cell centres at a time: where the row crosses the polygon's edges,
+	# with the same rule as [method VisibilityPolygon.contains], and every centre
+	# between an even crossing and the next odd one is inside.
+	# [method Geometry2D.is_point_in_polygon] was used per cell and miscounts when
+	# its test line passes through a vertex, which marked cells behind walls.
+	for y in range(first.y, last.y + 1):
+		var row: float = (float(y) + 0.5) * size
+		var crossings: PackedFloat64Array = _row_crossings(polygon, row)
+		var index: int = 0
+		while index + 1 < crossings.size():
+			var from: int = ceili(crossings[index] / size - 0.5)
+			var to: int = ceili(crossings[index + 1] / size - 0.5) - 1
+			for x in range(from, to + 1):
+				_cells[Vector2i(x, y)] = true
+			index += 2
 
 
 ## Whether the cell containing [param world_position] has been seen.
@@ -110,6 +121,22 @@ func from_dictionary(data: Dictionary) -> void:
 	while index + 1 < raw.size():
 		_cells[Vector2i(int(raw[index]), int(raw[index + 1]))] = true
 		index += 2
+
+
+## Where the horizontal line at [param row] crosses [param polygon], left to right.
+## Each edge counts as closed at one end and open at the other, so a line through
+## a vertex crosses once and the list always has an even length.
+func _row_crossings(polygon: PackedVector2Array, row: float) -> PackedFloat64Array:
+	var crossings: PackedFloat64Array = PackedFloat64Array()
+	var previous: Vector2 = polygon[polygon.size() - 1]
+	for current in polygon:
+		if (current.y > row) != (previous.y > row):
+			crossings.append(
+				current.x + (row - current.y) / (previous.y - current.y) * (previous.x - current.x)
+			)
+		previous = current
+	crossings.sort()
+	return crossings
 
 
 func _polygon_bounds(polygon: PackedVector2Array) -> Rect2:

@@ -164,3 +164,44 @@ func test_an_unblockable_blow_goes_straight_through_a_raised_guard() -> void:
 		GuardState.Phase.BLOCKING, Vector2.RIGHT, Vector2.ZERO, packet, _profile(), 100.0
 	)
 	assert_int(outcome.kind).is_equal(DefenceOutcome.Kind.HIT)
+
+
+func test_a_guard_breaking_weapon_is_dearer_to_hold_against() -> void:
+	# The axe family's identity. The design bible has axes break armour and
+	# shields, and guard_break_scale was rolled onto every axe and then read by
+	# nothing at all.
+	var ordinary: DamagePacket = _packet()
+	var axe: DamagePacket = _packet()
+	axe.guard_break = 2.5
+
+	var held: DefenceOutcome = DefenceResolver.resolve(
+		GuardState.Phase.BLOCKING, Vector2.RIGHT, Vector2.ZERO, ordinary, _profile(), 100.0
+	)
+	var heavy: DefenceOutcome = DefenceResolver.resolve(
+		GuardState.Phase.BLOCKING, Vector2.RIGHT, Vector2.ZERO, axe, _profile(), 100.0
+	)
+
+	assert_int(heavy.kind).is_equal(DefenceOutcome.Kind.BLOCKED)
+	(
+		assert_float(heavy.stamina_cost)
+		. override_failure_message(
+			"a guard breaking weapon cost no more stamina to block than any other"
+		)
+		. is_greater(held.stamina_cost)
+	)
+
+
+func test_a_guard_breaker_breaks_a_guard_that_would_have_held() -> void:
+	var axe: DamagePacket = _packet()
+	axe.guard_break = 8.0
+
+	var thin: float = 12.0
+	var ordinary: DefenceOutcome = DefenceResolver.resolve(
+		GuardState.Phase.BLOCKING, Vector2.RIGHT, Vector2.ZERO, _packet(), _profile(), thin
+	)
+	var broken: DefenceOutcome = DefenceResolver.resolve(
+		GuardState.Phase.BLOCKING, Vector2.RIGHT, Vector2.ZERO, axe, _profile(), thin
+	)
+
+	assert_int(ordinary.kind).is_equal(DefenceOutcome.Kind.BLOCKED)
+	assert_int(broken.kind).is_equal(DefenceOutcome.Kind.GUARD_BROKEN)

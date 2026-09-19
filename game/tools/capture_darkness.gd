@@ -17,7 +17,7 @@ extends Node
 
 const SANDBOX: String = "res://src/scenes/sandbox/sandbox.tscn"
 const SETTLE_FRAMES: int = 24
-const WINDOW_SIZE: Vector2i = Vector2i(1280, 720)
+const WINDOW_SIZE: Vector2i = Vector2i(1920, 1080)
 
 var _output_dir: String = "user://darkness_captures"
 var _sandbox: Node = null
@@ -42,7 +42,7 @@ func _run() -> void:
 	_player = _sandbox.get_node("Player")
 
 	# 1. Starting chamber, torch lit. A readable pool of light, black beyond it.
-	_player.global_position = Vector2(-60.0, 20.0)
+	_player.global_position = Vector2(-120.0, 40.0)
 	await _capture("01_torch_lit")
 
 	# 2. The same spot with the torch out. Nothing should remain readable.
@@ -52,7 +52,7 @@ func _run() -> void:
 
 	# 3. In the east doorway. The adjacent room has no light of its own and must
 	#    stay black despite being in plain line of sight.
-	_player.global_position = Vector2(38.0, 0.0)
+	_player.global_position = Vector2(76.0, 0.0)
 	await _capture("03_unlit_adjacent_room")
 
 	# 4. The same doorway with the east brazier lit.
@@ -62,7 +62,7 @@ func _run() -> void:
 
 	# 5. Below the north door, which is shut. A brazier burns behind it and the
 	#    room must be completely black.
-	_player.global_position = Vector2(0.0, -60.0)
+	_player.global_position = Vector2(0.0, -120.0)
 	await _capture("05_closed_door")
 
 	# 6. The same spot with the door open.
@@ -71,7 +71,7 @@ func _run() -> void:
 
 	# 7. Looking down the long west corridor, which must end in black well
 	#    before it ends in geometry.
-	_player.global_position = Vector2(-140.0, 0.0)
+	_player.global_position = Vector2(-280.0, 0.0)
 	await _capture("07_long_corridor")
 
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))

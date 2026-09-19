@@ -7,19 +7,25 @@ extends Area2D
 ## finding a trap the hard way is the intended experience; seeing every trap on
 ## a black screen would not be.
 ##
-## Phase 4 gives this real damage. Until health exists it costs stamina and
-## staggers, which are systems that do exist, rather than pretending to hurt.
+## A sprung trap costs health, stamina and footing. It is unblockable and
+## unparryable: a guard is raised against a creature, and the floor is not one.
+## That is what makes a trap worth concealing. A hazard that only cost the
+## sprint you were saving could be walked over and forgotten.
 
 ## Emitted when the trap fires.
 signal triggered(victim: Node)
 
-const COLOUR_ARMED: Color = Color(0.58, 0.50, 0.24)
-const COLOUR_SPENT: Color = Color(0.26, 0.24, 0.22)
-const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
-const SIZE: Vector2 = Vector2(20.0, 20.0)
+const SIZE: Vector2 = Vector2(80.0, 80.0)
 
 ## Stamina taken when it fires. A sprung trap costs the escape you were saving.
 @export_range(0.0, 200.0, 1.0) var stamina_cost: float = 45.0
+
+## Health taken when it fires. Piercing, because the catacomb hazard is a spike
+## pit, and because it gives plate a reason to exist that a slash does not.
+@export_range(0.0, 500.0, 1.0) var damage: float = 18.0
+
+## Impact delivered, so being caught out staggers rather than merely stings.
+@export_range(0.0, 500.0, 1.0) var stagger: float = 40.0
 
 ## Whether the trap fires once or stays armed.
 @export var single_use: bool = true
@@ -53,21 +59,38 @@ func spring(victim: Node) -> void:
 		if stamina != null:
 			stamina.drain(stamina_cost)
 
+	# Routed through the same receive_attack every blow goes through, so armour
+	# and resistances answer a spike pit exactly as they answer a skeleton, and
+	# a trap needed no special case in the damage code.
+	if victim != null and victim.has_method("receive_attack"):
+		victim.call("receive_attack", _packet())
+
 	Log.info("Trap", "%s sprung" % name)
 	triggered.emit(victim)
 	_visual.queue_redraw()
+
+
+## The blow a sprung trap delivers.
+func _packet() -> DamagePacket:
+	var packet: DamagePacket = DamagePacket.new(damage, DamageType.Kind.PIERCE, stagger)
+	packet.origin = global_position
+	# There is nothing to read and nothing to turn towards, so neither a guard
+	# nor a parry applies. Being caught is the mistake; the cost is not optional.
+	packet.parryable = false
+	packet.blockable = false
+	return packet
 
 
 func _on_body_entered(body: Node2D) -> void:
 	spring(body)
 
 
+## Armed, its teeth are up; sprung, they have snapped shut and the plate is sunk.
+## The difference is the shape, not the colour, so it reads in torchlight.
+func drawn_fixtures() -> Array[StringName]:
+	return [&"trap_armed"] if _armed else [&"trap_spent"]
+
+
 func _on_visual_draw() -> void:
-	var plate: Rect2 = Rect2(-SIZE * 0.5, SIZE)
-	_visual.draw_rect(plate.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(plate, COLOUR_ARMED if _armed else COLOUR_SPENT, true)
-	if _armed:
-		# Teeth, so an armed trap reads differently from a sprung one at a
-		# glance rather than by colour alone.
-		for offset in [-6.0, 0.0, 6.0]:
-			_visual.draw_rect(Rect2(offset - 1.0, -7.0, 2.0, 14.0), COLOUR_OUTLINE, true)
+	for kind in drawn_fixtures():
+		FixtureArt.draw(_visual, kind)

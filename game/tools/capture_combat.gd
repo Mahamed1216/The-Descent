@@ -14,7 +14,7 @@ extends Node
 const ENEMY_SCENE: String = "res://src/scenes/enemies/enemy.tscn"
 const SANDBOX: String = "res://src/scenes/sandbox/sandbox.tscn"
 const SETTLE_FRAMES: int = 18
-const WINDOW_SIZE: Vector2i = Vector2i(1280, 720)
+const WINDOW_SIZE: Vector2i = Vector2i(1920, 1080)
 
 const ROSTER: Array[String] = [
 	"res://src/resources/enemies/skeleton_rattler.tres",
@@ -44,7 +44,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_player = _sandbox.get_node("Player")
-	_player.global_position = Vector2(-60.0, 20.0)
+	_player.global_position = Vector2(-120.0, 40.0)
 
 	# The three variants side by side, lit, so silhouettes can be compared.
 	# Kept inside the starting chamber, which runs to y = 80.
@@ -53,7 +53,7 @@ func _run() -> void:
 		var enemy: Enemy = load(ENEMY_SCENE).instantiate()
 		enemy.definition = load(ROSTER[index])
 		_sandbox.add_child(enemy)
-		enemy.global_position = Vector2(-100.0 + float(index) * 40.0, 70.0)
+		enemy.global_position = Vector2(-200.0 + float(index) * 80.0, 140.0)
 		enemy.set_facing(Vector2.UP)
 		spawned.append(enemy)
 	await _capture("01_three_variants")

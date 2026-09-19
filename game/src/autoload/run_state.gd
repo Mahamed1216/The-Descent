@@ -28,16 +28,28 @@ var run_seed: int = 0
 var floor_number: int = 0
 var extracted: bool = false
 
+## Identifies this run for settlement. A stash refuses to pay the same id twice,
+## so this is what stops a duplicate extraction duplicating items. It includes
+## the start time as well as the seed, because replaying the same seed is a
+## normal thing to do and must not be mistaken for the same run.
+var run_id: String = ""
+
+## What this run is carrying, across every floor of it. The scene borrows this
+## rather than owning it; see [CarriedLoadout].
+var carried: CarriedLoadout = null
+
 var _rng: DeterministicRng = null
 var _keys_held: Dictionary = {}
 
 
 ## Begins a run from a numeric seed.
-func start_run(seed_value: int) -> void:
+func start_run(seed_value: int, entry: CarriedLoadout = null) -> void:
 	run_seed = seed_value
 	floor_number = 1
 	extracted = false
 	phase = Phase.IN_RUN
+	run_id = "%d-%d" % [seed_value, Time.get_ticks_usec()]
+	carried = entry if entry != null else CarriedLoadout.new()
 	_keys_held.clear()
 	_rng = DeterministicRng.new(seed_value)
 	Log.info("RunState", "run started with seed %d" % seed_value)
@@ -112,6 +124,8 @@ func reset() -> void:
 	run_seed = 0
 	floor_number = 0
 	extracted = false
+	run_id = ""
+	carried = null
 	_rng = null
 	_keys_held.clear()
 

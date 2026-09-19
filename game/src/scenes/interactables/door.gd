@@ -15,14 +15,14 @@ signal open_changed(is_open: bool)
 ## Emitted when someone tries a locked door.
 signal refused(actor: Node)
 
-const COLOUR_CLOSED: Color = Color(0.40, 0.28, 0.17)
-const COLOUR_LOCKED: Color = Color(0.46, 0.20, 0.20)
-const COLOUR_OPEN: Color = Color(0.20, 0.16, 0.12)
-const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
-
 ## The panel, in local coordinates. Drives collision, the light occluder and the
 ## occlusion segments together.
-@export var panel: Rect2 = Rect2(-4.0, -12.0, 8.0, 24.0)
+@export var panel: Rect2 = Rect2(-32.0, -64.0, 64.0, 128.0)
+
+## Which wall of its first room the door sits in. Decides which way the panel is
+## cut in half for light; see [method RoomGeometry.door_halves]. The default
+## matches the default panel, which is deep along x.
+@export var side: int = RoomSide.Side.EAST
 
 ## Whether the door is shut.
 @export var closed: bool = true:
@@ -43,7 +43,7 @@ const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
 
 var _controller: VisibilityController = null
 var _body: StaticBody2D = null
-var _occluder: LightOccluder2D = null
+var _occluders: Array[LightOccluder2D] = []
 var _visual: Node2D = null
 
 
@@ -51,6 +51,20 @@ func _ready() -> void:
 	_controller = VisibilityController.find(self)
 	_build_nodes()
 	_apply_state()
+	# The sight segments are registered in world space, so they have to follow
+	# the door when it moves. The floor builder once added doors to the tree first
+	# and put them in their doorways afterwards, and every shut door on a
+	# generated floor blocked sight at the floor's origin instead of where it
+	# stood: its collision and its light occluder moved with it, so it looked
+	# shut and stopped light, while the player and every creature saw straight
+	# through it. The builder now places first, and this covers anything else
+	# that moves a door.
+	set_notify_transform(true)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and closed and _controller != null:
+		_controller.set_blocker(self, _global_panel_segments(), _global_halves())
 
 
 func _exit_tree() -> void:
@@ -89,8 +103,12 @@ func _build_nodes() -> void:
 	_body.add_child(collider)
 	add_child(_body)
 
-	_occluder = WallGeometry.make_light_occluder(panel)
-	add_child(_occluder)
+	# One occluder per half, so light from one room stops at the middle of the door
+	# instead of lighting the face the other room sees.
+	for half in RoomGeometry.door_halves(panel, side):
+		var occluder: LightOccluder2D = WallGeometry.make_light_occluder(half)
+		add_child(occluder)
+		_occluders.append(occluder)
 
 	_visual = Node2D.new()
 	_visual.draw.connect(_on_visual_draw)
@@ -107,13 +125,14 @@ func _apply_state() -> void:
 		if collider != null:
 			collider.set_deferred("disabled", not closed)
 
-	_occluder.visible = closed
+	for occluder in _occluders:
+		occluder.visible = closed
 
 	if _controller != null:
 		# An open door contributes no segments at all, which is what lets sight
 		# and light run through the opening.
 		if closed:
-			_controller.set_blocker(self, _global_panel_segments())
+			_controller.set_blocker(self, _global_panel_segments(), _global_halves())
 		else:
 			_controller.clear_blocker(self)
 
@@ -128,11 +147,35 @@ func _global_panel_segments() -> PackedVector2Array:
 	return Occlusion.rect_to_segments(Rect2(origin + panel.position, panel.size))
 
 
-func _on_visual_draw() -> void:
-	var colour: Color = COLOUR_OPEN
-	if closed:
-		colour = COLOUR_LOCKED if locked else COLOUR_CLOSED
+## The two halves in world space, registered as separate solids so a sight line
+## from one room is carried through the near half only and the far half stays
+## black on screen.
+func _global_halves() -> Array[Rect2]:
+	var halves: Array[Rect2] = []
+	for half in RoomGeometry.door_halves(panel, side):
+		halves.append(Rect2(global_position + half.position, half.size))
+	return halves
 
-	var frame: Rect2 = panel if closed else Rect2(panel.position, Vector2(panel.size.x, 3.0))
-	_visual.draw_rect(frame.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(frame, colour, true)
+
+## The leaf, and the lock plate if it wants a key.
+##
+## Open, the leaves are drawn folded against the jambs with the passage clear
+## between them, which is the same shape the sight system reports: an open door
+## registers no segments at all.
+func drawn_fixtures() -> Array[StringName]:
+	var across: bool = side == RoomSide.Side.NORTH or side == RoomSide.Side.SOUTH
+	var leaf: String = "door_%s_%s" % ["shut" if closed else "open", "h" if across else "v"]
+	var drawn: Array[StringName] = [StringName(leaf)]
+	if closed and locked:
+		drawn.append(&"lock")
+	return drawn
+
+
+func _on_visual_draw() -> void:
+	# The leaf fills the panel it blocks, whatever size the passage is, so what is
+	# drawn and what stops a body are the same rectangle.
+	for kind in drawn_fixtures():
+		if kind == &"lock":
+			FixtureArt.draw(_visual, kind)
+		else:
+			FixtureArt.draw_in(_visual, kind, panel)

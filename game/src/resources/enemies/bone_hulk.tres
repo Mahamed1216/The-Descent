@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
 
 ; Elite. Slow, half blind, and almost impossible to stagger, with a slam that
 ; cannot be parried and will break a worn guard outright. The answer is not to
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://src/resources/combat/attacks/hulk_slam.tres" id="4_attack"]
 [ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
 [ext_resource type="Resource" path="res://src/resources/enemies/hulk_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/hulk_loot.tres" id="7_loot"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -27,9 +28,10 @@ perception_profile = ExtResource("3_perception")
 attack = ExtResource("4_attack")
 attack_cooldown = 2.4
 engage_ratio = 0.9
-body_radius = 8.0
-silhouette_height = 22.0
-silhouette_width = 15.0
+body_radius = 32.0
+silhouette_height = 88.0
+silhouette_width = 60.0
 body_colour = Color(0.62, 0.58, 0.52, 1)
 eye_colour = Color(0.95, 0.40, 0.32, 1)
-footstep_loudness = 150.0
+footstep_loudness = 600.0
+loot_table = ExtResource("7_loot")

@@ -146,3 +146,32 @@ func test_the_interior_rectangle_excludes_the_walls() -> void:
 	var interior: Rect2 = RoomGeometry.interior(CELL, THICKNESS)
 	assert_vector(interior.position).is_equal(Vector2(8.0, 8.0))
 	assert_vector(interior.size).is_equal(Vector2(176.0, 128.0))
+
+
+func test_a_side_door_is_halved_across_the_passage() -> void:
+	# East and west doors run along x, so the halves sit left and right.
+	var panel: Rect2 = RoomGeometry.door_panel(RoomSide.Side.EAST, 32, 64)
+	var halves: Array[Rect2] = RoomGeometry.door_halves(panel, RoomSide.Side.EAST)
+
+	assert_int(halves.size()).is_equal(2)
+	assert_that(halves[0]).is_equal(Rect2(-32, -32, 32, 64))
+	assert_that(halves[1]).is_equal(Rect2(0, -32, 32, 64))
+
+
+func test_a_north_door_is_halved_above_and_below_the_boundary() -> void:
+	var panel: Rect2 = RoomGeometry.door_panel(RoomSide.Side.NORTH, 32, 64)
+	var halves: Array[Rect2] = RoomGeometry.door_halves(panel, RoomSide.Side.NORTH)
+
+	assert_that(halves[0]).is_equal(Rect2(-32, -32, 64, 32))
+	assert_that(halves[1]).is_equal(Rect2(-32, 0, 64, 32))
+
+
+func test_door_halves_cover_the_panel_exactly() -> void:
+	# A shut door blocks movement and the sweep as one panel, so its halves must
+	# add up to that panel with nothing missing and nothing overlapping.
+	for side in RoomSide.ORDER:
+		var panel: Rect2 = RoomGeometry.door_panel(side, 8, 32)
+		var halves: Array[Rect2] = RoomGeometry.door_halves(panel, side)
+		assert_that(halves[0].merge(halves[1])).is_equal(panel)
+		assert_float(halves[0].get_area() + halves[1].get_area()).is_equal(panel.get_area())
+		assert_bool(halves[0].intersects(halves[1])).is_false()

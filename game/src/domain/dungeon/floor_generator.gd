@@ -198,7 +198,28 @@ static func _choose_endpoints(plan: FloorPlan, config: FloorConfig) -> bool:
 		return false
 
 	plan.extraction_index = furthest
+	plan.descent_index = _choose_descent(plan)
 	return true
+
+
+## The room the stairs down go in.
+##
+## The furthest room from the entrance that is neither the entrance nor the way
+## out, so reaching the stairs is its own walk and going deeper is a real
+## alternative to leaving rather than something found on the way to the gate.
+static func _choose_descent(plan: FloorPlan) -> int:
+	var best: int = -1
+	var best_distance: int = -1
+
+	for index in plan.rooms.size():
+		if index == plan.entrance_index or index == plan.extraction_index:
+			continue
+		var distance: int = plan.route_length(plan.entrance_index, index)
+		if distance > best_distance:
+			best_distance = distance
+			best = index
+
+	return best
 
 
 static func _assign_templates(plan: FloorPlan, config: FloorConfig, rng: DeterministicRng) -> bool:
@@ -274,10 +295,61 @@ static func _choose_key_room(plan: FloorPlan, door: FloorPlan.Doorway) -> int:
 	return -1
 
 
+## Decides how lit each room is, and lights it.
+##
+## Per room rather than as a floor wide count. A fixed count spread across twelve
+## rooms lit nothing recognisable: two braziers on a whole floor read as an
+## unbroken black maze with no landmarks in it at all.
+##
+## Drawn sequentially from one stream in room order, which is the pattern the
+## rest of this file uses for traps, creatures and containers.
+static func _light_rooms(plan: FloorPlan, config: FloorConfig, rng: DeterministicRng) -> void:
+	for index in plan.rooms.size():
+		var room: FloorPlan.PlacedRoom = plan.rooms[index]
+		var origin: Vector2 = plan.cell_origin(room.cell)
+
+		room.lighting = _roll_lighting(config, rng)
+		# A run must not begin blind in a room the player has not earned yet.
+		if index == plan.entrance_index and room.lighting == FloorPlan.Lighting.DARK:
+			room.lighting = FloorPlan.Lighting.SPARSE
+
+		var points: Array[Vector2] = room.definition.light_points
+		if room.lighting == FloorPlan.Lighting.LIT:
+			for point in points:
+				room.lights.append(origin + point)
+		elif room.lighting == FloorPlan.Lighting.SPARSE and not points.is_empty():
+			var chosen: int = rng.next_int(0, points.size() - 1)
+			room.lights.append(origin + points[chosen])
+
+		# Sconces are a corridor's own lighting, rolled independently of the room
+		# style so a dark corridor can still be marked and remembered.
+		#
+		# Corridors only. A sconce is mounted on a wall, and in a chamber the
+		# walls are the corners, which are the one part of a lit room that has to
+		# stay dark. Lighting a hall's corners took it from five percent dark to
+		# one, and the dark corner check caught it.
+		if room.definition.purpose != RoomDefinition.Purpose.CHOKE:
+			continue
+
+		for point in room.definition.sconce_points:
+			if rng.chance(config.corridor_sconce_chance):
+				room.sconces.append(origin + point)
+
+
+## Which lighting style a room gets.
+static func _roll_lighting(config: FloorConfig, rng: DeterministicRng) -> int:
+	var roll: float = rng.next_float(0.0, 1.0)
+	if roll < config.lit_room_chance:
+		return FloorPlan.Lighting.LIT
+	if roll < config.lit_room_chance + config.sparse_room_chance:
+		return FloorPlan.Lighting.SPARSE
+	return FloorPlan.Lighting.DARK
+
+
 static func _place_contents(plan: FloorPlan, config: FloorConfig, rng: DeterministicRng) -> void:
 	var trap_slots: Array[Array] = []
-	var light_slots: Array[Array] = []
 	var enemy_slots: Array[Array] = []
+	var container_slots: Array[Array] = []
 
 	for index in plan.rooms.size():
 		var room: FloorPlan.PlacedRoom = plan.rooms[index]
@@ -290,20 +362,25 @@ static func _place_contents(plan: FloorPlan, config: FloorConfig, rng: Determini
 				trap_slots.append([index, origin + point])
 			for spawn in room.definition.enemy_spawns:
 				enemy_slots.append([index, origin + spawn])
-		for point in room.definition.light_points:
-			light_slots.append([index, origin + point])
+		# Containers are allowed in the entrance. The rule that keeps it clear is
+		# about threats, and an urn is a reason to look around rather than a
+		# danger to walk into before the player has taken a step.
+		for point in room.definition.loot_points:
+			container_slots.append([index, origin + point])
 
 	rng.shuffle(trap_slots)
 	for armed in mini(config.trap_count, trap_slots.size()):
 		plan.rooms[trap_slots[armed][0]].traps.append(trap_slots[armed][1])
 
-	rng.shuffle(light_slots)
-	for lit in mini(config.lit_point_count, light_slots.size()):
-		plan.rooms[light_slots[lit][0]].lights.append(light_slots[lit][1])
+	_light_rooms(plan, config, rng.derive("lighting"))
 
 	rng.shuffle(enemy_slots)
 	for placed in mini(config.enemy_count, enemy_slots.size()):
 		plan.rooms[enemy_slots[placed][0]].enemy_spawns.append(enemy_slots[placed][1])
+
+	rng.shuffle(container_slots)
+	for filled in mini(config.container_count, container_slots.size()):
+		plan.rooms[container_slots[filled][0]].containers.append(container_slots[filled][1])
 
 
 static func _resolve_positions(plan: FloorPlan) -> void:
@@ -317,6 +394,12 @@ static func _resolve_positions(plan: FloorPlan) -> void:
 		plan.cell_origin(extraction.cell)
 		+ extraction.definition.resolve_focal_point(plan.cell_size)
 	)
+
+	if plan.descent_index != -1:
+		var descent: FloorPlan.PlacedRoom = plan.rooms[plan.descent_index]
+		plan.descent_position = (
+			plan.cell_origin(descent.cell) + descent.definition.resolve_focal_point(plan.cell_size)
+		)
 
 	if plan.key_room_index != -1:
 		var key_room: FloorPlan.PlacedRoom = plan.rooms[plan.key_room_index]

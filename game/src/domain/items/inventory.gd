@@ -29,6 +29,19 @@ func get_grid() -> InventoryGrid:
 	return _grid
 
 
+## Takes over an existing grid instead of the one made on construction.
+##
+## Used when a floor begins: the run already owns its bag as data, and the scene
+## borrows it rather than copying it. Copying would mean every floor transition
+## had a write-back step to forget, and forgetting it loses a bag of loot with no
+## error to show for it.
+func adopt_grid(grid: InventoryGrid) -> void:
+	if grid == null or grid == _grid:
+		return
+	_grid = grid
+	_notify()
+
+
 func get_capacity() -> float:
 	return _capacity
 

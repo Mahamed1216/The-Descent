@@ -8,9 +8,6 @@ extends Interactable
 ## Keys are run scoped. [RunState] drops them when the run ends, so a key can
 ## never be carried out through extraction and reused.
 
-const COLOUR_KEY: Color = Color(0.86, 0.72, 0.32)
-const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
-
 ## Which lock this opens. Must match the door's key id.
 @export var key_id: StringName = &"catacomb_key"
 
@@ -37,8 +34,4 @@ func _on_interact(_actor: Node) -> void:
 
 
 func _on_visual_draw() -> void:
-	var bow: Rect2 = Rect2(-4.0, -6.0, 8.0, 8.0)
-	_visual.draw_rect(bow.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(bow, COLOUR_KEY, true)
-	_visual.draw_rect(Rect2(-1.0, 2.0, 2.0, 6.0), COLOUR_KEY, true)
-	_visual.draw_rect(Rect2(1.0, 5.0, 3.0, 2.0), COLOUR_KEY, true)
+	FixtureArt.draw(_visual, &"key")

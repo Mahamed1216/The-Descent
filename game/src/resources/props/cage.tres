@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+
+[resource]
+script = ExtResource("1_prop")
+id = &"cage"
+footprint = Rect2(0, 0, 0, 0)
+mounted = true

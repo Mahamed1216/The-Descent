@@ -1,8 +1,44 @@
-[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=13 format=3]
 
 ; The stair the player descends by. Never trapped, never locked behind.
+;
+; Dressed as the place the dead were carried in: a sarcophagus left by the
+; west door, a rack of grave-goods against the north wall, candles by the brazier.
+; Clean floor, because nothing has fought here yet.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="3_chain"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_rack.tres" id="4_rack"]
+[ext_resource type="Resource" path="res://src/resources/props/sarcophagus.tres" id="5_sarcophagus"]
+[ext_resource type="Resource" path="res://src/resources/props/candles.tres" id="6_candles"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="7_bones"]
+
+[sub_resource type="Resource" id="Prop_chain"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_chain")
+position = Vector2(112, 128)
+
+[sub_resource type="Resource" id="Prop_rack"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_rack")
+position = Vector2(512, 96)
+
+[sub_resource type="Resource" id="Prop_sarcophagus"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_sarcophagus")
+position = Vector2(192, 440)
+
+[sub_resource type="Resource" id="Prop_candles"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_candles")
+position = Vector2(304, 184)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_bones")
+position = Vector2(600, 240)
+flip = true
 
 [resource]
 script = ExtResource("1_room")
@@ -13,8 +49,11 @@ allowed_doors = 15
 min_doors = 1
 max_doors = 4
 weight = 1.0
-interior_walls = [Rect2(24, 24, 24, 10), Rect2(144, 110, 24, 10)]
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
 enemy_spawns = []
 hazard_points = []
-light_points = [Vector2(96, 44)]
-focal_point = Vector2(96, 78)
+loot_points = [Vector2(120, 208), Vector2(648, 384)]
+light_points = [Vector2(384, 176)]
+focal_point = Vector2(384, 312)
+prop_points = [SubResource("Prop_chain"), SubResource("Prop_rack"), SubResource("Prop_sarcophagus"), SubResource("Prop_candles"), SubResource("Prop_bones")]
+decal_density = 0.04

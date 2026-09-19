@@ -2,9 +2,9 @@ class_name WeaponItem
 extends ItemDefinition
 ## A weapon base, carrying the two swings it offers.
 ##
-## Replaces the standalone [WeaponDefinition] from Phase 4, which existed only
-## because items did not. The field names and the two methods are deliberately
-## unchanged, so the player controller needed almost no edits.
+## Replaced the standalone WeaponDefinition from Phase 4, which existed only
+## because items did not. The field names and the two methods were kept
+## identical on purpose, so swapping the player over was a one word change.
 ##
 ## The design bible gives each family a physical identity rather than a damage
 ## number, and these fields are how that is said: a dagger has a short windup

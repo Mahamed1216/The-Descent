@@ -295,3 +295,25 @@ func test_an_item_with_no_definition_resolves_to_nothing_rather_than_crashing() 
 	assert_float(orphan.get_stats().weight).is_equal_approx(0.0, 0.001)
 	assert_str(orphan.get_display_name()).is_empty()
 	assert_vector(orphan.get_grid_size()).is_equal(Vector2i.ONE)
+
+
+func test_an_accessory_carries_capacity_that_wear_eats_into() -> void:
+	# The accessory answers weight, which is the only reason it exists. It was
+	# authored with a capacity bonus that nothing composed, so it did nothing.
+	var cord: ArmourItem = ArmourItem.new()
+	cord.id = &"test_cord"
+	cord.slot = ItemSlot.Slot.ACCESSORY
+	cord.grid_size = Vector2i.ONE
+	cord.weight = 0.5
+	cord.protection_scale_range = Vector2(1.0, 1.0)
+	cord.carry_capacity_bonus = 10.0
+
+	var pristine: ItemInstance = ItemInstance.new(cord)
+	pristine.set_condition(1.0)
+	assert_float(pristine.get_stats().carry_capacity_bonus).is_equal_approx(10.0, 0.001)
+
+	# A frayed rope holds less, on the same curve as everything else an item does.
+	var frayed: ItemInstance = ItemInstance.new(cord)
+	frayed.set_condition(0.2)
+	assert_float(frayed.get_stats().carry_capacity_bonus).is_less(10.0)
+	assert_float(frayed.get_stats().carry_capacity_bonus).is_greater(0.0)

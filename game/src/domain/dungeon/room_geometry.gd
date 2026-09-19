@@ -97,3 +97,26 @@ static func interior(cell_size: Vector2i, thickness: int) -> Rect2:
 		float(cell_size.x - thickness * 2),
 		float(cell_size.y - thickness * 2)
 	)
+
+
+## [param panel] cut in two across the passage, one half in each room's wall band.
+##
+## A shut door is one rectangle to movement and to the sweep, but two to light and
+## to the screen. Lit as one piece, a torch on the far side would light the whole
+## panel, and the half facing the player would show that the next room has a
+## light in it without the door ever opening.
+static func door_halves(panel: Rect2, side: int) -> Array[Rect2]:
+	var halves: Array[Rect2] = []
+	if side == RoomSide.Side.NORTH or side == RoomSide.Side.SOUTH:
+		var half_height: float = panel.size.y * 0.5
+		halves.append(Rect2(panel.position, Vector2(panel.size.x, half_height)))
+		halves.append(
+			Rect2(panel.position + Vector2(0.0, half_height), Vector2(panel.size.x, half_height))
+		)
+	else:
+		var half_width: float = panel.size.x * 0.5
+		halves.append(Rect2(panel.position, Vector2(half_width, panel.size.y)))
+		halves.append(
+			Rect2(panel.position + Vector2(half_width, 0.0), Vector2(half_width, panel.size.y))
+		)
+	return halves

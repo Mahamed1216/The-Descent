@@ -24,6 +24,16 @@ var core_ratio: float = 0.45
 ## Brightness multiplier, so a candle and a bonfire differ by more than reach.
 var intensity: float = 1.0
 
+## Whether this light counts as light falling on the viewer: towards dazzling a
+## light sensitive viewer, and against their standing in complete darkness.
+##
+## False only for a viewer's own personal glow. That glow sits exactly on the
+## viewer at more than the Eye of Cthulhu's threshold, so counting it left anyone
+## with the organ permanently dazzled, at a fifth of their sight, in the pitch
+## darkness the organ exists for. Counted the same way, no one's eyes could ever
+## adjust to the dark.
+var dazzles: bool = true
+
 
 func _init(light_position: Vector2 = Vector2.ZERO, light_radius: float = 0.0) -> void:
 	position = light_position

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=7 format=3]
+
+; Floors 4 to 6 of the design bible: poison, disease, rats, thieves and
+; contaminated loot. The lab is the biome's own room; the rest are the catacombs'
+; until the warrens have rooms of their own.
+;
+; Nothing in the game loads this yet. It exists so the alchemy lab is generated,
+; validated and captured like any other room, and it will be wired to floors 4 to
+; 6 when there are rats and thieves to put in it.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/plague_alchemy_lab.tres" id="3_lab"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="4_hall"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+
+[resource]
+script = ExtResource("1_config")
+room_templates = [ExtResource("2_entrance"), ExtResource("3_lab"), ExtResource("4_hall"), ExtResource("5_choke"), ExtResource("6_extraction")]
+cell_size = Vector2i(768, 576)
+tile_size = 32
+wall_thickness = 64
+door_width = 128
+room_count = 12
+branch_chance = 0.28
+extra_connections = 3
+min_route_length = 4
+trap_count = 2
+enemy_count = 9
+container_count = 5
+lit_room_chance = 0.25
+sparse_room_chance = 0.3
+corridor_sconce_chance = 0.45
+light_radius = 328.0
+sconce_radius = 232.0
+min_dark_patch_area = 4096.0
+max_attempts = 24

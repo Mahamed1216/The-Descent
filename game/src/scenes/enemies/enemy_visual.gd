@@ -16,7 +16,7 @@ extends Node2D
 ## Everything else about the creature stays a hidden node, exactly as before.
 
 ## Furthest a glint is visible, in pixels.
-const GLINT_RANGE: float = 96.0
+const GLINT_RANGE: float = 384.0
 
 ## Interface layer the glints are drawn on. Above the world, below the HUD.
 const GLINT_LAYER: int = 1
@@ -24,12 +24,22 @@ const GLINT_LAYER: int = 1
 ## Group naming the shared glint layer.
 const GLINT_GROUP: String = "glint_layer"
 
+## The pose each state is drawn in. Anything not here is the idle.
+const POSES: Dictionary = {
+	Enemy.State.INVESTIGATE: &"walk",
+	Enemy.State.CHASE: &"walk",
+	Enemy.State.ATTACK: &"attack",
+	Enemy.State.STAGGERED: &"hit",
+	Enemy.State.DEAD: &"death",
+}
+
 const COLOUR_OUTLINE: Color = Color(0.05, 0.05, 0.07)
 const COLOUR_WINDUP: Color = Color(1.0, 0.86, 0.62)
 const COLOUR_STAGGERED: Color = Color(0.62, 0.66, 0.80)
 const COLOUR_DEAD: Color = Color(0.30, 0.28, 0.27)
 
 var _enemy: Enemy = null
+var _sprite: AnimatedSprite2D = null
 var _glint: Node2D = null
 var _controller: VisibilityController = null
 var _viewer: Node2D = null
@@ -56,6 +66,12 @@ func _ready() -> void:
 	_glint_layer().add_child.call_deferred(_glint)
 	_enemy.tree_exiting.connect(_on_enemy_leaving)
 
+	# A creature is drawn from its own sheet once one exists, and from the
+	# placeholder silhouette until then. The glint is not art either way: it is a
+	# cue the darkness rules allow, and it stays exactly as it is.
+	if _enemy.definition != null:
+		_sprite = CharacterArt.attach(self, _enemy.definition.id)
+
 
 ## The shared layer glints are drawn on, created on first use.
 func _glint_layer() -> CanvasLayer:
@@ -73,6 +89,8 @@ func _glint_layer() -> CanvasLayer:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	if _sprite != null:
+		CharacterArt.play(_sprite, _pose(), CharacterArt.facing_of(_enemy.get_facing_vector()))
 	if _glint == null or not is_instance_valid(_glint):
 		return
 	# Screen space, because the glint lives on its own canvas layer.
@@ -89,37 +107,47 @@ func _on_enemy_leaving() -> void:
 		_glint = null
 
 
+## What the creature is doing, as a pose on its sheet.
+func _pose() -> StringName:
+	if _enemy == null:
+		return &"idle"
+	return POSES.get(_enemy.state, &"idle")
+
+
 func _draw() -> void:
 	if _enemy == null or _enemy.definition == null:
 		return
 
 	var definition: EnemyDefinition = _enemy.definition
 	var size: Vector2 = Vector2(definition.silhouette_width, definition.silhouette_height)
-	var body: Rect2 = Rect2(-size.x * 0.5, -size.y, size.x, size.y)
 
-	draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-	draw_rect(body, _body_colour(definition), true)
-	_draw_eyes(definition, size)
+	# The health bar is a readout rather than art, so it is drawn over a sheet as
+	# well as over the placeholder.
+	if _sprite == null:
+		var body: Rect2 = Rect2(-size.x * 0.5, -size.y, size.x, size.y)
+		draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
+		draw_rect(body, _body_colour(definition), true)
+		_draw_eyes(definition, size)
 	_draw_health(size)
 
 
 ## Two eyes on the silhouette, and a facing nub so direction reads at this size.
 func _draw_eyes(definition: EnemyDefinition, size: Vector2) -> void:
-	var eye_y: float = -size.y + 3.0
-	draw_rect(Rect2(-2.5, eye_y, 2.0, 2.0), definition.eye_colour, true)
-	draw_rect(Rect2(0.5, eye_y, 2.0, 2.0), definition.eye_colour, true)
+	var eye_y: float = -size.y + 6.0
+	draw_rect(Rect2(-5.0, eye_y, 4.0, 4.0), definition.eye_colour, true)
+	draw_rect(Rect2(1.0, eye_y, 4.0, 4.0), definition.eye_colour, true)
 
-	var nub: Vector2 = _enemy.get_facing_vector() * 6.0 + Vector2(0.0, -size.y * 0.5)
-	draw_rect(Rect2(nub - Vector2(1.5, 1.5), Vector2(3.0, 3.0)), COLOUR_OUTLINE, true)
+	var nub: Vector2 = _enemy.get_facing_vector() * 24.0 + Vector2(0.0, -size.y * 0.5)
+	draw_rect(Rect2(nub - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), COLOUR_OUTLINE, true)
 
 
 func _draw_health(size: Vector2) -> void:
 	var ratio: float = _enemy.get_combatant().get_health().get_ratio()
 	if ratio >= 1.0 or ratio <= 0.0:
 		return
-	var top: float = -size.y - 5.0
-	draw_rect(Rect2(-6.0, top, 12.0, 2.0), COLOUR_OUTLINE, true)
-	draw_rect(Rect2(-6.0, top, 12.0 * ratio, 2.0), Color(0.78, 0.32, 0.30), true)
+	var top: float = -size.y - 20.0
+	draw_rect(Rect2(-24.0, top, 48.0, 8.0), COLOUR_OUTLINE, true)
+	draw_rect(Rect2(-24.0, top, 48.0 * ratio, 8.0), Color(0.78, 0.32, 0.30), true)
 
 
 func _body_colour(definition: EnemyDefinition) -> Color:
@@ -157,6 +185,6 @@ func _on_glint_draw() -> void:
 		return
 	var colour: Color = _enemy.definition.eye_colour
 	colour.a = 0.75
-	var eye_y: float = -_enemy.definition.silhouette_height + 3.0
-	_glint.draw_rect(Rect2(-2.5, eye_y, 2.0, 2.0), colour, true)
-	_glint.draw_rect(Rect2(0.5, eye_y, 2.0, 2.0), colour, true)
+	var eye_y: float = -_enemy.definition.silhouette_height + 6.0
+	_glint.draw_rect(Rect2(-5.0, eye_y, 4.0, 4.0), colour, true)
+	_glint.draw_rect(Rect2(1.0, eye_y, 4.0, 4.0), colour, true)

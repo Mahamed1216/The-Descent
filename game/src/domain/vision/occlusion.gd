@@ -21,6 +21,10 @@ const PARALLEL_EPSILON: float = 0.000001
 ## exactly on a wall corner is not judged to be blocked by that same corner.
 const ENDPOINT_EPSILON: float = 0.01
 
+## How far outside an edge to look for the stone that buries it, and how far in
+## from its corners, in pixels. Smaller than any tile, larger than any rounding.
+const PROBE: float = 1.0
+
 
 ## Distance along [param direction] to the nearest segment, or [constant NO_HIT].
 ##
@@ -89,6 +93,60 @@ static func cull_to_radius(
 			kept.append(b)
 		index += 2
 	return kept
+
+
+## Segments for a whole set of walls, leaving out every edge with stone on both
+## sides.
+##
+## A sweep costs roughly the square of the segments near the viewer: every corner
+## fires three rays and every ray is tested against every segment. Rooms in the
+## reference shape language are built out of many small rectangles, stepped
+## corners, wall niches, stubs by the doorway, and a third of the edges that gives
+## are buried inside the stone where no sight line can ever reach them. Dropping
+## them is free accuracy: a ray that would have hit a buried edge has to cross the
+## face of whatever buries it first, and that face is still here.
+##
+## Measured on the catacombs: 613 segments a floor before, 405 after, and the
+## median sweep from 344ms back to the low hundreds.
+static func rects_to_segments(rects: Array[Rect2]) -> PackedVector2Array:
+	var segments: PackedVector2Array = PackedVector2Array()
+	for index in rects.size():
+		var rect: Rect2 = rects[index]
+		var corners: Array[Vector2] = [
+			rect.position,
+			rect.position + Vector2(rect.size.x, 0.0),
+			rect.end,
+			rect.position + Vector2(0.0, rect.size.y),
+		]
+		var outwards: Array[Vector2] = [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
+		for edge in 4:
+			var from: Vector2 = corners[edge]
+			var to: Vector2 = corners[(edge + 1) % 4]
+			if _is_buried(rects, index, from, to, outwards[edge]):
+				continue
+			segments.append(from)
+			segments.append(to)
+	return segments
+
+
+## Whether one rectangle covers the whole of this edge from the outside, which is
+## what makes the edge unreachable by any sight line.
+##
+## Two rectangles that each cover half of it do not count. The test is deliberately
+## the simple one: missing a buried edge costs a little speed, wrongly dropping a
+## visible one would open a hole in a wall.
+static func _is_buried(
+	rects: Array[Rect2], index: int, from: Vector2, to: Vector2, outward: Vector2
+) -> bool:
+	var along: Vector2 = (to - from).normalized() * PROBE
+	var near: Vector2 = from + outward * PROBE + along
+	var far: Vector2 = to + outward * PROBE - along
+	for other in rects.size():
+		if other == index:
+			continue
+		if rects[other].has_point(near) and rects[other].has_point(far):
+			return true
+	return false
 
 
 ## Builds the four segments of a rectangle, for walls and closed doors.

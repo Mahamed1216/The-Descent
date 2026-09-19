@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FloorConfig" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=8 format=3]
 
 ; Floors 1 to 3 of the design bible: iron, leather, bones, undead, basic
 ; secrets. Later biomes are new resources of this shape, not new code.
@@ -7,20 +7,27 @@
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_entrance.tres" id="2_entrance"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="3_hall"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/bone_ossuary.tres" id="4_ossuary"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_armory.tres" id="7_armory"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
 
 [resource]
 script = ExtResource("1_config")
-room_templates = [ExtResource("2_entrance"), ExtResource("3_hall"), ExtResource("4_ossuary"), ExtResource("5_choke"), ExtResource("6_extraction")]
-cell_size = Vector2i(192, 144)
-wall_thickness = 8
-door_width = 32
+room_templates = [ExtResource("2_entrance"), ExtResource("3_hall"), ExtResource("4_ossuary"), ExtResource("7_armory"), ExtResource("5_choke"), ExtResource("6_extraction")]
+cell_size = Vector2i(768, 576)
+wall_thickness = 64
+door_width = 128
 room_count = 12
 branch_chance = 0.28
 extra_connections = 3
 min_route_length = 4
 trap_count = 2
 enemy_count = 9
-lit_point_count = 2
+container_count = 5
+lit_room_chance = 0.25
+sparse_room_chance = 0.3
+corridor_sconce_chance = 0.45
+light_radius = 328.0
+sconce_radius = 232.0
+min_dark_patch_area = 4096.0
 max_attempts = 24

@@ -47,13 +47,13 @@ extends Resource
 @export_range(0.3, 1.0, 0.05) var engage_ratio: float = 0.8
 
 ## Physical radius, used for collision and for hit resolution.
-@export_range(2.0, 40.0, 0.5) var body_radius: float = 5.0
+@export_range(2.0, 80.0, 0.5) var body_radius: float = 20.0
 
 ## Height of the drawn silhouette, in pixels.
-@export_range(4.0, 64.0, 1.0) var silhouette_height: float = 14.0
+@export_range(4.0, 128.0, 1.0) var silhouette_height: float = 56.0
 
 ## Width of the drawn silhouette, in pixels.
-@export_range(3.0, 48.0, 1.0) var silhouette_width: float = 9.0
+@export_range(3.0, 96.0, 1.0) var silhouette_width: float = 36.0
 
 ## Body colour of the placeholder silhouette.
 @export var body_colour: Color = Color(0.78, 0.76, 0.70)
@@ -62,4 +62,8 @@ extends Resource
 @export var eye_colour: Color = Color(0.95, 0.83, 0.42)
 
 ## How loud its footsteps are, so a heavy creature is heard coming.
-@export_range(0.0, 400.0, 1.0) var footstep_loudness: float = 70.0
+@export_range(0.0, 800.0, 1.0) var footstep_loudness: float = 280.0
+
+## What its corpse holds. Null means it never drops anything, which is a
+## legitimate choice for a creature whose body is worth nothing.
+@export var loot_table: LootTable

@@ -9,6 +9,7 @@ const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
 const RARITY_TABLE: String = "res://src/resources/items/catacombs_rarity_table.tres"
 const KNIGHT_SET: String = "res://src/resources/items/sets/knight_set.tres"
 const ASSASSIN_SET: String = "res://src/resources/items/sets/assassin_set.tres"
+const ARCHER_SET: String = "res://src/resources/items/sets/archer_set.tres"
 
 const LOOT_TABLES: Array[String] = [
 	"res://src/resources/items/loot/rattler_loot.tres",
@@ -40,6 +41,7 @@ func test_the_shipped_rarity_table_is_sound() -> void:
 func test_the_shipped_armour_sets_are_sound() -> void:
 	assert_array((load(KNIGHT_SET) as ArmourSet).describe_problems()).is_empty()
 	assert_array((load(ASSASSIN_SET) as ArmourSet).describe_problems()).is_empty()
+	assert_array((load(ARCHER_SET) as ArmourSet).describe_problems()).is_empty()
 
 
 func test_every_shipped_loot_table_is_sound() -> void:
@@ -70,15 +72,17 @@ func test_four_weapon_families_ship() -> void:
 		)
 
 
-func test_two_six_piece_armour_sets_ship() -> void:
+func test_three_six_piece_armour_sets_ship() -> void:
+	# The vertical slice needs two; the Archer set joined them for Keen Sense.
 	var counts: Dictionary = {}
 	for definition in _catalogue().definitions:
 		if definition is ArmourItem and definition.set_id != &"":
 			counts[definition.set_id] = int(counts.get(definition.set_id, 0)) + 1
 
-	assert_int(counts.size()).is_equal(2)
+	assert_int(counts.size()).is_equal(3)
 	assert_int(int(counts.get(&"knight", 0))).is_equal(6)
 	assert_int(int(counts.get(&"assassin", 0))).is_equal(6)
+	assert_int(int(counts.get(&"archer", 0))).is_equal(6)
 
 
 func test_an_accessory_ships() -> void:
@@ -91,7 +95,7 @@ func test_an_accessory_ships() -> void:
 
 func test_each_set_covers_all_six_armour_slots() -> void:
 	# A set missing a slot could never reach its six-piece rung.
-	for set_id in [&"knight", &"assassin"]:
+	for set_id in [&"knight", &"assassin", &"archer"]:
 		var slots: Dictionary = {}
 		for definition in _catalogue().definitions:
 			if definition is ArmourItem and definition.set_id == set_id:
@@ -186,6 +190,40 @@ func test_a_full_assassin_set_is_far_quieter_than_a_knight_set() -> void:
 
 	assert_float(quiet).is_less(loud * 0.5)
 	assert_float(quiet).is_less(0.2)
+
+
+func test_the_archer_set_sits_between_plate_and_cloth() -> void:
+	# Leather: more forgiving than the Assassin's cloth, quieter than the Knight's
+	# plate, and neither the best at hiding nor at taking a blow.
+	var sets: Array[ArmourSet] = [load(KNIGHT_SET), load(ASSASSIN_SET), load(ARCHER_SET)]
+	var archer_guard: float = _full_set_reduction(sets, &"archer")
+	assert_float(archer_guard).is_greater(_full_set_reduction(sets, &"assassin"))
+	assert_float(archer_guard).is_less(_full_set_reduction(sets, &"knight"))
+
+	var archer_noise: float = _full_set_noise(sets, &"archer")
+	assert_float(archer_noise).is_greater(_full_set_noise(sets, &"assassin"))
+	assert_float(archer_noise).is_less(_full_set_noise(sets, &"knight"))
+
+
+func test_the_darkness_sight_rungs_are_the_ones_the_owner_asked_for() -> void:
+	# Keen Sense and the Assassin's stillness sight, at four pieces, with the
+	# numbers the owner settled on. A tuning pass that moved them should change
+	# this test on purpose, not by accident.
+	var archer: SetBonusTier = (load(ARCHER_SET) as ArmourSet).tiers_for(4).back()
+	assert_int(archer.pieces_required).is_equal(4)
+	assert_float(archer.still_darkness_sight).is_equal_approx(2.5, 0.001)
+	assert_float(archer.moving_darkness_sight).is_equal_approx(1.8, 0.001)
+
+	var assassin: SetBonusTier = (load(ASSASSIN_SET) as ArmourSet).tiers_for(4).back()
+	assert_int(assassin.pieces_required).is_equal(4)
+	assert_float(assassin.still_darkness_sight).is_equal_approx(3.0, 0.001)
+	assert_float(assassin.moving_darkness_sight).is_equal_approx(1.0, 0.001)
+
+	# Nothing below four pieces sees further in the dark.
+	for path in [ARCHER_SET, ASSASSIN_SET, KNIGHT_SET]:
+		for tier in (load(path) as ArmourSet).tiers_for(3):
+			assert_float(tier.still_darkness_sight).is_equal(1.0)
+			assert_float(tier.moving_darkness_sight).is_equal(1.0)
 
 
 func test_the_shipped_legendary_band_guarantees_a_trait() -> void:

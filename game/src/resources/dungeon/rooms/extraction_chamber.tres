@@ -1,9 +1,36 @@
-[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=9 format=3]
 
 ; The way out. Kept deliberately open: the design bible makes extraction a
 ; moment of tension, and a cluttered room would hide the approach.
+;
+; So its dressing is on the walls and underfoot, never in the way: banners on the
+; pillars and candles either side of the gate.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="3_banner"]
+[ext_resource type="Resource" path="res://src/resources/props/candles.tres" id="4_candles"]
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(160, 352)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(608, 352)
+
+[sub_resource type="Resource" id="Prop_candles_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_candles")
+position = Vector2(280, 192)
+
+[sub_resource type="Resource" id="Prop_candles_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_candles")
+position = Vector2(488, 192)
+flip = true
 
 [resource]
 script = ExtResource("1_room")
@@ -14,8 +41,11 @@ allowed_doors = 15
 min_doors = 1
 max_doors = 2
 weight = 1.0
-interior_walls = [Rect2(24, 56, 12, 32), Rect2(156, 56, 12, 32)]
-enemy_spawns = [Vector2(96, 116)]
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(128, 224, 64, 128), Rect2(576, 224, 64, 128)]
+enemy_spawns = [Vector2(384, 464)]
 hazard_points = []
-light_points = [Vector2(96, 40)]
-focal_point = Vector2(96, 72)
+loot_points = [Vector2(256, 288), Vector2(512, 288)]
+light_points = [Vector2(384, 160)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_banner_west"), SubResource("Prop_banner_east"), SubResource("Prop_candles_west"), SubResource("Prop_candles_east")]
+decal_density = 0.06

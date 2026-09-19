@@ -16,15 +16,18 @@ extends Node2D
 ## reverse wound polygon, and drawing every returned piece fills the visible
 ## area straight back in, blacking out the whole screen.
 ##
-## It draws from the same polygon the concealment pass uses, so what is painted
-## black and what the game refuses to reveal are by construction the same region.
+## It draws from the same sweep the concealment pass uses, so what is painted black
+## and what the game refuses to reveal are by construction the same region, with
+## one deliberate difference: a sight line that ends on a wall is carried through
+## that wall, so the wall itself is drawn. [WallReveal] explains why, and why that
+## can never show anything standing anywhere.
 
 ## Drawn above the world and below the interface.
 const DRAW_LAYER: int = 100
 
 ## Margin added around the camera rectangle so no seam shows at the screen edge
 ## while the camera is moving.
-const SCREEN_MARGIN: float = 48.0
+const SCREEN_MARGIN: float = 96.0
 
 var _polygon: PackedVector2Array = PackedVector2Array()
 var _origin: Vector2 = Vector2.ZERO
@@ -64,17 +67,28 @@ func _draw() -> void:
 
 	# Far enough that every wedge runs past the corner of the screen.
 	var reach: float = _furthest_corner_distance(screen) + SCREEN_MARGIN
+	# Each wedge is a convex quad, drawn directly rather than triangulated. The
+	# display polygon puts two vertices on one sight line wherever it steps into a
+	# wall, and the triangulator rejects the zero width wedge between them with an
+	# error every frame. As a primitive it simply covers nothing, which is right.
+	var black: PackedColorArray = PackedColorArray(
+		[Color.BLACK, Color.BLACK, Color.BLACK, Color.BLACK]
+	)
 	for index in _polygon.size():
 		var near_a: Vector2 = _polygon[index]
 		var near_b: Vector2 = _polygon[(index + 1) % _polygon.size()]
-		draw_colored_polygon(
+		draw_primitive(
 			PackedVector2Array([near_a, near_b, _project(near_b, reach), _project(near_a, reach)]),
-			Color.BLACK
+			black,
+			PackedVector2Array()
 		)
 
 
 func _on_field_updated(field: VisionField) -> void:
-	_polygon = field.get_polygon()
+	# The display polygon, so the wall a sight line ends on is drawn instead of
+	# blacked out. It reaches only into solids, so it reveals nothing that stands
+	# anywhere; concealment still reads the polygon that stops at the surface.
+	_polygon = field.get_display_polygon()
 	_origin = field.get_origin()
 	queue_redraw()
 
@@ -107,7 +121,7 @@ func _screen_rect() -> Rect2:
 	var canvas: Transform2D = get_viewport().get_canvas_transform()
 	var scale: Vector2 = canvas.get_scale()
 	if is_zero_approx(scale.x) or is_zero_approx(scale.y):
-		return Rect2(_origin - Vector2(512.0, 512.0), Vector2(1024.0, 1024.0))
+		return Rect2(_origin - Vector2(1024.0, 1024.0), Vector2(2048.0, 2048.0))
 
 	var size: Vector2 = get_viewport().get_visible_rect().size / scale
 	var top_left: Vector2 = -canvas.origin / scale

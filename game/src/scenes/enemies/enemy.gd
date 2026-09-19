@@ -28,7 +28,7 @@ enum State { IDLE, INVESTIGATE, CHASE, ATTACK, STAGGERED, DEAD }
 const SENSE_HZ: float = 10.0
 
 ## How close counts as having reached a last known position.
-const ARRIVAL_DISTANCE: float = 8.0
+const ARRIVAL_DISTANCE: float = 32.0
 
 ## How fast an idle creature sweeps its gaze, in radians per second.
 ##
@@ -41,6 +41,10 @@ const SCAN_SPEED: float = 0.9
 const SCAN_ARC: float = 0.7
 
 @export var definition: EnemyDefinition
+
+## Stable index assigned by [FloorBuilder] in spawn order, handed to the corpse
+## so what a body holds depends on which body it is rather than on when it died.
+var loot_source_id: int = 0
 
 var state: State = State.IDLE
 
@@ -76,6 +80,8 @@ func _ready() -> void:
 		Log.warn("Enemy", "no EnemyDefinition assigned, using defaults")
 
 	_apply_definition()
+	_corpse.loot_table = definition.loot_table
+	_corpse.source_id = loot_source_id
 	_controller = VisibilityController.find(self)
 	_bus = NoiseBus.find(self)
 	if _bus != null:
@@ -155,7 +161,7 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 	# Being hit tells a creature where the blow came from, whatever it can see.
 	_perception.hear(
 		global_position,
-		NoiseEvent.new(packet.origin, 400.0, &"struck"),
+		NoiseEvent.new(packet.origin, 1600.0, &"struck"),
 		definition.perception_profile,
 		_segments()
 	)
@@ -256,7 +262,7 @@ func _try_attack(distance_to_goal: float) -> bool:
 	_swing_landed = false
 	_attack_cooldown_left = definition.attack_cooldown
 	_set_state(State.ATTACK)
-	NoiseBus.announce(self, global_position, 100.0, &"swing")
+	NoiseBus.announce(self, global_position, 400.0, &"swing")
 	return true
 
 
@@ -291,7 +297,7 @@ func _land_swing() -> void:
 		positions.append(body.global_position)
 
 	var index: int = HitResolver.nearest_connecting_index(
-		global_position, _facing, definition.attack, positions, 6.0
+		global_position, _facing, definition.attack, positions, HitResolver.BODY_RADIUS
 	)
 	if index == HitResolver.NONE:
 		return
@@ -302,7 +308,7 @@ func _land_swing() -> void:
 	if outcome != null and outcome.kind == DefenceOutcome.Kind.PARRIED:
 		# Parried. The reward for the player's timing is this opening.
 		_combat.get_stagger().force_stagger(outcome.attacker_stagger * 0.012)
-	NoiseBus.announce(self, global_position, 130.0, &"impact")
+	NoiseBus.announce(self, global_position, 520.0, &"impact")
 
 
 func _process_staggered(delta: float) -> void:
@@ -317,7 +323,7 @@ func _process_staggered(delta: float) -> void:
 ## Heavier creatures announce themselves as they move, so a player can hear
 ## something coming before seeing it.
 func _emit_footsteps(delta: float) -> void:
-	if definition.footstep_loudness <= 0.0 or velocity.length() < 8.0:
+	if definition.footstep_loudness <= 0.0 or velocity.length() < 32.0:
 		return
 	_footstep_timer -= delta
 	if _footstep_timer > 0.0:
@@ -342,7 +348,7 @@ func _on_died() -> void:
 	# Collision is dropped so a corpse is not a wall the player fights past.
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
-	NoiseBus.announce(self, global_position, 150.0, &"death")
+	NoiseBus.announce(self, global_position, 600.0, &"death")
 	# The body becomes searchable only now. A lootable corpse that existed
 	# before the kill would show up in interaction targeting mid fight.
 	_corpse.activate(definition.display_name)

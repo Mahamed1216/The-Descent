@@ -1,0 +1,49 @@
+class_name EconomyProvider
+extends RefCounted
+## Where currency comes from and goes.
+##
+## An interface with a local mock behind it, which `CLAUDE.md` requires: "Create
+## an `EconomyProvider` interface with a local mock implementation first and a
+## Robinhood Chain implementation later. Core gameplay must be testable without a
+## wallet or live blockchain."
+##
+## Everything in the game that costs money goes through this, so there is exactly
+## one seam to replace when the authoritative server owns balances. Gameplay code
+## never reads a balance directly and never subtracts from one.
+##
+## [b]Hard limits, restated here because this is where they get broken.[/b] No
+## implementation in the Godot client may hold a private key, a seed phrase or a
+## signing secret. No mainnet deployment, token sale or real money transaction is
+## authorised. The only implementation that exists today is
+## [LocalEconomyProvider], which moves a number in a local save file and touches
+## no network at all.
+##
+## Every mutating call takes an idempotency key. Phase 8 turns that into a real
+## immutable ledger with transaction ids; today it prevents a double click
+## charging twice, which is the same bug at a smaller scale.
+
+## Emitted whenever the balance changes.
+signal balance_changed(balance: int)
+
+
+## What the player has. Never negative.
+func get_balance() -> int:
+	return 0
+
+
+## Takes [param amount] away for [param reason_id], once per [param key].
+##
+## [param reason_id] is what the money was for, recorded so the ledger Phase 8
+## adds has something to say beyond the number.
+func try_spend(_amount: int, _reason_id: StringName, _key: String) -> EconomyResult:
+	return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
+
+
+## Pays [param amount] in, once per [param key].
+func credit(_amount: int, _reason_id: StringName, _key: String) -> EconomyResult:
+	return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
+
+
+## Whether [param key] has already been applied.
+func has_applied(_key: String) -> bool:
+	return false

@@ -27,6 +27,18 @@ func _init(sets: Array[ArmourSet] = [], carry_capacity: float = 20.0) -> void:
 	base_carry_capacity = carry_capacity
 
 
+## Points this loadout at a set of armour sets and a base capacity.
+##
+## A loadout that travels between floors as data has no opinion about which sets
+## exist; the actor wearing it does. This lets a carried loadout be adopted by an
+## [Equipment] node and pick up that node's authored configuration, rather than
+## every save file having to remember which armour sets the build shipped with.
+func configure(sets: Array[ArmourSet], capacity: float) -> void:
+	_sets = sets
+	base_carry_capacity = capacity
+	mark_dirty()
+
+
 ## What is in [param slot], or [code]null[/code].
 func get_item(slot: int) -> ItemInstance:
 	return _slots.get(slot)
@@ -101,8 +113,59 @@ func get_weapon() -> WeaponItem:
 	return null if held == null else held.definition as WeaponItem
 
 
+## The light being carried, or [code]null[/code] if the actor is in the dark.
+##
+## The body is checked before the hand, so a player who has both a lantern and a
+## torch burns the lantern and keeps the hand free. That is the whole point of
+## having bought it, and asking them to unequip the torch first would make the
+## upgrade feel like a downgrade.
+func get_light() -> LightItem:
+	for slot in [ItemSlot.Slot.LIGHT, ItemSlot.Slot.OFFHAND]:
+		var held: ItemInstance = get_item(slot)
+		var light: LightItem = null if held == null else held.definition as LightItem
+		if light != null:
+			return light
+	return null
+
+
+## Whether the offhand is free for a shield or a second weapon.
+##
+## False while a torch is in it. This is the design bible's "a carried torch
+## occupies a hand unless attached equipment permits otherwise", asked as a
+## question the interface can put on screen.
+func has_free_hand() -> bool:
+	return get_item(ItemSlot.Slot.OFFHAND) == null
+
+
 func clear() -> void:
 	_slots.clear()
+	mark_dirty()
+
+
+## What is worn and held, as plain data.
+##
+## Slots are written as their integer [enum ItemSlot.Slot] values, which is why
+## that enum may only ever be appended to. Reordering it would silently move
+## every saved helmet onto somebody's feet.
+func to_dictionary() -> Dictionary:
+	var worn: Dictionary = {}
+	for slot: int in _slots.keys():
+		var item: ItemInstance = _slots[slot]
+		if item != null:
+			worn[str(slot)] = item.to_dictionary()
+	return worn
+
+
+## Refills this loadout from [method to_dictionary], replacing what it held.
+##
+## Each piece goes back through [method equip], so an item saved into a slot it
+## is no longer allowed to occupy is refused now rather than worn forever.
+func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
+	_slots.clear()
+	for key: Variant in data:
+		var item: ItemInstance = ItemInstance.from_dictionary(data[key], catalogue)
+		if item != null:
+			equip(item.get_slot(), item)
 	mark_dirty()
 
 
@@ -117,6 +180,12 @@ func _compose() -> EquipmentSummary:
 	for tier in _earned_tiers(summary.set_counts):
 		summary.stats.absorb(tier.to_stats())
 		summary.active_tiers.append(tier)
+		# The strongest counts rather than a product: a hybrid wearing two sets'
+		# darkness rungs sees as far as the better of them, not their product.
+		summary.moving_darkness_sight = maxf(
+			summary.moving_darkness_sight, tier.moving_darkness_sight
+		)
+		summary.still_darkness_sight = maxf(summary.still_darkness_sight, tier.still_darkness_sight)
 
 	summary.carry_capacity = maxf(0.01, base_carry_capacity + summary.stats.carry_capacity_bonus)
 	return summary

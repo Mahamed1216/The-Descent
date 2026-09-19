@@ -148,6 +148,54 @@ func test_a_spawn_inside_a_wall_is_caught() -> void:
 	)
 
 
+func test_a_spawn_against_a_thick_wall_is_caught() -> void:
+	# Eighty pixels from the cell edge: clear of the old band, which kept points
+	# twenty eight pixels in from each side and ignored how thick the wall was, but
+	# only sixteen in front of a sixty four pixel wall's face. Nothing fits there.
+	var plan: FloorPlan = _plan()
+	var config: FloorConfig = _config()
+	assert_int(config.wall_thickness).is_equal(64)
+	var origin: Vector2 = plan.cell_origin(plan.rooms[plan.entrance_index].cell)
+	plan.entrance_position = origin + Vector2(80.0, float(config.cell_size.y) * 0.5)
+
+	assert_str("\n".join(FloorValidator.validate(plan, config))).contains(
+		"player spawn is inside geometry"
+	)
+
+
+func test_stairs_down_inside_a_wall_are_caught() -> void:
+	# The stairs stand at a room's focal point, which nothing used to check.
+	var plan: FloorPlan = _plan()
+	plan.descent_position = plan.cell_origin(plan.rooms[plan.descent_index].cell)
+
+	assert_str("\n".join(FloorValidator.validate(plan, _config()))).contains(
+		"stairs down are inside geometry"
+	)
+
+
+func test_a_key_inside_a_wall_is_caught() -> void:
+	for seed_value in range(1, 40):
+		var plan: FloorPlan = _plan(seed_value)
+		if plan.key_room_index == -1:
+			continue
+		plan.key_position = plan.cell_origin(plan.rooms[plan.key_room_index].cell)
+		assert_str("\n".join(FloorValidator.validate(plan, _config()))).contains(
+			"key is inside geometry"
+		)
+		return
+	fail("no seed placed a key, so this proves nothing")
+
+
+func test_a_light_inside_a_wall_is_caught() -> void:
+	var plan: FloorPlan = _plan()
+	var room: FloorPlan.PlacedRoom = plan.rooms[plan.entrance_index]
+	room.lights.append(plan.cell_origin(room.cell) + Vector2(4.0, 4.0))
+
+	assert_str("\n".join(FloorValidator.validate(plan, _config()))).contains(
+		"light in room %d is inside a wall" % plan.entrance_index
+	)
+
+
 func test_a_trap_on_the_player_spawn_is_caught() -> void:
 	var plan: FloorPlan = _plan()
 	# Traps are kept out of the entrance room entirely, so this also trips that.

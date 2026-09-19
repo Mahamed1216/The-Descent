@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://src/scenes/player/player_visual.gd" id="2_visual"]
@@ -6,16 +6,23 @@
 [ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="4_stamina"]
 [ext_resource type="Script" path="res://src/scenes/combat/combatant.gd" id="5_combatant"]
 [ext_resource type="Resource" path="res://src/resources/player/default_block_profile.tres" id="6_block"]
-[ext_resource type="Resource" path="res://src/resources/combat/iron_sword.tres" id="7_weapon"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/iron_sword.tres" id="7_weapon"]
+[ext_resource type="Script" path="res://src/scenes/player/equipment.gd" id="8_equipment"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/knight_set.tres" id="9_knight"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/assassin_set.tres" id="10_assassin"]
+[ext_resource type="Resource" path="res://src/resources/combat/player_resistances.tres" id="11_resist"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="12_torch"]
+[ext_resource type="Script" path="res://src/scenes/player/dark_sight_sense.gd" id="13_dark_sight"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/archer_set.tres" id="14_archer"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
-radius = 5.0
+radius = 20.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_sensor"]
-radius = 24.0
+radius = 96.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
-radius = 40.0
+radius = 160.0
 
 [node name="Player" type="CharacterBody2D"]
 motion_mode = 1
@@ -24,10 +31,9 @@ collision_mask = 1
 script = ExtResource("1_player")
 movement_profile = ExtResource("3_movement")
 stamina_profile = ExtResource("4_stamina")
-weapon = ExtResource("7_weapon")
 
 [node name="Body" type="CollisionShape2D" parent="."]
-position = Vector2(0, -4)
+position = Vector2(0, -16)
 shape = SubResource("CircleShape2D_body")
 
 [node name="Visual" type="Node2D" parent="."]
@@ -37,14 +43,25 @@ script = ExtResource("2_visual")
 unique_name_in_owner = true
 script = ExtResource("5_combatant")
 health_capacity = 100.0
+resistances = ExtResource("11_resist")
 block_profile = ExtResource("6_block")
 stagger_threshold = 60.0
 stagger_decay = 22.0
 stagger_duration = 0.5
 
+[node name="Equipment" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8_equipment")
+grid_width = 10
+grid_height = 6
+base_carry_capacity = 22.0
+armour_sets = [ExtResource("9_knight"), ExtResource("10_assassin"), ExtResource("14_archer")]
+starting_weapon = ExtResource("7_weapon")
+starting_light = ExtResource("12_torch")
+
 [node name="InteractionSensor" type="Area2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(0, -6)
+position = Vector2(0, -24)
 collision_layer = 0
 collision_mask = 8
 monitorable = false
@@ -54,10 +71,14 @@ shape = SubResource("CircleShape2D_sensor")
 
 [node name="AttackSensor" type="Area2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(0, -6)
+position = Vector2(0, -24)
 collision_layer = 0
 collision_mask = 4
 monitorable = false
 
 [node name="AttackShape" type="CollisionShape2D" parent="AttackSensor"]
 shape = SubResource("CircleShape2D_attack")
+
+[node name="DarkSight" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("13_dark_sight")

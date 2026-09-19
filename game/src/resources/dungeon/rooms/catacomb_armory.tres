@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=22 format=3]
+
+; An armory, from the references: armour standing in the niches at the altar end
+; under a pair of banners, racks and a bench of weapons down the sides, and a
+; carpet runner from the way in to the arch.
+;
+; An arena, because it is a room that invites a fight: the barricade and the
+; crates are cover to work around rather than obstacles to squeeze past, and the
+; open middle is where that fight happens. The dark corners are the two either
+; side of the way in, as in every chamber.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/armour_stand.tres" id="3_stand"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="4_banner"]
+[ext_resource type="Resource" path="res://src/resources/props/shield.tres" id="5_shield"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_rack.tres" id="6_rack"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_table.tres" id="7_table"]
+[ext_resource type="Resource" path="res://src/resources/props/barricade.tres" id="8_barricade"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="9_crate"]
+[ext_resource type="Resource" path="res://src/resources/props/runner.tres" id="10_runner"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="11_barrel"]
+
+[sub_resource type="Resource" id="Prop_stand_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_stand")
+position = Vector2(160, 124)
+
+[sub_resource type="Resource" id="Prop_stand_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_stand")
+position = Vector2(608, 124)
+flip = true
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(224, 128)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(544, 128)
+
+[sub_resource type="Resource" id="Prop_shield_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_shield")
+position = Vector2(288, 128)
+
+[sub_resource type="Resource" id="Prop_shield_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_shield")
+position = Vector2(480, 128)
+
+[sub_resource type="Resource" id="Prop_rack_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_rack")
+position = Vector2(120, 240)
+
+[sub_resource type="Resource" id="Prop_rack_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_rack")
+position = Vector2(648, 240)
+flip = true
+
+[sub_resource type="Resource" id="Prop_table"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_table")
+position = Vector2(224, 352)
+
+[sub_resource type="Resource" id="Prop_barricade"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_barricade")
+position = Vector2(528, 400)
+
+[sub_resource type="Resource" id="Prop_crate_south"]
+script = ExtResource("2_placement")
+definition = ExtResource("9_crate")
+position = Vector2(224, 464)
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("11_barrel")
+position = Vector2(280, 464)
+
+[sub_resource type="Resource" id="Prop_runner"]
+script = ExtResource("2_placement")
+definition = ExtResource("10_runner")
+position = Vector2(384, 504)
+
+[resource]
+script = ExtResource("1_room")
+id = &"catacomb_armory"
+display_name = "Armory"
+purpose = 2
+allowed_doors = 15
+min_doors = 1
+max_doors = 3
+weight = 2.0
+interior_walls = [Rect2(64, 64, 64, 64), Rect2(192, 64, 128, 64), Rect2(448, 64, 128, 64), Rect2(640, 64, 64, 64)]
+enemy_spawns = [Vector2(288, 288), Vector2(480, 288), Vector2(384, 416)]
+hazard_points = [Vector2(384, 352)]
+loot_points = [Vector2(128, 416), Vector2(640, 416), Vector2(128, 320), Vector2(640, 320)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_stand_west"), SubResource("Prop_stand_east"), SubResource("Prop_banner_west"), SubResource("Prop_banner_east"), SubResource("Prop_shield_west"), SubResource("Prop_shield_east"), SubResource("Prop_rack_west"), SubResource("Prop_rack_east"), SubResource("Prop_table"), SubResource("Prop_barricade"), SubResource("Prop_crate_south"), SubResource("Prop_barrel"), SubResource("Prop_runner")]
+decal_density = 0.1

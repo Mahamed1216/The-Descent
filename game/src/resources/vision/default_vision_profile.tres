@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_vision")
-view_distance = 190.0
+view_distance = 760.0
 dark_vision_radius = 0.0
-personal_glow_radius = 11.0
+personal_glow_radius = 44.0
 light_sensitivity_threshold = 0.0

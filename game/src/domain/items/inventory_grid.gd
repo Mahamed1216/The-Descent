@@ -219,6 +219,57 @@ func is_full_for(item: ItemInstance) -> bool:
 	return not find_fit(item).found
 
 
+## Everything in this grid, as plain data.
+##
+## Placement ids are deliberately not written out. They are an internal handle
+## whose values depend on how many items have passed through the grid, so
+## persisting them would make a save file depend on a run's history rather than
+## on its contents.
+func to_dictionary() -> Dictionary:
+	var items: Array = []
+	for placement in get_placements():
+		if placement.item == null:
+			continue
+		(
+			items
+			. append(
+				{
+					"item": placement.item.to_dictionary(),
+					"x": placement.origin.x,
+					"y": placement.origin.y,
+					"rotated": placement.rotated,
+				}
+			)
+		)
+	return {"width": _width, "height": _height, "items": items}
+
+
+## Rebuilds a grid from [method to_dictionary].
+##
+## An item whose base is no longer in the catalogue is dropped rather than
+## faked, and one that no longer fits where it was saved is placed wherever it
+## does fit. A smaller grid in a later build must not silently delete what a
+## player put in it.
+static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> InventoryGrid:
+	var grid: InventoryGrid = InventoryGrid.new(
+		maxi(1, int(data.get("width", 1))), maxi(1, int(data.get("height", 1)))
+	)
+
+	for entry: Variant in data.get("items", []):
+		var row: Dictionary = entry as Dictionary
+		if row == null:
+			continue
+		var item: ItemInstance = ItemInstance.from_dictionary(row.get("item", {}), catalogue)
+		if item == null:
+			continue
+
+		var origin: Vector2i = Vector2i(int(row.get("x", 0)), int(row.get("y", 0)))
+		var rotated: bool = bool(row.get("rotated", false))
+		if grid.place(item, origin, rotated) == NONE:
+			grid.place_auto(item)
+	return grid
+
+
 func _in_bounds(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < _width and cell.y < _height
 

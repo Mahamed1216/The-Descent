@@ -9,10 +9,12 @@ extends Node2D
 ## 2. whether each concealable entity is allowed to be drawn at all,
 ## 3. what gets written into map memory.
 ##
-## All three read the same polygon. Computing them separately would let the
+## All three come from the same sweep. Computing them separately would let the
 ## picture and the game's idea of what the player knows drift apart, and a
 ## client that draws black while still holding live enemy positions is the
-## wallhack that Phase 11 multiplayer would inherit.
+## wallhack that Phase 11 multiplayer would inherit. The overlay alone carries
+## sight lines on through the wall they end on, so walls are drawn; that extra
+## ground is only ever the inside of a solid.
 ##
 ## This is a level node, not an autoload. Darkness belongs to a dungeon
 ## instance, and the architecture keeps autoloads to a small set of global
@@ -27,7 +29,7 @@ const GROUP: String = "visibility_controller"
 ## The viewer must move at least this far before the polygon is rebuilt. The
 ## sweep is the most expensive thing in the frame and sub pixel movement cannot
 ## change what is visible.
-const RECOMPUTE_DISTANCE: float = 1.0
+const RECOMPUTE_DISTANCE: float = 2.0
 
 ## Falloff texture shared by the personal glow and by torches.
 const GLOW_TEXTURE: String = "res://src/resources/vision/torch_light_gradient.tres"
@@ -36,6 +38,14 @@ const GLOW_TEXTURE: String = "res://src/resources/vision/torch_light_gradient.tr
 ## the actor to keep a readable silhouette and immediately forbids that glow
 ## from revealing the surrounding room.
 const GLOW_ENERGY: float = 0.55
+
+## Brightness of the light dark vision draws with. Enough to read a room by and
+## no more: the organ is sight, not illumination.
+const DARK_VISION_ENERGY: float = 0.78
+
+## Colour of that light. Cold and colourless against the warm orange of every
+## torch, so a player can always tell which of the two is keeping them alive.
+const DARK_VISION_COLOUR: Color = Color(0.62, 0.70, 0.78)
 
 @export var vision_profile: VisionProfile
 
@@ -48,16 +58,31 @@ var _explored: ExploredMap = ExploredMap.new()
 var _viewer: Node2D = null
 
 var _blockers: Dictionary = {}
+var _solids: Dictionary = {}
 var _lights: Dictionary = {}
 var _concealables: Array[Concealable] = []
 
 var _segments: PackedVector2Array = PackedVector2Array()
+var _solid_list: Array[Rect2] = []
 var _light_list: Array[LightSource] = []
 var _segments_dirty: bool = true
 var _lights_dirty: bool = true
 var _last_origin: Vector2 = Vector2(INF, INF)
 var _glow_source: LightSource = null
 var _glow_light: PointLight2D = null
+
+## Renders what dark vision lets the viewer see.
+##
+## Deliberately a [PointLight2D] and nothing else. The personal glow is also a
+## [LightSource], which is how creatures can notice you standing in it; dark
+## vision must never be, because it is an eye rather than a lamp. An organ that
+## lit you up for every skeleton in the room would be a liability sold as an
+## advantage, and no test of the vision field would ever have noticed.
+var _dark_vision_light: PointLight2D = null
+
+## How far adjusted eyes see in darkness, as last reported. See
+## [method set_adapted_dark_sight].
+var _adapted_dark_sight: float = 0.0
 
 
 ## Returns the controller governing [param node], or [code]null[/code].
@@ -71,6 +96,52 @@ func _ready() -> void:
 		vision_profile = VisionProfile.new()
 		Log.warn("Visibility", "no VisionProfile assigned, using defaults")
 	_build_personal_glow()
+	_build_dark_vision()
+
+
+## Replaces the profile and rebuilds the lights that depend on it.
+##
+## Assigning [member vision_profile] directly after ready is not enough: the glow
+## and the dark vision light are built once from its numbers, so a surgery
+## performed after this node was ready would change what the game admits the
+## viewer knows while leaving the screen exactly as it was.
+func apply_vision_profile(profile: VisionProfile) -> void:
+	if profile == null:
+		return
+	vision_profile = profile
+
+	if _glow_light != null:
+		_glow_light.queue_free()
+		_glow_light = null
+	_lights.erase(self)
+	_glow_source = null
+
+	if _dark_vision_light != null:
+		_dark_vision_light.queue_free()
+		_dark_vision_light = null
+
+	_build_personal_glow()
+	_build_dark_vision()
+	_lights_dirty = true
+
+
+## Sets how far the viewer's adjusted eyes see in complete darkness, in pixels.
+##
+## Reported by the viewer's [DarkSightSense] as their eyes adjust. Zero when they
+## see nothing beyond their own glow. Changes what counts as revealed and draws it
+## with the dark vision light; never registers a [LightSource].
+func set_adapted_dark_sight(radius: float) -> void:
+	radius = maxf(0.0, radius)
+	if is_equal_approx(radius, _adapted_dark_sight):
+		return
+	_adapted_dark_sight = radius
+	_field.adapted_dark_sight = radius
+	_build_dark_vision()
+
+
+## How far the viewer's adjusted eyes currently see in darkness.
+func get_adapted_dark_sight() -> float:
+	return _adapted_dark_sight
 
 
 func _process(_delta: float) -> void:
@@ -90,7 +161,7 @@ func _process(_delta: float) -> void:
 	_rebuild_lights()
 	_last_origin = origin
 
-	_field.update(origin, vision_profile, _segments, _light_list)
+	_field.update(origin, vision_profile, _segments, _light_list, _solid_list)
 	if track_explored:
 		_explored.mark_polygon(_field.get_polygon())
 
@@ -126,6 +197,11 @@ func get_lights() -> Array[LightSource]:
 	return _light_list
 
 
+## Whose eyes the level is seen through, or [code]null[/code].
+func get_viewer() -> Node2D:
+	return _viewer
+
+
 ## Sets whose eyes the level is seen through.
 func set_viewer(viewer: Node2D) -> void:
 	_viewer = viewer
@@ -136,16 +212,26 @@ func set_viewer(viewer: Node2D) -> void:
 ##
 ## [param segments] is a flat array of point pairs. Passing an empty array
 ## removes the blocker, which is how an opening door stops blocking sight.
-func set_blocker(owner_node: Node, segments: PackedVector2Array) -> void:
+##
+## [param solids] are the rectangles those segments outline, if they outline any.
+## They let the screen show the wall a sight line ends on rather than painting it
+## black, and they never change what the viewer is judged to see.
+func set_blocker(owner_node: Node, segments: PackedVector2Array, solids: Array[Rect2] = []) -> void:
 	if segments.is_empty():
 		_blockers.erase(owner_node)
+		_solids.erase(owner_node)
 	else:
 		_blockers[owner_node] = segments
+		if solids.is_empty():
+			_solids.erase(owner_node)
+		else:
+			_solids[owner_node] = solids
 	_segments_dirty = true
 
 
 ## Removes any geometry registered by [param owner_node].
 func clear_blocker(owner_node: Node) -> void:
+	_solids.erase(owner_node)
 	if _blockers.erase(owner_node):
 		_segments_dirty = true
 
@@ -191,6 +277,8 @@ func _build_personal_glow() -> void:
 
 	_glow_source = LightSource.new(Vector2.ZERO, vision_profile.personal_glow_radius)
 	_glow_source.intensity = GLOW_ENERGY
+	# It sits on the viewer, so a light sensitive organ would never be out of it.
+	_glow_source.dazzles = false
 	_lights[self] = _glow_source
 	_lights_dirty = true
 
@@ -205,7 +293,50 @@ func _build_personal_glow() -> void:
 	add_child(_glow_light)
 
 
+## Creates the light that draws what dark vision reveals.
+##
+## [VisionField] already treats everything inside the radius as revealed, which
+## is what stops entities being concealed. That half is invisible on screen: an
+## unlit room renders black because no light is falling on it, not because the
+## game refuses to admit it is there. Without this, an organ granting sight in
+## complete darkness would show the player a black screen with creatures
+## standing in it.
+##
+## Not registered as a [LightSource], so it reveals the room to its owner and
+## nobody else.
+##
+## Sized to whichever reaches further, an organ's dark vision or eyes that have
+## adjusted to the dark, and removed when neither sees anything. Rebuilt as the
+## adjustment grows, which is only a rescale: the sight polygon does not change
+## with it, so no sweep is repeated.
+func _build_dark_vision() -> void:
+	var radius: float = maxf(vision_profile.dark_vision_radius, _adapted_dark_sight)
+	if radius <= 0.0:
+		if _dark_vision_light != null:
+			_dark_vision_light.queue_free()
+			_dark_vision_light = null
+		return
+
+	var texture: Texture2D = load(GLOW_TEXTURE) as Texture2D
+	if texture == null or texture.get_width() <= 0:
+		return
+
+	if _dark_vision_light == null:
+		_dark_vision_light = PointLight2D.new()
+		_dark_vision_light.texture = texture
+		_dark_vision_light.energy = DARK_VISION_ENERGY
+		# Cold and dim, so seeing in the dark never looks like standing in
+		# torchlight and a player can always tell which one is keeping them alive.
+		_dark_vision_light.color = DARK_VISION_COLOUR
+		add_child(_dark_vision_light)
+		if _viewer != null:
+			_dark_vision_light.global_position = _viewer.global_position
+	_dark_vision_light.texture_scale = (radius * 2.0) / texture.get_width()
+
+
 func _move_personal_glow(origin: Vector2) -> void:
+	if _dark_vision_light != null:
+		_dark_vision_light.global_position = origin
 	if _glow_source == null:
 		return
 	_glow_source.position = origin
@@ -217,11 +348,15 @@ func _rebuild_segments() -> void:
 	if not _segments_dirty:
 		return
 	_segments = PackedVector2Array()
+	_solid_list = []
 	for owner_node: Node in _blockers.keys():
 		if is_instance_valid(owner_node):
 			_segments.append_array(_blockers[owner_node])
+			if _solids.has(owner_node):
+				_solid_list.append_array(_solids[owner_node])
 		else:
 			_blockers.erase(owner_node)
+			_solids.erase(owner_node)
 	_segments_dirty = false
 
 

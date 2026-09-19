@@ -36,7 +36,9 @@ No perfect minimap exists. Players do not automatically know extraction position
 
 Torches illuminate nearby geometry and create risk by revealing the party. A carried torch occupies a hand unless attached equipment permits otherwise. Torches can be placed, extinguished, thrown, or destroyed. Closed doors block light and vision. Corners and walls block line of sight. Ambient dungeon art may show only a faint boundary immediately around the player, never readable enemies or loot in unlit space.
 
-Special abilities can bend the rule with tradeoffs. The Eye of Cthulhu provides complete darkness vision but creates severe sensitivity to bright light. A Void Lantern produces darkness rather than light. Ranger equipment improves distant clarity only inside valid visible space.
+Special abilities can bend the rule with tradeoffs. The Eye of Cthulhu provides complete darkness vision but creates severe sensitivity to bright light. A Void Lantern produces darkness rather than light. Ranger equipment improves distant clarity inside valid visible space.
+
+Eyes adjust to the dark. A player standing still in complete darkness, lit by nothing but their own faint glow, slowly comes to see 1.3 times as far around themselves; moving or stepping into light resets it. The price is stillness, and carrying no light. Two set bonuses deepen this, each at four pieces. The Archer set's Keen Sense sees 2.5 times as far once still and 1.8 times while moving, so the ranger's gift keeps rewarding observation. The Assassin set sees 3 times as far once still. Only the strongest applicable bonus counts; they do not multiply. Whatever this reveals is sight, not light: it never lights the player up for anything else.
 
 ## Combat
 
@@ -83,9 +85,9 @@ Example relics include Gatekeeper, a plantable tower shield; Horizon, a bow that
 
 ## Armor sets
 
-Set bonuses encourage behavior. Knight sets reward blocking doorways and protecting allies. Assassin sets reward concealment and broken line of sight. Ranger sets reward stationary observation and distance. Thief sets reward interaction, secrets, inventory management, and escape.
+Set bonuses encourage behavior. Knight sets reward blocking doorways and protecting allies. Assassin sets reward concealment and broken line of sight. Archer sets, the ranger's armour, reward stationary observation and distance. Thief sets reward interaction, secrets, inventory management, and escape.
 
-Mixed sets must remain competitive. A hybrid using two Knight, two Assassin, and two Ranger pieces should have a legitimate purpose.
+Mixed sets must remain competitive. A hybrid using two Knight, two Assassin, and two Archer pieces should have a legitimate purpose.
 
 ## Organs
 

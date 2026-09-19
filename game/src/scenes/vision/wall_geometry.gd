@@ -25,28 +25,38 @@ static func build(
 	body.collision_mask = 0
 	parent.add_child(body)
 
-	var segments: PackedVector2Array = PackedVector2Array()
+	var segments: PackedVector2Array = Occlusion.rects_to_segments(rects)
 	for rect in rects:
 		_add_collision(body, rect)
 		_add_light_occluder(parent, rect)
-		segments.append_array(Occlusion.rect_to_segments(rect))
 
 	if controller != null:
-		controller.set_blocker(body, segments)
+		# The rectangles too, so the screen can draw a wall rather than black it out.
+		# A copy, so a caller reusing its list cannot change what was registered.
+		controller.set_blocker(body, segments, rects.duplicate())
 	return body
 
 
-## Occlusion segments for a rectangle, without building any nodes. Used by doors
-## and by tests.
+## Occlusion segments for a set of rectangles, without building any nodes. Used by
+## doors and by tests.
 static func segments_for(rects: Array[Rect2]) -> PackedVector2Array:
-	var segments: PackedVector2Array = PackedVector2Array()
-	for rect in rects:
-		segments.append_array(Occlusion.rect_to_segments(rect))
-	return segments
+	return Occlusion.rects_to_segments(rects)
 
 
 ## Builds a [LightOccluder2D] for [param rect], so engine lights cast shadows
 ## from the same geometry the sweep uses.
+##
+## Culled so only the edges facing away from a light cast shadow. Light therefore
+## falls on the wall itself and stops at its far side. With culling off, every
+## pixel inside the rectangle is in shadow, and a wall painted inside its own
+## rectangle renders black even with a torch beside it.
+##
+## Measured rather than assumed, because the engine's winding names are easy to
+## get backwards: with a light hard against one wall of a pair, culling off left
+## the lit wall at luminance 0.000, counter clockwise lit it at 0.186, and the
+## wall and floor on the far side read 0.000 either way. Clockwise behaved like
+## culling off for this winding. `tools/art/prototype_room.tscn -- --probe`
+## repeats the measurement.
 static func make_light_occluder(rect: Rect2) -> LightOccluder2D:
 	var polygon: OccluderPolygon2D = OccluderPolygon2D.new()
 	polygon.closed = true
@@ -58,6 +68,8 @@ static func make_light_occluder(rect: Rect2) -> LightOccluder2D:
 			rect.position + Vector2(0.0, rect.size.y),
 		]
 	)
+
+	polygon.cull_mode = OccluderPolygon2D.CULL_COUNTER_CLOCKWISE
 
 	var occluder: LightOccluder2D = LightOccluder2D.new()
 	occluder.occluder = polygon

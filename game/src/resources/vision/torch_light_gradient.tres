@@ -1,12 +1,23 @@
 [gd_resource type="GradientTexture2D" load_steps=2 format=3]
 
-; Radial falloff for torchlight. The art direction asks for a tight readable
-; centre rather than a smooth wash, so the gradient holds near full brightness
-; through the core and then falls away quickly.
+; Radial falloff for torchlight. The shape is LightSource.level_at drawn out:
+; flat to core_ratio (0.42, the torch's), then straight down to nothing at the
+; radius. That is on purpose, so what a room looks like and what the game admits
+; a player can see are the same circle.
+;
+; What changed is the exposure, not the shape. At full brightness one light put
+; the stone under a brazier above its own albedo, and a 2D light adds, so a
+; carried torch crossing a brazier measured rgb(255,247,176): a white floor with
+; the red channel clipped, no shading left for anything to stand against, and a
+; delver in warm leather invisible on warm stone. Held at 0.62 the same overlap
+; lands at rgb(218,161,116) and a lone brazier at rgb(99,70,47), which keeps the
+; brightest thing in a room the fire itself. Clipping is what destroys the
+; contrast between a character and the floor, since both are multiplied by the
+; same light; anything short of it keeps them apart.
 
 [sub_resource type="Gradient" id="Gradient_torch"]
-offsets = PackedFloat32Array(0, 0.42, 0.72, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0.94, 0.94, 0.94, 1, 0.42, 0.42, 0.42, 1, 0, 0, 0, 1)
+offsets = PackedFloat32Array(0, 0.42, 1)
+colors = PackedColorArray(0.62, 0.62, 0.62, 1, 0.62, 0.62, 0.62, 1, 0, 0, 0, 1)
 
 [resource]
 gradient = SubResource("Gradient_torch")

@@ -28,7 +28,7 @@ enum Phase { WINDUP, ACTIVE, RECOVERY, DONE }
 @export_range(0.0, 500.0, 0.5) var stagger: float = 10.0
 
 ## Impulse on a clean hit, in pixels per second.
-@export_range(0.0, 600.0, 1.0) var knockback: float = 40.0
+@export_range(0.0, 1200.0, 1.0) var knockback: float = 160.0
 
 ## Time before the blow can land. The tell.
 @export_range(0.0, 3.0, 0.01) var windup: float = 0.18
@@ -40,7 +40,7 @@ enum Phase { WINDUP, ACTIVE, RECOVERY, DONE }
 @export_range(0.0, 3.0, 0.01) var recovery: float = 0.26
 
 ## How far the blow reaches from the attacker, in pixels.
-@export_range(4.0, 200.0, 1.0) var reach: float = 26.0
+@export_range(4.0, 400.0, 1.0) var reach: float = 104.0
 
 ## Width of the swing, in degrees, centred on the attacker facing.
 @export_range(10.0, 360.0, 1.0) var arc_degrees: float = 110.0

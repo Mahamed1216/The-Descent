@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
 
 ; Normal. Fragile and quick, with no guard at all. It closes distance and forces
 ; movement rather than rewarding patience, so it is the variant that punishes a
@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://src/resources/combat/attacks/bone_claw.tres" id="4_attack"]
 [ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
 [ext_resource type="Resource" path="res://src/resources/enemies/rattler_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/rattler_loot.tres" id="7_loot"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -26,9 +27,10 @@ perception_profile = ExtResource("3_perception")
 attack = ExtResource("4_attack")
 attack_cooldown = 0.95
 engage_ratio = 0.85
-body_radius = 4.5
-silhouette_height = 13.0
-silhouette_width = 7.0
+body_radius = 18.0
+silhouette_height = 52.0
+silhouette_width = 28.0
 body_colour = Color(0.82, 0.80, 0.72, 1)
 eye_colour = Color(0.95, 0.72, 0.35, 1)
-footstep_loudness = 55.0
+footstep_loudness = 220.0
+loot_table = ExtResource("7_loot")

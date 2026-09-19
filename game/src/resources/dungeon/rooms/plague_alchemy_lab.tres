@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=20 format=3]
+
+; An alchemy lab, from the references: shelves of bottles down the sides, barrels
+; in the niches, a still in the corner, drains in the floor, and a bench of vats
+; in the middle of it all.
+;
+; The vats are the room's light. It burns green rather than orange, and like any
+; brazier it only burns when the room rolls lit, so an unlit lab is as black as
+; anything else. The floor runs with slime rather than blood, and the slime runs
+; towards the drains.
+;
+; Registered to the Plague Warrens, which no floor uses yet: those floors need
+; their own creatures first. See `plague_warrens.tres`.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/alchemy_table.tres" id="3_table"]
+[ext_resource type="Resource" path="res://src/resources/props/potion_shelf.tres" id="4_shelf"]
+[ext_resource type="Resource" path="res://src/resources/props/still.tres" id="5_still"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="6_barrel"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="7_crate"]
+[ext_resource type="Resource" path="res://src/resources/props/grate.tres" id="8_grate"]
+[ext_resource type="Resource" path="res://src/resources/props/cage.tres" id="9_cage"]
+
+[sub_resource type="Resource" id="Prop_table"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_table")
+position = Vector2(384, 240)
+
+[sub_resource type="Resource" id="Prop_shelf_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_shelf")
+position = Vector2(120, 240)
+
+[sub_resource type="Resource" id="Prop_shelf_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_shelf")
+position = Vector2(648, 240)
+flip = true
+
+[sub_resource type="Resource" id="Prop_still"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_still")
+position = Vector2(592, 384)
+
+[sub_resource type="Resource" id="Prop_barrel_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_barrel")
+position = Vector2(160, 124)
+
+[sub_resource type="Resource" id="Prop_barrel_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_barrel")
+position = Vector2(608, 124)
+flip = true
+
+[sub_resource type="Resource" id="Prop_crate_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_crate")
+position = Vector2(192, 384)
+
+[sub_resource type="Resource" id="Prop_grate_north"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_grate")
+position = Vector2(224, 224)
+
+[sub_resource type="Resource" id="Prop_grate_south"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_grate")
+position = Vector2(544, 480)
+
+[sub_resource type="Resource" id="Prop_cage_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("9_cage")
+position = Vector2(256, 128)
+
+[sub_resource type="Resource" id="Prop_cage_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("9_cage")
+position = Vector2(512, 128)
+
+[resource]
+script = ExtResource("1_room")
+id = &"plague_alchemy_lab"
+display_name = "Alchemy Lab"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 3
+weight = 3.0
+interior_walls = [Rect2(64, 64, 64, 64), Rect2(192, 64, 128, 64), Rect2(448, 64, 128, 64), Rect2(640, 64, 64, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = [Vector2(288, 416), Vector2(480, 416), Vector2(192, 192)]
+hazard_points = [Vector2(224, 288), Vector2(544, 288)]
+loot_points = [Vector2(128, 416), Vector2(640, 416), Vector2(288, 192), Vector2(480, 192)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_table"), SubResource("Prop_shelf_west"), SubResource("Prop_shelf_east"), SubResource("Prop_still"), SubResource("Prop_barrel_west"), SubResource("Prop_barrel_east"), SubResource("Prop_crate_west"), SubResource("Prop_grate_north"), SubResource("Prop_grate_south"), SubResource("Prop_cage_west"), SubResource("Prop_cage_east")]
+decal_density = 0.14
+stains = 1
+light_colour = Color(0.45, 1, 0.35, 1)

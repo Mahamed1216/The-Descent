@@ -13,3 +13,5 @@ shadow_filter = 1
 shadow_filter_smooth = 2.0
 texture = ExtResource("2_gradient")
 texture_scale = 0.61
+
+[node name="Visual" type="Node2D" parent="."]

@@ -13,6 +13,12 @@ extends RefCounted
 ## Returned when a swing connects with nothing.
 const NONE: int = -1
 
+## How far a blow may land from a target's centre and still count, for the bodies
+## the player and creatures swing at. One number rather than a literal at each
+## call site, because the attack sensors must reach an attack's reach plus this,
+## and `world_scale_invariants_test.gd` checks that they do.
+const BODY_RADIUS: float = 24.0
+
 
 ## Whether [param attack] thrown from [param attacker_position] facing
 ## [param attacker_facing] lands on a target of [param target_radius] at

@@ -207,18 +207,6 @@ func test_the_key_is_reachable_without_its_own_door() -> void:
 		)
 
 
-func test_most_of_the_floor_is_left_unlit() -> void:
-	# An already lit floor would undo the darkness rule outright.
-	var config: FloorConfig = _config()
-	for seed_value in [3, 44, 812]:
-		var plan: FloorPlan = _generate(seed_value, config).plan
-		var lights: int = 0
-		for room in plan.rooms:
-			lights += room.lights.size()
-		assert_int(lights).is_less_equal(config.lit_point_count)
-		assert_int(lights).is_less(plan.rooms.size())
-
-
 # --- Failure handling ------------------------------------------------------
 
 

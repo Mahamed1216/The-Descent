@@ -23,16 +23,19 @@ extends RefCounted
 ## is normalised, so holding two keys cannot outrun holding one.
 ## [param load_ratio] is carried weight over capacity, where 0 is empty and 1 is
 ## full. Above 1 the actor is overloaded and slows sharply.
+## [param speed_multiplier] is what equipment does to speed, independently of
+## its weight: plate is slow to move in even when you are carrying nothing else.
 static func solve(
 	velocity: Vector2,
 	input_direction: Vector2,
 	profile: MovementProfile,
 	sprinting: bool,
 	load_ratio: float,
-	delta: float
+	delta: float,
+	speed_multiplier: float = 1.0
 ) -> Vector2:
 	var steering: Vector2 = clamp_input(input_direction)
-	var target: Vector2 = steering * target_speed(profile, sprinting, load_ratio)
+	var target: Vector2 = steering * target_speed(profile, sprinting, load_ratio, speed_multiplier)
 	var rate: float = (
 		profile.acceleration_rate if steering != Vector2.ZERO else profile.friction_rate
 	)
@@ -51,8 +54,15 @@ static func solve_dodge(velocity: Vector2, profile: MovementProfile, delta: floa
 
 
 ## Speed the actor is currently trying to reach, before acceleration.
-static func target_speed(profile: MovementProfile, sprinting: bool, load_ratio: float) -> float:
+##
+## Equipment scales the speed rather than the steering vector. Scaling steering
+## would work for heavy armour and quietly lose every bonus, because [method
+## clamp_input] normalises anything longer than one unit back to one.
+static func target_speed(
+	profile: MovementProfile, sprinting: bool, load_ratio: float, speed_multiplier: float = 1.0
+) -> float:
 	var speed: float = profile.base_speed * load_multiplier(profile, load_ratio)
+	speed *= maxf(0.0, speed_multiplier)
 	if sprinting:
 		speed *= profile.sprint_multiplier
 	return speed

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SetBonusTier" load_steps=2 format=3]
+
+; Keen Sense. The owner asked for 2.5 times the darkness sight, moving and still;
+; the design bible makes rule bending pay for itself and has rangers reward
+; stationary observation, so the owner settled on 2.5 once still and 1.8 while
+; moving.
+
+[ext_resource type="Script" path="res://src/domain/items/set_bonus_tier.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+pieces_required = 4
+description = "Keen Sense: sees 2.5x as far in the dark once still, 1.8x while moving"
+reduction_slash = 0.05
+reduction_pierce = 0.06
+reduction_blunt = 0.04
+reduction_stagger = 0.0
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 1.0
+carry_capacity_bonus = 0.0
+behaviour_id = &""
+moving_darkness_sight = 1.8
+still_darkness_sight = 2.5

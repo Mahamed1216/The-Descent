@@ -120,6 +120,30 @@ func test_carrying_weight_slows_the_actor() -> void:
 	assert_float(half).is_between(full, empty)
 
 
+func test_equipment_scales_speed_independently_of_weight() -> void:
+	# Plate is slow to move in even with an empty bag, which is the difference
+	# between armour being a decision and armour being a ladder.
+	var profile: MovementProfile = _profile()
+	assert_float(MovementSolver.target_speed(profile, false, 0.0, 0.5)).is_equal_approx(30.0, 0.001)
+	assert_float(MovementSolver.target_speed(profile, false, 0.0, 0.0)).is_equal_approx(0.0, 0.001)
+
+
+func test_a_speed_bonus_survives_the_input_clamp() -> void:
+	# The trap this guards against: scaling the steering vector instead of the
+	# speed looks right for heavy armour and silently loses every bonus, because
+	# clamp_input normalises anything longer than one unit back to one. Light
+	# armour would then be exactly as fast as no armour and no test would notice.
+	var profile: MovementProfile = _profile()
+	var neutral: Vector2 = MovementSolver.solve(
+		Vector2.ZERO, Vector2.RIGHT, profile, false, 0.0, 1.0
+	)
+	var boosted: Vector2 = MovementSolver.solve(
+		Vector2.ZERO, Vector2.RIGHT, profile, false, 0.0, 1.0, 1.25
+	)
+
+	assert_float(boosted.length()).is_greater(neutral.length())
+
+
 func test_overloading_is_punished_beyond_the_normal_curve() -> void:
 	var profile: MovementProfile = _profile()
 	var full: float = MovementSolver.target_speed(profile, false, 1.0)

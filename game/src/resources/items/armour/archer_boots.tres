@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_armour"]
+
+[resource]
+script = ExtResource("1_armour")
+id = &"archer_boots"
+display_name = "Archer's Boots"
+slot = 6
+family = &"archer"
+set_id = &"archer"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 1.0
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.12
+reduction_pierce = 0.13
+reduction_blunt = 0.09
+reduction_stagger = 0.04
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 0.84
+move_multiplier = 1.02
+stamina_multiplier = 0.98

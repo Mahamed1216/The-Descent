@@ -7,7 +7,7 @@ const COLOUR_IDLE: Color = Color(0.42, 0.40, 0.46)
 const COLOUR_USED: Color = Color(0.52, 0.76, 0.56)
 const COLOUR_LOCKED: Color = Color(0.36, 0.24, 0.26)
 const COLOUR_OUTLINE: Color = Color(0.07, 0.07, 0.09)
-const SIZE: Vector2 = Vector2(12.0, 12.0)
+const SIZE: Vector2 = Vector2(48.0, 48.0)
 
 ## Number of times this plinth has been used, shown in the sandbox readout.
 var use_count: int = 0

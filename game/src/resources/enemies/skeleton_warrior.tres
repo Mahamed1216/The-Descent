@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=9 format=3]
 
 ; Normal, and the one that teaches the mechanics. It carries a shield, so it
 ; must be broken, flanked or parried rather than simply out-damaged, and its
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
 [ext_resource type="Resource" path="res://src/resources/enemies/warrior_movement.tres" id="6_movement"]
 [ext_resource type="Resource" path="res://src/resources/enemies/warrior_guard.tres" id="7_guard"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/warrior_loot.tres" id="8_loot"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -28,9 +29,10 @@ attack = ExtResource("4_attack")
 block_profile = ExtResource("7_guard")
 attack_cooldown = 1.5
 engage_ratio = 0.8
-body_radius = 5.0
-silhouette_height = 15.0
-silhouette_width = 9.0
+body_radius = 20.0
+silhouette_height = 60.0
+silhouette_width = 36.0
 body_colour = Color(0.72, 0.72, 0.70, 1)
 eye_colour = Color(0.58, 0.82, 0.90, 1)
-footstep_loudness = 80.0
+footstep_loudness = 320.0
+loot_table = ExtResource("8_loot")

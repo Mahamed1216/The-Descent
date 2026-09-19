@@ -11,14 +11,19 @@ extends Resource
 @export var room_templates: Array[RoomDefinition] = []
 
 ## World size of one room cell, in pixels, walls included.
-@export var cell_size: Vector2i = Vector2i(192, 144)
+@export var cell_size: Vector2i = Vector2i(768, 576)
 
-## Thickness of the generated perimeter walls, in pixels.
-@export_range(2, 32, 1) var wall_thickness: int = 8
+## Edge of one floor tile, in pixels. Cells, walls, doorways and every interior
+## wall sit on this grid, so tiles never have to straddle a wall's edge.
+@export_range(8, 128, 1) var tile_size: int = 32
+
+## Thickness of the generated perimeter walls, in pixels. Two tiles, so a wall
+## facing a room shows a whole brick face under its cap.
+@export_range(4, 128, 1) var wall_thickness: int = 64
 
 ## Width of a generated doorway, in pixels. Wide enough to fight through and
 ## narrow enough that a doorway is still a choke point.
-@export_range(8, 96, 1) var door_width: int = 32
+@export_range(16, 384, 1) var door_width: int = 128
 
 ## How many rooms a floor has.
 @export_range(4, 60, 1) var room_count: int = 12
@@ -46,9 +51,54 @@ extends Resource
 ## from one run to the next, and so a floor is dangerous rather than crowded.
 @export_range(0, 60, 1) var enemy_count: int = 9
 
-## How many light points to actually light. Kept low: an already lit floor would
-## undo the darkness rule.
-@export_range(0, 20, 1) var lit_point_count: int = 2
+## How many searchable containers to place. Scattered loot that nothing had to
+## die for, so exploring a floor is worth something on its own; kept below the
+## number of authored points so two runs of the same layout differ.
+@export_range(0, 30, 1) var container_count: int = 4
+
+## Chance a room is fully lit, with every brazier in it burning.
+##
+## Lighting is decided per room rather than as a floor wide count, because a
+## fixed count spread across twelve rooms lights nothing recognisable: two
+## braziers on a whole floor read as an unbroken black maze. A room that is
+## properly lit is a landmark, somewhere to fight on your terms, and somewhere
+## another party can see you standing.
+@export_range(0.0, 1.0, 0.01) var lit_room_chance: float = 0.25
+
+## Chance a room gets a single brazier, leaving most of it dark.
+@export_range(0.0, 1.0, 0.01) var sparse_room_chance: float = 0.3
+
+## Chance each authored sconce position in a corridor is burning.
+##
+## Corridors are where a torchless player is most lost, so a wall sconce here and
+## there gives a route something to be remembered by without lighting the floor.
+@export_range(0.0, 1.0, 0.01) var corridor_sconce_chance: float = 0.45
+
+## How far a floor brazier reaches, in pixels.
+##
+## Shared with [FloorValidator] rather than being set at build time, because the
+## validator proves every lit room keeps somewhere dark and that proof is worth
+## nothing if it is measuring a different radius from the one that gets built.
+@export_range(8.0, 800.0, 1.0) var light_radius: float = 328.0
+
+## How far a wall sconce reaches. Smaller than a brazier: it marks a wall rather
+## than filling a room.
+@export_range(8.0, 800.0, 1.0) var sconce_radius: float = 232.0
+
+## Smallest unbroken patch of darkness a fully lit room must keep, in square
+## pixels.
+##
+## The design bible's dark corners, made a requirement instead of a hope: a room
+## that floods completely leaves a stealth build nowhere to stand, and nothing
+## else in the build would ever complain, because a too-bright room looks
+## finished.
+##
+## An area of one connected patch rather than a fraction of the room, because
+## that is the actual question. Scattered unlit pixels adding up to a tenth of a
+## cell hide nobody; one patch you can stand in does. A player is about twenty
+## pixels across, so 1024 square pixels is a thirty two pixel square with room to
+## spare, and the number means the same thing in a cramped room as in a hall.
+@export_range(0.0, 80000.0, 64.0) var min_dark_patch_area: float = 4096.0
 
 ## Attempts allowed before generation reports failure. Each attempt uses its own
 ## derived stream, so retrying stays reproducible.
@@ -86,6 +136,7 @@ func describe_problems() -> PackedStringArray:
 			problems.append("null entry in room_templates")
 			continue
 		problems.append_array(template.describe_problems())
+		problems.append_array(TemplateGeometry.describe_problems(template, self))
 		var general: bool = (
 			template.purpose
 			not in [RoomDefinition.Purpose.ENTRANCE, RoomDefinition.Purpose.EXTRACTION]

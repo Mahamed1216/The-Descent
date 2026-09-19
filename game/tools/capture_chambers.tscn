@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_chambers.gd" id="1_chambers"]
+
+[node name="CaptureChambers" type="Node"]
+script = ExtResource("1_chambers")

@@ -217,3 +217,22 @@ func test_an_entity_is_visible_if_any_sampled_point_is() -> void:
 
 func test_field_before_update_reveals_nothing() -> void:
 	assert_bool(VisionField.new().is_point_visible(Vector2.ZERO)).is_false()
+
+
+func test_a_light_that_does_not_dazzle_leaves_the_viewer_clear_sighted() -> void:
+	var profile: VisionProfile = _profile()
+	profile.light_sensitivity_threshold = 0.45
+	profile.dazzled_view_multiplier = 0.2
+
+	# A viewer's own glow: on top of the viewer and above the threshold.
+	var glow: LightSource = LightSource.new(Vector2.ZERO, 22.0)
+	glow.intensity = 0.55
+	glow.dazzles = false
+	var lights: Array[LightSource] = [glow]
+
+	var field: VisionField = VisionField.new()
+	field.update(Vector2.ZERO, profile, PackedVector2Array(), lights)
+	assert_bool(field.is_viewer_dazzled()).is_false()
+	assert_float(field.effective_view_distance()).is_equal(profile.view_distance)
+	# It still lights what it lights. Only glare ignores it.
+	assert_float(field.light_level_at(Vector2.ZERO)).is_greater(0.45)

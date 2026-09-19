@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=43 format=3]
 
 ; Every item and affix that ships, in one place. A save stores ids rather
 ; than resolved values, so this is what turns a saved stash back into
@@ -22,6 +22,12 @@
 [ext_resource type="Resource" path="res://src/resources/items/armour/assassin_boots.tres" id="16_assassin_boots"]
 [ext_resource type="Resource" path="res://src/resources/items/armour/assassin_cloak.tres" id="17_assassin_cloak"]
 [ext_resource type="Resource" path="res://src/resources/items/armour/pallbearers_cord.tres" id="18_pallbearers_cord"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_hood.tres" id="40_archer_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_jerkin.tres" id="41_archer_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_bracers.tres" id="42_archer_bracers"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_leggings.tres" id="43_archer_leggings"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_boots.tres" id="44_archer_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_cloak.tres" id="45_archer_cloak"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="19_keen"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="20_honed"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="21_heavy_head"]
@@ -36,8 +42,12 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="30_rusted"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="31_featherlight"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="32_gravewalker"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="33_torch"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/bone_lantern.tres" id="34_lantern"]
+[ext_resource type="Resource" path="res://src/resources/items/relics/pallid_seal.tres" id="35_seal"]
+[ext_resource type="Resource" path="res://src/resources/items/organs/eye_of_cthulhu.tres" id="36_eye"]
 
 [resource]
 script = ExtResource("1_catalogue")
-definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("18_pallbearers_cord")]
+definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("40_archer_hood"), ExtResource("41_archer_jerkin"), ExtResource("42_archer_bracers"), ExtResource("43_archer_leggings"), ExtResource("44_archer_boots"), ExtResource("45_archer_cloak"), ExtResource("18_pallbearers_cord"), ExtResource("33_torch"), ExtResource("34_lantern"), ExtResource("35_seal"), ExtResource("36_eye")]
 affixes = [ExtResource("19_keen"), ExtResource("20_honed"), ExtResource("21_heavy_head"), ExtResource("22_balanced"), ExtResource("23_wrapped"), ExtResource("24_notched"), ExtResource("25_silent_edge"), ExtResource("26_bellringer"), ExtResource("27_reinforced"), ExtResource("28_boiled"), ExtResource("29_padded"), ExtResource("30_rusted"), ExtResource("31_featherlight"), ExtResource("32_gravewalker")]

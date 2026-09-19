@@ -44,11 +44,31 @@ var condition: float = 1.0
 
 var provenance: ItemProvenance = ItemProvenance.new()
 
+## Uses left on a [RelicItem]. Negative means "not a relic, does not apply", so a
+## sword is never mistaken for a spent relic.
+var charges_remaining: int = -1
+
 var _stats: ItemStats = null
 
 
 func _init(base: ItemDefinition = null) -> void:
 	definition = base
+	var relic: RelicItem = base as RelicItem
+	if relic != null:
+		charges_remaining = relic.charges
+
+
+## Whether this is a relic with uses left.
+func has_charges() -> bool:
+	return charges_remaining > 0
+
+
+## Spends one use. Returns false when there was none to spend.
+func spend_charge() -> bool:
+	if not has_charges():
+		return false
+	charges_remaining -= 1
+	return true
 
 
 ## The composed numbers. Computed once and cached until something changes.
@@ -80,9 +100,18 @@ func is_broken() -> bool:
 
 ## What to call it: an earned name if it has one, otherwise the base name.
 func get_display_name() -> String:
+	var name: String = ""
 	if provenance != null and provenance.earned_name != "":
-		return provenance.earned_name
-	return "" if definition == null else definition.display_name
+		name = provenance.earned_name
+	elif definition != null:
+		name = definition.display_name
+
+	# A relic's remaining uses are the only thing about it worth knowing at a
+	# glance. Carrying a spent seal and a full one looks identical otherwise, and
+	# the difference is whether the next death costs you everything.
+	if charges_remaining >= 0:
+		name += " (%d)" % charges_remaining
+	return name
 
 
 ## Footprint in inventory cells, before rotation.
@@ -117,6 +146,7 @@ func to_dictionary() -> Dictionary:
 		"condition": condition,
 		"affixes": affix_ids,
 		"provenance": provenance.to_dictionary(),
+		"charges_remaining": charges_remaining,
 	}
 
 
@@ -132,14 +162,38 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 		return null
 
 	var instance: ItemInstance = ItemInstance.new(base)
-	instance.rarity = int(data.get("rarity", ItemRarity.Tier.COMMON))
+	# Clamped, because a save file is data from outside the program. An
+	# out-of-range rarity indexes nothing here, but it would carry an item past
+	# the rules its band is supposed to enforce.
+	instance.rarity = clampi(
+		int(data.get("rarity", ItemRarity.Tier.COMMON)),
+		ItemRarity.Tier.WORN,
+		ItemRarity.Tier.NAMED_UNIQUE
+	)
 	instance.quality = clampf(float(data.get("quality", 0.5)), 0.0, 1.0)
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 
+	# Clamped to what the relic was authored with, so an edited file cannot hand
+	# itself more uses of a limited relic than the relic ever had.
+	var relic: RelicItem = base as RelicItem
+	if relic != null:
+		instance.charges_remaining = clampi(
+			int(data.get("charges_remaining", relic.charges)), 0, relic.charges
+		)
+
+	# Affixes are re-admitted one at a time against the same rules that govern a
+	# roll, so a hand-edited file cannot load a combination the roller could
+	# never produce. Unknown ids are dropped rather than invented.
 	for id: Variant in data.get("affixes", []):
 		var affix: AffixDefinition = catalogue.find_affix(StringName(str(id)))
-		if affix != null:
+		if affix == null:
+			continue
+		if not AffixRules.may_appear_on(affix, base, instance.rarity):
+			continue
+		var proposed: Array[AffixDefinition] = instance.affixes.duplicate()
+		proposed.append(affix)
+		if AffixRules.is_valid_combination(proposed):
 			instance.affixes.append(affix)
 	return instance
 
@@ -183,6 +237,7 @@ func _apply_base(stats: ItemStats) -> void:
 	stats.noise_multiplier = armour.noise_multiplier
 	stats.move_multiplier = armour.move_multiplier
 	stats.stamina_multiplier = armour.stamina_multiplier
+	stats.carry_capacity_bonus = armour.carry_capacity_bonus
 
 
 func _apply_affixes(stats: ItemStats) -> void:
@@ -210,3 +265,6 @@ func _apply_condition(stats: ItemStats) -> void:
 	stats.reduction_pierce *= wear
 	stats.reduction_blunt *= wear
 	stats.reduction_stagger *= wear
+	# A frayed rope holds less. Capacity is something the item does rather than
+	# something it is, so wear takes its share of it too.
+	stats.carry_capacity_bonus *= wear

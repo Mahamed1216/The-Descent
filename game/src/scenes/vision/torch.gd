@@ -15,7 +15,7 @@ extends Node2D
 signal lit_changed(lit: bool)
 
 ## How far the light reaches, in pixels.
-@export_range(8.0, 400.0, 1.0) var radius: float = 78.0:
+@export_range(8.0, 800.0, 1.0) var radius: float = 312.0:
 	set(value):
 		radius = value
 		_sync_light()
@@ -31,10 +31,20 @@ signal lit_changed(lit: bool)
 
 ## Warm orange, per the art direction. Magical light uses distinct colours with
 ## their own gameplay meanings.
-@export var colour: Color = Color(1.0, 0.72, 0.38)
+##
+## A setter, like [member radius], because the carried light is driven by
+## whichever [LightItem] is equipped. Without one a lantern would report its own
+## colour while still burning exactly like the torch it replaced.
+@export var colour: Color = Color(1.0, 0.72, 0.48):
+	set(value):
+		colour = value
+		_sync_light()
 
 ## Brightness multiplier.
-@export_range(0.0, 4.0, 0.05) var energy: float = 1.15
+@export_range(0.0, 4.0, 0.05) var energy: float = 1.15:
+	set(value):
+		energy = value
+		_sync_light()
 
 ## Fraction of the radius that stays fully bright, giving the tight readable
 ## centre the art direction asks for instead of a smooth wash.
@@ -43,14 +53,40 @@ signal lit_changed(lit: bool)
 ## Irregular flicker, so torchlight does not read as a clean circle.
 @export var flicker: bool = true
 
+## Which fixture from [FixturePainter] holds this fire: a brazier standing in a
+## room, a bracket on a wall, or nothing at all for a torch in somebody's hand,
+## which is drawn by whoever is carrying it.
+##
+## The flame that goes with it is drawn only while the fire burns. A painted flame
+## on a dead brazier would promise light that is not there, and in this game a
+## player reads a room by exactly that.
+@export var fixture: StringName = &""
+
 ## How far the flicker swings the brightness.
 @export_range(0.0, 0.5, 0.01) var flicker_depth: float = 0.09
 
 var _source: LightSource = LightSource.new()
 var _controller: VisibilityController = null
 var _light: PointLight2D = null
+var _visual: Node2D = null
 var _flicker_phase: float = 0.0
 var _last_position: Vector2 = Vector2(INF, INF)
+
+
+## Registered here rather than in [method _ready], because a light changes hands
+## by being reparented.
+##
+## Picking a torch up, putting it down and being handed one at the start of a run
+## all take the node out of the tree and put it back, and `_ready` runs once.
+## Registering there left the carried torch lighting the screen while the game
+## held no light for it at all: the engine light still drew its circle, and inside
+## that circle creatures and loot stayed hidden, because everything that asks
+## whether a point is lit asks this list.
+func _enter_tree() -> void:
+	_controller = VisibilityController.find(self)
+	if _controller != null:
+		_controller.add_light(self, _source)
+		_controller.mark_lights_dirty()
 
 
 func _ready() -> void:
@@ -59,10 +95,32 @@ func _ready() -> void:
 	# unison. Deterministic in the seed, not the wall clock.
 	_flicker_phase = float(DeterministicRng.fnv1a_64(str(get_path())) % 1000) * 0.01
 
-	_controller = VisibilityController.find(self)
-	if _controller != null:
-		_controller.add_light(self, _source)
+	_visual = get_node_or_null("Visual") as Node2D
+	if _visual != null:
+		_visual.draw.connect(_on_visual_draw)
+		lit_changed.connect(func(_burning: bool) -> void: _visual.queue_redraw())
+		_visual.queue_redraw()
 	_sync_light()
+
+
+## What this light shows: the thing that holds the fire, and the fire itself only
+## while it burns.
+##
+## A carried torch shows nothing of its own; the hand holding it is drawn by
+## whoever is carrying it.
+func drawn_fixtures() -> Array[StringName]:
+	if fixture == &"":
+		return []
+	var drawn: Array[StringName] = [fixture]
+	var flame: StringName = FixturePainter.flame_of(fixture)
+	if lit and flame != &"":
+		drawn.append(flame)
+	return drawn
+
+
+func _on_visual_draw() -> void:
+	for kind in drawn_fixtures():
+		FixtureArt.draw(_visual, kind)
 
 
 func _exit_tree() -> void:

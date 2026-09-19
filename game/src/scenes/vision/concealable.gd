@@ -25,7 +25,7 @@ signal concealment_changed(concealed: bool)
 ## Radius around the owner used to place sample points. An entity is revealed if
 ## any sample is visible, so a creature is not hidden by a single pixel of its
 ## body straddling a doorway.
-@export_range(0.0, 64.0, 0.5) var sample_radius: float = 6.0
+@export_range(0.0, 128.0, 0.5) var sample_radius: float = 24.0
 
 ## Extra samples spread around the owner, on top of its centre and origin.
 @export_range(0, 12, 1) var sample_ring_points: int = 4

@@ -30,6 +30,11 @@ var parryable: bool = true
 ## elite forces a player to move rather than stand behind a shield.
 var blockable: bool = true
 
+## How much harder than usual this is to hold a guard against. Above one drains
+## the defender faster and breaks their guard sooner, which is what gives the
+## axe family its identity: the design bible has axes break armour and shields.
+var guard_break: float = 1.0
+
 
 func _init(
 	damage_amount: float = 0.0,
@@ -48,4 +53,5 @@ func duplicate_packet() -> DamagePacket:
 	copy.origin = origin
 	copy.parryable = parryable
 	copy.blockable = blockable
+	copy.guard_break = guard_break
 	return copy

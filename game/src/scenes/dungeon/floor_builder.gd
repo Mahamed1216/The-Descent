@@ -10,6 +10,12 @@ extends RefCounted
 ## Walls go through [WallGeometry], so a generated floor gets collision, light
 ## occlusion and visibility segments from the same rectangles, and Phase 2
 ## darkness applies to procedural floors with no extra work.
+##
+## Every node is put in place before it enters the tree. Doors register their sight
+## segments and torches their light positions in world space as they become ready,
+## so a node added first and moved after spent at least its first frame blocking
+## sight or casting light at the floor's origin. For doors it was worse than a
+## frame; see [Door].
 
 const ENEMY_SCENE: String = "res://src/scenes/enemies/enemy.tscn"
 const DOOR_SCENE: String = "res://src/scenes/interactables/door.tscn"
@@ -28,13 +34,12 @@ const ENEMY_ROSTER: Array[String] = [
 const ENEMY_WEIGHTS: Array[float] = [4.0, 3.0, 0.6]
 const TRAP_SCENE: String = "res://src/scenes/interactables/trap.tscn"
 const KEY_SCENE: String = "res://src/scenes/interactables/dungeon_key.tscn"
+const URN_SCENE: String = "res://src/scenes/interactables/loot_urn.tscn"
 const EXTRACTION_SCENE: String = "res://src/scenes/interactables/extraction_point.tscn"
+const DESCENT_SCENE: String = "res://src/scenes/interactables/descent_point.tscn"
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
-
-const FLOOR_COLOUR: Color = Color(0.30, 0.27, 0.31)
-const FLOOR_EDGE_COLOUR: Color = Color(0.26, 0.23, 0.27)
-const WALL_COLOUR: Color = Color(0.46, 0.43, 0.48)
-const WALL_EDGE_COLOUR: Color = Color(0.57, 0.54, 0.60)
+const SCONCE_SCENE: String = "res://src/scenes/vision/wall_sconce.tscn"
+const PROP_ATLAS: String = "res://assets/props/dungeon_props.png"
 
 
 ## What was built, so the level scene can find the pieces again.
@@ -46,8 +51,12 @@ class Built:
 	var torches: Array[Torch] = []
 	var enemies: Array[Enemy] = []
 	var extraction: ExtractionPoint = null
+	var descent: DescentPoint = null
+	var urns: Array[LootUrn] = []
 	var key: DungeonKey = null
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
+	var props: Array[Sprite2D] = []
+	var pits: StaticBody2D = null
 
 
 ## Builds [param plan] under [param parent], registering geometry with
@@ -55,12 +64,27 @@ class Built:
 static func build(
 	plan: FloorPlan, config: FloorConfig, parent: Node2D, controller: VisibilityController
 ) -> Built:
+	var built: Built = build_structure(plan, config, parent, controller)
+	_build_doors(plan, config, parent, built)
+	_build_contents(plan, config, parent, built)
+	return built
+
+
+## The room itself: walls, the painted floor, pits and props, and nothing that a
+## run puts in it.
+##
+## Split out because a room's shape and dressing are worth looking at on their own.
+## `tools/capture_chambers.gd` builds a single template this way rather than
+## inventing an extraction point and a key to go with it.
+static func build_structure(
+	plan: FloorPlan, config: FloorConfig, parent: Node2D, controller: VisibilityController
+) -> Built:
 	var built: Built = Built.new()
 
 	WallGeometry.build(parent, _wall_rects(plan, config), controller)
 	_build_floor_visual(plan, config, parent)
-	_build_doors(plan, config, parent, built)
-	_build_contents(plan, parent, built)
+	_build_pits(plan, parent, built)
+	_build_props(plan, parent, built)
 	return built
 
 
@@ -81,12 +105,25 @@ static func _wall_rects(plan: FloorPlan, config: FloorConfig) -> Array[Rect2]:
 	return rects
 
 
+## Lays the painted tileset over the floor.
+##
+## From the same rectangles as collision, light and sight, so a tile of wall is
+## only ever drawn where a wall actually is. Variants follow the plan's seed, so a
+## floor that is regenerated from its seed looks the same as well as plays the same.
 static func _build_floor_visual(plan: FloorPlan, config: FloorConfig, parent: Node2D) -> void:
 	var floors: Array[Rect2] = []
+	var stains: Array[TileLayout.DecalArea] = []
 	for room in plan.rooms:
 		var origin: Vector2 = plan.cell_origin(room.cell)
 		var interior: Rect2 = RoomGeometry.interior(plan.cell_size, config.wall_thickness)
 		floors.append(Rect2(origin + interior.position, interior.size))
+		stains.append(
+			TileLayout.DecalArea.new(
+				Rect2(origin + interior.position, interior.size),
+				room.definition.decal_density,
+				room.definition.stains
+			)
+		)
 
 		# The passage between two rooms needs floor too, or a doorway reads as a
 		# hole in the ground.
@@ -97,22 +134,114 @@ static func _build_floor_visual(plan: FloorPlan, config: FloorConfig, parent: No
 			)
 			floors.append(Rect2(centre + panel.position, panel.size))
 
-	var walls: Array[Rect2] = _wall_rects(plan, config)
-	var canvas: Node2D = Node2D.new()
-	canvas.name = "FloorVisual"
-	canvas.z_index = -10
-	canvas.draw.connect(_draw_floor.bind(canvas, floors, walls))
-	parent.add_child(canvas)
-	canvas.queue_redraw()
+	var layout: TileLayout.Layout = TileLayout.build(
+		_wall_rects(plan, config),
+		floors,
+		plan.plan_seed,
+		config.tile_size,
+		_pit_rects(plan),
+		stains,
+		_bridge_rects(plan)
+	)
+	FloorTiles.build(layout, parent)
 
 
-static func _draw_floor(canvas: Node2D, floors: Array[Rect2], walls: Array[Rect2]) -> void:
-	for piece in floors:
-		canvas.draw_rect(piece.grow(1.0), FLOOR_EDGE_COLOUR, true)
-		canvas.draw_rect(piece, FLOOR_COLOUR, true)
-	for wall in walls:
-		canvas.draw_rect(wall.grow(1.0), WALL_EDGE_COLOUR, true)
-		canvas.draw_rect(wall, WALL_COLOUR, true)
+## Every pit on the floor, in world pixels.
+static func _pit_rects(plan: FloorPlan) -> Array[Rect2]:
+	return _room_rects(plan, &"pit_rects")
+
+
+## Every planked crossing on the floor, in world pixels.
+static func _bridge_rects(plan: FloorPlan) -> Array[Rect2]:
+	return _room_rects(plan, &"bridge_rects")
+
+
+## One authored list of rectangles from every room, moved into world pixels.
+static func _room_rects(plan: FloorPlan, property: StringName) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for room in plan.rooms:
+		var origin: Vector2 = plan.cell_origin(room.cell)
+		for rect: Rect2 in room.definition.get(property):
+			rects.append(Rect2(origin + rect.position, rect.size))
+	return rects
+
+
+## Collision for the pits, and nothing else.
+##
+## Not through [WallGeometry], and never registered with the visibility controller:
+## a pit stops a body and must not stop light or sight. Built as walls, a chasm
+## would black out the far side of every room it crossed.
+static func _build_pits(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+	var rects: Array[Rect2] = _pit_rects(plan)
+	if rects.is_empty():
+		return
+
+	var body: StaticBody2D = StaticBody2D.new()
+	body.name = "Pits"
+	body.collision_layer = WallGeometry.WORLD_LAYER
+	body.collision_mask = 0
+	for rect in rects:
+		_add_box(body, rect)
+	parent.add_child(body)
+	built.pits = body
+
+
+## Every prop in the plan, drawn from the painted atlas and sorted by where it
+## meets the floor, with collision where it stands in the way.
+##
+## A prop casts no shadow and hides nothing. It gets no light occluder and no sight
+## segments, so what is behind a sarcophagus is exactly as visible as the
+## sarcophagus.
+static func _build_props(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+	var atlas: Texture2D = null
+
+	for room in plan.rooms:
+		var origin: Vector2 = plan.cell_origin(room.cell)
+		for placement in room.definition.prop_points:
+			if atlas == null:
+				atlas = load(PROP_ATLAS)
+			var sprite: Sprite2D = make_prop_sprite(placement, atlas)
+			sprite.name = "Prop%d" % built.props.size()
+			sprite.position = origin + placement.position
+			parent.add_child(sprite)
+			built.props.append(sprite)
+
+
+## A sprite for [param placement] with its anchor at the node's origin, and a body
+## for its footprint if it has one. Positioned by the caller.
+static func make_prop_sprite(placement: PropPlacement, atlas: Texture2D) -> Sprite2D:
+	var kind: StringName = placement.definition.id
+	var region: Rect2i = PropPainter.region_of(kind)
+
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = atlas
+	sprite.region_enabled = true
+	sprite.region_rect = Rect2(region)
+	sprite.centered = false
+	# Bottom centre on the origin, so the sprite sorts by where it stands.
+	sprite.offset = Vector2(-float(region.size.x) * 0.5, -float(region.size.y))
+	sprite.flip_h = placement.flip
+
+	var footprint: Rect2 = placement.footprint()
+	if not footprint.has_area():
+		sprite.z_index = FloorTiles.LYING_Z
+	else:
+		var body: StaticBody2D = StaticBody2D.new()
+		body.name = "Footprint"
+		body.collision_layer = WallGeometry.WORLD_LAYER
+		body.collision_mask = 0
+		_add_box(body, Rect2(footprint.position - placement.position, footprint.size))
+		sprite.add_child(body)
+	return sprite
+
+
+static func _add_box(body: StaticBody2D, rect: Rect2) -> void:
+	var shape: RectangleShape2D = RectangleShape2D.new()
+	shape.size = rect.size
+	var collider: CollisionShape2D = CollisionShape2D.new()
+	collider.shape = shape
+	collider.position = rect.get_center()
+	body.add_child(collider)
 
 
 static func _build_doors(
@@ -129,18 +258,59 @@ static func _build_doors(
 		door.panel = RoomGeometry.door_panel(
 			opening.side_from_a, config.wall_thickness, config.door_width
 		)
+		door.side = opening.side_from_a
 		door.locked = opening.locked
 		door.key_id = opening.key_id
 		door.prompt = "Unlock" if opening.locked else "Open"
 		# Doors start shut. A floor of open doorways would give away its shape
 		# the moment a torch reached any of them.
 		door.closed = true
-		parent.add_child(door)
 		door.position = (
 			plan.cell_origin(room.cell)
 			+ RoomGeometry.door_offset(opening.side_from_a, plan.cell_size)
 		)
+		parent.add_child(door)
 		built.doors.append(door)
+
+
+## Lights whatever [param room]'s plan says is burning in it: its braziers, and the
+## sconces on its walls.
+##
+## Sconces go in the same list. Everything downstream, from occlusion to a creature
+## noticing it is standing in light, treats them as what they are.
+##
+## A room can burn in its own colour. The alchemy lab is lit by its vats, and its
+## light is green; a template that sets no colour keeps the torch's warm orange.
+static func build_lights(
+	room: FloorPlan.PlacedRoom, config: FloorConfig, parent: Node2D
+) -> Array[Torch]:
+	var lights: Array[Torch] = []
+	var colour: Color = room.definition.light_colour
+
+	for position in room.lights:
+		var torch: Torch = load(TORCH_SCENE).instantiate()
+		torch.radius = config.light_radius
+		# A room's light stands in a brazier. The carried torch uses the same scene
+		# and is drawn by whoever carries it, so it leaves this empty.
+		torch.fixture = &"brazier"
+		if colour.a > 0.0:
+			torch.colour = colour
+		torch.add_to_group("torch")
+		torch.position = position
+		parent.add_child(torch)
+		lights.append(torch)
+
+	for position in room.sconces:
+		var sconce: WallSconce = load(SCONCE_SCENE).instantiate()
+		sconce.radius = config.sconce_radius
+		if colour.a > 0.0:
+			sconce.colour = colour
+		sconce.add_to_group("torch")
+		sconce.position = position
+		parent.add_child(sconce)
+		lights.append(sconce)
+
+	return lights
 
 
 ## Places a creature at every validated spawn point.
@@ -156,33 +326,45 @@ static func _build_enemies(plan: FloorPlan, parent: Node2D, built: Built) -> voi
 	for weight in ENEMY_WEIGHTS:
 		weights.append(weight)
 
-	for spawn in built.enemy_spawns:
+	for index in built.enemy_spawns.size():
 		var definition: EnemyDefinition = load(ENEMY_ROSTER[rng.pick_weighted_index(weights)])
 		var enemy: Enemy = scene.instantiate()
 		enemy.definition = definition
+		# Spawn order, which the plan fixes, so what a body holds is decided by
+		# which body it is. Assigned before the node is ready, because the corpse
+		# reads it there. A kill order would make the same seed drop differently
+		# depending on how the fight went.
+		enemy.loot_source_id = index
+		enemy.position = built.enemy_spawns[index]
 		parent.add_child(enemy)
-		enemy.global_position = spawn
 		built.enemies.append(enemy)
 
 
-static func _build_contents(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+static func _build_contents(
+	plan: FloorPlan, config: FloorConfig, parent: Node2D, built: Built
+) -> void:
 	var trap_scene: PackedScene = load(TRAP_SCENE)
-	var torch_scene: PackedScene = load(TORCH_SCENE)
+	var urn_scene: PackedScene = load(URN_SCENE)
 
 	for room in plan.rooms:
 		for position in room.traps:
 			var trap: Trap = trap_scene.instantiate()
+			trap.position = position
 			parent.add_child(trap)
-			trap.global_position = position
 			built.traps.append(trap)
 
-		for position in room.lights:
-			var torch: Torch = torch_scene.instantiate()
-			torch.radius = 82.0
-			torch.add_to_group("torch")
-			parent.add_child(torch)
-			torch.global_position = position
-			built.torches.append(torch)
+		built.torches.append_array(build_lights(room, config, parent))
+
+		for position in room.containers:
+			var urn: LootUrn = urn_scene.instantiate()
+			# Index in placement order, which the plan fixes. Urns draw from
+			# their own loot stream, so urn three and body three can never share
+			# a roll however many of either a floor happens to hold.
+			urn.source_id = built.urns.size()
+			urn.name = "LootUrn%d" % built.urns.size()
+			urn.position = position
+			parent.add_child(urn)
+			built.urns.append(urn)
 
 		built.enemy_spawns.append_array(room.enemy_spawns)
 
@@ -190,14 +372,21 @@ static func _build_contents(plan: FloorPlan, parent: Node2D, built: Built) -> vo
 
 	var extraction: ExtractionPoint = load(EXTRACTION_SCENE).instantiate()
 	extraction.name = "ExtractionPoint"
+	extraction.position = plan.extraction_position
 	parent.add_child(extraction)
-	extraction.global_position = plan.extraction_position
 	built.extraction = extraction
+
+	if plan.descent_index != -1:
+		var descent: DescentPoint = load(DESCENT_SCENE).instantiate()
+		descent.name = "DescentPoint"
+		descent.position = plan.descent_position
+		parent.add_child(descent)
+		built.descent = descent
 
 	if plan.key_room_index != -1:
 		var key: DungeonKey = load(KEY_SCENE).instantiate()
 		key.name = "DungeonKey"
 		key.key_id = plan.key_id
+		key.position = plan.key_position
 		parent.add_child(key)
-		key.global_position = plan.key_position
 		built.key = key

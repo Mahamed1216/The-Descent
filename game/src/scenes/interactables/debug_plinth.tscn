@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/scenes/interactables/debug_plinth.gd" id="1_plinth"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_plinth"]
-size = Vector2(12, 12)
+size = Vector2(48, 48)
 
 [node name="DebugPlinth" type="Area2D"]
 collision_layer = 8

@@ -103,6 +103,16 @@ test command intentionally points Godot's debugger at an unbound port so a
 parse error fails the run instead of dropping into an interactive debugger
 prompt that would hang CI.
 
+A new `class_name` is invisible to the test runner until the project is scanned,
+because global class names live in `game/.godot/global_script_class_cache.cfg`
+and headless test runs do not rebuild it. The symptom is
+`Parse Error: Could not find type "X" in the current scope` for a class that
+plainly exists. Rescan after adding one:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game --import
+```
+
 ## Simulating input in tests
 
 GdUnit4 has three key helpers and they are easy to confuse:
@@ -125,6 +135,47 @@ skipped. Two tests were found passing for the wrong reason this way. To compare
 two configurations, use one runner and change the thing under test partway
 through, which isolates the variable better anyway.
 
+**`simulate_frames` advances idle frames, not physics frames.** Movement,
+guarding, swings and footsteps are all decided in `_physics_process`, and the
+two do not run at a fixed ratio, so a short fixed wait such as
+`simulate_frames(4)` can contain no physics tick at all when the machine is
+busy. The symptom is a test that passes alone and fails roughly one full suite
+run in five. Wait for the state instead of for a frame count:
+
+```gdscript
+await _until(runner, func() -> bool: return not player.is_guarding())
+```
+
+A bounded wait is not a weaker assertion. A state that never arrives still
+fails; it just stops failing at random.
+
+## Looking at all of it at once
+
+Eight capture scenes cover the game between them. Running them one at a time is
+how a detail gets checked; running them together is how an inconsistency gets
+found, because a thing that looks right in its own capture can still be the only
+thing on the screen drawn in a different material.
+
+```powershell
+.\scripts\capture_all.ps1                    # everything, into art_review\pass_<date>
+.\scripts\capture_all.ps1 -Only darkness     # one scene
+.\scripts\capture_all.ps1 -Seed 4242         # a different floor
+```
+
+Sixty images, in the order the game is: the floor you stand on, what hides it, the
+rooms it is made of, what lives there, the characters, what you carry, the hub, and
+the organ bench. The seed is fixed by default so two passes can be laid side by
+side.
+
+**Every capture must run windowed.** A headless Godot renders nothing, so a headless
+capture writes black PNGs and reports success. The script never passes `--headless`
+and neither should you; it checks that each scene actually wrote something and fails
+if one did not.
+
+This is also the pass that catches what single captures cannot. The one it caught
+first: a third of the images came from the sandbox, which was still labelled in the
+engine's default vector font after every other screen had been repainted.
+
 ## Development scenes
 
 `res://src/scenes/sandbox/sandbox.tscn` is a Phase 1 test bed for movement,
@@ -136,8 +187,10 @@ game and pressing any key at the boot screen, or run it directly:
     res://src/scenes/sandbox/sandbox.tscn
 ```
 
-It is fully lit **on purpose** and is not how the game looks. Darkness is a
-gameplay system and arrives in Phase 2.
+It is **not** how the game looks, on purpose. Its walls are thin placeholder
+rectangles off the tile grid, because it exists to exercise movement, darkness
+and interaction rules in a room shaped for them. Generated floors are drawn with
+the painted tileset; judge the look there or in `tools/art/prototype_room.tscn`.
 
 ## Verifying darkness
 
@@ -178,14 +231,394 @@ satisfy every rule and still read as a mess. Capture one:
     res://tools/capture_floor.tscn -- --output-dir=<folder> --seed=1234
 ```
 
-This writes the entrance in the dark, the entrance with a torch, the extraction
-chamber, and a pulled back fully lit overview for judging the layout.
+This writes the entrance in the dark, the entrance with a torch, a lit room with
+its torch out, a corridor sconce when the floor has one, the extraction chamber,
+the player behind and then in front of the tallest blocking prop, and a pulled
+back, fully lit overview for judging the layout.
 
 In game, F5 rerolls the floor and F3 shows the visibility debug view.
 
 Every floor records the run seed on screen. A misbehaving floor is reproduced
 exactly by starting a run with that number, which is why nothing in generation
 may touch an unseeded random source.
+
+## Looking at creatures and combat
+
+An eye glint has three separate ways to fail that all look identical to
+"working": parented under a hidden node, multiplied to black by the
+`CanvasModulate`, or simply lit because the alerted creature charged into the
+player's own glow. None of them is visible to an assertion.
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_combat.tscn -- --output-dir=<folder>
+```
+
+This writes the three creature variants side by side, a swing, the same
+creatures unalerted in darkness, alerted with their eyes showing, and the scene
+relit.
+
+## Looking at items and the pack
+
+The inventory screen is the project's first interface, and interface bugs are
+exactly the kind that render wrong while asserting correctly: cells drawn a
+pixel out, a worn column past the right edge, or text the same colour as what is
+behind it.
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_items.tscn -- --output-dir=<folder>
+```
+
+This writes loot on the floor in every rarity colour, the same loot in darkness,
+an urn searched and scattered, and the pack with a few things in it, fully
+equipped, and overloaded.
+
+Loot obeys the darkness rule like everything else: an item in an unlit room is
+hidden, not dimmed, so `02_loot_in_the_dark.png` should show nothing at all.
+
+## Looking at the hub
+
+The second interface, and the one with the most competing for the screen: a stash
+grid, a bag grid, a safe box, a balance and a weight readout.
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_hub.tscn -- --output-dir=<folder>
+```
+
+This writes an empty stash, a stocked one in a spread of rarity colours, a bag
+packed for a run, and an overpacked one.
+
+Judge colour differences with a test rather than by eye. The overload warning on
+the weight readout is genuinely applied and is genuinely hard to see in a scaled
+screenshot, which is a good reason to assert `get_theme_color("font_color")`
+rather than squint at a PNG.
+
+## Looking at an organ
+
+An organ changes what the player can see, and darkness is the system where a
+passing test has repeatedly coexisted with a wrong screen.
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_organ.tscn -- --output-dir=<folder>
+```
+
+Four frames, the same two rooms seen twice: an unlit room with ordinary eyes and
+with the Eye of Cthulhu, then a lit room the same way. The pairs are the whole
+design, and comparing them is the only way to tell that both halves arrived.
+
+There are two halves to seeing in the dark and they are easy to build only one
+of. [VisionField] decides what the game will *admit* the player knows, which is
+what stops entities being concealed; a [PointLight2D] is what actually *draws*
+the room. Dark vision with only the first gives the player a black screen with
+creatures standing in it. That is exactly what shipped the first time here, and
+only the capture caught it.
+
+The dark vision light is deliberately not registered as a `LightSource`. The
+personal glow is, which is how a creature notices you standing in it; an organ
+that did the same would light the player up for every skeleton in the room.
+
+## Art tools
+
+The art pass paints tiles by code onto a palette taken from `art_reference/`, so
+a change to how something looks is a reviewable change to a script. Run each from
+the repository root.
+
+```powershell
+# Extract the 32 colour palette from the pixel art references.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/extract_palette.gd
+
+# Repaint the catacomb tileset. Required after any change to TilePainter:
+# tile_painter_test.gd fails if the checked in PNG no longer matches.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_tiles.gd
+
+# Repaint the props atlas. Required after any change to PropPainter, for the
+# same reason: prop_painter_test.gd compares the checked in PNG.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_props.gd
+
+# Repaint the fixtures: doors, braziers, sconces, urns, trap plates, the key, the
+# gate and the stairs. fixture_painter_test.gd compares the checked in PNG.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_fixtures.gd
+
+# Repaint the item icons, one per item in the catalogue.
+# item_painter_test.gd compares the checked in PNG.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_items.gd
+
+# Repaint the interface font. glyph_painter_test.gd compares the checked in PNG.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_glyphs.gd
+
+# One room in the painted style under the real darkness system, in four light
+# states. Windowed, because a headless process renders nothing.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/art/prototype_room.tscn -- --output-dir=<folder>
+```
+
+Tiles are painted fully lit and darkness is left to the lighting, so judge a tile
+in a capture, never in the tileset PNG alone. Wall tops use
+`assets/shaders/wall_light.gdshader`, which keeps them cold beside a torch as in
+the references; wall faces and floors take a torch's full colour.
+
+The prototype room also measures whether light crosses a wall:
+`-- --no-overlay --probe` prints the brightness on both sides of a lit wall pair,
+and the far side must read 0.000.
+
+`tools/migrate_world_scale.gd` doubled the world for the move to 480x270 and is
+kept as the record of what it changed. It is one shot: running it again would
+double everything a second time. See
+[decision 0009](decisions/0009-480x270-and-doubled-world-scale.md).
+
+### Characters
+
+A character is drawn from one sheet at `assets/characters/<id>.png`: the player's
+is `player.png`, and a creature's is named after its definition's `id`. Nothing
+else has to be registered. A character with no sheet keeps the placeholder
+silhouette Phase 1 shipped, so the game stays playable while sheets arrive one at
+a time.
+
+The layout is fixed by `CharacterFrames`, so a sheet's own size says how it is cut:
+
+- three facings are drawn, north, east and south, and **west is east mirrored**
+  (the scene flips the sprite);
+- poses and lengths: idle 2, walk 4, attack 3, block 1, hit 1, death 3;
+- attack, hit and death play once; death holds its last frame, because a body
+  stays on the floor;
+- one row per pose per facing, four columns, the character standing on the middle
+  of its cell's bottom edge above a `FOOT_MARGIN` of clear pixels.
+
+Generated pictures become frames through the cleanup pipeline:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/process_sprite.gd -- `
+    --input=<folder of pictures> --id=<character> --height=<pixels> `
+    --keep=<#rrggbb,...>
+```
+
+The folder holds one picture per pose, named `<pose>_<facing>.png`, each holding
+that pose's frames as figures in a row. Short poses are cheaper to draw together
+than apart, so a name may hold more than one, joined by dashes and taking their
+frames in order: `block-hit_east.png` is a one frame guard followed by a one frame
+flinch.
+
+The figures are found rather than measured, because nothing draws them evenly
+spaced and equal columns cut a cloak in half. The tool knows how many frames the
+poses ask for, so it is allowed to look for exactly that many: it raises how much
+of a column must be painted until the picture comes apart into **at least** that
+many pieces, then closes pieces back together, taking **the one with the least
+paint on it** first and giving it to whichever neighbour is nearer. Both halves are
+needed. A sword held out at full extension, a dropped cleaver lying flat, a row of
+skulls spilled across the ground — each bridges two frames until the threshold
+reads it as the space it crosses; and the same threshold detaches a fallen blade or
+a skull rolled clear of its heap, which is a piece rather than a figure, and says so
+by how little of it is drawn.
+
+Each figure is background-cut, trimmed, scaled down, snapped onto the locked
+palette, cleaned up and outlined — the same outline the tiles and props are drawn
+with. Four of those steps decide whether a character comes out defined or soft, and
+all four were originally the obvious answer and wrong:
+
+- **Scaling takes the middle colour of a block, not its average.** Reducing a six
+  hundred pixel figure to thirty two means each pixel stands for a block nineteen
+  across, and a mean over that block is a low pass filter — literally a blur. At a
+  boundary it also invents a colour belonging to neither side, so the edge between
+  a cloak and the arm in front of it comes out as a third shade that reads as fog.
+- **The few shades kept span the range rather than crowding its middle.** Keeping
+  the most used colours is the rule that made characters look like mud: a figure's
+  highlights and shadows are by definition its least used parts, so cutting by use
+  keeps eight mid tones and throws away exactly the contrast that makes a shape
+  read. The range is cut into bands and each band gives up its own most used colour.
+- **Lone pixels go.** A buckle or a rivet survives the reduction as a single
+  speckle that reads as dirt on cloth. Two together are a deliberate mark and stay.
+- **The silhouette is firmed and its rim lit from the upper left**, the same light
+  the tiles, props and fixtures are painted under. A pixel holding on by one
+  neighbour is a fray, not a finger. The rim steps to the nearest shade of its own
+  material, not the next one along: the shades are ordered by brightness and are
+  not a ramp, so stepping by position turned the edge of a cloak into blue dots.
+
+Three further decisions are made **once for the whole character** rather than per
+picture, because each one made per picture produces the same fault, a delver who
+changes as they move:
+
+- **how large they are.** Pictures are matched to the walk by how much of the frame
+  the character paints, not by how tall the frame is. A raised sword makes a frame
+  taller without making the delver bigger, and a body on the floor makes one
+  shorter without making them smaller.
+- **how brightly they are lit.** One range is measured across every frame, ignoring
+  the outermost 2% at each end so a single spark off a pauldron cannot say the
+  character already fills the range.
+- **which few colours they are painted in.** Eight, chosen over every pose
+  together. Chosen per frame, two frames of the same stance pick two different sets
+  and the delver changes colour as they breathe.
+
+`--keep` names colours that must survive the cut to a few shades however little they
+are used, and that the clean up passes must not touch: two eye pixels with nothing
+beside them that agrees is exactly the shape despeckling removes. A creature's eyes are two pixels out of six hundred, so they are never among
+the most used and are always the first thing lost — and they are the one colour on
+a creature the game itself reads back, because `EnemyVisual` draws the glint an
+alerted creature shows in the dark in the definition's own `eye_colour`. Pass that
+colour and the lit creature and the pair of lights in the dark stay the same
+creature. What is kept is the palette's nearest, so nothing on a sheet ever leaves
+the palette.
+
+A pose nobody has drawn yet is reported and left clear; in game it falls back to
+that facing's idle, so half a sheet reads as a character who has not learnt to
+swing rather than one who vanishes mid-swing. Rescan with `--import` afterwards.
+
+Heights come from the world, not from the art: a rattler is 26 pixels tall, a bone
+warrior 30, a bone hulk 44, and the player about 32 on a 16 pixel floor grid. Each
+is its definition's own `silhouette_height`.
+
+A creature is drawn only in the poses it can actually be in. `EnemyVisual.POSES`
+maps investigating and chasing to the walk, attacking to the attack, staggered to
+the hit and dead to the death; `Enemy.State` has no guard, so a creature's block is
+never played. The bone warrior has one drawn anyway, because the shield is what it
+is, and it costs nothing to draw beside its flinch. The rattler and the hulk have
+none: neither carries a guard the game will give them, and art that promises one
+would be a lie the player pays for.
+
+### Item icons
+
+Every item is drawn by `ItemPainter` into `assets/items/item_icons.png`, and every
+screen that shows an item draws through `ItemArt`: the pack, the stash, the safe
+box and the worn column. An item with no icon is reported by `has_icon` and falls
+back to the coloured block the interface used before any of this existed, so a new
+item looks unfinished rather than invisible.
+
+Two rules make the icons hold together, and both are tests:
+
+- **An icon is exactly the space the item takes up.** A two by three hammer is
+  painted at two by three cells and fills them, so the art and the footprint can
+  never disagree by a pixel. `GridView` reads its cell size from
+  `ItemPainter.CELL` rather than keeping a second copy.
+- **Nothing touches the edge of its own cells.** The one pixel margin every painter
+  keeps is what the outline pass needs, and here it also stops a sword bleeding
+  into the cell beside it when two items are packed against each other.
+
+A set reads by colour before it reads by shape, because at eleven pixels a bracer
+and a wrap are the same handful of dots: archer leather is warm tan, assassin cloth
+is near black and cold, knight plate is blue grey with gold. The two soft sets are
+painted by one hand and differ only in their four tones, so a piece added to one is
+a piece added to both.
+
+Rarity stays a block of colour behind the icon rather than a tint on it. Rarity is
+a fact about the roll and the icon is a picture of the thing, and someone sorting a
+pack is reading both at once. An item turned to fit is drawn turned with it.
+
+### Words, and what the player is told
+
+Every letter on screen is painted by `GlyphPainter` into `assets/ui/glyphs.png` and
+written by `PixelText`, or by `PixelLabel` where a screen wants a node it can set
+`.text` on. The art direction asks for one pixel resolution across sprites, tiles,
+effects **and interface**, and names the failure to avoid: smooth vector UI beside
+coarse sprites. Godot's default font is a vector face, so a label at 8px scaled by
+three was exactly that. Nothing in the interface uses a `Label` any more except the
+two debug readouts.
+
+The font is five by eight with a one pixel gap, on the shape of the classic dot
+matrix set. A character nobody drew is written as a box rather than as a gap, and a
+test holds every string the interface actually uses against the glyphs that exist,
+so new copy with an unpainted character fails a test instead of showing a box to a
+player.
+
+**What the run hud says is a design decision, not a layout one.** The bible is
+explicit that no perfect map exists and that players do not automatically know
+extraction positions, the next room, enemies or traps. The readout that used to sit
+on screen broke all four at once: it printed how many rooms to extraction, how many
+traps were armed, how many creatures were alive and how much of the floor had been
+explored. That is a tool for whoever is building the floor, so it is behind **F1**
+now and starts switched off; `floor_scene_test.gd` holds it there.
+
+What `RunHud` shows is what a body knows about itself: how hurt it is, how much
+wind it has, whether its torch is burning, what it carries that opens doors, and
+how far down it went. The meters carry no numbers, because a bar is read in a glance
+during a fight and a number is not. The torch is the item's own icon going dark
+rather than a word saying "out".
+
+### Fire, and anything else that glows
+
+A fixture that burns is painted cold, and its fire is a separate region of the
+atlas. The scene draws the fire only while the thing is actually lit
+(`Torch.drawn_fixtures`), and the same rule covers the extraction gate's veil: a
+spent gate shows a bare arch. A flame painted into a brazier could not be taken
+away, and a player reading a dark floor is reading exactly these signals.
+
+Nothing that glows may escape the darkness, either. Every fixture draws on the
+normal canvas with no material of its own, so `CanvasModulate` blacks it out with
+the rest of the room and the shadow overlay covers it when it is out of sight. An
+"emissive" sprite on its own canvas layer would shine out of a room the player has
+never entered. `fixture_scenes_test.gd` holds both halves of this.
+
+The light a fixture gives is a separate thing from the light on screen: the
+`PointLight2D` draws the circle, and the `LightSource` registered with the
+`VisibilityController` decides what is lit for concealment and for what creatures
+can see. A torch is registered in `_enter_tree`, because carrying, dropping and
+picking one up all reparent the node.
+
+### Dressing a room template
+
+A template's `prop_points` place props from `src/resources/props/`, `pit_rects` cut
+holes in its floor, `bridge_rects` plank a crossing over them, `decal_density` sets
+how much of the floor is stained and `stains` says with what. `light_colour` gives a
+room's braziers a colour of their own: the alchemy lab is lit green by its vats.
+`TemplateGeometry` checks all of it when a floor config loads, and a template that
+fails stops floors generating:
+
+- A standing prop's anchor is the bottom centre of its art, where it meets the
+  floor. Its footprint must stay on open floor, clear of walls and pits.
+- A hung prop (a banner, a chain) is anchored on the bottom edge of a wall that
+  has floor in front of it, because only those walls show a brick face. Side and
+  south walls are drawn as their tops, so nothing can hang on them.
+- Every prop's art must stay inside its own cell and clear of every doorway the
+  template allows. Otherwise it would show over a wall band into a room the
+  player has never looked into.
+- A pit sits on the tile grid, entirely on the floor.
+- A bridge is floor, not a pit with planks drawn on it: the chasm is authored
+  around it. It sits on the grid, stays on the floor, never overlaps a pit or a
+  wall, and is at least two tiles wide, because a narrower one cannot be walked.
+- Every doorway, spawn, loot point, hazard point and the focal point must be
+  reachable by a body the size of the player once walls, pits and props are all
+  in place.
+
+A lit room must also keep somewhere dark **a body can stand**: 1024 square pixels
+of unbroken floor out of every brazier's reach. Stone does not count, so a room
+whose corners are stepped needs its lights at one end and open floor at the other.
+That is why every chamber puts its braziers at the north end and leaves the corners
+by the way in dark. `tools/art/` has no tool for this; `FloorValidator.check_lighting`
+is the rule, and a template that breaks it stops floors generating.
+
+Props and pits block bodies but never light or sight. Only walls and shut doors
+hide anything. Props that block sort by height against the player and creatures.
+Props that block nothing, like bones or a banner, draw underneath them.
+`tools/capture_floor.tscn` captures a player behind and in front of the tallest
+blocking prop, so the sorting can be checked by eye.
+
+### Looking at one room at a time
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_chambers.tscn -- --output-dir=<folder> [--only=<template id>]
+```
+
+Two frames for every room of every biome: `<id>_room`, the whole cell with the
+lights out and darkness off, for judging the art against `art_reference/`; and
+`<id>_lit`, a viewer standing at the focal point with a torch, everything the
+template lights burning, and the real darkness over it. Both are built through
+`FloorBuilder.build_structure`, so a chamber is captured exactly as a floor builds
+it.
+
+The Plague Warrens and the Spider Abyss have configs of their own
+(`src/resources/dungeon/`), and nothing in the game loads them yet: they exist so
+the alchemy lab and the spider nest are generated, validated and captured like any
+other room. They get wired to floors 4 to 6 and 10 to 12 when those biomes have
+creatures.
 
 ## Secrets
 

@@ -7,10 +7,10 @@
 [ext_resource type="Script" path="res://src/scenes/combat/corpse.gd" id="5_corpse"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
-radius = 5.0
+radius = 20.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
-radius = 40.0
+radius = 160.0
 
 [node name="Enemy" type="CharacterBody2D"]
 motion_mode = 1
@@ -19,7 +19,7 @@ collision_mask = 1
 script = ExtResource("1_enemy")
 
 [node name="Body" type="CollisionShape2D" parent="."]
-position = Vector2(0, -5)
+position = Vector2(0, -20)
 shape = SubResource("CircleShape2D_body")
 
 [node name="Combatant" type="Node" parent="."]
@@ -31,7 +31,7 @@ script = ExtResource("2_visual")
 
 [node name="AttackSensor" type="Area2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(0, -5)
+position = Vector2(0, -20)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
@@ -41,9 +41,9 @@ shape = SubResource("CircleShape2D_attack")
 
 [node name="Concealable" type="Node2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(0, -7)
+position = Vector2(0, -28)
 script = ExtResource("4_concealable")
-sample_radius = 6.0
+sample_radius = 24.0
 sample_ring_points = 4
 
 [node name="Corpse" type="Area2D" parent="."]
@@ -56,5 +56,5 @@ prompt = "Search"
 enabled = false
 
 [node name="CorpseShape" type="CollisionShape2D" parent="Corpse"]
-position = Vector2(0, -5)
+position = Vector2(0, -20)
 shape = SubResource("CircleShape2D_body")

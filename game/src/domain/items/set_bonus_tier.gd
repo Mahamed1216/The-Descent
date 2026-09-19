@@ -37,6 +37,18 @@ extends Resource
 ## Extra carrying capacity in kilograms.
 @export_range(0.0, 200.0, 0.5) var carry_capacity_bonus: float = 0.0
 
+## How much further its wearer sees in complete darkness while moving, as a
+## multiple of the personal glow. One is no change. The Archer set's Keen Sense.
+##
+## Sight, never light: see [DarkSight]. Rungs do not multiply each other for this;
+## the strongest one worn counts.
+@export_range(1.0, 6.0, 0.05) var moving_darkness_sight: float = 1.0
+
+## The same, once the wearer has stood still long enough for their eyes to adjust.
+## The Assassin set's reward for waiting in the dark, and the Archer set's for
+## watching from it.
+@export_range(1.0, 6.0, 0.05) var still_darkness_sight: float = 1.0
+
 ## Reserved for Phase 12, when set bonuses can trigger on behaviour rather than
 ## only on piece count: a Knight rung that rewards blocking a doorway needs
 ## doorway detection that does not exist yet. Empty in every shipped set.

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="LightItem" load_steps=2 format=3]
+
+; The upgrade. Strapped to the chest, so the hand it used to take is yours
+; again: a shield, a second blade, or a free grab at something on a shelf.
+;
+; Deliberately dimmer and colder than a torch, and it cannot be put down. The
+; trade is a hand, not a better light.
+
+[ext_resource type="Script" path="res://src/domain/items/light_item.gd" id="1_light"]
+
+[resource]
+script = ExtResource("1_light")
+id = &"bone_lantern"
+display_name = "Bone Lantern"
+description = "A caged flame on a harness. Frees the hand a torch costs you, at the price of never being able to leave it burning behind you."
+slot = 9
+family = &"lantern"
+tier = 2
+grid_size = Vector2i(2, 2)
+weight = 1.6
+condition_range = Vector2(0.7, 1)
+light_radius = 248.0
+light_colour = Color(0.95, 0.82, 0.58, 1)
+light_energy = 1.05
+can_be_placed = false

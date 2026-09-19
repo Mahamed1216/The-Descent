@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LightItem" load_steps=2 format=3]
+
+; The light every run starts with. It occupies a hand, which is the whole
+; tension: a torch and a shield are a choice, not a loadout.
+
+[ext_resource type="Script" path="res://src/domain/items/light_item.gd" id="1_light"]
+
+[resource]
+script = ExtResource("1_light")
+id = &"pitch_torch"
+display_name = "Pitch Torch"
+description = "Rag and pitch on a stick. Burns bright, burns your hand up, and can be left somewhere to find your way back."
+slot = 1
+family = &"torch"
+tier = 1
+grid_size = Vector2i(1, 2)
+weight = 0.8
+condition_range = Vector2(0.6, 1)
+light_radius = 296.0
+light_colour = Color(1, 0.72, 0.48, 1)
+light_energy = 1.15
+can_be_placed = true
+upgrades_to = &"bone_lantern"
+upgrade_cost = 180

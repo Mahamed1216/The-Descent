@@ -10,6 +10,8 @@ extends Control
 
 ## The generated dungeon floor entered from the boot screen. A real main menu
 ## and run preparation screen replace this later.
+## Checked on the boot screen so a broken route is visible on launch rather than
+## after the player has packed a bag.
 const DUNGEON: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 
 @onready var _title_label: Label = %TitleLabel
@@ -22,7 +24,7 @@ func _ready() -> void:
 	_version_label.text = (
 		"build %s  |  save format v%d" % [GameVersion.BUILD, GameVersion.SAVE_FORMAT_VERSION]
 	)
-	_status_label.text = ("%s\n\npress any key to descend" % _describe_boot_checks())
+	_status_label.text = ("%s\n\npress any key" % _describe_boot_checks())
 	Log.info("Boot", "boot scene ready, build %s" % GameVersion.BUILD)
 
 
@@ -33,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed_button: bool = event is InputEventMouseButton and event.is_pressed()
 	if pressed_key or pressed_button:
 		get_viewport().set_input_as_handled()
-		SceneRouter.goto(DUNGEON)
+		SceneRouter.goto_hub()
 
 
 ## Reports the state of the foundation services so a broken autoload or missing

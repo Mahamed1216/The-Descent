@@ -1,9 +1,69 @@
-[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=17 format=3]
 
 ; The workhorse. Accepts any arrangement of doors, so there is always a legal
 ; filling for a cell no matter how the graph turned out.
+;
+; Four pillars, stepped corners at the altar end, and two stubs of wall framing
+; the way in, which is the shape the references give every chamber.
+;
+; Lit by one brazier, and that brazier stands at the north end rather than in the
+; middle. A brazier reaches 164 pixels and the room is 320 across, so a light in
+; the centre leaves nowhere dark enough to stand: with the corners stepped in
+; stone, a central brazier left a dark patch of 512 square pixels where the rule
+; asks for 1024. From the north end it lights the pillars and the way in, and the
+; two corners a player enters through stay dark. The trap sits between the lower
+; pillars, where somebody backing away from that brazier ends up.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="3_banner"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="4_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/skull_pile.tres" id="5_skulls"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="6_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="7_barrel"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="8_crate"]
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(224, 64)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(544, 64)
+
+[sub_resource type="Resource" id="Prop_statue_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_statue")
+position = Vector2(288, 120)
+
+[sub_resource type="Resource" id="Prop_statue_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_statue")
+position = Vector2(480, 120)
+flip = true
+
+[sub_resource type="Resource" id="Prop_skulls"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_skulls")
+position = Vector2(224, 432)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_bones")
+position = Vector2(544, 464)
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_barrel")
+position = Vector2(192, 160)
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("8_crate")
+position = Vector2(576, 160)
+flip = true
 
 [resource]
 script = ExtResource("1_room")
@@ -14,8 +74,11 @@ allowed_doors = 15
 min_doors = 1
 max_doors = 4
 weight = 4.0
-interior_walls = [Rect2(56, 40, 16, 16), Rect2(120, 40, 16, 16), Rect2(56, 88, 16, 16), Rect2(120, 88, 16, 16)]
-enemy_spawns = [Vector2(96, 40), Vector2(48, 104), Vector2(148, 72)]
-hazard_points = [Vector2(96, 72)]
-light_points = [Vector2(28, 72), Vector2(164, 72)]
-focal_point = Vector2(96, 72)
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(192, 192, 64, 64), Rect2(512, 192, 64, 64), Rect2(192, 352, 64, 64), Rect2(512, 352, 64, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = [Vector2(288, 288), Vector2(480, 288), Vector2(384, 448)]
+hazard_points = [Vector2(384, 416)]
+loot_points = [Vector2(128, 192), Vector2(640, 192), Vector2(128, 480), Vector2(640, 480)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_banner_west"), SubResource("Prop_banner_east"), SubResource("Prop_statue_west"), SubResource("Prop_statue_east"), SubResource("Prop_skulls"), SubResource("Prop_bones"), SubResource("Prop_barrel"), SubResource("Prop_crate")]
+decal_density = 0.08

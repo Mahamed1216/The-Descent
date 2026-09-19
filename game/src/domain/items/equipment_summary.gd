@@ -13,6 +13,13 @@ extends RefCounted
 var stats: ItemStats = ItemStats.new()
 
 ## Combined weight of everything worn.
+##
+## Deliberately NOT added to the carried load. Worn armour slows its wearer
+## through [member ItemStats.move_multiplier] and costs them through
+## [member ItemStats.stamina_multiplier], which is a separate and already
+## punishing axis; charging it twice would make wearing a full set worse than
+## carrying it. This is reported for the interface rather than consumed by the
+## movement curve, and that is a decision, not an oversight.
 var equipped_weight: float = 0.0
 
 ## How much can be carried before encumbrance bites.
@@ -23,6 +30,13 @@ var active_tiers: Array[SetBonusTier] = []
 
 ## How many pieces of each set are worn, keyed by set id.
 var set_counts: Dictionary = {}
+
+## The strongest darkness sight any earned rung grants while moving. One when
+## nothing grants any.
+var moving_darkness_sight: float = 1.0
+
+## The strongest darkness sight any earned rung grants once still and adjusted.
+var still_darkness_sight: float = 1.0
 
 
 ## The resistance profile armour produces. Feeds [Combatant] directly.

@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=14 format=3]
+
+; A nest over a chasm. Four holes in the floor leave a cross of planked walkways
+; and a platform in the middle, and every door opens onto one of those walkways.
+;
+; The chasm stops a body and nothing else: light and sight carry straight across
+; it, so the far side of the room is visible exactly as far as a torch reaches.
+; That is the whole point of building pits apart from walls.
+;
+; Unlit, and it has no brazier to light. Nothing in a nest keeps a fire, and a
+; room this open would have nowhere dark left to stand if it did: every part of it
+; a body can stand on is within one brazier's reach of the middle.
+;
+; Registered to the Spider Abyss, which no floor uses yet: those floors need their
+; own creatures first. See `spider_abyss.tres`.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/egg_cluster.tres" id="3_eggs"]
+[ext_resource type="Resource" path="res://src/resources/props/cocoon.tres" id="4_cocoon"]
+[ext_resource type="Resource" path="res://src/resources/props/web_corner.tres" id="5_web"]
+[ext_resource type="Resource" path="res://src/resources/props/web_strand.tres" id="6_strand"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="7_chain"]
+
+[sub_resource type="Resource" id="Prop_eggs_platform"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_eggs")
+position = Vector2(384, 344)
+
+[sub_resource type="Resource" id="Prop_eggs_north"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_eggs")
+position = Vector2(384, 120)
+flip = true
+
+[sub_resource type="Resource" id="Prop_cocoon_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_cocoon")
+position = Vector2(352, 232)
+
+[sub_resource type="Resource" id="Prop_cocoon_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_cocoon")
+position = Vector2(416, 232)
+flip = true
+
+[sub_resource type="Resource" id="Prop_web_north_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_web")
+position = Vector2(352, 256)
+
+[sub_resource type="Resource" id="Prop_web_north_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_web")
+position = Vector2(416, 256)
+flip = true
+
+[sub_resource type="Resource" id="Prop_strand_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_strand")
+position = Vector2(224, 64)
+
+[sub_resource type="Resource" id="Prop_strand_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_strand")
+position = Vector2(544, 64)
+
+[sub_resource type="Resource" id="Prop_chain"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_chain")
+position = Vector2(288, 64)
+
+[resource]
+script = ExtResource("1_room")
+id = &"abyss_spider_nest"
+display_name = "Spider Nest"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = []
+pit_rects = [Rect2(64, 64, 256, 160), Rect2(448, 64, 256, 160), Rect2(64, 352, 256, 160), Rect2(448, 352, 256, 160)]
+bridge_rects = [Rect2(320, 64, 128, 160), Rect2(320, 352, 128, 160), Rect2(64, 224, 256, 128), Rect2(448, 224, 256, 128)]
+enemy_spawns = [Vector2(384, 160), Vector2(384, 416), Vector2(192, 288)]
+hazard_points = [Vector2(576, 288)]
+loot_points = [Vector2(384, 288), Vector2(128, 288), Vector2(640, 288)]
+light_points = []
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_eggs_platform"), SubResource("Prop_eggs_north"), SubResource("Prop_cocoon_west"), SubResource("Prop_cocoon_east"), SubResource("Prop_web_north_west"), SubResource("Prop_web_north_east"), SubResource("Prop_strand_west"), SubResource("Prop_strand_east"), SubResource("Prop_chain")]
+decal_density = 0.05

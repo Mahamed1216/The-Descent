@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=34 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=40 format=3]
 
 ; A rattler is bones and scraps. Most are carrying nothing at all, which is what makes a searched body worth noticing.
 
@@ -34,11 +34,17 @@
 [ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_boots.tres" id="30_e_a_boots"]
 [ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_cloak.tres" id="31_e_a_cloak"]
 [ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_cord.tres" id="32_e_cord"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_hood.tres" id="40_e_ar_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_jerkin.tres" id="41_e_ar_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_bracers.tres" id="42_e_ar_bracers"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_leggings.tres" id="43_e_ar_leggings"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_boots.tres" id="44_e_ar_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_cloak.tres" id="45_e_ar_cloak"]
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="33_rarity"]
 
 [resource]
 script = ExtResource("1_table")
-entries = [ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("19_e_hammer"), ExtResource("20_e_k_helm"), ExtResource("21_e_k_cuirass"), ExtResource("22_e_k_gauntlets"), ExtResource("23_e_k_greaves"), ExtResource("24_e_k_sabatons"), ExtResource("25_e_k_mantle"), ExtResource("26_e_a_hood"), ExtResource("27_e_a_jerkin"), ExtResource("28_e_a_wraps"), ExtResource("29_e_a_leggings"), ExtResource("30_e_a_boots"), ExtResource("31_e_a_cloak"), ExtResource("32_e_cord")]
+entries = [ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("19_e_hammer"), ExtResource("20_e_k_helm"), ExtResource("21_e_k_cuirass"), ExtResource("22_e_k_gauntlets"), ExtResource("23_e_k_greaves"), ExtResource("24_e_k_sabatons"), ExtResource("25_e_k_mantle"), ExtResource("26_e_a_hood"), ExtResource("27_e_a_jerkin"), ExtResource("28_e_a_wraps"), ExtResource("29_e_a_leggings"), ExtResource("30_e_a_boots"), ExtResource("31_e_a_cloak"), ExtResource("40_e_ar_hood"), ExtResource("41_e_ar_jerkin"), ExtResource("42_e_ar_bracers"), ExtResource("43_e_ar_leggings"), ExtResource("44_e_ar_boots"), ExtResource("45_e_ar_cloak"), ExtResource("32_e_cord")]
 nothing_weight = 14.0
 rolls_min = 1
 rolls_max = 1

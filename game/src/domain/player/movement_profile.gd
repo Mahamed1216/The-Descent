@@ -13,7 +13,7 @@ extends Resource
 ## frame rate.
 
 ## Walking speed in pixels per second, unburdened.
-@export_range(1.0, 400.0, 0.5) var base_speed: float = 58.0
+@export_range(1.0, 800.0, 0.5) var base_speed: float = 232.0
 
 ## Multiplier applied to [member base_speed] while sprinting.
 @export_range(1.0, 3.0, 0.05) var sprint_multiplier: float = 1.6
@@ -26,7 +26,7 @@ extends Resource
 
 ## Below this speed, an unsteered actor is snapped to a standstill so it does
 ## not drift forever on an exponential tail.
-@export_range(0.0, 20.0, 0.1) var stop_threshold: float = 3.0
+@export_range(0.0, 40.0, 0.1) var stop_threshold: float = 12.0
 
 ## Speed multiplier when carrying a full load. The design bible makes valuable
 ## heavy objects an escort decision, so this is a real cost, not a rounding one.
@@ -36,7 +36,7 @@ extends Resource
 @export_range(0.0, 8.0, 0.1) var overload_penalty: float = 2.0
 
 ## Speed of the initial dodge burst, in pixels per second.
-@export_range(10.0, 800.0, 1.0) var dodge_speed: float = 210.0
+@export_range(10.0, 1600.0, 1.0) var dodge_speed: float = 840.0
 
 ## How long the dodge burst lasts, in seconds.
 @export_range(0.05, 1.0, 0.01) var dodge_duration: float = 0.22

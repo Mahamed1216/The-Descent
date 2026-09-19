@@ -84,6 +84,16 @@ func is_dead() -> bool:
 	return _health.is_dead()
 
 
+## Replaces this actor's resistance profile.
+##
+## Armour composes six worn pieces into a single [Resistances] and hands it over
+## here, which is why understanding armour needed no change to the damage code
+## at all. It also closes the Phase 4 gap where the player had none assigned and
+## took fully unmitigated damage.
+func set_resistances(profile: Resistances) -> void:
+	resistances = profile
+
+
 ## Takes a blow.
 ##
 ## [param facing] is which way the actor is looking, used to decide whether its

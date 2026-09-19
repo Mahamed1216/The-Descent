@@ -64,7 +64,7 @@ func _player(at: Vector2) -> Player:
 	return player
 
 
-func _torch(at: Vector2, radius: float = 140.0) -> Torch:
+func _torch(at: Vector2, radius: float = 280.0) -> Torch:
 	var torch: Torch = auto_free(load(TORCH_SCENE).instantiate())
 	_root.add_child(torch)
 	torch.global_position = at
@@ -84,7 +84,7 @@ func _run_for(seconds: float) -> void:
 
 func test_a_creature_does_not_notice_a_player_standing_in_the_dark() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(90.0, 0.0))
+	var player: Player = _player(Vector2(180.0, 0.0))
 	enemy.set_sense_candidate(player)
 	await _run_for(1.0)
 
@@ -95,9 +95,9 @@ func test_a_creature_does_not_notice_a_player_standing_in_the_dark() -> void:
 
 func test_lighting_the_player_gets_them_noticed() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(90.0, 0.0))
+	var player: Player = _player(Vector2(180.0, 0.0))
 	enemy.set_sense_candidate(player)
-	_torch(Vector2(90.0, 0.0))
+	_torch(Vector2(180.0, 0.0))
 	await _run_for(1.0)
 
 	assert_bool(enemy.get_perception().is_target_visible()).is_true()
@@ -109,9 +109,9 @@ func test_a_creature_walks_to_a_stale_position_not_to_the_player() -> void:
 	# torch dies, the player moves, and the creature commits to where the player
 	# used to be.
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(90.0, 0.0))
+	var player: Player = _player(Vector2(180.0, 0.0))
 	enemy.set_sense_candidate(player)
-	var torch: Torch = _torch(Vector2(90.0, 0.0))
+	var torch: Torch = _torch(Vector2(180.0, 0.0))
 	await _run_for(0.5)
 
 	var spotted_at: Vector2 = enemy.get_perception().get_last_known_position()
@@ -119,7 +119,7 @@ func test_a_creature_walks_to_a_stale_position_not_to_the_player() -> void:
 
 	# Darkness falls and the player slips away at a right angle.
 	torch.lit = false
-	player.global_position = Vector2(90.0, 160.0)
+	player.global_position = Vector2(180.0, 320.0)
 	await _run_for(1.0)
 
 	assert_bool(enemy.get_perception().is_target_visible()).is_false()
@@ -129,7 +129,7 @@ func test_a_creature_walks_to_a_stale_position_not_to_the_player() -> void:
 		. is_equal(spotted_at)
 	)
 	# And it is heading for the stale spot, away from where the player actually is.
-	assert_float(enemy.global_position.y).is_less(60.0)
+	assert_float(enemy.global_position.y).is_less(120.0)
 
 
 func test_a_creature_gives_up_once_its_memory_expires() -> void:
@@ -138,9 +138,9 @@ func test_a_creature_gives_up_once_its_memory_expires() -> void:
 	enemy.definition.perception_profile = load(RATTLER).perception_profile.duplicate(true)
 	enemy.definition.perception_profile.memory_seconds = 0.5
 
-	var player: Player = _player(Vector2(70.0, 0.0))
+	var player: Player = _player(Vector2(140.0, 0.0))
 	enemy.set_sense_candidate(player)
-	var torch: Torch = _torch(Vector2(70.0, 0.0))
+	var torch: Torch = _torch(Vector2(140.0, 0.0))
 	await _run_for(0.4)
 	assert_bool(enemy.get_perception().has_last_known()).is_true()
 
@@ -148,7 +148,7 @@ func test_a_creature_gives_up_once_its_memory_expires() -> void:
 	# walks to your last known position gets you found by its dark sight, which
 	# is correct: darkness hides you, it does not make you untouchable.
 	torch.lit = false
-	player.global_position = Vector2(600.0, 0.0)
+	player.global_position = Vector2(1200.0, 0.0)
 	await _run_for(1.5)
 
 	assert_bool(enemy.get_perception().has_last_known()).is_false()
@@ -160,20 +160,20 @@ func test_a_creature_gives_up_once_its_memory_expires() -> void:
 func test_a_shut_door_breaks_a_pursuit() -> void:
 	# A wall with a gap, and a door that fills it. The creature sees the player
 	# through the open doorway, the door shuts, and the pursuit ends.
-	var wall: PackedVector2Array = Occlusion.rect_to_segments(Rect2(40.0, -80.0, 8.0, 64.0))
-	wall.append_array(Occlusion.rect_to_segments(Rect2(40.0, 16.0, 8.0, 64.0)))
+	var wall: PackedVector2Array = Occlusion.rect_to_segments(Rect2(80.0, -160.0, 16.0, 128.0))
+	wall.append_array(Occlusion.rect_to_segments(Rect2(80.0, 32.0, 16.0, 128.0)))
 	_controller.set_blocker(self, wall)
 
 	var door: Door = auto_free(load("res://src/scenes/interactables/door.tscn").instantiate())
-	door.panel = Rect2(-4.0, -16.0, 8.0, 32.0)
+	door.panel = Rect2(-8.0, -32.0, 16.0, 64.0)
 	_root.add_child(door)
-	door.global_position = Vector2(44.0, 0.0)
+	door.global_position = Vector2(88.0, 0.0)
 	door.closed = false
 
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(100.0, 0.0))
+	var player: Player = _player(Vector2(200.0, 0.0))
 	enemy.set_sense_candidate(player)
-	_torch(Vector2(100.0, 0.0))
+	_torch(Vector2(200.0, 0.0))
 	await _run_for(0.6)
 
 	(
@@ -185,7 +185,7 @@ func test_a_shut_door_breaks_a_pursuit() -> void:
 
 	# The player shuts the door behind them and keeps going.
 	door.closed = true
-	player.global_position = Vector2(200.0, 0.0)
+	player.global_position = Vector2(400.0, 0.0)
 	await _run_for(1.0)
 
 	(
@@ -201,22 +201,22 @@ func test_a_shut_door_breaks_a_pursuit() -> void:
 
 func test_a_creature_closes_on_a_player_it_can_see() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(110.0, 0.0))
+	var player: Player = _player(Vector2(220.0, 0.0))
 	enemy.set_sense_candidate(player)
-	_torch(Vector2(110.0, 0.0))
+	_torch(Vector2(220.0, 0.0))
 
 	var start: float = enemy.global_position.x
 	await _run_for(1.5)
 
-	assert_float(enemy.global_position.x).is_greater(start + 10.0)
+	assert_float(enemy.global_position.x).is_greater(start + 20.0)
 	assert_int(enemy.state).is_not_equal(Enemy.State.IDLE)
 
 
 func test_a_creature_attacks_a_player_it_reaches() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(14.0, 0.0))
+	var player: Player = _player(Vector2(28.0, 0.0))
 	enemy.set_sense_candidate(player)
-	_torch(Vector2(14.0, 0.0))
+	_torch(Vector2(28.0, 0.0))
 
 	await _run_for(2.5)
 
@@ -228,7 +228,7 @@ func test_a_creature_attacks_a_player_it_reaches() -> void:
 
 
 func test_a_player_can_kill_a_creature() -> void:
-	var enemy: Enemy = _enemy(Vector2(0.0, 16.0))
+	var enemy: Enemy = _enemy(Vector2(0.0, 32.0))
 	var player: Player = _player(Vector2.ZERO)
 	enemy.set_sense_candidate(player)
 	await _settle()
@@ -242,7 +242,7 @@ func test_a_player_can_kill_a_creature() -> void:
 
 
 func test_a_dead_creature_stops_acting_and_stops_blocking_the_way() -> void:
-	var enemy: Enemy = _enemy(Vector2(0.0, 16.0))
+	var enemy: Enemy = _enemy(Vector2(0.0, 32.0))
 	var player: Player = _player(Vector2.ZERO)
 	enemy.set_sense_candidate(player)
 	await _settle()
@@ -260,8 +260,8 @@ func test_a_dead_creature_stops_acting_and_stops_blocking_the_way() -> void:
 func test_blunt_damage_kills_a_skeleton_faster_than_piercing() -> void:
 	# The design bible rule, end to end through a real creature.
 	var player: Player = _player(Vector2.ZERO)
-	var blunt_target: Enemy = _enemy(Vector2(0.0, 40.0))
-	var pierce_target: Enemy = _enemy(Vector2(0.0, 80.0))
+	var blunt_target: Enemy = _enemy(Vector2(0.0, 80.0))
+	var pierce_target: Enemy = _enemy(Vector2(0.0, 160.0))
 	blunt_target.set_sense_candidate(player)
 	pierce_target.set_sense_candidate(player)
 	await _settle()
@@ -281,13 +281,13 @@ func test_blunt_damage_kills_a_skeleton_faster_than_piercing() -> void:
 
 func test_a_loud_noise_sends_a_creature_to_investigate() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
-	var player: Player = _player(Vector2(110.0, 0.0))
+	var player: Player = _player(Vector2(220.0, 0.0))
 	enemy.set_sense_candidate(player)
 	await _settle()
 
 	assert_bool(enemy.get_perception().has_last_known()).is_false()
 
-	NoiseBus.announce(_root, Vector2(110.0, 0.0), 200.0, &"crash")
+	NoiseBus.announce(_root, Vector2(220.0, 0.0), 400.0, &"crash")
 	await _run_for(0.8)
 
 	assert_bool(enemy.get_perception().has_last_known()).is_true()
@@ -300,7 +300,7 @@ func test_a_creature_does_not_hear_its_own_noise() -> void:
 	var enemy: Enemy = _enemy(Vector2.ZERO)
 	await _settle()
 
-	var event: NoiseEvent = NoiseEvent.new(Vector2(20.0, 0.0), 300.0, &"swing")
+	var event: NoiseEvent = NoiseEvent.new(Vector2(40.0, 0.0), 600.0, &"swing")
 	event.source = enemy
 	_bus.emit_noise(event)
 	await _settle()
@@ -314,8 +314,8 @@ func test_being_struck_reveals_the_direction_of_the_blow() -> void:
 	await _settle()
 
 	var packet: DamagePacket = DamagePacket.new(5.0, DamageType.Kind.SLASH, 0.0)
-	packet.origin = Vector2(30.0, 0.0)
+	packet.origin = Vector2(60.0, 0.0)
 	enemy.receive_attack(packet)
 
 	assert_bool(enemy.get_perception().has_last_known()).is_true()
-	assert_vector(enemy.get_perception().get_last_known_position()).is_equal(Vector2(30.0, 0.0))
+	assert_vector(enemy.get_perception().get_last_known_position()).is_equal(Vector2(60.0, 0.0))

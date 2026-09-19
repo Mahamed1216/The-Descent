@@ -17,7 +17,7 @@ const COLOUR_HURT: Color = Color(0.72, 0.36, 0.30)
 const COLOUR_DEAD: Color = Color(0.28, 0.25, 0.24)
 const COLOUR_GUARD: Color = Color(0.62, 0.70, 0.82)
 const COLOUR_OUTLINE: Color = Color(0.06, 0.05, 0.07)
-const SIZE: Vector2 = Vector2(11.0, 15.0)
+const SIZE: Vector2 = Vector2(44.0, 60.0)
 
 ## Which way the dummy faces, used to decide whether its guard covers a blow.
 @export var facing: Vector2 = Vector2.LEFT
@@ -70,10 +70,10 @@ func _on_visual_draw() -> void:
 
 	# A health bar above the head, so a swing reads as having done something.
 	var ratio: float = _combat.get_health().get_ratio()
-	_visual.draw_rect(Rect2(-6.0, -SIZE.y - 5.0, 12.0, 2.0), COLOUR_OUTLINE, true)
+	_visual.draw_rect(Rect2(-12.0, -SIZE.y - 10.0, 24.0, 4.0), COLOUR_OUTLINE, true)
 	if ratio > 0.0:
 		_visual.draw_rect(
-			Rect2(-6.0, -SIZE.y - 5.0, 12.0 * ratio, 2.0), Color(0.75, 0.30, 0.28), true
+			Rect2(-12.0, -SIZE.y - 10.0, 24.0 * ratio, 4.0), Color(0.75, 0.30, 0.28), true
 		)
 
 

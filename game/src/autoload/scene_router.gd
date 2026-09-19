@@ -14,8 +14,23 @@ signal scene_changing(to_path: String)
 signal scene_changed(to_path: String)
 
 const BOOT: String = "res://src/scenes/boot/boot.tscn"
+const HUB: String = "res://src/scenes/ui/hub_screen.tscn"
+const DUNGEON: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 
 var current_path: String = ""
+
+## Where the game last asked to go, whether or not the swap happened.
+var last_requested_path: String = ""
+
+## When false, a transition is recorded and announced but the scene is not
+## actually swapped.
+##
+## Tests turn this off. Changing scene replaces the tree's current scene, which
+## in a test is the runner itself, so a gameplay transition would tear the test
+## out from under its own assertions. Recording the destination also makes a
+## better assertion than the swap does: what matters is that reaching the gate
+## sends you home, not that a particular node tree was rebuilt.
+var enabled: bool = true
 
 
 ## Changes to the scene at [param path]. Returns [code]true[/code] when the
@@ -25,7 +40,14 @@ func goto(path: String) -> bool:
 		Log.error("SceneRouter", "no scene at %s" % path)
 		return false
 
+	last_requested_path = path
 	scene_changing.emit(path)
+
+	if not enabled:
+		current_path = path
+		_emit_when_ready(path)
+		return true
+
 	var result: Error = get_tree().change_scene_to_file(path)
 	if result != OK:
 		Log.error("SceneRouter", "failed to change to %s (error %d)" % [path, result])
@@ -41,6 +63,11 @@ func goto(path: String) -> bool:
 ## Returns to the boot scene.
 func goto_boot() -> bool:
 	return goto(BOOT)
+
+
+## Returns to the hub, which is where a finished run lands.
+func goto_hub() -> bool:
+	return goto(HUB)
 
 
 func _emit_when_ready(path: String) -> void:

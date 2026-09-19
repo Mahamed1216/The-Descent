@@ -37,6 +37,11 @@ extends ItemDefinition
 ## Stamina cost multiplier for sprinting, dodging and swinging.
 @export_range(0.1, 4.0, 0.01) var stamina_multiplier: float = 1.0
 
+## Extra carrying capacity, in kilograms. The accessory's whole purpose: the
+## design bible makes valuable heavy objects an escort decision, so the thing
+## that answers weight has to exist and has to cost something else.
+@export_range(0.0, 100.0, 0.5) var carry_capacity_bonus: float = 0.0
+
 
 func describe_problems() -> PackedStringArray:
 	var problems: PackedStringArray = super.describe_problems()

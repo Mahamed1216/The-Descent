@@ -1,10 +1,48 @@
-[gd_resource type="Resource" script_class="RoomDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=12 format=3]
 
 ; A caved-in passage. Allows only north and south with exactly two doors, so it
 ; can only ever be placed on a straight vertical run. This is the template that
 ; makes compatibility a real constraint rather than a formality.
+;
+; Rubble from the collapse lies where it fell, and the floor is the most stained
+; of any catacomb room: a choke is where fights happen.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="3_rubble"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="4_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="5_chain"]
+
+[sub_resource type="Resource" id="Prop_rubble_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(240, 168)
+
+[sub_resource type="Resource" id="Prop_rubble_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(536, 168)
+flip = true
+
+[sub_resource type="Resource" id="Prop_rubble_south"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(672, 488)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_bones")
+position = Vector2(352, 472)
+
+[sub_resource type="Resource" id="Prop_chain_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_chain")
+position = Vector2(224, 352)
+
+[sub_resource type="Resource" id="Prop_chain_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_chain")
+position = Vector2(544, 352)
 
 [resource]
 script = ExtResource("1_room")
@@ -15,8 +53,12 @@ allowed_doors = 5
 min_doors = 2
 max_doors = 2
 weight = 2.0
-interior_walls = [Rect2(0, 52, 72, 40), Rect2(120, 52, 72, 40)]
-enemy_spawns = [Vector2(96, 36)]
-hazard_points = [Vector2(96, 72)]
+interior_walls = [Rect2(0, 160, 192, 32), Rect2(0, 192, 288, 160), Rect2(0, 352, 192, 32), Rect2(576, 160, 192, 32), Rect2(480, 192, 288, 160), Rect2(576, 352, 192, 32)]
+enemy_spawns = [Vector2(384, 144)]
+hazard_points = [Vector2(384, 288)]
+loot_points = [Vector2(160, 440), Vector2(608, 440)]
 light_points = []
-focal_point = Vector2(96, 72)
+sconce_points = [Vector2(304, 272), Vector2(464, 272), Vector2(160, 80), Vector2(608, 80)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_rubble_west"), SubResource("Prop_rubble_east"), SubResource("Prop_rubble_south"), SubResource("Prop_bones"), SubResource("Prop_chain_west"), SubResource("Prop_chain_east")]
+decal_density = 0.15

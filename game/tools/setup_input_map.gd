@@ -29,6 +29,14 @@ func _initialize() -> void:
 		"torch_drop": [KEY_G],
 		# Screens.
 		"inventory": [KEY_TAB, KEY_I],
+		# Grid inventory. Rotation is what makes a 1x3 spear a placement decision
+		# rather than a fixed cost.
+		"rotate_item": [KEY_R],
+		# Hub actions. Both spend currency, so both are deliberate presses rather
+		# than anything that could happen by brushing a grid.
+		"insure_item": [KEY_Q],
+		"upgrade_item": [KEY_U],
+		"organ_surgery": [KEY_O],
 		"map": [KEY_M],
 		"pause": [KEY_ESCAPE],
 		# Developer tools, used in debug builds only.

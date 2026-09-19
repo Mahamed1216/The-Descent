@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/dungeon/dungeon_floor.gd" id="1_floor"]
 [ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
@@ -6,8 +6,11 @@
 [ext_resource type="Resource" path="res://src/resources/vision/default_vision_profile.tres" id="4_profile"]
 [ext_resource type="Script" path="res://src/scenes/vision/shadow_overlay.gd" id="5_shadow"]
 [ext_resource type="Script" path="res://src/scenes/vision/vision_debug_overlay.gd" id="6_debug"]
+[ext_resource type="PackedScene" path="res://src/scenes/ui/inventory_screen.tscn" id="7_inventory"]
+[ext_resource type="Script" path="res://src/scenes/ui/run_hud.gd" id="8_run_hud"]
 
 [node name="DungeonFloor" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_floor")
 
 [node name="Visibility" type="Node2D" parent="."]
@@ -20,6 +23,7 @@ track_explored = true
 color = Color(0, 0, 0, 1)
 
 [node name="Geometry" type="Node2D" parent="."]
+y_sort_enabled = true
 unique_name_in_owner = true
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
@@ -37,8 +41,17 @@ position_smoothing_enabled = false
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
+[node name="RunHud" type="Control" parent="Hud" node_paths=PackedStringArray()]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("8_run_hud")
+
 [node name="Readout" type="Label" parent="Hud"]
 unique_name_in_owner = true
+visible = false
 offset_left = 4.0
 offset_top = 3.0
 offset_right = 200.0
@@ -49,14 +62,5 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 8
 text = "floor"
 
-[node name="Hint" type="Label" parent="Hud"]
-offset_left = 4.0
-offset_top = 150.0
-offset_right = 316.0
-offset_bottom = 176.0
-theme_override_colors/font_color = Color(0.52, 0.5, 0.48, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 8
-text = "WASD move  Shift sprint  Space dodge  E interact
-F3 debug view   F5 reroll floor"
+[node name="InventoryScreen" parent="." instance=ExtResource("7_inventory")]
+unique_name_in_owner = true

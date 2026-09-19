@@ -11,7 +11,13 @@ extends RefCounted
 const BUILD: String = "0.0.1"
 
 ## Current on disk save format. Raise together with a migration.
-const SAVE_FORMAT_VERSION: int = 1
+##
+## v2 added the persistent profile: the stash, the local currency balance, the
+## insurance policies in force, and the ids of runs already settled. A v1 file
+## predates all of it and is migrated forward with an empty profile rather than
+## being rejected, because a v1 build could not save anything a player would
+## miss losing.
+const SAVE_FORMAT_VERSION: int = 2
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

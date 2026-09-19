@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/scenes/interactables/door.gd" id="1_door"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_reach"]
-size = Vector2(16, 30)
+size = Vector2(64, 120)
 
 [node name="Door" type="Area2D"]
 collision_layer = 8

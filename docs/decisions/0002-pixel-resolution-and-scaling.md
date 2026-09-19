@@ -1,7 +1,7 @@
 # 0002: 320x180 internal resolution with integer scaling
 
 Date: 2026-09-15
-Status: Accepted
+Status: Superseded by [0009](0009-480x270-and-doubled-world-scale.md) for the resolution; the scaling settings stand.
 
 ## Context
 

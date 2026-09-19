@@ -21,3 +21,4 @@ protection_scale_range = Vector2(1, 1)
 noise_multiplier = 1.0
 move_multiplier = 1.0
 stamina_multiplier = 1.18
+carry_capacity_bonus = 9.0

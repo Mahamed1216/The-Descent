@@ -15,13 +15,19 @@ extends Interactable
 ## Emitted when a run is extracted through this gate.
 signal extracted(actor: Node)
 
-const COLOUR_FRAME: Color = Color(0.36, 0.52, 0.44)
-const COLOUR_GLOW: Color = Color(0.52, 0.84, 0.70)
-const COLOUR_OUTLINE: Color = Color(0.05, 0.07, 0.06)
-const SIZE: Vector2 = Vector2(28.0, 36.0)
+const SIZE: Vector2 = Vector2(112.0, 144.0)
 
 ## Whether the gate is usable. Phase 6 drives this from an extraction rule.
 @export var open: bool = true
+
+## Whether this gate has already taken someone out.
+##
+## A gate that answers twice is how a run gets extracted twice, and the roadmap
+## makes "duplicate extraction cannot duplicate items" a Phase 6 acceptance
+## criterion. [method RunState.end_run] already ignores the second call, but the
+## signal is what the stash will hang on, so the gate refuses rather than
+## relying on everything downstream being idempotent.
+var _used: bool = false
 
 @onready var _visual: Node2D = $Visual
 
@@ -31,19 +37,31 @@ func _ready() -> void:
 	_visual.queue_redraw()
 
 
+## Whether this gate has been used.
+func is_used() -> bool:
+	return _used
+
+
 func can_interact(actor: Node) -> bool:
-	return open and super.can_interact(actor)
+	return open and not _used and super.can_interact(actor)
 
 
 func _on_interact(actor: Node) -> void:
+	_used = true
 	Log.info("Extraction", "run extracted on floor %d" % RunState.floor_number)
 	RunState.end_run(true)
 	extracted.emit(actor)
 
 
-func _on_visual_draw() -> void:
-	var frame: Rect2 = Rect2(-SIZE.x * 0.5, -SIZE.y, SIZE.x, SIZE.y)
-	_visual.draw_rect(frame.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(frame, COLOUR_FRAME, true)
+## The arch, and the light standing in it only while the gate is open. A veil on a
+## spent gate would say a way out is there when it is not.
+func drawn_fixtures() -> Array[StringName]:
+	var drawn: Array[StringName] = [&"portal"]
 	if open:
-		_visual.draw_rect(frame.grow(-5.0), COLOUR_GLOW, true)
+		drawn.append(&"portal_veil")
+	return drawn
+
+
+func _on_visual_draw() -> void:
+	for kind in drawn_fixtures():
+		FixtureArt.draw(_visual, kind)

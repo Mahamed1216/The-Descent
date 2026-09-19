@@ -52,13 +52,47 @@ enum Purpose { CHAMBER, CHOKE, ARENA, TREASURE, ENTRANCE, EXTRACTION }
 ## never receives a trap.
 @export var hazard_points: Array[Vector2] = []
 
+## Where an urn or other searchable container may stand, in local pixels.
+@export var loot_points: Array[Vector2] = []
+
 ## Where a torch or brazier may stand. Most are left unlit: an already lit floor
 ## would undo the darkness rule.
 @export var light_points: Array[Vector2] = []
 
+## Where a torch may be mounted on a wall, in local pixels.
+##
+## Separate from [member light_points] because a sconce is a different thing. It
+## marks a wall and a route rather than filling a room, and a corridor carries
+## them where it has no floor space for a brazier.
+@export var sconce_points: Array[Vector2] = []
+
 ## Where the player or an extraction point stands, in local pixels. Defaults to
 ## the centre of the cell when left at zero.
 @export var focal_point: Vector2 = Vector2.ZERO
+
+## Furniture and dressing, in local pixels. Some block movement; none blocks light
+## or sight, because only walls and shut doors hide a room.
+@export var prop_points: Array[PropPlacement] = []
+
+## Holes in the floor, in local pixels. They block movement and never light or
+## sight: a chasm can be seen, and lit, across. Built apart from walls precisely
+## so that they cannot occlude anything.
+@export var pit_rects: Array[Rect2] = []
+
+## Planked crossings over the chasm, in local pixels. Floor, not pits: a body walks
+## a bridge, and the pits are authored around it rather than under it.
+@export var bridge_rects: Array[Rect2] = []
+
+## How much of the floor is stained, from none to half.
+@export_range(0.0, 0.5, 0.01) var decal_density: float = 0.0
+
+## What those stains are. The catacombs run with blood and grime; the Plague
+## Warrens with alchemical slime.
+@export var stains: TileLayout.Stains = TileLayout.Stains.BLOOD_AND_GRIME
+
+## What colour this room's braziers burn. Transparent leaves them the torch's own
+## warm orange; the alchemy lab lights itself green from its vats.
+@export var light_colour: Color = Color(0.0, 0.0, 0.0, 0.0)
 
 
 ## Whether this template can fill a cell that opens on exactly [param door_mask].

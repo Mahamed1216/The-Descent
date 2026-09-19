@@ -17,6 +17,10 @@ const REQUIRED_ACTIONS: Array[String] = [
 	"torch_toggle",
 	"torch_drop",
 	"inventory",
+	"rotate_item",
+	"insure_item",
+	"upgrade_item",
+	"organ_surgery",
 	"map",
 	"pause",
 	"attack",
@@ -91,10 +95,10 @@ func test_window_uses_integer_scaling() -> void:
 
 func test_internal_resolution_is_the_agreed_pixel_grid() -> void:
 	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_width", 0))).is_equal(
-		320
+		960
 	)
 	assert_int(int(ProjectSettings.get_setting("display/window/size/viewport_height", 0))).is_equal(
-		180
+		540
 	)
 
 

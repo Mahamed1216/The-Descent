@@ -7,6 +7,11 @@ extends Node2D
 ## generation is allowed to touch an unseeded random source.
 
 const CONFIG_PATH: String = "res://src/resources/dungeon/forgotten_catacombs.tres"
+const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
+
+## How far the carried torch reaches. Smaller than a brazier: a torch shows you
+## the room you are in, not the room after it.
+const TORCH_RADIUS: float = 296.0
 
 var _plan: FloorPlan = null
 var _built: FloorBuilder.Built = null
@@ -16,6 +21,9 @@ var _built: FloorBuilder.Built = null
 @onready var _visibility: VisibilityController = %Visibility
 @onready var _readout: Label = %Readout
 @onready var _geometry: Node2D = %Geometry
+@onready var _inventory: InventoryScreen = %InventoryScreen
+@onready var _run_hud: RunHud = %RunHud
+@onready var _hud: CanvasLayer = $Hud
 
 
 func _ready() -> void:
@@ -29,29 +37,83 @@ func _ready() -> void:
 
 	_built = FloorBuilder.build(_plan, _load_config(), _geometry, _visibility)
 	_built.extraction.extracted.connect(_on_extracted)
+	if _built.descent != null:
+		_built.descent.descended.connect(_on_descended)
 
 	_player.global_position = _plan.entrance_position
+	_apply_organ_vision()
 	_visibility.set_viewer(_player)
 	_player.died.connect(_on_player_died)
+
+	_give_torch()
+	_inventory.bind(_player.get_node("Equipment"))
+	_inventory.toggled.connect(_on_inventory_toggled)
 
 	# Offering the player to a creature tells it nothing. Whether it ever knows
 	# anything depends entirely on light, line of sight, range and noise.
 	for enemy in _built.enemies:
 		enemy.set_sense_candidate(_player)
 
+	_run_hud.watch(_player.get_combatant(), _player.get_stamina(), _player.get_torch())
+
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
 
 
 func _process(_delta: float) -> void:
 	_camera.global_position = _player.global_position.round()
-	_readout.text = _describe_state()
+	_run_hud.show_run(_plan.depth if _plan != null else 1, RunState.get_keys())
+	if _readout.visible:
+		_readout.text = _describe_state()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("debug_readout") and OS.is_debug_build():
+		# Everything the player is not allowed to know, for whoever is building
+		# the floor rather than descending it.
+		_readout.visible = not _readout.visible
+		get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("debug_reload_run") and OS.is_debug_build():
 		# Reroll the floor, for looking at many layouts quickly.
 		RunState.start_run(DeterministicRng.seed_from_text(""))
 		SceneRouter.goto(scene_file_path)
+
+
+## Hands the player the light they descend with.
+##
+## Without this a run is an eleven pixel bubble in total darkness: the carried
+## torch only ever existed in the Phase 2 sandbox, so the actual game had none
+## and F and G were bound to nothing. The vertical slice requires carrying one.
+func _give_torch() -> void:
+	var torch: Torch = load(TORCH_SCENE).instantiate()
+	torch.name = "CarriedTorch"
+	torch.radius = TORCH_RADIUS
+	torch.add_to_group("torch")
+	_geometry.add_child(torch)
+	# Hosted by the geometry, so putting it down leaves it in the level rather
+	# than under the player who walked away from it.
+	_player.attach_torch(torch, _geometry)
+
+	# One light node whose character comes from whatever is equipped. Asked for
+	# after attaching, because there is nothing to configure until it exists.
+	var equipment: Equipment = _player.get_node("Equipment")
+	_player.set_light_item(equipment.get_loadout().get_light())
+
+
+## Rebuilds how the player sees, from whatever surgery they have had.
+##
+## Composed into a copy rather than written into the authored resource, so an
+## organ installed once does not follow every later run around, and removing it
+## really does put vision back where it was.
+func _apply_organ_vision() -> void:
+	var organ: OrganItem = null
+	if Profile.data.installed_organ != null:
+		organ = Profile.data.installed_organ.definition as OrganItem
+
+	_visibility.apply_vision_profile(OrganEffects.compose(_visibility.vision_profile, organ))
+	if organ != null:
+		Log.info("Floor", "descending with %s installed" % organ.display_name)
 
 
 func _load_config() -> FloorConfig:
@@ -77,17 +139,61 @@ func _generate() -> bool:
 	return true
 
 
+## Takes control away while the bag is open.
+##
+## Packing is not something to do while walking, and an open screen the player
+## can still steer behind would make every sort a free reposition. The floor does
+## this rather than the screen, because only the floor knows whose bag it is.
+func _on_inventory_toggled(open: bool) -> void:
+	_player.input_enabled = not open
+	# The readout and the control hints would otherwise show through the pack and
+	# collide with its own hint line. There is only so much room at 320x180.
+	_hud.visible = not open
+
+
+## Going deeper. Everything carried stays carried and goes back at risk.
+##
+## The floor is rebuilt rather than added to, and the run's items survive it
+## because they live in [RunState] rather than in the scene being torn down.
+func _on_descended(_actor: Node, floor_number: int) -> void:
+	Log.info("Floor", "descending to floor %d" % floor_number)
+	SceneRouter.goto(scene_file_path)
+
+
+## Getting out alive. The run is settled and what it carried reaches the stash.
 func _on_extracted(_actor: Node) -> void:
-	Log.info("Floor", "extraction reached, returning to boot")
-	SceneRouter.goto_boot()
+	_settle(RunOutcome.Kind.EXTRACTED)
+	SceneRouter.goto_hub()
 
 
-## Dying ends the run with nothing secured. Phase 6 adds what that costs.
+## Dying. Everything carried and worn is forfeit, minus the safe box and
+## whatever a policy or a relic protects.
 func _on_player_died() -> void:
 	RunState.end_run(false)
+	_settle(RunOutcome.Kind.DIED)
 	Log.info("Floor", "the run ended in the dark")
 	await get_tree().create_timer(1.5).timeout
-	SceneRouter.goto_boot()
+	SceneRouter.goto_hub()
+
+
+## Works out what the run was worth and pays it into the stash.
+##
+## Settlement is refused for a run id already paid, so arriving here twice by any
+## route cannot duplicate anything.
+func _settle(outcome: int) -> void:
+	var reward: int = Profile.reward_for_depth(RunState.floor_number)
+	var result: RunSettlement.Result = RunSettlement.settle(
+		RunState.carried, outcome, Profile.data.policies, reward
+	)
+	var gained: Array[ItemInstance] = Profile.settle_run(RunState.run_id, result)
+
+	Log.info(
+		"Floor",
+		(
+			"run %s: %s, %d item(s) banked"
+			% [RunOutcome.to_name(outcome), result.describe(), gained.size()]
+		)
+	)
 
 
 func _describe_state() -> String:

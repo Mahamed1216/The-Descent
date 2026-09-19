@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; The player's own body, before any armour. All neutral: a person is not
+; inherently resistant to anything. Armour composes on top of this through
+; Resistances.combine, which is what closes the Phase 4 gap where the player's
+; Combatant had no profile at all and took fully unmitigated damage.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 1.0
+pierce = 1.0
+blunt = 1.0
+stagger = 1.0

@@ -10,7 +10,10 @@ extends RefCounted
 ## Slots are returned as plain integers holding a [enum Slot] value. GDScript
 ## cannot use a class's own enum as a type annotation inside that same class.
 
-enum Slot { WEAPON, OFFHAND, HEAD, CHEST, HANDS, LEGS, FEET, BACK, ACCESSORY }
+## Slots are persisted as their integer values in save files, so this enum may
+## only ever be appended to. Reordering it would move every saved helmet onto
+## somebody's feet and every torch into their chest.
+enum Slot { WEAPON, OFFHAND, HEAD, CHEST, HANDS, LEGS, FEET, BACK, ACCESSORY, LIGHT }
 
 ## Names matching [enum Slot], for the interface and for test failures.
 const NAMES: Array[String] = [
@@ -23,6 +26,7 @@ const NAMES: Array[String] = [
 	"feet",
 	"back",
 	"accessory",
+	"light",
 ]
 
 ## The six slots that count towards an armour set.

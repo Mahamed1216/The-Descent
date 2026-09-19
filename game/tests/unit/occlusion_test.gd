@@ -117,3 +117,62 @@ func test_rectangle_becomes_four_closed_segments() -> void:
 		)
 		. is_equal_approx(10.0, 0.001)
 	)
+
+
+func test_a_wall_face_buried_in_another_wall_is_left_out() -> void:
+	# Rooms in the reference shape language are built from many small rectangles
+	# set against each other, and a third of the edges that produces have stone on
+	# both sides. A sweep costs the square of the segments near the viewer, so
+	# carrying edges nothing can ever see is the most expensive kind of nothing.
+	var band: Rect2 = Rect2(0.0, 0.0, 128.0, 32.0)
+	var step: Rect2 = Rect2(32.0, 32.0, 48.0, 32.0)
+	var segments: PackedVector2Array = Occlusion.rects_to_segments([band, step])
+
+	# Seven edges, not eight: the step's top runs along the band's underside.
+	assert_int(segments.size()).is_equal(14)
+	assert_bool(_has_edge(segments, Vector2(32.0, 32.0), Vector2(80.0, 32.0))).is_false()
+	assert_bool(_has_edge(segments, Vector2(32.0, 64.0), Vector2(32.0, 32.0))).is_true()
+
+
+func test_nothing_is_left_out_of_a_wall_standing_on_its_own() -> void:
+	var alone: PackedVector2Array = Occlusion.rects_to_segments([Rect2(0.0, 0.0, 32.0, 32.0)])
+	assert_int(alone.size()).is_equal(8)
+
+	# Nor when two walls only touch at a corner, where neither covers the other.
+	var diagonal: Array[Rect2] = [Rect2(0.0, 0.0, 32.0, 32.0), Rect2(32.0, 32.0, 32.0, 32.0)]
+	assert_int(Occlusion.rects_to_segments(diagonal).size()).is_equal(16)
+
+
+func test_a_buried_edge_changes_no_sight_line() -> void:
+	# The point of dropping them: a ray that would have ended on a buried edge has
+	# to cross the face of whatever buries it first, and that face is still here.
+	var rects: Array[Rect2] = [
+		Rect2(0.0, 0.0, 128.0, 32.0), Rect2(32.0, 32.0, 48.0, 32.0), Rect2(96.0, 32.0, 32.0, 96.0)
+	]
+	var full: PackedVector2Array = PackedVector2Array()
+	for rect in rects:
+		full.append_array(Occlusion.rect_to_segments(rect))
+	var culled: PackedVector2Array = Occlusion.rects_to_segments(rects)
+
+	for x in range(-40, 180, 7):
+		for y in range(-40, 180, 7):
+			var from: Vector2 = Vector2(x, y)
+			var to: Vector2 = Vector2(160.0 - float(y), 160.0 - float(x))
+			(
+				assert_bool(Occlusion.has_line_of_sight(from, to, culled))
+				. override_failure_message(
+					"%s to %s reads differently without buried edges" % [from, to]
+				)
+				. is_equal(Occlusion.has_line_of_sight(from, to, full))
+			)
+
+
+func _has_edge(segments: PackedVector2Array, from: Vector2, to: Vector2) -> bool:
+	var index: int = 0
+	while index + 1 < segments.size():
+		var a: Vector2 = segments[index]
+		var b: Vector2 = segments[index + 1]
+		if (a == from and b == to) or (a == to and b == from):
+			return true
+		index += 2
+	return false

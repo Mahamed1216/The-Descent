@@ -69,7 +69,9 @@ static func _resolve_block(
 ) -> DefenceOutcome:
 	var outcome: DefenceOutcome = DefenceOutcome.new()
 	var absorbed: float = packet.amount * clampf(profile.damage_reduction, 0.0, 1.0)
-	var cost: float = absorbed * profile.stamina_per_damage
+	# A guard-breaking weapon is expensive to hold against rather than impossible
+	# to block, so it wears a shield down instead of ignoring it.
+	var cost: float = absorbed * profile.stamina_per_damage * maxf(0.0, packet.guard_break)
 
 	if cost > available_stamina:
 		# Not enough left to hold it. The blow lands in full and rocks the

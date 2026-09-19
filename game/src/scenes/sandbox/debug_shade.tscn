@@ -9,7 +9,7 @@ script = ExtResource("1_shade")
 [node name="Visual" type="Node2D" parent="."]
 
 [node name="Concealable" type="Node2D" parent="." groups=["concealable_debug"]]
-position = Vector2(0, -7)
+position = Vector2(0, -14)
 script = ExtResource("2_concealable")
-sample_radius = 6.0
+sample_radius = 12.0
 sample_ring_points = 4

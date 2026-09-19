@@ -15,8 +15,23 @@ func _runner() -> GdUnitSceneRunner:
 	return runner
 
 
+## Runs frames until [param predicate] holds, or gives up after [param limit].
+##
+## Guard and swing state are decided in [code]_physics_process[/code], but
+## [code]simulate_frames[/code] advances idle frames, and the two do not run at a
+## fixed ratio. A short fixed wait can therefore contain no physics tick at all
+## under load, which made these tests pass alone and fail roughly one full suite
+## run in five. Waiting for the condition removes the race without weakening the
+## assertion: a state that never arrives still fails, it just fails honestly.
+func _until(runner: GdUnitSceneRunner, predicate: Callable, limit: int = 40) -> void:
+	for i in limit:
+		if predicate.call():
+			return
+		await runner.simulate_frames(1)
+
+
 ## Places a dummy in front of the player, who faces south by default.
-func _dummy_in_front(player: Player, distance: float = 16.0) -> PracticeDummy:
+func _dummy_in_front(player: Player, distance: float = 32.0) -> PracticeDummy:
 	var dummy: PracticeDummy = auto_free(load(DUMMY_SCENE).instantiate())
 	player.get_parent().add_child(dummy)
 	dummy.global_position = player.global_position + Vector2(0.0, distance)
@@ -115,7 +130,7 @@ func test_a_swing_misses_a_target_behind_the_player() -> void:
 	var runner: GdUnitSceneRunner = _runner()
 	var player: Player = runner.scene()
 	# Player faces south by default, so north is behind.
-	var dummy: PracticeDummy = _dummy_in_front(player, -16.0)
+	var dummy: PracticeDummy = _dummy_in_front(player, -32.0)
 	var before: float = dummy.get_combatant().get_health().get_current()
 
 	runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -127,7 +142,7 @@ func test_a_swing_misses_a_target_behind_the_player() -> void:
 func test_a_swing_misses_a_target_out_of_reach() -> void:
 	var runner: GdUnitSceneRunner = _runner()
 	var player: Player = runner.scene()
-	var dummy: PracticeDummy = _dummy_in_front(player, 34.0)
+	var dummy: PracticeDummy = _dummy_in_front(player, 136.0)
 	var before: float = dummy.get_combatant().get_health().get_current()
 
 	runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
@@ -189,7 +204,7 @@ func test_holding_the_right_button_raises_the_guard() -> void:
 	var player: Player = runner.scene()
 
 	runner.simulate_mouse_button_press(MOUSE_BUTTON_RIGHT)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return player.is_guarding())
 
 	assert_bool(player.is_guarding()).is_true()
 	assert_int(player.state).is_equal(Player.State.BLOCK)
@@ -200,9 +215,11 @@ func test_releasing_the_button_lowers_the_guard() -> void:
 	var player: Player = runner.scene()
 
 	runner.simulate_mouse_button_press(MOUSE_BUTTON_RIGHT)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return player.is_guarding())
+	assert_bool(player.is_guarding()).is_true()
+
 	runner.simulate_mouse_button_release(MOUSE_BUTTON_RIGHT)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return not player.is_guarding())
 
 	assert_bool(player.is_guarding()).is_false()
 
@@ -227,11 +244,11 @@ func test_swinging_drops_the_guard() -> void:
 	var player: Player = runner.scene()
 
 	runner.simulate_mouse_button_press(MOUSE_BUTTON_RIGHT)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return player.is_guarding())
 	assert_bool(player.is_guarding()).is_true()
 
 	runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return not player.is_guarding())
 
 	assert_bool(player.is_guarding()).is_false()
 
@@ -242,7 +259,7 @@ func test_swinging_drops_the_guard() -> void:
 func test_an_unguarded_player_takes_full_damage() -> void:
 	var player: Player = _runner().scene()
 	var packet: DamagePacket = DamagePacket.new(20.0, DamageType.Kind.SLASH, 5.0)
-	packet.origin = player.global_position + Vector2(0.0, 20.0)
+	packet.origin = player.global_position + Vector2(0.0, 40.0)
 
 	var outcome: DefenceOutcome = player.receive_attack(packet)
 
@@ -257,9 +274,9 @@ func test_dying_takes_control_away_and_reports_it() -> void:
 	player.died.connect(func() -> void: deaths[0] += 1)
 
 	var packet: DamagePacket = DamagePacket.new(500.0, DamageType.Kind.SLASH, 0.0)
-	packet.origin = player.global_position + Vector2(0.0, 20.0)
+	packet.origin = player.global_position + Vector2(0.0, 40.0)
 	player.receive_attack(packet)
-	await runner.simulate_frames(4)
+	await _until(runner, func() -> bool: return player.state == Player.State.DEAD)
 
 	assert_int(deaths[0]).is_equal(1)
 	assert_int(player.state).is_equal(Player.State.DEAD)

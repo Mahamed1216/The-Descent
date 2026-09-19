@@ -29,6 +29,13 @@ func test_holding_a_direction_moves_the_player() -> void:
 
 	runner.simulate_key_press(KEY_D)
 	await runner.simulate_frames(30)
+	# Movement is decided in physics ticks, which a heavily loaded machine can
+	# starve out of thirty idle frames. Bounded, so a player who never moves still
+	# fails.
+	for i in 60:
+		if player.global_position.x > start.x and player.state == Player.State.WALK:
+			break
+		await runner.simulate_frames(1)
 
 	assert_float(player.global_position.x).is_greater(start.x)
 	assert_int(player.state).is_equal(Player.State.WALK)
@@ -193,7 +200,7 @@ func test_interaction_target_is_found_and_used() -> void:
 	var plinth: Interactable = auto_free(load(PLINTH_SCENE).instantiate())
 	player.get_parent().add_child(plinth)
 	# Directly ahead of the default southward facing, inside interaction range.
-	plinth.global_position = player.global_position + Vector2(0.0, 14.0)
+	plinth.global_position = player.global_position + Vector2(0.0, 28.0)
 	await runner.simulate_frames(4)
 
 	assert_object(player.get_interaction_target()).is_same(plinth)
@@ -208,7 +215,7 @@ func test_disabled_interactable_is_never_targeted() -> void:
 	var plinth: Interactable = auto_free(load(PLINTH_SCENE).instantiate())
 	plinth.enabled = false
 	player.get_parent().add_child(plinth)
-	plinth.global_position = player.global_position + Vector2(0.0, 14.0)
+	plinth.global_position = player.global_position + Vector2(0.0, 28.0)
 	await runner.simulate_frames(4)
 
 	assert_object(player.get_interaction_target()).is_null()

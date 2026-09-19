@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="OrganItem" load_steps=2 format=3]
+
+; The design bible's own example: "The Eye of Cthulhu provides complete darkness
+; vision but creates severe sensitivity to bright light."
+;
+; Both halves are the same sense. It sees 192 pixels into pitch blackness with no
+; torch at all, and collapses to a fifth of its reach the moment it stands in
+; anything brighter than a brazier's edge. The rooms other parties treat as safe
+; are the rooms it is blind in, and the corridors they fear are its own.
+
+[ext_resource type="Script" path="res://src/domain/organs/organ_item.gd" id="1_organ"]
+
+[resource]
+script = ExtResource("1_organ")
+id = &"eye_of_cthulhu"
+display_name = "Eye of Cthulhu"
+description = "Still warm, still watching. It sees perfectly where there is nothing to see by, and not at all where there is."
+slot = 8
+family = &"organ"
+tier = 4
+grid_size = Vector2i(2, 2)
+weight = 1.2
+condition_range = Vector2(1, 1)
+view_distance_multiplier = 1.0
+dark_vision_radius = 384.0
+light_sensitivity_threshold = 0.45
+dazzled_view_multiplier = 0.2
+surgery_cost = 400
+removal_cost = 120
+tradeoff = "Sees in complete darkness. Nearly blind in bright light."

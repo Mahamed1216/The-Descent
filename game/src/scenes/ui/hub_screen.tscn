@@ -1,0 +1,138 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/ui/hub_screen.gd" id="1_hub"]
+[ext_resource type="Script" path="res://src/scenes/ui/grid_view.gd" id="2_grid"]
+[ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
+
+[node name="HubScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_hub")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.045, 0.06, 1)
+
+[node name="StashTitle" type="Control" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 2.0
+offset_right = 140.0
+offset_bottom = 13.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
+text = "STASH"
+
+[node name="StashView" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 15.0
+offset_right = 139.0
+offset_bottom = 126.0
+script = ExtResource("2_grid")
+
+[node name="BagTitle" type="Control" parent="."]
+layout_mode = 0
+offset_left = 148.0
+offset_top = 2.0
+offset_right = 280.0
+offset_bottom = 13.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
+text = "TAKING IN"
+
+[node name="BagView" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 148.0
+offset_top = 15.0
+offset_right = 259.0
+offset_bottom = 82.0
+script = ExtResource("2_grid")
+
+[node name="SafeTitle" type="Control" parent="."]
+layout_mode = 0
+offset_left = 148.0
+offset_top = 88.0
+offset_right = 260.0
+offset_bottom = 99.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.52, 0.5, 0.48, 1)
+text = "SAFE BOX"
+
+[node name="SafeView" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 148.0
+offset_top = 100.0
+offset_right = 171.0
+offset_bottom = 123.0
+script = ExtResource("2_grid")
+
+[node name="Balance" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 100.0
+offset_right = 310.0
+offset_bottom = 111.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.95, 0.83, 0.42, 1)
+text = "0 coin"
+
+[node name="Weight" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 180.0
+offset_top = 111.0
+offset_right = 310.0
+offset_bottom = 122.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
+text = "0.0 kg packed"
+
+[node name="Held" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 148.0
+offset_top = 128.0
+offset_right = 314.0
+offset_bottom = 139.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.68, 0.66, 0.62, 1)
+
+[node name="Message" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 6.0
+offset_top = 140.0
+offset_right = 314.0
+offset_bottom = 151.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.95, 0.83, 0.42, 1)
+
+[node name="Hint" type="Control" parent="."]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 152.0
+offset_right = 316.0
+offset_bottom = 176.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.52, 0.5, 0.48, 1)
+text = "LMB take and place   R turn   RMB back to stash
+Q insure  U upgrade  O surgery  E descend"

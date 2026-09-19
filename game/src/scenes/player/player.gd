@@ -34,20 +34,62 @@ enum State { IDLE, WALK, SPRINT, DODGE, ATTACK, BLOCK, STAGGERED, DEAD }
 
 ## How far the actor can reach to interact, in pixels. The sensor shape must be
 ## at least this large or candidates are never seen in the first place.
-const INTERACTION_RANGE: float = 22.0
+const INTERACTION_RANGE: float = 88.0
+
+## How far a sprint carries, in pixels of noise radius. A wall takes 90 off it,
+## so sprinting is heard through one and walking is not.
+const SPRINT_LOUDNESS: float = 600.0
+
+## How far a walk carries.
+const WALK_LOUDNESS: float = 272.0
+
+## Noise made by a swing, whether or not it lands.
+const SWING_LOUDNESS: float = 380.0
+
+## Where a carried torch sits, roughly at chest height.
+const TORCH_OFFSET: Vector2 = Vector2(0.0, -24.0)
 
 @export var movement_profile: MovementProfile
 @export var stamina_profile: StaminaProfile
 
-## The weapon in hand. Phase 5 replaces this with a real inventory item.
-@export var weapon: WeaponDefinition
+## The weapon in hand. Driven by [Equipment] from whatever is in the weapon
+## slot, so putting a different blade in that slot is the only way to change it.
+## Authored on the node only for a test dummy that carries no equipment.
+@export var weapon: WeaponItem
 
 ## Carried weight over carrying capacity. 0 is empty, 1 is full, above 1 is
-## overloaded. Phase 5 inventory drives this; until then it is a tuning handle.
+## overloaded. Driven by [Equipment] from the real weight of what is in the bag.
 @export_range(0.0, 3.0, 0.01) var carried_load_ratio: float = 0.0
 
 ## Set false to take control away during cutscenes, menus and death.
 @export var input_enabled: bool = true
+
+## How loud this actor is, driven by [Equipment]. Zero is silent, which only the
+## named unique Nothing produces; six Assassin pieces come within a whisker of it
+## but never all the way, so hearing is never made useless by armour alone.
+var noise_multiplier: float = 1.0
+
+## What equipment does to speed, driven by [Equipment]. Separate from weight on
+## purpose: plate is slow to move in even when the bag is empty, which is what
+## makes the Knight set a decision rather than a straight upgrade.
+var equipment_move_multiplier: float = 1.0
+
+## What equipment does to the price of acting, driven by [Equipment]. Above one
+## is dearer, which is how the accessory pays for what it carries.
+var stamina_cost_multiplier: float = 1.0
+
+## The light being carried, driven by [Equipment]. Null means nothing is burning.
+var light_item: LightItem = null
+
+## What the held weapon's own roll does to a blow, driven by [Equipment].
+##
+## Quality, affixes and condition all end up here. Without it the rarity ladder
+## is decoration: a Legendary sword and a ruined one swing the same
+## [AttackDefinition] and take exactly the same amount off.
+var weapon_damage_scale: float = 1.0
+
+## How hard the held weapon is to guard against, driven by [Equipment].
+var weapon_guard_break_scale: float = 1.0
 
 var facing: Facing.Direction = Facing.Direction.SOUTH
 var state: State = State.IDLE
@@ -57,6 +99,15 @@ var _dodge_seconds_left: float = 0.0
 var _dodge_cooldown_left: float = 0.0
 var _interaction_target: Node = null
 
+## The light being carried, or [code]null[/code]. Attached by whatever built the
+## level, because a torch is a thing in the world rather than part of the body.
+var _torch: Torch = null
+
+## Where the torch was picked up from, so dropping it puts it back in the level
+## rather than orphaning it under the player.
+var _torch_host: Node = null
+
+var _footstep_timer: float = 0.0
 var _swing: AttackDefinition = null
 var _swing_elapsed: float = 0.0
 var _swing_landed: bool = false
@@ -114,6 +165,7 @@ func _physics_process(delta: float) -> void:
 	if not is_equal_approx(before, _stamina.get_current()):
 		_emit_stamina()
 
+	_emit_footsteps(delta)
 	move_and_slide()
 	_update_facing(steering)
 	_update_interaction_target()
@@ -125,6 +177,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("interact"):
 		interact()
+	elif event.is_action_pressed("torch_toggle"):
+		toggle_torch()
+	elif event.is_action_pressed("torch_drop"):
+		drop_or_take_torch()
 	elif event.is_action_pressed("attack"):
 		# Charging begins on press. Which swing it becomes is decided on release,
 		# so a tap is a light slash and a hold commits to a heavy one.
@@ -139,7 +195,13 @@ func get_stamina() -> StaminaPool:
 
 
 ## Health, stagger and guard.
+##
+## Resolved on demand rather than only on ready, because children are made ready
+## before their parent: [Equipment] composes its armour into this during its own
+## [code]_ready[/code], which is earlier than the onready assignment below.
 func get_combatant() -> Combatant:
+	if _combat == null:
+		_combat = %Combatant
 	return _combat
 
 
@@ -160,7 +222,13 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 	return _combat.receive(packet, get_facing_vector(), _stamina)
 
 
-## Whether the actor is mid dodge. Phase 4 uses this for invulnerability frames.
+## Whether the actor is mid dodge.
+##
+## Nothing grants invulnerability frames on it. A dodge is currently a committed
+## burst of movement bought with stamina, not a window where blows miss, and
+## [method receive_attack] does not consult this. Whether a dodge should also be
+## invulnerable is a combat balance decision rather than an oversight to be
+## quietly fixed, so it is left open rather than assumed.
 func is_dodging() -> bool:
 	return _dodge_seconds_left > 0.0
 
@@ -173,6 +241,87 @@ func get_interaction_target() -> Node:
 ## Unit vector for the direction currently faced.
 func get_facing_vector() -> Vector2:
 	return Facing.to_vector(facing)
+
+
+## Hands this actor a torch to carry.
+##
+## The level attaches it rather than the player owning one, because a torch is an
+## object in the world that can be put down and left burning. [param host] is
+## where a dropped torch is reparented to, and defaults to wherever it came from.
+func attach_torch(torch: Torch, host: Node = null) -> void:
+	_torch = torch
+	_torch_host = host if host != null else torch.get_parent()
+	if torch.get_parent() != self:
+		torch.reparent(self)
+	torch.position = TORCH_OFFSET
+
+
+## The carried torch, or [code]null[/code]. Null while it is put down.
+func get_torch() -> Torch:
+	return _torch
+
+
+## Points the carried light at whatever is equipped, driven by [Equipment].
+##
+## The light is one node that changes character rather than a node per item. A
+## lantern is a different reach, a different colour and a hand you get back, not
+## a different scene, and swapping scenes would drop a placed torch on the floor
+## every time the bag was reorganised.
+##
+## [param item] may be null, which puts the light out: a player with nothing
+## burning is in the dark, which is a legitimate and dangerous state rather than
+## an error.
+func set_light_item(item: LightItem) -> void:
+	light_item = item
+	if _torch == null:
+		return
+
+	if item == null:
+		_torch.lit = false
+		return
+
+	_torch.radius = item.light_radius
+	_torch.colour = item.light_colour
+	_torch.energy = item.light_energy
+
+
+## Whether the light being carried leaves the offhand free.
+func has_free_hand() -> bool:
+	return light_item == null or not light_item.occupies_a_hand()
+
+
+## Whether the torch is in hand rather than left somewhere.
+func is_carrying_torch() -> bool:
+	return _torch != null and _torch.get_parent() == self
+
+
+## Lights the torch or puts it out.
+##
+## The design bible makes this a tradeoff rather than an upgrade: a lit torch
+## shows you the room and shows the room where you are, so killing it instantly
+## has to be available at all times.
+func toggle_torch() -> void:
+	if _torch != null:
+		_torch.toggle()
+
+
+## Puts the torch down, or picks it back up.
+##
+## A placed torch stays where it was left, still burning, lighting a room the
+## player has walked away from. That is what makes leaving one behind a real
+## decision rather than a way to lose it.
+func drop_or_take_torch() -> void:
+	if _torch == null or _torch_host == null:
+		return
+
+	if is_carrying_torch():
+		var where: Vector2 = _torch.global_position
+		_torch.reparent(_torch_host)
+		_torch.global_position = where
+		return
+
+	_torch.reparent(self)
+	_torch.position = TORCH_OFFSET
 
 
 ## Triggers the highlighted interactable, if there is one.
@@ -216,7 +365,7 @@ func _release_swing() -> void:
 	_charge_started_at = -1.0
 
 	var attack: AttackDefinition = weapon.swing_for(held)
-	if attack == null or not _stamina.try_spend(attack.stamina_cost):
+	if attack == null or not _stamina.try_spend(_cost(attack.stamina_cost)):
 		return
 
 	# Swinging drops the guard. A weapon cannot be in two places at once.
@@ -228,6 +377,7 @@ func _release_swing() -> void:
 	_swing_elapsed = 0.0
 	_swing_landed = false
 	_set_state(State.ATTACK)
+	_announce(SWING_LOUDNESS, &"swing")
 	attack_started.emit(attack)
 
 
@@ -243,7 +393,13 @@ func _process_swing(steering: Vector2, delta: float) -> void:
 	# matters but a swing is not a decision to stand still.
 	var throttled: Vector2 = steering * weapon.attack_move_multiplier
 	velocity = MovementSolver.solve(
-		velocity, throttled, movement_profile, false, carried_load_ratio, delta
+		velocity,
+		throttled,
+		movement_profile,
+		false,
+		carried_load_ratio,
+		delta,
+		equipment_move_multiplier
 	)
 
 	if _swing.phase_at(_swing_elapsed) == AttackDefinition.Phase.DONE:
@@ -263,12 +419,18 @@ func _land_swing() -> void:
 		positions.append(body.global_position)
 
 	var index: int = HitResolver.nearest_connecting_index(
-		global_position, get_facing_vector(), _swing, positions, 6.0
+		global_position, get_facing_vector(), _swing, positions, HitResolver.BODY_RADIUS
 	)
 	if index == HitResolver.NONE:
 		return
 
 	var packet: DamagePacket = _swing.make_packet(global_position)
+	# The attack decides what kind of blow this is; the item in hand decides how
+	# good a one. Applied here rather than baked into the definition, because the
+	# same sword_light is swung by every iron sword ever rolled.
+	packet.amount *= maxf(0.0, weapon_damage_scale)
+	packet.guard_break = maxf(0.0, weapon_guard_break_scale)
+
 	var outcome: DefenceOutcome = candidates[index].call("receive_attack", packet)
 
 	# A parried swing turns straight back on the attacker, which is the whole
@@ -307,6 +469,14 @@ func _on_died() -> void:
 	died.emit()
 
 
+## What an action really costs this actor, after what it is wearing.
+##
+## Heavy armour and the accessory both make acting dearer rather than impossible,
+## so the price of a dodge is a consequence of equipment instead of a constant.
+func _cost(base: float) -> float:
+	return base * maxf(0.0, stamina_cost_multiplier)
+
+
 ## Seconds since the scene started, as the clock for guard and charge timing.
 func _now() -> float:
 	return float(Time.get_ticks_msec()) / 1000.0
@@ -321,14 +491,20 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 	if sprinting:
 		# Draining is allowed to empty the pool, which is how sprinting drives
 		# an actor into exhaustion rather than stopping politely at one point.
-		_stamina.drain(stamina_profile.sprint_cost_per_second * delta)
+		_stamina.drain(_cost(stamina_profile.sprint_cost_per_second) * delta)
 
 	var throttled: Vector2 = steering
 	if guarding and weapon != null:
 		throttled = steering * weapon.block_move_multiplier
 
 	velocity = MovementSolver.solve(
-		velocity, throttled, movement_profile, sprinting, carried_load_ratio, delta
+		velocity,
+		throttled,
+		movement_profile,
+		sprinting,
+		carried_load_ratio,
+		delta,
+		equipment_move_multiplier
 	)
 
 	if guarding:
@@ -350,7 +526,7 @@ func _try_start_dodge(steering: Vector2) -> void:
 		return
 	if _dodge_cooldown_left > 0.0:
 		return
-	if not _stamina.try_spend(stamina_profile.dodge_cost):
+	if not _stamina.try_spend(_cost(stamina_profile.dodge_cost)):
 		return
 
 	# The dodge commits to a direction. Without steering it goes where the
@@ -390,6 +566,13 @@ func _update_interaction_target() -> void:
 			continue
 		if not area.call("can_interact", self):
 			continue
+		# Concealment hides the node but never stopped the sensor finding it, so
+		# an urn in an unlit room could be searched blind and the prompt named
+		# the item before it was taken. Information was coming out of a room the
+		# player cannot see into, and reaching through a wall worked for the same
+		# reason: the sensor is round and the interaction range outreaches a wall.
+		if not area.is_visible_in_tree():
+			continue
 		candidates.append(area)
 		positions.append(area.global_position)
 
@@ -412,3 +595,33 @@ func _set_state(new_state: State) -> void:
 
 func _emit_stamina() -> void:
 	stamina_changed.emit(_stamina.get_current(), _stamina.get_capacity())
+
+
+## Announces the noise the player is making by moving.
+##
+## Phase 4 built the noise bus, the hearing rules and the creature that listens,
+## and then never made the player emit anything, so every enemy was deaf to the
+## one thing worth hearing. Sprinting carries far further than walking, which is
+## what makes moving carefully a real choice, and armour scales all of it: the
+## Assassin set is quiet and a silent trait takes it to nothing at all.
+func _emit_footsteps(delta: float) -> void:
+	var speed: float = velocity.length()
+	if speed < 24.0:
+		_footstep_timer = 0.0
+		return
+
+	_footstep_timer -= delta
+	if _footstep_timer > 0.0:
+		return
+
+	var sprinting: bool = state == State.SPRINT
+	_footstep_timer = 0.32 if sprinting else 0.52
+	_announce(SPRINT_LOUDNESS if sprinting else WALK_LOUDNESS, &"footstep")
+
+
+## Announces a noise scaled by whatever is worn.
+func _announce(loudness: float, kind: StringName) -> void:
+	var scaled: float = loudness * noise_multiplier
+	if scaled <= 0.0:
+		return
+	NoiseBus.announce(self, global_position, scaled, kind)

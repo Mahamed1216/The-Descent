@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_tier")
 pieces_required = 6
-description = "Unheard: footsteps make no sound"
+description = "Unheard: footsteps carry almost nothing"
 reduction_slash = 0.02
 reduction_pierce = 0.03
 reduction_blunt = 0.02

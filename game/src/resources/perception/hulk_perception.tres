@@ -8,11 +8,11 @@
 
 [resource]
 script = ExtResource("1_perception")
-sight_range = 110.0
+sight_range = 440.0
 fov_degrees = 100.0
-dark_sight_range = 22.0
+dark_sight_range = 88.0
 hearing_sensitivity = 1.6
-hearing_wall_penalty = 60.0
+hearing_wall_penalty = 240.0
 awareness_gain = 1.8
 awareness_decay = 0.2
 hearing_awareness = 0.55
