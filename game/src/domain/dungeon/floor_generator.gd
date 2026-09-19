@@ -87,18 +87,40 @@ static func _attempt(
 	return plan
 
 
-## Grows a connected blob of cells by walking, occasionally jumping elsewhere.
+## Grows a connected shape of cells: clusters of rooms joined by straight runs.
 ##
-## Walking produces long winding floors and jumping produces branches. The mix
-## is what stops every floor being either a corridor or a blob.
+## The old growth was a single random walk with a chance of jumping elsewhere,
+## which at twelve rooms produced a plausible floor and at forty eight produced
+## an undifferentiated blob. A blob has no corridors in it, and a floor with no
+## corridors has nowhere that reads as being between places.
+##
+## So the walk alternates. It wanders for a few cells, which makes a chamber
+## cluster, and then commits to one direction for a run, which makes a passage.
+## A cell in the middle of a run has exactly two opposite neighbours, which is
+## the shape `collapsed_choke` and `flooded_gallery` are the only templates
+## willing to fill, so the corridors get corridor art without anything having to
+## label them.
 static func _grow_cells(config: FloorConfig, rng: DeterministicRng) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = [Vector2i.ZERO]
 	var taken: Dictionary = {Vector2i.ZERO: true}
 	var head: Vector2i = Vector2i.ZERO
+	var run: Vector2i = Vector2i.ZERO
+	var run_left: int = 0
 
 	var budget: int = config.room_count * 40
 	while cells.size() < config.room_count and budget > 0:
 		budget -= 1
+
+		# Laying a run: keep going the same way while the way is clear.
+		if run_left > 0:
+			run_left -= 1
+			var ahead: Vector2i = head + run
+			if not taken.has(ahead):
+				head = ahead
+				taken[head] = true
+				cells.append(head)
+				continue
+			run_left = 0
 
 		var options: Array[Vector2i] = []
 		for side in RoomSide.ORDER:
@@ -108,6 +130,12 @@ static func _grow_cells(config: FloorConfig, rng: DeterministicRng) -> Array[Vec
 
 		if options.is_empty() or rng.chance(config.branch_chance):
 			head = rng.pick(cells)
+			run_left = 0
+			continue
+
+		if rng.chance(config.corridor_chance):
+			run = RoomSide.offset(rng.pick(RoomSide.ORDER))
+			run_left = config.corridor_length
 			continue
 
 		head = rng.pick(options)

@@ -13,6 +13,10 @@ const FLOOR_SCENE: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 const SETTLE_FRAMES: int = 20
 const WINDOW_SIZE: Vector2i = Vector2i(1920, 1080)
 
+## How much of the fitted zoom the overview actually uses, so the outermost wall
+## is inside the picture rather than on its edge.
+const OVERVIEW_MARGIN: float = 0.94
+
 var _output_dir: String = "user://floor_captures"
 var _seed: int = 1234
 var _floor: Node = null
@@ -91,20 +95,27 @@ func _run() -> void:
 	_floor.get_node("Darkness").color = Color(1, 1, 1, 1)
 	_floor.get_node("ShadowOverlay").visible = false
 	var camera: Camera2D = _floor.get_node("Camera")
-	camera.zoom = Vector2(0.165, 0.165)
+	var bounds: Rect2 = _floor_bounds(plan)
+	# Worked out from the floor rather than fixed, because the room count is a
+	# config value now: a zoom tuned for twelve rooms cropped a forty eight room
+	# floor and the picture that is supposed to show the layout showed part of it.
+	var viewport: Vector2 = Vector2(get_viewport().get_visible_rect().size)
+	var fit: float = minf(viewport.x / bounds.size.x, viewport.y / bounds.size.y)
+	camera.zoom = Vector2(fit, fit) * OVERVIEW_MARGIN
 	_floor.set_process(false)
-	camera.global_position = _floor_centre(plan)
+	camera.global_position = bounds.get_center()
 	await _capture("06_layout_overview")
 
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
 
 
-func _floor_centre(plan: FloorPlan) -> Vector2:
+## Every cell the floor occupies, in world pixels.
+func _floor_bounds(plan: FloorPlan) -> Rect2:
 	var bounds: Rect2 = Rect2(plan.cell_origin(plan.rooms[0].cell), Vector2(plan.cell_size))
 	for room in plan.rooms:
 		bounds = bounds.merge(Rect2(plan.cell_origin(room.cell), Vector2(plan.cell_size)))
-	return bounds.get_center()
+	return bounds
 
 
 func _capture(label: String) -> void:

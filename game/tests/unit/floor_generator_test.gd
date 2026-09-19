@@ -241,3 +241,87 @@ func test_a_config_with_no_templates_is_rejected_before_generating() -> void:
 
 func test_the_shipped_catacombs_config_is_sound() -> void:
 	assert_array(_config().describe_problems()).is_empty()
+
+
+# --- Corridors ------------------------------------------------------------
+
+
+func test_a_floor_is_grown_with_passages_in_it_rather_than_as_a_blob() -> void:
+	# Growth alternates between wandering, which makes a cluster of chambers, and
+	# committing to a direction, which makes a passage. Without the second half a
+	# forty eight room floor is an undifferentiated blob with nowhere in it that
+	# reads as being between places, which is what the bible's floor size
+	# constraint is trying to avoid.
+	var config: FloorConfig = _config()
+	var bare: int = 0
+
+	for seed_value in range(1, 21):
+		var plan: FloorPlan = _generate(seed_value, config).plan
+		assert_object(plan).is_not_null()
+		if _passage_cells(plan) == 0:
+			bare += 1
+
+	(
+		assert_int(bare)
+		. override_failure_message("%d of 20 floors were grown with no passage in them" % bare)
+		. is_equal(0)
+	)
+
+
+func test_a_passage_cell_can_only_be_filled_by_a_passage_template() -> void:
+	# The layout does not label corridors and nothing needs it to. A cell with
+	# exactly two opposite doors is a shape only the choke and the gallery are
+	# willing to take, so the passages get passage art by compatibility alone.
+	# This holds the other half: that both orientations have a template, which
+	# they did not until the gallery was drawn.
+	var orientations: Dictionary = {
+		RoomSide.Side.NORTH | RoomSide.Side.SOUTH: false,
+		RoomSide.Side.EAST | RoomSide.Side.WEST: false,
+	}
+	for template in _config().room_templates:
+		if template.purpose != RoomDefinition.Purpose.CHOKE:
+			continue
+		for mask: int in orientations.keys():
+			if template.accepts(mask):
+				orientations[mask] = true
+
+	for mask: int in orientations.keys():
+		(
+			assert_bool(orientations[mask])
+			. override_failure_message("no passage template accepts doors %d" % mask)
+			. is_true()
+		)
+
+
+func test_the_shipped_floors_offer_more_content_points_than_they_fill() -> void:
+	# Trap, enemy and container counts are floor-wide totals sampled by shuffle
+	# and truncate. They were absolute numbers tuned for a twelve room floor, so
+	# at forty eight they have to stay below what the templates authored or the
+	# sampling stops being a sampling and every authored point is used.
+	var config: FloorConfig = _config()
+	var plan: FloorPlan = _generate(4242, config).plan
+	assert_object(plan).is_not_null()
+
+	var hazards: int = 0
+	var spawns: int = 0
+	var loot: int = 0
+	for room in plan.rooms:
+		hazards += room.definition.hazard_points.size()
+		spawns += room.definition.enemy_spawns.size()
+		loot += room.definition.loot_points.size()
+
+	assert_int(config.trap_count).is_less(hazards)
+	assert_int(config.enemy_count).is_less(spawns)
+	assert_int(config.container_count).is_less(loot)
+
+
+## Cells whose doors are exactly one opposite pair, which is what a passage is.
+func _passage_cells(plan: FloorPlan) -> int:
+	var found: int = 0
+	for room in plan.rooms:
+		var mask: int = room.door_mask
+		if mask == RoomSide.Side.NORTH | RoomSide.Side.SOUTH:
+			found += 1
+		elif mask == RoomSide.Side.EAST | RoomSide.Side.WEST:
+			found += 1
+	return found

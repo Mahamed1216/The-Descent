@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=12 format=3]
+
+; A long sunken gallery. Allows only east and west with exactly two doors, so it
+; can only ever be placed on a straight horizontal run.
+;
+; The sideways companion to collapsed_choke. Without it a floor's east-west
+; corridor cells fall back to ordinary chambers, so only its north-south runs
+; read as passages and every floor looked like it ran one way. Corridors became
+; worth having when the floors grew: see the bible's floor size constraint.
+;
+; Same shape, different room. Where the choke is caved in and fought over, this
+; is a waterlogged undercroft nobody has cleared: the rubble is what fell from
+; the vault rather than what blocked a passage.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="3_rubble"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="4_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="5_chain"]
+
+[sub_resource type="Resource" id="Prop_rubble_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(160, 448)
+
+[sub_resource type="Resource" id="Prop_rubble_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(608, 448)
+flip = true
+
+[sub_resource type="Resource" id="Prop_rubble_channel"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(320, 352)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_bones")
+position = Vector2(448, 224)
+
+[sub_resource type="Resource" id="Prop_chain_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_chain")
+position = Vector2(336, 192)
+
+[sub_resource type="Resource" id="Prop_chain_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_chain")
+position = Vector2(432, 192)
+
+[resource]
+script = ExtResource("1_room")
+id = &"flooded_gallery"
+display_name = "Flooded Gallery"
+purpose = 1
+allowed_doors = 10
+min_doors = 2
+max_doors = 2
+weight = 2.0
+interior_walls = [Rect2(256, 0, 32, 128), Rect2(288, 0, 192, 192), Rect2(480, 0, 32, 128), Rect2(256, 448, 32, 128), Rect2(288, 384, 192, 192), Rect2(480, 448, 32, 128)]
+enemy_spawns = [Vector2(384, 288)]
+hazard_points = [Vector2(608, 288)]
+loot_points = [Vector2(128, 160), Vector2(640, 160)]
+light_points = []
+sconce_points = [Vector2(272, 144), Vector2(496, 144), Vector2(272, 432), Vector2(496, 432)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_rubble_west"), SubResource("Prop_rubble_east"), SubResource("Prop_rubble_channel"), SubResource("Prop_bones"), SubResource("Prop_chain_west"), SubResource("Prop_chain_east")]
+decal_density = 0.12

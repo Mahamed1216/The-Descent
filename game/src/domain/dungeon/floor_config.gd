@@ -33,28 +33,41 @@ extends Resource
 ## compact blobs.
 @export_range(0.0, 1.0, 0.01) var branch_chance: float = 0.28
 
+## Chance per step that growth commits to a straight run instead of wandering.
+##
+## A run of cells in one direction is a corridor: its middle cells have exactly
+## two opposite neighbours, which only the passage templates are willing to
+## fill. Zero gives the undifferentiated blob the generator used to make.
+@export_range(0.0, 1.0, 0.01) var corridor_chance: float = 0.3
+
+## How many cells a run lays before wandering resumes.
+@export_range(1, 8, 1) var corridor_length: int = 3
+
 ## Extra connections added after the spanning tree, creating loops. Loops matter
 ## in an extraction game: a floor of dead ends has no escape routes.
-@export_range(0, 12, 1) var extra_connections: int = 3
+##
+## Proportional to the floor, not absolute: three loops read as generous on a
+## twelve room floor and as nothing on a forty eight room one.
+@export_range(0, 40, 1) var extra_connections: int = 3
 
 ## Fewest rooms between the entrance and extraction. A floor where extraction
 ## sits next door is not a descent.
 @export_range(1, 30, 1) var min_route_length: int = 4
 
 ## How many traps to arm, subject to available hazard points.
-@export_range(0, 12, 1) var trap_count: int = 2
+@export_range(0, 40, 1) var trap_count: int = 2
 
 ## How many creatures to place, subject to available spawn points.
 ##
 ## Sampled rather than filling every authored point. Templates offer more
 ## positions than a floor should use so that the same room reads differently
 ## from one run to the next, and so a floor is dangerous rather than crowded.
-@export_range(0, 60, 1) var enemy_count: int = 9
+@export_range(0, 160, 1) var enemy_count: int = 9
 
 ## How many searchable containers to place. Scattered loot that nothing had to
 ## die for, so exploring a floor is worth something on its own; kept below the
 ## number of authored points so two runs of the same layout differ.
-@export_range(0, 30, 1) var container_count: int = 4
+@export_range(0, 80, 1) var container_count: int = 4
 
 ## Chance a room is fully lit, with every brazier in it burning.
 ##

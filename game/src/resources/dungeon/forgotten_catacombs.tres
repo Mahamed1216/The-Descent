@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FloorConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=9 format=3]
 
 ; Floors 1 to 3 of the design bible: iron, leather, bones, undead, basic
 ; secrets. Later biomes are new resources of this shape, not new code.
@@ -10,20 +10,21 @@
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_armory.tres" id="7_armory"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
 
 [resource]
 script = ExtResource("1_config")
-room_templates = [ExtResource("2_entrance"), ExtResource("3_hall"), ExtResource("4_ossuary"), ExtResource("7_armory"), ExtResource("5_choke"), ExtResource("6_extraction")]
+room_templates = [ExtResource("2_entrance"), ExtResource("3_hall"), ExtResource("4_ossuary"), ExtResource("7_armory"), ExtResource("5_choke"), ExtResource("8_gallery"), ExtResource("6_extraction")]
 cell_size = Vector2i(768, 576)
 wall_thickness = 64
 door_width = 128
-room_count = 12
+room_count = 48
 branch_chance = 0.28
-extra_connections = 3
-min_route_length = 4
-trap_count = 2
-enemy_count = 9
-container_count = 5
+extra_connections = 12
+min_route_length = 8
+trap_count = 8
+enemy_count = 36
+container_count = 20
 lit_room_chance = 0.25
 sparse_room_chance = 0.3
 corridor_sconce_chance = 0.45
