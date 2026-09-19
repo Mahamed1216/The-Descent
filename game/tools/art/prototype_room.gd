@@ -31,13 +31,13 @@ const CARRIED_LIGHT: String = "res://src/resources/items/lights/pitch_torch.tres
 
 const VIEW: Vector2i = Vector2i(960, 540)
 const CELL: Vector2i = Vector2i(768, 576)
-const WALL: int = 32
-const DOOR: int = 64
+const WALL: int = 64
+const DOOR: int = 128
 const SETTLE_FRAMES: int = 16
 const TILE_SEED: int = 1_000_003
 
 ## Frames all of room A and the doorway into room B.
-const CAMERA: Vector2 = Vector2(232, 135)
+const CAMERA: Vector2 = Vector2(464, 270)
 
 var _output_dir: String = "user://prototype_captures"
 ## Occluder culling to force, or -1 to keep what [WallGeometry] builds.
@@ -131,7 +131,7 @@ func _build_level() -> void:
 	_add_room(rects, floors, Vector2.ZERO, RoomSide.Side.EAST)
 	_add_room(rects, floors, Vector2(CELL.x, 0), RoomSide.Side.WEST)
 	# A pillar, to see a wall face in the middle of a room and the shadow it casts.
-	rects.append(Rect2(128, 112, 32, 32))
+	rects.append(Rect2(256, 224, 64, 64))
 	# The passage through both walls needs floor.
 	floors.append(Rect2(CELL.x - WALL, (CELL.y - DOOR) * 0.5, WALL * 2, DOOR))
 
@@ -143,12 +143,12 @@ func _build_level() -> void:
 		if child is LightOccluder2D and _cull != -1:
 			(child as LightOccluder2D).occluder.cull_mode = _cull
 
-	_sconce = _add_torch(geometry, Vector2(88, WALL + 2), _config().sconce_radius, 1.0)
-	_flame(Vector2(88, 20), _sconce)
-	_player = _stand_in(Vector2(236, 196), false)
+	_sconce = _add_torch(geometry, Vector2(176, WALL + 4), _config().sconce_radius, 1.0)
+	_flame(Vector2(176, 40), _sconce)
+	_player = _stand_in(Vector2(472, 392), false)
 	_carried = _add_torch(geometry, _player.position, _carried_radius(), 1.15)
-	_stand_in(Vector2(CELL.x + 136, 150), true)
-	_urn(Vector2(WALL + 14, CELL.y - WALL - 12))
+	_stand_in(Vector2(CELL.x + 272, 300), true)
+	_urn(Vector2(WALL + 28, CELL.y - WALL - 24))
 
 	if _overlay:
 		var shadow: Node2D = Node2D.new()
@@ -189,7 +189,7 @@ func _stand_in(at: Vector2, creature: bool) -> Node2D:
 	_world.add_child(body)
 	if creature:
 		var concealable: Concealable = Concealable.new()
-		concealable.sample_radius = 12.0
+		concealable.sample_radius = 24.0
 		body.add_child(concealable)
 	return body
 
@@ -203,10 +203,10 @@ func _draw_stand_in(body: Node2D, creature: bool) -> void:
 	var trim: Color = (
 		palette.nearest(Color("#e6e6db")) if creature else palette.nearest(Color("#878586"))
 	)
-	body.draw_rect(Rect2(-7, -30, 14, 30), outline)
-	body.draw_rect(Rect2(-6, -29, 12, 28), main)
-	body.draw_rect(Rect2(-4, -28, 8, 8), trim)
-	body.draw_rect(Rect2(7, -18, 2, 16), palette.nearest(Color("#878586")))
+	body.draw_rect(Rect2(-14, -60, 28, 60), outline)
+	body.draw_rect(Rect2(-12, -58, 24, 56), main)
+	body.draw_rect(Rect2(-8, -56, 16, 16), trim)
+	body.draw_rect(Rect2(14, -36, 4, 32), palette.nearest(Color("#878586")))
 
 
 ## A bracket and flame on the wall face above the sconce's light. Unshaded, since a
@@ -223,11 +223,11 @@ func _flame(at: Vector2, torch: Torch) -> void:
 	flame.material = material
 	flame.draw.connect(
 		func() -> void:
-			flame.draw_rect(Rect2(-2, 0, 4, 6), palette.darkest())
-			flame.draw_rect(Rect2(-1, 1, 2, 4), palette.nearest(Color("#5b4426")))
-			flame.draw_rect(Rect2(-2, -6, 4, 6), palette.nearest(Color("#cb7e41")))
-			flame.draw_rect(Rect2(-1, -8, 2, 7), palette.nearest(Color("#e1a752")))
-			flame.draw_rect(Rect2(-1, -4, 2, 3), palette.nearest(Color("#eed5a0")))
+			flame.draw_rect(Rect2(-4, 0, 8, 12), palette.darkest())
+			flame.draw_rect(Rect2(-2, 2, 4, 8), palette.nearest(Color("#5b4426")))
+			flame.draw_rect(Rect2(-4, -12, 8, 12), palette.nearest(Color("#cb7e41")))
+			flame.draw_rect(Rect2(-2, -16, 4, 14), palette.nearest(Color("#e1a752")))
+			flame.draw_rect(Rect2(-2, -8, 4, 6), palette.nearest(Color("#eed5a0")))
 	)
 	_world.add_child(flame)
 	torch.lit_changed.connect(func(lit: bool) -> void: flame.visible = lit)
@@ -239,12 +239,12 @@ func _urn(at: Vector2) -> void:
 	urn.draw.connect(
 		func() -> void:
 			var palette: Palette = load(PALETTE) as Palette
-			urn.draw_rect(Rect2(-6, -14, 12, 14), palette.darkest())
-			urn.draw_rect(Rect2(-5, -13, 10, 12), palette.nearest(Color("#8b5337")))
+			urn.draw_rect(Rect2(-12, -28, 24, 28), palette.darkest())
+			urn.draw_rect(Rect2(-10, -26, 20, 24), palette.nearest(Color("#8b5337")))
 	)
 	_world.add_child(urn)
 	var concealable: Concealable = Concealable.new()
-	concealable.sample_radius = 12.0
+	concealable.sample_radius = 24.0
 	urn.add_child(concealable)
 
 
@@ -272,17 +272,17 @@ func _capture(label: String) -> void:
 func _probe_leaks() -> void:
 	_carried.lit = false
 	_sconce.lit = false
-	var probe: Torch = _add_torch(_world, Vector2(CELL.x + WALL + 8, 60), 232.0, 1.15)
+	var probe: Torch = _add_torch(_world, Vector2(CELL.x + WALL + 16, 120), 464.0, 1.15)
 	for i in SETTLE_FRAMES:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var image: Image = _viewport.get_texture().get_image()
 	var top_left: Vector2 = CAMERA - Vector2(VIEW) * 0.5
 	var samples: Dictionary = {
-		"room A floor behind both walls": Vector2(336, 60),
-		"room A east wall (other side)": Vector2(368, 60),
-		"room B west wall (light side)": Vector2(400, 60),
-		"room B floor next to light": Vector2(CELL.x + WALL + 24, 60),
+		"room A floor behind both walls": Vector2(672, 120),
+		"room A east wall (other side)": Vector2(736, 120),
+		"room B west wall (light side)": Vector2(800, 120),
+		"room B floor next to light": Vector2(CELL.x + WALL + 48, 120),
 	}
 	for label: String in samples.keys():
 		var at: Vector2i = Vector2i(samples[label] - top_left)

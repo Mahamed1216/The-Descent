@@ -99,23 +99,23 @@ func test_fire_is_painted_apart_from_the_thing_that_holds_it() -> void:
 
 func test_a_door_covers_its_whole_passage_and_an_open_one_leaves_it_clear() -> void:
 	for kind: StringName in [&"door_shut_h", &"door_shut_v", &"door_open_h", &"door_open_v"]:
-		assert_that(FixturePainter.region_of(kind).size).is_equal(Vector2i(64, 64))
+		assert_that(FixturePainter.region_of(kind).size).is_equal(Vector2i(128, 128))
 
 	# Shut, the middle of the passage is solid; open, it is clear, so the floor
 	# laid through the doorway shows between the folded leaves.
 	var shut: Image = _atlas.get_region(FixturePainter.region_of(&"door_shut_h"))
 	var open: Image = _atlas.get_region(FixturePainter.region_of(&"door_open_h"))
-	assert_float(shut.get_pixel(32, 32).a).is_equal(1.0)
-	assert_float(open.get_pixel(32, 32).a).is_equal(0.0)
+	assert_float(shut.get_pixel(64, 64).a).is_equal(1.0)
+	assert_float(open.get_pixel(64, 64).a).is_equal(0.0)
 
 
 func test_the_gate_and_its_veil_are_painted_apart() -> void:
 	# Same rule as fire: a spent gate must be able to show no way out.
 	var arch: Image = _atlas.get_region(FixturePainter.region_of(&"portal"))
 	var veil: Image = _atlas.get_region(FixturePainter.region_of(&"portal_veil"))
-	assert_int(_blue_pixels(veil)).is_greater(200)
+	assert_int(_blue_pixels(veil)).is_greater(800)
 	# The arch carries only its runes.
-	assert_int(_blue_pixels(arch)).is_less(60)
+	assert_int(_blue_pixels(arch)).is_less(240)
 	(
 		assert_bool(
 			FixturePainter.rect_of(&"portal").encloses(FixturePainter.rect_of(&"portal_veil"))

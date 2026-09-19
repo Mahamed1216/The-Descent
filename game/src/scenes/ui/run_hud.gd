@@ -18,11 +18,11 @@ extends Control
 ## palette, so the interface is the same material as the floor behind it.
 
 ## How wide the two meters are, in pixels.
-const METER_WIDTH: int = 62
-const METER_HEIGHT: int = 5
+const METER_WIDTH: int = 124
+const METER_HEIGHT: int = 10
 
 ## Where the meters sit, measured from the bottom left of the screen.
-const MARGIN: Vector2 = Vector2(6.0, 8.0)
+const MARGIN: Vector2 = Vector2(12.0, 16.0)
 
 ## Torn from the palette rather than picked: the interface is drawn in the same
 ## thirty six colours as everything else.
@@ -80,13 +80,13 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var bottom: float = size.y - MARGIN.y
 	_draw_meter(
-		Vector2(MARGIN.x, bottom - float(METER_HEIGHT) * 2.0 - 2.0),
+		Vector2(MARGIN.x, bottom - float(METER_HEIGHT) * 2.0 - 4.0),
 		_ratio_of_health(),
 		_ink_health_low if _ratio_of_health() <= 0.34 else _ink_health
 	)
 	_draw_meter(Vector2(MARGIN.x, bottom - float(METER_HEIGHT)), _ratio_of_stamina(), _ink_stamina)
 	# Stood on the same line the meters end on, so the corner reads as one group.
-	_draw_torch(Vector2(MARGIN.x + float(METER_WIDTH) + 7.0, bottom - 22.0))
+	_draw_torch(Vector2(MARGIN.x + float(METER_WIDTH) + 14.0, bottom - 44.0))
 	_draw_depth_and_keys(Vector2(MARGIN.x, MARGIN.y))
 
 
@@ -96,7 +96,7 @@ func _draw() -> void:
 ## player who wants to know exactly how hurt they are can want that.
 func _draw_meter(at: Vector2, ratio: float, ink: Color) -> void:
 	var box: Rect2 = Rect2(at, Vector2(float(METER_WIDTH), float(METER_HEIGHT)))
-	draw_rect(box.grow(1.0), _ink_frame, true)
+	draw_rect(box.grow(2.0), _ink_frame, true)
 	draw_rect(box, _ink_empty, true)
 	if ratio <= 0.0:
 		return
@@ -114,12 +114,12 @@ func _draw_torch(at: Vector2) -> void:
 	if not ItemArt.draw(
 		self,
 		&"pitch_torch",
-		Rect2(at, Vector2(11.0, 22.0)),
+		Rect2(at, Vector2(ItemPainter.region_of(&"pitch_torch").size)),
 		Color.WHITE if burning else Color(0.45, 0.45, 0.5, 1.0)
 	):
 		return
 	if burning:
-		draw_rect(Rect2(at + Vector2(3.0, 1.0), Vector2(5.0, 3.0)), _ink_lit, true)
+		draw_rect(Rect2(at + Vector2(6.0, 2.0), Vector2(10.0, 6.0)), _ink_lit, true)
 
 
 func _draw_depth_and_keys(at: Vector2) -> void:
@@ -129,8 +129,8 @@ func _draw_depth_and_keys(at: Vector2) -> void:
 
 	var pen: Vector2 = at + Vector2(0.0, float(GlyphPainter.LINE_HEIGHT))
 	for key in _keys:
-		FixtureArt.draw_in(self, &"key", Rect2(pen, Vector2(16.0, 10.0)))
-		pen.x += 18.0
+		FixtureArt.draw_in(self, &"key", Rect2(pen, Vector2(32.0, 20.0)))
+		pen.x += 36.0
 
 
 func _ratio_of_health() -> float:

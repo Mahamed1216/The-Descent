@@ -19,12 +19,18 @@ extends CanvasLayer
 ## Emitted when the screen opens or closes, so audio and the HUD can react.
 signal toggled(open: bool)
 
-const SLOT_ROW_HEIGHT: int = 11
+## One row per slot, tall enough to hold a one cell icon at its own size with a
+## pixel of gutter either side, so a row and a cell are the same height.
+const SLOT_ROW_HEIGHT: int = 24
 
 ## Wide enough for a slot's name, an item's icon and the item's own name without
-## any of the three clipping. The column has empty screen to the right of it, so
-## the room came free; the interface step rebuilds this properly.
-const SLOT_LABEL_WIDTH: int = 140
+## any of the three clipping: "accessory" is the longest slot name at 106 pixels
+## and "Pallbearer's Cord" the longest item at 202.
+const SLOT_LABEL_WIDTH: int = 440
+
+## Where the icon and then the item's name start inside a row.
+const SLOT_ICON_X: float = 120.0
+const SLOT_NAME_X: float = 150.0
 
 const COLOUR_DIM: Color = Color(0.03, 0.03, 0.04, 0.72)
 const COLOUR_TEXT: Color = Color(0.82, 0.80, 0.76, 1.0)
@@ -55,7 +61,7 @@ func _ready() -> void:
 				0.0,
 				float(slot * SLOT_ROW_HEIGHT),
 				float(SLOT_LABEL_WIDTH),
-				float(SLOT_ROW_HEIGHT - 1)
+				float(SLOT_ROW_HEIGHT - 2)
 			)
 		)
 
@@ -188,10 +194,10 @@ func _refresh() -> void:
 
 ## Draws the ten slots as a labelled column, each with what is worn in it.
 ##
-## The icon and the name both, rather than either alone. A row is eleven pixels
-## tall, which is one cell: enough for an icon to say what the thing is at a
-## glance, not enough for it to say which of two hoods it is, and the name settles
-## that. A slot nobody has drawn art for keeps its name and shows nothing.
+## The icon and the name both, rather than either alone. A row is one cell tall:
+## enough for an icon to say what the thing is at a glance, not enough for it to
+## say which of two hoods it is, and the name settles that. A slot nobody has drawn
+## art for keeps its name and shows nothing.
 func _draw_slots() -> void:
 	if _equipment == null:
 		return
@@ -204,7 +210,7 @@ func _draw_slots() -> void:
 		_slots.draw_rect(row, COLOUR_SLOT_TAKEN if worn != null else COLOUR_SLOT, true)
 
 		PixelText.draw(
-			_slots, ItemSlot.to_name(slot), row.position + Vector2(2.0, 1.0), COLOUR_FAINT
+			_slots, ItemSlot.to_name(slot), row.position + Vector2(4.0, 3.0), COLOUR_FAINT
 		)
 		if worn == null:
 			continue
@@ -212,12 +218,18 @@ func _draw_slots() -> void:
 		# The icon is fitted into the row's height and kept to its own proportions,
 		# so a three cell sword shown in a one cell row becomes a narrow sword
 		# rather than a squashed one.
-		_draw_worn_icon(worn, Rect2(row.position + Vector2(44.0, 0.0), Vector2(11.0, row.size.y)))
+		_draw_worn_icon(
+			worn,
+			Rect2(
+				row.position + Vector2(SLOT_ICON_X, 0.0),
+				Vector2(float(ItemPainter.CELL), row.size.y)
+			)
+		)
 
 		PixelText.draw(
 			_slots,
 			worn.get_display_name(),
-			row.position + Vector2(59.0, 1.0),
+			row.position + Vector2(SLOT_NAME_X, 3.0),
 			ItemRarity.colour_for(worn.rarity)
 		)
 

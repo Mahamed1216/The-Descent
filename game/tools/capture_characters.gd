@@ -36,7 +36,7 @@ const ZOOM: int = 3
 const SETTLE_FRAMES: int = 10
 
 ## Where the room capture stands the character, in the hall's own pixels.
-const STANDING: Vector2 = Vector2(192.0, 168.0)
+const STANDING: Vector2 = Vector2(384.0, 336.0)
 
 var _output_dir: String = "user://character_captures"
 var _only: String = ""

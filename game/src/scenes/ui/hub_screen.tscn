@@ -21,10 +21,10 @@ color = Color(0.05, 0.045, 0.06, 1)
 
 [node name="StashTitle" type="Control" parent="."]
 layout_mode = 0
-offset_left = 6.0
-offset_top = 2.0
-offset_right = 140.0
-offset_bottom = 13.0
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 300.0
+offset_bottom = 48.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
@@ -33,18 +33,18 @@ text = "STASH"
 [node name="StashView" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 6.0
-offset_top = 15.0
-offset_right = 139.0
-offset_bottom = 126.0
+offset_left = 40.0
+offset_top = 58.0
+offset_right = 305.0
+offset_bottom = 279.0
 script = ExtResource("2_grid")
 
 [node name="BagTitle" type="Control" parent="."]
 layout_mode = 0
-offset_left = 148.0
-offset_top = 2.0
-offset_right = 280.0
-offset_bottom = 13.0
+offset_left = 340.0
+offset_top = 30.0
+offset_right = 600.0
+offset_bottom = 48.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
@@ -53,18 +53,18 @@ text = "TAKING IN"
 [node name="BagView" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 148.0
-offset_top = 15.0
-offset_right = 259.0
-offset_bottom = 82.0
+offset_left = 340.0
+offset_top = 58.0
+offset_right = 561.0
+offset_bottom = 191.0
 script = ExtResource("2_grid")
 
 [node name="SafeTitle" type="Control" parent="."]
 layout_mode = 0
-offset_left = 148.0
-offset_top = 88.0
-offset_right = 260.0
-offset_bottom = 99.0
+offset_left = 340.0
+offset_top = 208.0
+offset_right = 600.0
+offset_bottom = 226.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)
@@ -73,19 +73,19 @@ text = "SAFE BOX"
 [node name="SafeView" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 148.0
-offset_top = 100.0
-offset_right = 171.0
-offset_bottom = 123.0
+offset_left = 340.0
+offset_top = 236.0
+offset_right = 385.0
+offset_bottom = 281.0
 script = ExtResource("2_grid")
 
 [node name="Balance" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 180.0
-offset_top = 100.0
-offset_right = 310.0
-offset_bottom = 111.0
+offset_left = 410.0
+offset_top = 236.0
+offset_right = 700.0
+offset_bottom = 254.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.95, 0.83, 0.42, 1)
@@ -94,10 +94,10 @@ text = "0 coin"
 [node name="Weight" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 180.0
-offset_top = 111.0
-offset_right = 310.0
-offset_bottom = 122.0
+offset_left = 410.0
+offset_top = 260.0
+offset_right = 700.0
+offset_bottom = 278.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
@@ -106,10 +106,10 @@ text = "0.0 kg packed"
 [node name="Held" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 148.0
-offset_top = 128.0
-offset_right = 314.0
-offset_bottom = 139.0
+offset_left = 340.0
+offset_top = 300.0
+offset_right = 900.0
+offset_bottom = 318.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.68, 0.66, 0.62, 1)
@@ -117,20 +117,20 @@ ink = Color(0.68, 0.66, 0.62, 1)
 [node name="Message" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 6.0
-offset_top = 140.0
-offset_right = 314.0
-offset_bottom = 151.0
+offset_left = 40.0
+offset_top = 340.0
+offset_right = 900.0
+offset_bottom = 358.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.95, 0.83, 0.42, 1)
 
 [node name="Hint" type="Control" parent="."]
 layout_mode = 0
-offset_left = 6.0
-offset_top = 152.0
-offset_right = 316.0
-offset_bottom = 176.0
+offset_left = 40.0
+offset_top = 470.0
+offset_right = 900.0
+offset_bottom = 506.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)

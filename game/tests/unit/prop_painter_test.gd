@@ -160,8 +160,12 @@ func test_a_mirrored_placement_mirrors_its_footprint_about_the_anchor() -> void:
 	assert_that(placement.footprint()).is_equal(Rect2(80, 40, 30, 10))
 	placement.flip = true
 	assert_that(placement.footprint()).is_equal(Rect2(90, 40, 30, 10))
-	# The art is centred, so mirroring leaves it where it was.
-	assert_that(placement.art_rect()).is_equal(Rect2(76, 16, 48, 34))
+	# The art is centred, so mirroring leaves it where it was. Read from the
+	# painter rather than written out, so the next change of scale moves it.
+	var art: Vector2 = Vector2(PropPainter.region_of(&"sarcophagus").size)
+	assert_that(placement.art_rect()).is_equal(
+		Rect2(Vector2(100, 50) + Vector2(-art.x * 0.5, -art.y), art)
+	)
 
 
 func test_the_checked_in_atlas_matches_the_painter() -> void:

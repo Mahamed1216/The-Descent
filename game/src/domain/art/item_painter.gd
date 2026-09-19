@@ -6,8 +6,8 @@ extends RefCounted
 ## [FixturePainter]: a deterministic function of the locked [Palette], drawn with
 ## [PixelCanvas] and outlined, so a change to what a sword looks like is a
 ## reviewable change to a script. At this size that is not only cheaper, it is
-## better: an icon is nine pixels across, and every one of them has to be placed
-## rather than averaged down from something larger.
+## better: every pixel of an icon has to be placed rather than averaged down from
+## something larger.
 ##
 ## An icon is exactly the size of the footprint the item takes in the pack, so the
 ## art and the space it occupies can never disagree: a two by three hammer is
@@ -15,20 +15,27 @@ extends RefCounted
 ## the outline pass has somewhere to go, which is the same margin every other
 ## painter keeps.
 ##
-## Sets read by colour before they read by shape, because at eleven pixels a
-## gauntlet and a bracer are the same handful of dots. Archer leather is warm tan,
-## assassin cloth is near black and cold, knight plate is blue grey with gold. That
-## is what makes a full set legible in a glance at the pack.
+## Re-authored at a twenty two pixel cell for decision 0011, rather than scaled
+## from the eleven pixel one: doubling would have turned every stroke into a 2x2
+## block, and the point of the change was more detail, not larger pixels. The room
+## bought went into the things an icon that small could not carry — a fuller down
+## the sword, crossed lacing on a jerkin, the lames over a sabaton, rivets on the
+## fauld, veins on the eye.
+##
+## Sets still read by colour before they read by shape, because a gauntlet and a
+## bracer are the same silhouette however many pixels they have. Archer leather is
+## warm tan, assassin cloth is near black and cold, knight plate is blue grey with
+## gold. That is what makes a full set legible in a glance at the pack.
 
 ## The side of one inventory cell, in pixels. The grid is drawn to this, so the
 ## icons are painted to it: [GridView] reads it back from here rather than keeping
 ## a second copy that could drift.
-const CELL: int = 11
+const CELL: int = 22
 
 ## Room kept inside an icon's footprint for its outline.
 const MARGIN: int = 1
 
-const ATLAS_SIZE: Vector2i = Vector2i(132, 88)
+const ATLAS_SIZE: Vector2i = Vector2i(264, 176)
 
 ## Where each item's icon sits in the atlas.
 ##
@@ -37,36 +44,36 @@ const ATLAS_SIZE: Vector2i = Vector2i(132, 88)
 ## changes fails a test rather than quietly overflowing its cells.
 const LAYOUT: Dictionary = {
 	# Weapons and the one piece of plate tall enough to keep them company.
-	&"iron_sword": Rect2i(0, 0, 11, 33),
-	&"rusted_axe": Rect2i(11, 0, 22, 33),
-	&"iron_hammer": Rect2i(33, 0, 22, 33),
-	&"knight_cuirass": Rect2i(55, 0, 22, 33),
+	&"iron_sword": Rect2i(0, 0, 22, 66),
+	&"rusted_axe": Rect2i(22, 0, 44, 66),
+	&"iron_hammer": Rect2i(66, 0, 44, 66),
+	&"knight_cuirass": Rect2i(110, 0, 44, 66),
 	# What is carried rather than worn, and the archer's leathers.
-	&"bone_dagger": Rect2i(0, 33, 11, 22),
-	&"pitch_torch": Rect2i(11, 33, 11, 22),
-	&"bone_lantern": Rect2i(22, 33, 22, 22),
-	&"eye_of_cthulhu": Rect2i(44, 33, 22, 22),
-	&"archer_jerkin": Rect2i(66, 33, 22, 22),
-	&"archer_leggings": Rect2i(88, 33, 22, 22),
-	&"archer_cloak": Rect2i(110, 33, 22, 22),
+	&"bone_dagger": Rect2i(0, 66, 22, 44),
+	&"pitch_torch": Rect2i(22, 66, 22, 44),
+	&"bone_lantern": Rect2i(44, 66, 44, 44),
+	&"eye_of_cthulhu": Rect2i(88, 66, 44, 44),
+	&"archer_jerkin": Rect2i(132, 66, 44, 44),
+	&"archer_leggings": Rect2i(176, 66, 44, 44),
+	&"archer_cloak": Rect2i(220, 66, 44, 44),
 	# The assassin's cloth and the knight's plate.
-	&"assassin_jerkin": Rect2i(0, 55, 22, 22),
-	&"assassin_leggings": Rect2i(22, 55, 22, 22),
-	&"assassin_cloak": Rect2i(44, 55, 22, 22),
-	&"knight_helm": Rect2i(66, 55, 22, 22),
-	&"knight_greaves": Rect2i(88, 55, 22, 22),
-	&"knight_mantle": Rect2i(110, 55, 22, 22),
+	&"assassin_jerkin": Rect2i(0, 110, 44, 44),
+	&"assassin_leggings": Rect2i(44, 110, 44, 44),
+	&"assassin_cloak": Rect2i(88, 110, 44, 44),
+	&"knight_helm": Rect2i(132, 110, 44, 44),
+	&"knight_greaves": Rect2i(176, 110, 44, 44),
+	&"knight_mantle": Rect2i(220, 110, 44, 44),
 	# Everything that takes a single cell, and the two that take a pair.
-	&"pallid_seal": Rect2i(0, 77, 11, 11),
-	&"pallbearers_cord": Rect2i(11, 77, 11, 11),
-	&"archer_hood": Rect2i(22, 77, 11, 11),
-	&"archer_bracers": Rect2i(33, 77, 11, 11),
-	&"archer_boots": Rect2i(44, 77, 11, 11),
-	&"assassin_hood": Rect2i(55, 77, 11, 11),
-	&"assassin_wraps": Rect2i(66, 77, 11, 11),
-	&"assassin_boots": Rect2i(77, 77, 11, 11),
-	&"knight_gauntlets": Rect2i(88, 77, 22, 11),
-	&"knight_sabatons": Rect2i(110, 77, 22, 11),
+	&"pallid_seal": Rect2i(0, 154, 22, 22),
+	&"pallbearers_cord": Rect2i(22, 154, 22, 22),
+	&"archer_hood": Rect2i(44, 154, 22, 22),
+	&"archer_bracers": Rect2i(66, 154, 22, 22),
+	&"archer_boots": Rect2i(88, 154, 22, 22),
+	&"assassin_hood": Rect2i(110, 154, 22, 22),
+	&"assassin_wraps": Rect2i(132, 154, 22, 22),
+	&"assassin_boots": Rect2i(154, 154, 22, 22),
+	&"knight_gauntlets": Rect2i(176, 154, 44, 22),
+	&"knight_sabatons": Rect2i(220, 154, 44, 22),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -111,6 +118,7 @@ class Inks:
 	var iron_dark: Color
 	var iron: Color
 	var iron_light: Color
+	var wood_dark: Color
 	var wood: Color
 	var wood_light: Color
 	var bone_shadow: Color
@@ -130,6 +138,7 @@ class Inks:
 		iron_dark = palette.nearest(Color("#333843"))
 		iron = palette.nearest(Color("#5b565b"))
 		iron_light = palette.nearest(Color("#878586"))
+		wood_dark = palette.nearest(Color("#382a20"))
 		wood = palette.nearest(Color("#5b4426"))
 		wood_light = palette.nearest(Color("#8b5337"))
 		bone_shadow = palette.nearest(Color("#8f6e4f"))
@@ -247,225 +256,332 @@ static func _paint_soft(canvas: Image, piece: StringName, kit: Kit) -> void:
 
 ## A cowl with nothing inside it, which is the shape a hood has on a hook.
 static func _paint_hood(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.ellipse(canvas, Vector2i(5, 5), Vector2i(4, 4), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(1, 7, 9, 3), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(3, 4, 5, 4), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(3, 1, 4, 2), kit.light)
-	PixelCanvas.px(canvas, 2, 3, kit.light)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 10), Vector2i(8, 8), kit.body)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 12), Vector2i(5, 6), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(3, 17, 17, 3), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(7, 3, 8, 2), kit.light)
+	PixelCanvas.line(canvas, Vector2i(4, 9), Vector2i(6, 5), kit.light)
+	# The drawstring, which is what tells a cowl from a helmet at a glance.
+	PixelCanvas.fill(canvas, Rect2i(5, 16, 13, 1), kit.trim)
+	PixelCanvas.px(canvas, 8, 18, kit.trim)
+	PixelCanvas.px(canvas, 14, 18, kit.trim)
 
 
 ## A sleeveless body, laced down the front.
 static func _paint_jerkin(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(3, 2, 16, 4), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 6, 14, 10), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(5, 16, 12, 4), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(3, 2, 16, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(10, 3, 2, 13), kit.dark)
-	for y in range(4, 15, 3):
-		PixelCanvas.px(canvas, 9, y, kit.trim)
-		PixelCanvas.px(canvas, 12, y, kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(6, 4, 32, 8), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 12, 28, 20), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(10, 32, 24, 8), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 4, 32, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(8, 12, 2, 20), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(34, 12, 2, 20), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(20, 6, 4, 26), kit.dark)
+	# Crossed lacing rather than two columns of dots: the cell is wide enough now.
+	for y in range(8, 29, 5):
+		PixelCanvas.line(canvas, Vector2i(19, y), Vector2i(24, y + 3), kit.trim)
+		PixelCanvas.line(canvas, Vector2i(24, y), Vector2i(19, y + 3), kit.trim)
 
 
 ## A cuff: a bracer on an archer, a wrap on an assassin, the same handful of dots.
 static func _paint_cuff(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(2, 2, 7, 7), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(2, 2, 7, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(2, 4, 7, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(2, 7, 7, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(2, 8, 7, 1), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 4, 14, 14), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(4, 4, 14, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(4, 4, 2, 14), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(4, 8, 14, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(4, 14, 14, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(4, 16, 14, 2), kit.dark)
+	for y in [9, 15]:
+		PixelCanvas.px(canvas, 7, y, kit.dark)
+		PixelCanvas.px(canvas, 14, y, kit.dark)
 
 
 static func _paint_leggings(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(4, 2, 14, 5), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 2, 14, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(4, 7, 6, 11), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(12, 7, 6, 11), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 18, 6, 2), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(12, 18, 6, 2), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 4, 28, 10), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 4, 28, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(8, 10, 28, 2), kit.trim)
+	for x in [8, 24]:
+		PixelCanvas.fill(canvas, Rect2i(x, 14, 12, 22), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x, 14, 2, 22), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x + 10, 14, 2, 22), kit.dark)
+		PixelCanvas.fill(canvas, Rect2i(x, 36, 12, 4), kit.dark)
+		for y in range(18, 35, 6):
+			PixelCanvas.px(canvas, x + 5, y, kit.trim)
 
 
 static func _paint_boots(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(3, 1, 4, 6), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(3, 1, 4, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(2, 4, 6, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(2, 7, 7, 2), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 2, 8, 12), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(6, 2, 8, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(6, 2, 2, 12), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(4, 8, 12, 2), kit.trim)
+	PixelCanvas.px(canvas, 9, 9, kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 14, 14, 4), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(14, 14, 4, 2), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(4, 18, 14, 2), kit.dark)
 
 
 ## Hung by the collar, falling wide, with a ragged hem.
 static func _paint_cloak(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(8, 1, 6, 2), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(6, 3, 10, 5), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 8, 14, 7), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(2, 15, 18, 4), kit.dark)
-	for x in range(3, 20, 3):
-		PixelCanvas.px(canvas, x, 19, kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(10, 2, 2, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(16, 2, 12, 4), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(12, 6, 20, 10), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 16, 28, 14), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(12, 6, 2, 10), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(8, 16, 2, 14), kit.light)
+	# Folds falling away from the collar, which is what stops it reading as a sheet.
+	for x in [16, 22, 28]:
+		PixelCanvas.line(canvas, Vector2i(x, 8), Vector2i(x - 3, 29), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 30, 32, 8), kit.dark)
+	for x in range(5, 36, 6):
+		PixelCanvas.fill(canvas, Rect2i(x, 38, 3, 2), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(20, 4, 4, 4), kit.trim)
 
 
 static func _paint_sword(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(4, 2, 3, 20), inks.iron)
-	PixelCanvas.fill(canvas, Rect2i(4, 2, 1, 20), inks.iron_light)
-	PixelCanvas.px(canvas, 5, 1, inks.iron_light)
-	PixelCanvas.fill(canvas, Rect2i(1, 22, 9, 2), inks.iron_dark)
-	PixelCanvas.fill(canvas, Rect2i(4, 24, 3, 6), inks.wood)
-	PixelCanvas.fill(canvas, Rect2i(3, 30, 5, 2), inks.gold)
+	PixelCanvas.fill(canvas, Rect2i(8, 4, 6, 40), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(9, 2, 4, 2), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(10, 1, 2, 1), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(8, 4, 1, 40), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(13, 4, 1, 40), inks.iron_dark)
+	# The fuller: the groove that runs down a real blade to lighten it.
+	PixelCanvas.fill(canvas, Rect2i(10, 8, 2, 32), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(2, 44, 18, 4), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(2, 44, 18, 1), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(8, 48, 6, 12), inks.wood)
+	PixelCanvas.fill(canvas, Rect2i(8, 48, 1, 12), inks.wood_light)
+	for y in range(49, 59, 3):
+		PixelCanvas.fill(canvas, Rect2i(9, y, 5, 1), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(6, 60, 10, 4), inks.gold)
+	PixelCanvas.px(canvas, 7, 61, inks.bone_light)
 
 
 ## Short and broad on purpose. A dagger drawn as a small sword is a small sword,
 ## and the pack is read at a glance.
 static func _paint_dagger(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(3, 3, 5, 8), inks.bone)
-	PixelCanvas.fill(canvas, Rect2i(3, 3, 2, 8), inks.bone_light)
-	PixelCanvas.fill(canvas, Rect2i(4, 1, 3, 2), inks.bone_light)
-	PixelCanvas.fill(canvas, Rect2i(1, 11, 9, 2), inks.bone_shadow)
-	PixelCanvas.fill(canvas, Rect2i(4, 13, 3, 6), inks.cloth)
-	PixelCanvas.fill(canvas, Rect2i(3, 19, 5, 2), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(6, 6, 10, 16), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(6, 6, 3, 16), inks.bone_light)
+	PixelCanvas.fill(canvas, Rect2i(15, 6, 1, 16), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(8, 2, 6, 4), inks.bone_light)
+	PixelCanvas.fill(canvas, Rect2i(11, 10, 1, 9), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(2, 22, 18, 4), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(2, 22, 18, 1), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(8, 26, 6, 12), inks.cloth)
+	# Each turn of the wrap, which was one flat block of cloth at half this size.
+	for y in range(27, 38, 3):
+		PixelCanvas.fill(canvas, Rect2i(8, y, 6, 1), inks.cloth_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 38, 10, 4), inks.bone)
 
 
 ## The blade widens away from the haft and is cut back top and bottom, so the edge
 ## curves instead of ending in a block.
 static func _paint_axe(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(13, 2, 3, 29), inks.wood)
-	PixelCanvas.fill(canvas, Rect2i(13, 2, 1, 29), inks.wood_light)
-	PixelCanvas.fill(canvas, Rect2i(11, 2, 5, 4), inks.iron_dark)
-	PixelCanvas.fill(canvas, Rect2i(9, 3, 4, 12), inks.rust)
-	PixelCanvas.fill(canvas, Rect2i(7, 4, 2, 10), inks.rust)
-	PixelCanvas.fill(canvas, Rect2i(5, 6, 2, 7), inks.rust)
-	PixelCanvas.fill(canvas, Rect2i(4, 7, 1, 5), inks.rust_light)
-	PixelCanvas.px(canvas, 5, 5, inks.rust_light)
-	PixelCanvas.px(canvas, 5, 13, inks.rust_light)
-	PixelCanvas.fill(canvas, Rect2i(12, 27, 5, 3), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(26, 4, 6, 58), inks.wood)
+	PixelCanvas.fill(canvas, Rect2i(26, 4, 2, 58), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(31, 4, 1, 58), inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(22, 4, 10, 8), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(22, 4, 10, 1), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(18, 6, 8, 24), inks.rust)
+	PixelCanvas.fill(canvas, Rect2i(14, 8, 4, 20), inks.rust)
+	PixelCanvas.fill(canvas, Rect2i(10, 12, 4, 14), inks.rust)
+	PixelCanvas.fill(canvas, Rect2i(16, 10, 2, 18), inks.rust_light)
+	PixelCanvas.fill(canvas, Rect2i(8, 14, 2, 10), inks.rust_light)
+	PixelCanvas.fill(canvas, Rect2i(10, 10, 2, 2), inks.rust_light)
+	PixelCanvas.fill(canvas, Rect2i(10, 26, 2, 2), inks.rust_light)
+	# Pitting: what makes it rusted rather than merely brown.
+	for y in [14, 20, 24]:
+		PixelCanvas.px(canvas, 20, y, inks.iron_dark)
+		PixelCanvas.px(canvas, 21, y + 2, inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(24, 54, 10, 6), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(24, 54, 10, 1), inks.rust_light)
 
 
 static func _paint_hammer(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(10, 9, 3, 22), inks.wood)
-	PixelCanvas.fill(canvas, Rect2i(10, 9, 1, 22), inks.wood_light)
-	PixelCanvas.fill(canvas, Rect2i(3, 2, 17, 8), inks.iron)
-	PixelCanvas.fill(canvas, Rect2i(3, 2, 17, 1), inks.iron_light)
-	PixelCanvas.fill(canvas, Rect2i(3, 9, 17, 1), inks.iron_dark)
-	PixelCanvas.fill(canvas, Rect2i(17, 3, 3, 6), inks.iron_light)
-	PixelCanvas.fill(canvas, Rect2i(9, 28, 5, 3), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(20, 18, 6, 44), inks.wood)
+	PixelCanvas.fill(canvas, Rect2i(20, 18, 2, 44), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(25, 18, 1, 44), inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 4, 34, 16), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(6, 4, 34, 2), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(6, 18, 34, 2), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(34, 6, 6, 12), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(6, 6, 4, 12), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(12, 8, 2, 8), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(28, 8, 2, 8), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(10, 10, 2, 2), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(32, 10, 2, 2), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(18, 56, 10, 6), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(18, 56, 10, 1), inks.rust_light)
 
 
 ## Carried unlit, like every other fire in this game: the flame belongs to the
 ## torch that is burning, never to the one in a pack.
 static func _paint_torch(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(4, 8, 3, 13), inks.wood)
-	PixelCanvas.fill(canvas, Rect2i(4, 8, 1, 13), inks.wood_light)
-	PixelCanvas.fill(canvas, Rect2i(2, 1, 7, 7), inks.cloth_dark)
-	PixelCanvas.fill(canvas, Rect2i(3, 2, 4, 2), inks.cloth)
-	PixelCanvas.fill(canvas, Rect2i(2, 7, 7, 1), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 16, 6, 26), inks.wood)
+	PixelCanvas.fill(canvas, Rect2i(8, 16, 2, 26), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(13, 16, 1, 26), inks.wood_dark)
+	for y in range(20, 40, 6):
+		PixelCanvas.px(canvas, 11, y, inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 2, 14, 14), inks.cloth_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 4, 8, 4), inks.cloth)
+	PixelCanvas.px(canvas, 6, 3, inks.rust)
+	PixelCanvas.fill(canvas, Rect2i(4, 14, 14, 2), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 14, 14, 1), inks.iron)
 
 
 ## A cage of bone ribs around a pane, hung from a ring, with a dead wick inside it.
 static func _paint_lantern(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.fill(canvas, Rect2i(9, 1, 4, 1), inks.iron_light)
-	PixelCanvas.px(canvas, 8, 2, inks.iron)
-	PixelCanvas.px(canvas, 13, 2, inks.iron)
-	PixelCanvas.fill(canvas, Rect2i(6, 3, 10, 2), inks.bone_light)
-	PixelCanvas.fill(canvas, Rect2i(5, 5, 12, 2), inks.bone)
-	PixelCanvas.fill(canvas, Rect2i(7, 7, 8, 8), inks.glass)
-	PixelCanvas.fill(canvas, Rect2i(5, 7, 2, 8), inks.bone)
-	PixelCanvas.fill(canvas, Rect2i(15, 7, 2, 8), inks.bone_shadow)
-	PixelCanvas.fill(canvas, Rect2i(10, 9, 2, 4), inks.cloth_dark)
-	PixelCanvas.fill(canvas, Rect2i(5, 15, 12, 2), inks.bone)
-	PixelCanvas.fill(canvas, Rect2i(6, 17, 10, 2), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(18, 2, 8, 2), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(16, 4, 2, 2), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(26, 4, 2, 2), inks.iron)
+	PixelCanvas.fill(canvas, Rect2i(12, 6, 20, 4), inks.bone_light)
+	PixelCanvas.fill(canvas, Rect2i(10, 10, 24, 4), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(14, 14, 16, 16), inks.glass)
+	PixelCanvas.fill(canvas, Rect2i(10, 14, 4, 16), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(30, 14, 4, 16), inks.bone_shadow)
+	# The glint that says there is glass there rather than a hole.
+	PixelCanvas.fill(canvas, Rect2i(15, 15, 5, 5), inks.glass_light)
+	PixelCanvas.fill(canvas, Rect2i(20, 19, 4, 8), inks.cloth_dark)
+	PixelCanvas.fill(canvas, Rect2i(21, 18, 2, 1), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(10, 30, 24, 4), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(10, 30, 24, 1), inks.bone_light)
+	PixelCanvas.fill(canvas, Rect2i(12, 34, 20, 4), inks.bone_shadow)
+	for x in [13, 19, 25, 31]:
+		PixelCanvas.px(canvas, x, 13, inks.bone_light)
 
 
 ## A dead eye with a pale cold iris, cut free with its nerve still on it. The
 ## organ that lets a player see in the dark, drawn so it looks like it could.
 static func _paint_eye(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.ellipse(canvas, Vector2i(10, 9), Vector2i(8, 7), inks.wax)
-	PixelCanvas.ellipse(canvas, Vector2i(10, 9), Vector2i(5, 5), inks.glass_light)
-	PixelCanvas.ellipse(canvas, Vector2i(10, 9), Vector2i(3, 3), inks.glass)
-	PixelCanvas.ellipse(canvas, Vector2i(10, 9), Vector2i(2, 2), inks.outline)
-	PixelCanvas.px(canvas, 8, 7, inks.wax)
-	PixelCanvas.line(canvas, Vector2i(3, 6), Vector2i(6, 8), inks.cloth)
-	PixelCanvas.line(canvas, Vector2i(17, 12), Vector2i(14, 10), inks.cloth)
-	PixelCanvas.fill(canvas, Rect2i(9, 15, 3, 5), inks.cloth)
-	PixelCanvas.px(canvas, 9, 19, inks.cloth_dark)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 19), Vector2i(17, 15), inks.wax)
+	# Veins, laid on the white and then covered by the iris, so they stop where an
+	# eye's do rather than crossing it.
+	for at in [Vector2i(7, 12), Vector2i(8, 27), Vector2i(34, 13), Vector2i(33, 26)]:
+		PixelCanvas.line(canvas, at, Vector2i(21, 19), inks.cloth)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 19), Vector2i(11, 11), inks.glass_light)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 19), Vector2i(7, 7), inks.glass)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 19), Vector2i(4, 4), inks.outline)
+	PixelCanvas.fill(canvas, Rect2i(15, 13, 4, 4), inks.wax)
+	PixelCanvas.px(canvas, 27, 25, inks.glass_light)
+	PixelCanvas.line(canvas, Vector2i(4, 12), Vector2i(11, 16), inks.cloth)
+	PixelCanvas.line(canvas, Vector2i(38, 26), Vector2i(30, 22), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(18, 31, 6, 10), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(18, 31, 2, 10), inks.cloth_dark)
+	PixelCanvas.px(canvas, 19, 40, inks.cloth_dark)
 
 
 static func _paint_seal(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.ellipse(canvas, Vector2i(5, 5), Vector2i(4, 4), inks.wax)
-	PixelCanvas.fill(canvas, Rect2i(4, 2, 2, 7), inks.iron_dark)
-	PixelCanvas.fill(canvas, Rect2i(2, 4, 7, 2), inks.iron_dark)
-	PixelCanvas.px(canvas, 8, 2, Color(0, 0, 0, 0))
-	PixelCanvas.px(canvas, 3, 3, inks.bone_light)
+	PixelCanvas.ellipse(canvas, Vector2i(10, 10), Vector2i(8, 8), inks.bone_shadow)
+	PixelCanvas.ellipse(canvas, Vector2i(9, 9), Vector2i(7, 7), inks.wax)
+	PixelCanvas.fill(canvas, Rect2i(9, 4, 3, 13), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 9, 13, 3), inks.iron_dark)
+	PixelCanvas.px(canvas, 6, 5, inks.bone_light)
+	PixelCanvas.px(canvas, 7, 6, inks.bone_light)
+	# Broken at one edge, because a seal that is whole has not been used.
+	PixelCanvas.fill(canvas, Rect2i(15, 2, 4, 4), Color(0, 0, 0, 0))
 
 
 static func _paint_cord(canvas: Image, inks: Inks) -> void:
-	PixelCanvas.ellipse(canvas, Vector2i(5, 6), Vector2i(3, 3), inks.cloth)
-	PixelCanvas.ellipse(canvas, Vector2i(5, 6), Vector2i(1, 1), Color(0, 0, 0, 0))
-	PixelCanvas.fill(canvas, Rect2i(4, 1, 3, 3), inks.bone_shadow)
-	PixelCanvas.px(canvas, 3, 4, inks.cloth)
-	PixelCanvas.px(canvas, 7, 4, inks.cloth)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 13), Vector2i(6, 6), inks.cloth)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 13), Vector2i(3, 3), Color(0, 0, 0, 0))
+	# The twist of the braid, which a three pixel loop had no room for.
+	for at in [Vector2i(6, 11), Vector2i(7, 16), Vector2i(15, 10), Vector2i(16, 15)]:
+		PixelCanvas.px(canvas, at.x, at.y, inks.cloth_dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 3, 6, 6), inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(8, 3, 6, 2), inks.bone)
+	PixelCanvas.px(canvas, 9, 4, inks.bone_light)
+	PixelCanvas.px(canvas, 7, 9, inks.cloth)
+	PixelCanvas.px(canvas, 15, 9, inks.cloth)
 
 
 ## Stepped in twice towards the crown, so it domes instead of sitting square.
 static func _paint_helm(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(7, 2, 8, 2), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(5, 4, 12, 2), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(4, 6, 14, 9), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 7, 14, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(6, 9, 10, 2), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(9, 12, 1, 2), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(12, 12, 1, 2), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(5, 15, 12, 4), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(5, 18, 12, 1), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(14, 4, 16, 4), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(10, 8, 24, 4), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(8, 12, 28, 18), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 12, 2, 18), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(34, 12, 2, 18), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 14, 28, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(20, 4, 4, 12), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(12, 18, 20, 4), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(12, 18, 20, 1), kit.body)
+	# Three breaths rather than two dots, which is what a visor actually has.
+	for x in [17, 21, 25]:
+		PixelCanvas.fill(canvas, Rect2i(x, 24, 2, 4), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(10, 30, 24, 8), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(10, 36, 24, 2), kit.trim)
 
 
 ## Pauldrons set apart from the chest, a waist, and a fauld that flares again
 ## below it: three widths, which is what makes it a breastplate rather than a slab.
 static func _paint_cuirass(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(2, 5, 4, 5), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(2, 5, 4, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(16, 5, 4, 5), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(16, 5, 4, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(7, 2, 8, 3), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(6, 5, 10, 9), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(7, 14, 8, 6), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(10, 6, 2, 14), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(6, 9, 10, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(5, 20, 12, 4), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(4, 24, 14, 6), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 27, 14, 1), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(4, 29, 14, 1), kit.trim)
+	for x in [4, 32]:
+		PixelCanvas.fill(canvas, Rect2i(x, 10, 8, 10), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x, 10, 8, 2), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x, 16, 8, 2), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(14, 4, 16, 6), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(12, 10, 20, 18), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(14, 28, 16, 12), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(12, 10, 2, 18), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(30, 10, 2, 18), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(20, 12, 4, 28), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(12, 18, 20, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(10, 40, 24, 8), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 48, 28, 12), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 48, 28, 1), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(8, 54, 28, 2), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 58, 28, 2), kit.trim)
+	# The rivets the lames of the fauld hang on.
+	for x in [12, 20, 28]:
+		PixelCanvas.px(canvas, x, 51, kit.trim)
+		PixelCanvas.px(canvas, x, 57, kit.trim)
 
 
 ## Lames widening down the shoulders, and an opening at the top you put a head
 ## through, which is the whole read of a mantle.
 static func _paint_mantle(canvas: Image, kit: Kit) -> void:
-	PixelCanvas.fill(canvas, Rect2i(4, 4, 14, 4), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(4, 4, 14, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(2, 8, 18, 4), kit.body)
-	PixelCanvas.fill(canvas, Rect2i(2, 8, 18, 1), kit.light)
-	PixelCanvas.fill(canvas, Rect2i(1, 12, 20, 4), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(1, 16, 20, 1), kit.trim)
-	PixelCanvas.fill(canvas, Rect2i(8, 2, 6, 5), kit.dark)
-	PixelCanvas.fill(canvas, Rect2i(9, 1, 4, 3), Color(0, 0, 0, 0))
+	PixelCanvas.fill(canvas, Rect2i(8, 8, 28, 8), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(8, 8, 28, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(4, 16, 36, 8), kit.body)
+	PixelCanvas.fill(canvas, Rect2i(4, 16, 36, 2), kit.light)
+	PixelCanvas.fill(canvas, Rect2i(2, 24, 40, 8), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(2, 32, 40, 2), kit.trim)
+	PixelCanvas.fill(canvas, Rect2i(16, 4, 12, 10), kit.dark)
+	PixelCanvas.fill(canvas, Rect2i(18, 2, 8, 6), Color(0, 0, 0, 0))
+	for x in [10, 22, 34]:
+		PixelCanvas.px(canvas, x, 12, kit.trim)
+		PixelCanvas.px(canvas, x, 20, kit.trim)
+		PixelCanvas.px(canvas, x, 28, kit.trim)
 
 
 static func _paint_greaves(canvas: Image, kit: Kit) -> void:
-	for x in [4, 12]:
-		PixelCanvas.fill(canvas, Rect2i(x, 2, 6, 4), kit.light)
-		PixelCanvas.fill(canvas, Rect2i(x, 3, 6, 1), kit.trim)
-		PixelCanvas.fill(canvas, Rect2i(x + 1, 6, 4, 12), kit.body)
-		PixelCanvas.fill(canvas, Rect2i(x, 18, 6, 2), kit.dark)
+	for x in [8, 24]:
+		PixelCanvas.fill(canvas, Rect2i(x, 4, 12, 8), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x, 6, 12, 2), kit.trim)
+		PixelCanvas.fill(canvas, Rect2i(x + 5, 9, 2, 2), kit.dark)
+		PixelCanvas.fill(canvas, Rect2i(x + 2, 12, 8, 24), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x + 2, 12, 2, 24), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x + 8, 12, 2, 24), kit.dark)
+		PixelCanvas.fill(canvas, Rect2i(x, 36, 12, 4), kit.dark)
 
 
 static func _paint_gauntlets(canvas: Image, kit: Kit) -> void:
-	for x in [2, 12]:
-		PixelCanvas.fill(canvas, Rect2i(x, 2, 8, 4), kit.body)
-		PixelCanvas.fill(canvas, Rect2i(x, 2, 8, 1), kit.light)
-		PixelCanvas.fill(canvas, Rect2i(x, 5, 8, 1), kit.trim)
-		PixelCanvas.fill(canvas, Rect2i(x + 1, 6, 6, 3), kit.dark)
+	for x in [4, 24]:
+		PixelCanvas.fill(canvas, Rect2i(x, 4, 16, 8), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x, 4, 16, 2), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x, 10, 16, 2), kit.trim)
+		PixelCanvas.fill(canvas, Rect2i(x + 2, 12, 12, 6), kit.dark)
+		# Four knuckle plates, which is the difference between a gauntlet and a mitt.
+		for finger in range(4):
+			PixelCanvas.fill(canvas, Rect2i(x + 2 + finger * 3, 14, 2, 4), kit.body)
+		PixelCanvas.px(canvas, x + 1, 7, kit.trim)
 
 
 static func _paint_sabatons(canvas: Image, kit: Kit) -> void:
-	for x in [2, 12]:
-		PixelCanvas.fill(canvas, Rect2i(x, 2, 5, 3), kit.body)
-		PixelCanvas.fill(canvas, Rect2i(x, 2, 5, 1), kit.light)
-		PixelCanvas.fill(canvas, Rect2i(x, 5, 8, 3), kit.body)
-		PixelCanvas.fill(canvas, Rect2i(x + 6, 7, 2, 1), kit.dark)
-		PixelCanvas.fill(canvas, Rect2i(x, 8, 8, 1), kit.dark)
+	for x in [4, 24]:
+		PixelCanvas.fill(canvas, Rect2i(x, 4, 10, 6), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x, 4, 10, 2), kit.light)
+		PixelCanvas.fill(canvas, Rect2i(x, 8, 10, 2), kit.trim)
+		PixelCanvas.fill(canvas, Rect2i(x, 10, 16, 6), kit.body)
+		PixelCanvas.fill(canvas, Rect2i(x, 10, 16, 1), kit.light)
+		# The lames over the foot, which is what lets plate bend at the toes.
+		for lame in range(3):
+			PixelCanvas.fill(canvas, Rect2i(x + 2 + lame * 4, 11, 1, 5), kit.dark)
+		PixelCanvas.fill(canvas, Rect2i(x + 12, 12, 4, 2), kit.dark)
+		PixelCanvas.fill(canvas, Rect2i(x, 16, 16, 2), kit.dark)

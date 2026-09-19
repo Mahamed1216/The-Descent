@@ -44,16 +44,16 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_player = _sandbox.get_node("Player")
-	_player.global_position = Vector2(-120.0, 40.0)
+	_player.global_position = Vector2(-240.0, 80.0)
 
 	# The three variants side by side, lit, so silhouettes can be compared.
-	# Kept inside the starting chamber, which runs to y = 80.
+	# Kept inside the starting chamber, which runs to y = 160.
 	var spawned: Array[Enemy] = []
 	for index in ROSTER.size():
 		var enemy: Enemy = load(ENEMY_SCENE).instantiate()
 		enemy.definition = load(ROSTER[index])
 		_sandbox.add_child(enemy)
-		enemy.global_position = Vector2(-200.0 + float(index) * 80.0, 140.0)
+		enemy.global_position = Vector2(-400.0 + float(index) * 160.0, 280.0)
 		enemy.set_facing(Vector2.UP)
 		spawned.append(enemy)
 	await _capture("01_three_variants")

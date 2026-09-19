@@ -66,7 +66,7 @@ func _run() -> void:
 	# all would pass every assertion in the suite.
 	var sconce_room: int = _find_room(plan, FloorPlan.Lighting.DARK, true)
 	if sconce_room != -1:
-		player.global_position = plan.rooms[sconce_room].sconces[0] + Vector2(0.0, 40.0)
+		player.global_position = plan.rooms[sconce_room].sconces[0] + Vector2(0.0, 80.0)
 		torch.lit = false
 		await _capture("04_corridor_sconce")
 		torch.lit = true
@@ -82,9 +82,9 @@ func _run() -> void:
 	if not prop.is_empty():
 		var anchor: Vector2 = prop["anchor"]
 		var depth: float = prop["footprint"].size.y
-		player.global_position = anchor - Vector2(0.0, depth + 4.0)
+		player.global_position = anchor - Vector2(0.0, depth + 8.0)
 		await _capture("07_behind_a_prop")
-		player.global_position = anchor + Vector2(0.0, 18.0)
+		player.global_position = anchor + Vector2(0.0, 36.0)
 		await _capture("08_in_front_of_a_prop")
 
 	# The whole floor, lit and pulled back, so the layout can be judged.

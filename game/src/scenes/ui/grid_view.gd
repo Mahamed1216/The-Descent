@@ -6,7 +6,7 @@ extends Control
 ## or turn an item is [InventoryCursor]'s business, which is why packing can be
 ## tested without a screen and this file has no rules in it worth arguing about.
 ##
-## Drawn at the game's own 320x180 resolution, so the cell size is in real pixels
+## Drawn at the game's own 960x540 resolution, so the cell size is in real pixels
 ## and the border lines are one pixel wide. There is no scaling here: the viewport
 ## stretch does that, integer only, and anything drawn at a fraction of a pixel
 ## would shimmer as the camera moves.

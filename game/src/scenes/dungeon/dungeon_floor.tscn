@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/dungeon/dungeon_floor.gd" id="1_floor"]
 [ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://src/scenes/vision/vision_debug_overlay.gd" id="6_debug"]
 [ext_resource type="PackedScene" path="res://src/scenes/ui/inventory_screen.tscn" id="7_inventory"]
 [ext_resource type="Script" path="res://src/scenes/ui/run_hud.gd" id="8_run_hud"]
+[ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
 
 [node name="DungeonFloor" type="Node2D"]
 y_sort_enabled = true
@@ -49,17 +50,16 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("8_run_hud")
 
-[node name="Readout" type="Label" parent="Hud"]
+[node name="Readout" type="Control" parent="Hud"]
 unique_name_in_owner = true
 visible = false
-offset_left = 4.0
-offset_top = 3.0
-offset_right = 200.0
-offset_bottom = 90.0
-theme_override_colors/font_color = Color(0.82, 0.8, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 8
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 480.0
+offset_bottom = 198.0
+mouse_filter = 2
+script = ExtResource("9_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
 text = "floor"
 
 [node name="InventoryScreen" parent="." instance=ExtResource("7_inventory")]

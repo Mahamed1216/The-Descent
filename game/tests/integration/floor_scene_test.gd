@@ -91,7 +91,7 @@ func test_the_player_is_not_told_what_they_are_meant_to_find_out() -> void:
 	# used to be on screen said all four at once, so it is a debug view now and it
 	# starts switched off.
 	await get_tree().process_frame
-	var readout: Label = _floor.get_node("%Readout")
+	var readout: PixelLabel = _floor.get_node("%Readout")
 	(
 		assert_bool(readout.visible)
 		. override_failure_message("the floor is handing the player the answers")
@@ -102,7 +102,7 @@ func test_the_player_is_not_told_what_they_are_meant_to_find_out() -> void:
 func test_the_readout_still_works_for_whoever_is_building_the_floor() -> void:
 	# Switched on, it still reaches into the plan, the player and the visibility
 	# map, which is the chain that used to be exercised every frame.
-	var readout: Label = _floor.get_node("%Readout")
+	var readout: PixelLabel = _floor.get_node("%Readout")
 	readout.visible = true
 	await get_tree().process_frame
 	assert_str(readout.text).contains("seed")

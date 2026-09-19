@@ -29,7 +29,7 @@ func test_the_order_and_the_letters_agree() -> void:
 	)
 
 	var unplaced: Array[String] = []
-	for letter: String in GlyphPainter.GLYPHS.keys():
+	for letter: String in GlyphPainter.drawn():
 		if GlyphPainter.ORDER.find(letter) < 0:
 			unplaced.append(letter)
 	(
@@ -39,9 +39,27 @@ func test_the_order_and_the_letters_agree() -> void:
 	)
 
 
+func test_no_letter_is_drawn_in_two_blocks() -> void:
+	# The letters are split across three files for the line limit, not for meaning,
+	# so the same letter in two of them is a silent contradiction: one copy gets
+	# painted and the other is never looked at again.
+	var seen: Dictionary = {}
+	var twice: Array[String] = []
+	for block: Dictionary in GlyphPainter.BLOCKS:
+		for letter: String in block.keys():
+			if seen.has(letter):
+				twice.append(letter)
+			seen[letter] = true
+	(
+		assert_array(twice)
+		. override_failure_message("drawn in two blocks: %s" % "".join(twice))
+		. is_empty()
+	)
+
+
 func test_every_letter_is_the_size_it_says_it_is() -> void:
-	for letter: String in GlyphPainter.GLYPHS.keys():
-		var rows: Array = GlyphPainter.GLYPHS[letter]
+	for letter: String in GlyphPainter.drawn():
+		var rows: Array = GlyphPainter.rows_of(letter)
 		(
 			assert_int(rows.size())
 			. override_failure_message("'%s' is %d rows tall" % [letter, rows.size()])
@@ -56,8 +74,8 @@ func test_every_letter_is_the_size_it_says_it_is() -> void:
 
 
 func test_nothing_but_ink_and_space_is_written_in_a_letter() -> void:
-	for letter: String in GlyphPainter.GLYPHS.keys():
-		for row: String in GlyphPainter.GLYPHS[letter]:
+	for letter: String in GlyphPainter.drawn():
+		for row: String in GlyphPainter.rows_of(letter):
 			for index in row.length():
 				(
 					assert_bool(row[index] == "#" or row[index] == ".")
@@ -72,7 +90,7 @@ func test_a_letter_is_found_where_the_writer_looks_for_it() -> void:
 	assert_bool(Rect2i(Vector2i.ZERO, GlyphPainter.atlas_size()).encloses(a)).is_true()
 
 	# And the letter found there is the one that was painted for it.
-	var rows: Array = GlyphPainter.GLYPHS["A"]
+	var rows: Array = GlyphPainter.rows_of("A")
 	for y in rows.size():
 		for x in GlyphPainter.CELL.x:
 			var painted: bool = _atlas.get_pixel(a.position.x + x, a.position.y + y).a > 0.0

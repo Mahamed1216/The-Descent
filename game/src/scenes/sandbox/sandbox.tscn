@@ -42,20 +42,20 @@ position_smoothing_enabled = false
 
 [node name="Readout" type="Control" parent="Hud"]
 unique_name_in_owner = true
-offset_left = 4.0
-offset_top = 3.0
-offset_right = 180.0
-offset_bottom = 70.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 400.0
+offset_bottom = 140.0
 mouse_filter = 2
 script = ExtResource("7_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
 text = "state"
 
 [node name="Hint" type="Control" parent="Hud"]
-offset_left = 4.0
-offset_top = 240.0
-offset_right = 476.0
-offset_bottom = 266.0
+offset_left = 8.0
+offset_top = 490.0
+offset_right = 952.0
+offset_bottom = 526.0
 mouse_filter = 2
 script = ExtResource("7_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)

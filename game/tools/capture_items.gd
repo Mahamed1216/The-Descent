@@ -61,7 +61,7 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	_player = _sandbox.get_node("Player")
-	_player.global_position = Vector2(-120.0, 40.0)
+	_player.global_position = Vector2(-240.0, 80.0)
 
 	await _capture_world()
 	await _capture_screen()
@@ -74,7 +74,7 @@ func _run() -> void:
 func _capture_world() -> void:
 	var urn: LootUrn = load(URN_SCENE).instantiate()
 	_sandbox.add_child(urn)
-	urn.global_position = _player.global_position + Vector2(60.0, 0.0)
+	urn.global_position = _player.global_position + Vector2(120.0, 0.0)
 
 	# One of every rarity, so the floor colours can be compared against each
 	# other rather than judged one at a time.
@@ -83,7 +83,7 @@ func _capture_world() -> void:
 		ground.setup(_rolled(WEAPONS[rarity % WEAPONS.size()], rarity))
 		_sandbox.add_child(ground)
 		ground.global_position = (
-			_player.global_position + Vector2(-80.0 + float(rarity) * 28.0, 52.0)
+			_player.global_position + Vector2(-160.0 + float(rarity) * 56.0, 104.0)
 		)
 
 	await _capture("01_loot_on_the_floor")
