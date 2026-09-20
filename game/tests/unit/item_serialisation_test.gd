@@ -150,3 +150,41 @@ func test_an_affix_above_the_items_rarity_is_refused_on_load() -> void:
 		. override_failure_message("a worn item loaded an affix it is not allowed to carry")
 		. is_empty()
 	)
+
+
+# --- Identity --------------------------------------------------------------
+
+
+func test_two_identical_rolls_are_still_two_different_items() -> void:
+	# The thing nothing could say before. Same base, same rarity, same rolls,
+	# and they are not the same sword.
+	var first: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+	var second: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+
+	assert_str(first.item_id).is_not_empty()
+	assert_str(second.item_id).is_not_empty()
+	assert_str(second.item_id).is_not_equal(first.item_id)
+
+
+func test_an_item_keeps_its_identity_across_a_save() -> void:
+	var original: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+	var restored: ItemInstance = ItemInstance.from_dictionary(
+		original.to_dictionary(), _catalogue()
+	)
+	assert_str(restored.item_id).is_equal(original.item_id)
+
+
+func test_an_item_saved_before_identity_existed_is_given_one() -> void:
+	# A v3 save has no id and none can be invented that means anything, so the
+	# item is minted a fresh one as it loads rather than coming back unable to
+	# say which item it is.
+	var restored: ItemInstance = ItemInstance.from_dictionary(_saved(), _catalogue())
+	assert_str(restored.item_id).is_not_empty()
+
+
+func test_a_minted_identity_is_never_reused() -> void:
+	var seen: Dictionary = {}
+	for index in 500:
+		var id: String = ItemInstance.mint_id()
+		assert_bool(seen.has(id)).override_failure_message("minted %s twice" % id).is_false()
+		seen[id] = true

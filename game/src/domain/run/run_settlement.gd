@@ -119,6 +119,6 @@ static func _find_protecting_relic(carried: CarriedLoadout) -> ItemInstance:
 
 static func _policy_for(policies: Array[InsurancePolicy], item: ItemInstance) -> InsurancePolicy:
 	for policy in policies:
-		if policy != null and policy.item == item:
+		if policy != null and policy.covers(item):
 			return policy
 	return null

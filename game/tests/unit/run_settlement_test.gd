@@ -274,3 +274,52 @@ func test_an_empty_run_extracts_with_nothing() -> void:
 	)
 	assert_array(result.to_stash).is_empty()
 	assert_int(result.currency_reward).is_equal(10)
+
+
+func test_cover_survives_a_restart() -> void:
+	# The bug this is here for: a policy used to bind to the item by object
+	# reference while only the item's *definition* was written to disk. After
+	# any restart the reference was null, so no policy matched anything and
+	# insurance silently never paid out. It passed every test, because no test
+	# saved a policy and loaded it back.
+	var carried: CarriedLoadout = _carried()
+	var sword: ItemInstance = carried.worn.get_item(ItemSlot.Slot.WEAPON)
+
+	var policy: InsurancePolicy = InsurancePolicy.new(sword, 15)
+	var reloaded: InsurancePolicy = InsurancePolicy.from_dictionary(policy.to_dictionary())
+
+	(
+		assert_bool(reloaded.covers(sword))
+		. override_failure_message("a reloaded policy no longer covers the item it was bought for")
+		. is_true()
+	)
+
+	var result: RunSettlement.Result = RunSettlement.settle(
+		carried, RunOutcome.Kind.DIED, [reloaded]
+	)
+	assert_array(_ids(result.returned_by_insurance)).is_equal(["iron_sword"])
+
+
+func test_cover_follows_one_item_rather_than_everything_like_it() -> void:
+	# The other half of the same rule. Binding by definition id would have made
+	# a reloaded policy cover every sword the player owns.
+	var carried: CarriedLoadout = _carried()
+	var insured: ItemInstance = carried.worn.get_item(ItemSlot.Slot.WEAPON)
+	var identical: ItemInstance = _item(SWORD)
+
+	var reloaded: InsurancePolicy = InsurancePolicy.from_dictionary(
+		InsurancePolicy.new(insured, 15).to_dictionary()
+	)
+
+	assert_bool(reloaded.covers(insured)).is_true()
+	(
+		assert_bool(reloaded.covers(identical))
+		. override_failure_message("insuring one sword insured another just like it")
+		. is_false()
+	)
+
+
+func test_a_policy_covering_nothing_covers_nothing() -> void:
+	var empty: InsurancePolicy = InsurancePolicy.new()
+	assert_bool(empty.covers(_item(SWORD))).is_false()
+	assert_bool(empty.covers(null)).is_false()

@@ -24,7 +24,13 @@ const BUILD: String = "0.0.1"
 ## audit then holds from the first Phase 8 transaction onward, which is the most
 ## that can honestly be claimed about currency earned before there was a ledger
 ## to write it in.
-const SAVE_FORMAT_VERSION: int = 3
+##
+## v4 gave items identity. Before it two items with the same roll were
+## indistinguishable, which cost an insurance policy its binding the moment the
+## game restarted. An id cannot be recovered from a file that never held one, so
+## a v3 item is minted a fresh one as it loads: the item is the same item, it
+## simply starts being able to say which one it is.
+const SAVE_FORMAT_VERSION: int = 4
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

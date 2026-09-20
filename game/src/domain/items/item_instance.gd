@@ -28,6 +28,27 @@ extends RefCounted
 ## Saves store ids and the normalised rolls, never resolved values, so a balance
 ## change re-derives old items correctly.
 
+## The source of item identity, made once and kept.
+static var _crypto: Crypto = null
+
+## Identity, and the one thing about an item that is not a roll.
+##
+## Two items can have the same base, rarity, quality, condition and affixes and
+## still be different items. Nothing here could tell them apart before this, and
+## the two bugs that caused are worth recording:
+##
+## 1. An insurance policy bound to an item by object reference, so cover was
+##    lost the moment the game restarted and [member definition] was all that
+##    survived. Insuring two identical swords insured neither of them twice.
+## 2. Idempotency keys were built from [method Object.get_instance_id], which
+##    Godot recycles. A new item inheriting a freed item's handle was refused a
+##    legitimate purchase as one already made.
+##
+## Random rather than derived from the roll's seed, deliberately: two runs of
+## the same seed produce the same sword twice, and they are still two swords.
+## Phase 9 hands minting to the server, and this becomes the id it issued.
+var item_id: String = ""
+
 var definition: ItemDefinition = null
 
 ## Which rung of the ladder this rolled on.
@@ -53,9 +74,22 @@ var _stats: ItemStats = null
 
 func _init(base: ItemDefinition = null) -> void:
 	definition = base
+	item_id = mint_id()
 	var relic: RelicItem = base as RelicItem
 	if relic != null:
 		charges_remaining = relic.charges
+
+
+## A fresh identity.
+##
+## From [Crypto] rather than [method @GlobalScope.randi], because the global
+## random number generator is off limits here by decision 0003 and because 128
+## bits of real entropy means two items never collide, across machines or across
+## a restart.
+static func mint_id() -> String:
+	if _crypto == null:
+		_crypto = Crypto.new()
+	return "itm-%s" % _crypto.generate_random_bytes(16).hex_encode()
 
 
 ## Whether this is a relic with uses left.
@@ -140,6 +174,7 @@ func to_dictionary() -> Dictionary:
 		affix_ids.append(String(affix.id))
 
 	return {
+		"item_id": item_id,
 		"definition": "" if definition == null else String(definition.id),
 		"rarity": rarity,
 		"quality": quality,
@@ -162,6 +197,13 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 		return null
 
 	var instance: ItemInstance = ItemInstance.new(base)
+	# A save written before items had identity has none to restore, and an id
+	# cannot be recovered from a file that never held one, so the item keeps the
+	# fresh one it was just minted. That is the whole of the v3 to v4 migration.
+	var saved_id: String = str(data.get("item_id", ""))
+	if not saved_id.is_empty():
+		instance.item_id = saved_id
+
 	# Clamped, because a save file is data from outside the program. An
 	# out-of-range rarity indexes nothing here, but it would carry an item past
 	# the rules its band is supposed to enforce.

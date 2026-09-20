@@ -176,6 +176,13 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 		working["profile"] = profile
 		version = 3
 
+	# v3 items have no id, and no rewriting of this document could invent one
+	# that means anything: identity is minted as each item loads, in
+	# `ItemInstance.from_dictionary`. The step is here so the version moves and
+	# the reason is written down, not because there is anything to rewrite.
+	if version == 3:
+		version = 4
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)

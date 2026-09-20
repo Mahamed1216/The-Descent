@@ -48,7 +48,8 @@ var _economy: EconomyProvider = null
 
 func _ready() -> void:
 	_entry = CarriedLoadout.new(BAG_WIDTH, BAG_HEIGHT)
-	_economy = LocalEconomyProvider.new(Profile.data)
+	if _economy == null:
+		_economy = LocalEconomyProvider.new(Profile.data)
 
 	_cursor.changed.connect(refresh)
 	Profile.changed.connect(refresh)
@@ -65,6 +66,18 @@ func _ready() -> void:
 		view.hovered_cell_changed.connect(func(_cell: Vector2i) -> void: _redraw())
 
 	refresh()
+
+
+## Chooses what this screen spends through, before it enters the tree.
+##
+## The screen used to construct its own [LocalEconomyProvider], which made it
+## the one place in the game where the provider seam could not actually be used:
+## there was no way to hand it anything else. Phase 9 needs to hand it a
+## provider that talks to the server, and a test needs to hand it one that talks
+## to nothing. Left unset, it still builds the local one, so nothing that does
+## not care has to know.
+func set_economy(economy: EconomyProvider) -> void:
+	_economy = economy
 
 
 ## The loadout the next run will carry. For tests and for the descend button.
@@ -121,7 +134,7 @@ func insure_held() -> bool:
 
 	var premium: int = ItemValue.insurance_premium(item)
 	var payment: EconomyResult = _economy.try_spend(
-		premium, &"insurance", "insure:%d" % item.get_instance_id()
+		premium, &"insurance", "insure:%s" % item.item_id
 	)
 	if not payment.is_ok():
 		_say("cannot afford %d to insure that" % premium)
@@ -145,7 +158,7 @@ func upgrade_held() -> bool:
 		return false
 
 	var result: LightUpgrade.Result = LightUpgrade.upgrade(
-		item, Profile.get_catalogue(), _economy, "upgrade:%d" % item.get_instance_id()
+		item, Profile.get_catalogue(), _economy, "upgrade:%s" % item.item_id
 	)
 	if not result.is_ok():
 		_say("cannot afford %d to upgrade that" % LightUpgrade.cost_of(item))
@@ -172,7 +185,7 @@ func repair_held() -> bool:
 		return false
 
 	var price: int = Repair.cost_of(item)
-	var key: String = "repair:%d:%d" % [item.get_instance_id(), roundi(item.condition * 1000.0)]
+	var key: String = "repair:%s:%d" % [item.item_id, roundi(item.condition * 1000.0)]
 	var result: Repair.Result = Repair.repair(item, _economy, key)
 	if not result.is_ok():
 		_say("cannot afford %d to mend that" % price)
@@ -200,7 +213,7 @@ func get_installed_organ() -> ItemInstance:
 
 func _install(held: ItemInstance) -> bool:
 	var result: OrganSurgery.Result = OrganSurgery.install(
-		held, Profile.data.installed_organ, _economy, "surgery:%d" % held.get_instance_id()
+		held, Profile.data.installed_organ, _economy, "surgery:%s" % held.item_id
 	)
 	if not result.is_ok():
 		_say(result.refusal)
@@ -223,7 +236,7 @@ func _remove() -> bool:
 		return false
 
 	var result: OrganSurgery.Result = OrganSurgery.remove(
-		current, _economy, "removal:%d" % current.get_instance_id()
+		current, _economy, "removal:%s" % current.item_id
 	)
 	if not result.is_ok():
 		_say(result.refusal)
@@ -232,9 +245,7 @@ func _remove() -> bool:
 	if not Profile.data.deposit(result.returned):
 		# Refusing rather than dropping it. An organ taken out with nowhere to
 		# put it would be destroyed by the operation that was meant to save it.
-		_economy.credit(
-			result.spent, &"organ_removal_refund", "refund:%d" % current.get_instance_id()
-		)
+		_economy.credit(result.spent, &"organ_removal_refund", "refund:%s" % current.item_id)
 		_say("no room in the stash for it")
 		return false
 

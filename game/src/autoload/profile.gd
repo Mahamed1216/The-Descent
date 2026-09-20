@@ -73,11 +73,36 @@ func load_profile() -> SaveService.Status:
 
 	data.from_dictionary(result["data"].get("profile", {}), _catalogue)
 	_loaded_from_disk = true
+	_audit_loaded_balance()
 	Log.info(
 		"Profile", "loaded %d stashed items, balance %d" % [data.stash.get_count(), data.balance]
 	)
 	loaded.emit()
 	return SaveService.Status.OK
+
+
+## Checks that the balance just read still matches the history behind it.
+##
+## Phase 8 built this check and then never called it from anywhere but a test,
+## which is the same as not having it: the one moment worth asking whether a
+## balance is explained by its ledger is the moment it arrives from a file
+## somebody could have edited.
+##
+## Reported rather than corrected. Refusing to load would lock a player out of
+## a stash over a number, and silently rewriting the balance would destroy the
+## evidence of whatever caused the drift. Phase 9 moves the answer to the
+## server, where a mismatch is the server's number against the client's and the
+## server simply wins.
+func _audit_loaded_balance() -> void:
+	if data.ledger.audit(data.balance, data.opening_balance):
+		return
+	Log.warn(
+		"Profile",
+		(
+			"balance %d is not explained by its ledger (%d entries imply %d)"
+			% [data.balance, data.ledger.size(), data.ledger.running_total(data.opening_balance)]
+		)
+	)
 
 
 ## Writes the profile. Atomic, through [SaveService].

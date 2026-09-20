@@ -146,7 +146,7 @@ func policy_for(item: ItemInstance) -> InsurancePolicy:
 	if item == null:
 		return null
 	for policy in policies:
-		if policy.item == item:
+		if policy.covers(item):
 			return policy
 	return null
 
