@@ -30,7 +30,11 @@ const BUILD: String = "0.0.1"
 ## game restarted. An id cannot be recovered from a file that never held one, so
 ## a v3 item is minted a fresh one as it loads: the item is the same item, it
 ## simply starts being able to say which one it is.
-const SAVE_FORMAT_VERSION: int = 4
+##
+## v5 added the re-roll count, so the two-per-item cap survives a save. A v4
+## item has spent none, which is the only thing that can honestly be assumed
+## about an item from before re-rolls existed.
+const SAVE_FORMAT_VERSION: int = 5
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

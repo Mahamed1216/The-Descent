@@ -69,6 +69,13 @@ var provenance: ItemProvenance = ItemProvenance.new()
 ## sword is never mistaken for a spent relic.
 var charges_remaining: int = -1
 
+## How many times this item has been re-rolled. See [Reroll].
+##
+## Counted per item and capped, because an uncapped re-roll is the shortest path
+## from "buying tokens" to "buying the best sword in the game", and the token
+## requirements forbid exactly that.
+var reroll_count: int = 0
+
 var _stats: ItemStats = null
 
 
@@ -182,6 +189,7 @@ func to_dictionary() -> Dictionary:
 		"affixes": affix_ids,
 		"provenance": provenance.to_dictionary(),
 		"charges_remaining": charges_remaining,
+		"reroll_count": reroll_count,
 	}
 
 
@@ -213,6 +221,9 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 		ItemRarity.Tier.NAMED_UNIQUE
 	)
 	instance.quality = clampf(float(data.get("quality", 0.5)), 0.0, 1.0)
+	# Clamped up as well as down. A file claiming fewer re-rolls than were spent
+	# is a file asking for more of them, which is the whole thing the cap is for.
+	instance.reroll_count = clampi(int(data.get("reroll_count", 0)), 0, Reroll.MAX_REROLLS)
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 

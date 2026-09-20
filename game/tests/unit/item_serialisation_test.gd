@@ -188,3 +188,62 @@ func test_a_minted_identity_is_never_reused() -> void:
 		var id: String = ItemInstance.mint_id()
 		assert_bool(seen.has(id)).override_failure_message("minted %s twice" % id).is_false()
 		seen[id] = true
+
+
+# --- Re-rolls --------------------------------------------------------------
+
+
+func test_an_item_starts_with_every_re_roll_it_will_ever_have() -> void:
+	var item: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+	assert_int(item.reroll_count).is_equal(0)
+	assert_int(Reroll.remaining(item)).is_equal(Reroll.MAX_REROLLS)
+	assert_bool(Reroll.can_reroll(item)).is_true()
+
+
+func test_the_cap_is_two_and_a_third_is_not_for_sale() -> void:
+	# The load-bearing anti pay-to-win rule. With a hard-capped currency that
+	# players buy rather than earn, an uncapped re-roll is the short path from
+	# buying tokens to owning the best sword in the game.
+	assert_int(Reroll.MAX_REROLLS).is_equal(2)
+
+	var item: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+	item.reroll_count = 2
+	assert_int(Reroll.remaining(item)).is_equal(0)
+	assert_bool(Reroll.can_reroll(item)).is_false()
+
+
+func test_the_count_survives_a_save() -> void:
+	var original: ItemInstance = ItemInstance.new(_catalogue().find_definition(SWORD))
+	original.reroll_count = 1
+
+	var restored: ItemInstance = ItemInstance.from_dictionary(
+		original.to_dictionary(), _catalogue()
+	)
+	assert_int(restored.reroll_count).is_equal(1)
+	assert_int(Reroll.remaining(restored)).is_equal(1)
+
+
+func test_an_item_saved_before_re_rolls_existed_has_spent_none() -> void:
+	var restored: ItemInstance = ItemInstance.from_dictionary(_saved(), _catalogue())
+	assert_int(restored.reroll_count).is_equal(0)
+
+
+func test_a_file_cannot_claim_back_a_re_roll_it_spent() -> void:
+	# The save is a text file on the player's disk, so the clamp goes both ways:
+	# a negative count would hand back a spent re-roll, and a count past the cap
+	# would be a number the rule never produced.
+	var spent: ItemInstance = ItemInstance.from_dictionary(
+		_saved({"reroll_count": -5}), _catalogue()
+	)
+	assert_int(spent.reroll_count).is_equal(0)
+
+	var impossible: ItemInstance = ItemInstance.from_dictionary(
+		_saved({"reroll_count": 99}), _catalogue()
+	)
+	assert_int(impossible.reroll_count).is_equal(Reroll.MAX_REROLLS)
+	assert_bool(Reroll.can_reroll(impossible)).is_false()
+
+
+func test_nothing_has_a_re_roll_left_when_there_is_no_item() -> void:
+	assert_int(Reroll.remaining(null)).is_equal(0)
+	assert_bool(Reroll.can_reroll(null)).is_false()

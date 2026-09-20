@@ -143,6 +143,16 @@ The economy includes equipment trading, crafting, repair, upgrading, rerolling, 
 
 The external project memecoin is the blockchain based game currency. Currency design must not make the game pay to win. Powerful gear should create options and specialization, while player skill remains decisive.
 
+### Entry, earning, and the limit on re-rolls
+
+Players log in by connecting a wallet and must **hold at least 5,000 tokens** in it to play. The holding is a condition, never a payment: it stays in the player's wallet and is never taken. What a player spends in game comes from a separate deposit, so ordinary play never asks for a wallet signature.
+
+**Players earn no currency from playing.** A run pays out in loot. The only currency earned from play comes from completing a contract or bounty. Everything else a player holds was bought, or earned by selling an item to another player.
+
+**A single item may be re-rolled twice, at most.** This is the rule that keeps the game from being pay to win. With a currency that is bought rather than earned, an uncapped re-roll is the short path from spending money to owning the best item in the game; a cap turns currency into a bounded number of attempts on gear that still has to be found. A third re-roll is not for sale at any price.
+
+See [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md) for the supply model and [decision 0014](decisions/0014-a-wallet-holding-buys-entry-and-two-re-rolls-an-item.md) for entry and re-rolls.
+
 Major items retain provenance such as finder, dungeon depth, prior owners, player kills, and boss kills. Famous weapons can earn permanent names through play.
 
 ## Seasons

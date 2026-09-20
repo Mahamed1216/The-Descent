@@ -183,6 +183,12 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 	if version == 3:
 		version = 4
 
+	# v4 items have no re-roll count, and zero is the only number that can
+	# honestly be assumed about an item from before re-rolls existed. Applied as
+	# each item loads, like the id above, rather than rewritten here.
+	if version == 4:
+		version = 5
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)
