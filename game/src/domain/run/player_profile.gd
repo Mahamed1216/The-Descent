@@ -78,19 +78,12 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)
 
-	# Written into the ledger rather than added to the balance and forgotten.
-	# Extraction is the largest source of currency in the game, so a settlement
-	# that moved the balance without recording it would be the single biggest
-	# hole in the audit - and the one the audit would be most needed to find.
-	if result.currency_reward > 0:
-		balance += result.currency_reward
-		ledger.append(
-			LedgerEntry.Kind.CREDIT,
-			result.currency_reward,
-			&"extraction",
-			"run:%s" % run_id,
-			balance
-		)
+	# A settled run moves no currency. Extraction used to pay out here, and
+	# decision 0013 took that away: the token is hard capped, and at a thousand
+	# concurrent players a reward on every extraction issues about eight million
+	# a day, which empties a hundred million treasury inside a fortnight. A fixed
+	# supply cannot fund a faucet, so a run pays in loot and currency reaches a
+	# player through a contract, a bounty, or somebody buying what they found.
 	_consume_policies(result.policies_used)
 
 	changed.emit()

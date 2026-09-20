@@ -15,10 +15,8 @@ func _provider(opening: int = 0) -> LocalEconomyProvider:
 	return LocalEconomyProvider.new(profile)
 
 
-func _settlement(reward: int) -> RunSettlement.Result:
-	var result: RunSettlement.Result = RunSettlement.Result.new()
-	result.currency_reward = reward
-	return result
+func _settlement() -> RunSettlement.Result:
+	return RunSettlement.Result.new()
 
 
 func test_a_fresh_economy_is_empty_and_consistent() -> void:
@@ -102,24 +100,13 @@ func test_a_key_spent_before_a_save_is_still_spent_after_loading_it() -> void:
 	assert_bool(after.is_consistent()).is_true()
 
 
-func test_a_run_reward_is_written_down_like_everything_else() -> void:
-	# Extraction is the largest source of currency in the game. A settlement
-	# that moved the balance without recording it would be the biggest hole in
-	# the audit, and the one the audit would be most needed to find.
+func test_settling_a_run_moves_no_currency_at_all() -> void:
+	# Extraction used to be the largest source of currency in the game, and
+	# decision 0013 removed it: a hard capped supply cannot fund a faucet. A
+	# settlement now touches items and nothing else, so the ledger stays empty.
 	var profile: PlayerProfile = PlayerProfile.new()
 	var economy: LocalEconomyProvider = LocalEconomyProvider.new(profile)
-	profile.settle("run-1", _settlement(320))
-
-	assert_int(economy.get_balance()).is_equal(320)
-	assert_int(economy.get_ledger().size()).is_equal(1)
-	assert_str(economy.get_ledger().last().reason_id).is_equal("extraction")
-	assert_bool(economy.is_consistent()).is_true()
-
-
-func test_a_run_that_paid_nothing_writes_nothing() -> void:
-	var profile: PlayerProfile = PlayerProfile.new()
-	var economy: LocalEconomyProvider = LocalEconomyProvider.new(profile)
-	profile.settle("run-1", _settlement(0))
+	profile.settle("run-1", _settlement())
 
 	assert_int(economy.get_balance()).is_equal(0)
 	assert_bool(economy.get_ledger().is_empty()).is_true()
@@ -128,20 +115,21 @@ func test_a_run_that_paid_nothing_writes_nothing() -> void:
 
 func test_the_books_balance_across_a_session_of_play() -> void:
 	# The property the ledger exists for, exercised the way the game exercises
-	# it: earn, spend, retry, earn again, and check the history still explains
-	# the number.
+	# it: arrive with currency, spend, retry, settle a run, and check the
+	# history still explains the number. A bounty is what a credit will be once
+	# contracts exist; a settled run contributes nothing either way.
 	var profile: PlayerProfile = PlayerProfile.new()
 	var economy: LocalEconomyProvider = LocalEconomyProvider.new(profile)
 
-	profile.settle("run-1", _settlement(500))
+	economy.credit(700, &"bounty", "bounty:1")
 	economy.try_spend(120, &"repair", "mend:1")
 	economy.try_spend(120, &"repair", "mend:1")
 	economy.try_spend(60, &"insurance", "insure:9")
-	profile.settle("run-2", _settlement(200))
+	profile.settle("run-2", _settlement())
 	economy.try_spend(9_999, &"surgery", "surgery:1")
 
 	assert_int(economy.get_balance()).is_equal(520)
-	assert_int(economy.get_ledger().size()).is_equal(4)
+	assert_int(economy.get_ledger().size()).is_equal(3)
 	assert_bool(economy.get_ledger().is_gapless()).is_true()
 	(
 		assert_bool(economy.is_consistent())

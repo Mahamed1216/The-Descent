@@ -181,9 +181,8 @@ func _on_player_died() -> void:
 ## Settlement is refused for a run id already paid, so arriving here twice by any
 ## route cannot duplicate anything.
 func _settle(outcome: int) -> void:
-	var reward: int = Profile.reward_for_depth(RunState.floor_number)
 	var result: RunSettlement.Result = RunSettlement.settle(
-		RunState.carried, outcome, Profile.data.policies, reward
+		RunState.carried, outcome, Profile.data.policies
 	)
 	var gained: Array[ItemInstance] = Profile.settle_run(RunState.run_id, result)
 

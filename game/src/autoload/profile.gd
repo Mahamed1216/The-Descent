@@ -22,14 +22,6 @@ signal changed
 const SLOT: String = "player"
 const CATALOGUE_PATH: String = "res://src/resources/items/catalogue.tres"
 
-## What extracting pays, before any per floor scaling. A placeholder economy
-## number: the real curve needs simulation and owner approval, per the token
-## requirements, and none of it touches a real token.
-const EXTRACTION_REWARD: int = 25
-
-## Paid per floor descended, so going deeper is worth the risk.
-const REWARD_PER_DEPTH: int = 15
-
 var data: PlayerProfile = PlayerProfile.new()
 
 var _catalogue: ItemCatalogue = null
@@ -121,11 +113,6 @@ func settle_run(run_id: String, result: RunSettlement.Result) -> Array[ItemInsta
 	var gained: Array[ItemInstance] = data.settle(run_id, result)
 	save_profile()
 	return gained
-
-
-## What extracting from [param depth] pays.
-func reward_for_depth(depth: int) -> int:
-	return EXTRACTION_REWARD + REWARD_PER_DEPTH * maxi(0, depth - 1)
 
 
 ## Clears the profile and the file behind it. For tests and for a fresh start.

@@ -59,23 +59,25 @@ func _ids(items: Array[ItemInstance]) -> Array[String]:
 
 func test_extracting_brings_everything_home() -> void:
 	var result: RunSettlement.Result = RunSettlement.settle(
-		_carried(), RunOutcome.Kind.EXTRACTED, [], 40
+		_carried(), RunOutcome.Kind.EXTRACTED, []
 	)
 
 	assert_array(_ids(result.to_stash)).is_equal(["iron_sword", "knight_cuirass"])
 	assert_array(result.lost).is_empty()
-	assert_int(result.currency_reward).is_equal(40)
 
 
-func test_only_extraction_pays_a_reward() -> void:
-	for outcome in [RunOutcome.Kind.DIED, RunOutcome.Kind.ABANDONED]:
-		var result: RunSettlement.Result = RunSettlement.settle(_carried(), outcome, [], 500)
+func test_no_outcome_pays_any_currency() -> void:
+	# Decision 0013 took the faucet out of play: a hard capped supply cannot fund
+	# one. A run pays in loot, and currency reaches a player through a contract, a
+	# bounty, or somebody buying what they found.
+	for outcome in [RunOutcome.Kind.EXTRACTED, RunOutcome.Kind.DIED, RunOutcome.Kind.ABANDONED]:
+		var result: RunSettlement.Result = RunSettlement.settle(_carried(), outcome, [])
 		(
-			assert_int(result.currency_reward)
+			assert_bool("currency_reward" in result)
 			. override_failure_message(
-				"a run that ended in %s still paid out" % RunOutcome.to_name(outcome)
+				"settling %s still reports currency" % RunOutcome.to_name(outcome)
 			)
-			. is_equal(0)
+			. is_false()
 		)
 
 
@@ -270,10 +272,9 @@ func test_settling_nothing_is_harmless() -> void:
 
 func test_an_empty_run_extracts_with_nothing() -> void:
 	var result: RunSettlement.Result = RunSettlement.settle(
-		CarriedLoadout.new(), RunOutcome.Kind.EXTRACTED, [], 10
+		CarriedLoadout.new(), RunOutcome.Kind.EXTRACTED, []
 	)
 	assert_array(result.to_stash).is_empty()
-	assert_int(result.currency_reward).is_equal(10)
 
 
 func test_cover_survives_a_restart() -> void:

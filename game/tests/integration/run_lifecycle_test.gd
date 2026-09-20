@@ -147,7 +147,7 @@ func test_descending_does_not_pay_the_stash() -> void:
 # --- Extracting ----------------------------------------------------------------
 
 
-func test_extracting_banks_the_run_and_pays_a_reward() -> void:
+func test_extracting_banks_the_run_and_pays_no_currency() -> void:
 	await _enter_floor()
 	_player().get_node("Equipment").try_pick_up(_item(CUIRASS))
 
@@ -159,7 +159,13 @@ func test_extracting_banks_the_run_and_pays_a_reward() -> void:
 		. override_failure_message("extracting did not put the run's loot in the stash")
 		. is_greater(0)
 	)
-	assert_int(Profile.data.balance).is_greater(0)
+	# A run pays in loot and nothing else. Decision 0013 removed the faucet,
+	# because a hard capped supply cannot fund one.
+	(
+		assert_int(Profile.data.balance)
+		. override_failure_message("extracting paid currency, which nothing should")
+		. is_equal(0)
+	)
 
 
 func test_what_was_worn_is_banked_too() -> void:
@@ -173,14 +179,12 @@ func test_what_was_worn_is_banked_too() -> void:
 	assert_int(Profile.data.stash.get_count()).is_equal(worn)
 
 
-func test_a_deeper_run_pays_more_for_the_same_trip() -> void:
+func test_going_deeper_does_not_pay_more_because_nothing_pays() -> void:
+	# Depth used to raise the extraction reward. It buys better loot now, and
+	# only better loot: there is no depth at which a run hands over currency.
 	await _enter_floor()
-	var shallow: int = Profile.reward_for_depth(RunState.floor_number)
 	_floor.get("_built").extraction.interact(_player())
-	var earned_shallow: int = Profile.data.balance
-
-	assert_int(earned_shallow).is_equal(shallow)
-	assert_int(Profile.reward_for_depth(4)).is_greater(earned_shallow)
+	assert_int(Profile.data.balance).is_equal(0)
 
 
 # --- Dying ---------------------------------------------------------------------

@@ -24,10 +24,9 @@ func _item(id: StringName) -> ItemInstance:
 	return ItemInstance.new(Profile.get_catalogue().find_definition(id))
 
 
-func _extracted(items: Array[ItemInstance], reward: int = 25) -> RunSettlement.Result:
+func _extracted(items: Array[ItemInstance]) -> RunSettlement.Result:
 	var result: RunSettlement.Result = RunSettlement.Result.new()
 	result.to_stash = items
-	result.currency_reward = reward
 	return result
 
 
@@ -41,7 +40,8 @@ func test_extracted_loot_reaches_the_stash() -> void:
 
 	assert_int(gained.size()).is_equal(2)
 	assert_int(Profile.data.stash.get_count()).is_equal(2)
-	assert_int(Profile.data.balance).is_equal(25)
+	# Loot, and only loot. Decision 0013 removed the extraction reward.
+	assert_int(Profile.data.balance).is_equal(0)
 
 
 func test_extracted_loot_survives_a_reload() -> void:
@@ -60,7 +60,7 @@ func test_extracted_loot_survives_a_reload() -> void:
 		)
 		. is_equal(1)
 	)
-	assert_int(Profile.data.balance).is_equal(25)
+	assert_int(Profile.data.balance).is_equal(0)
 
 
 func test_an_items_condition_survives_the_stash() -> void:
@@ -92,11 +92,6 @@ func test_settling_the_same_run_twice_does_not_duplicate_anything() -> void:
 		assert_int(Profile.data.stash.get_count())
 		. override_failure_message("the same run paid out twice and duplicated an item")
 		. is_equal(1)
-	)
-	(
-		assert_int(Profile.data.balance)
-		. override_failure_message("the same run paid its reward twice")
-		. is_equal(25)
 	)
 
 
@@ -159,7 +154,7 @@ func test_an_interrupted_save_leaves_the_previous_profile_intact() -> void:
 		)
 		. is_equal(1)
 	)
-	assert_int(Profile.data.balance).is_equal(25)
+	assert_int(Profile.data.balance).is_equal(0)
 
 
 func test_a_corrupt_profile_is_reported_and_never_overwritten() -> void:
@@ -228,5 +223,9 @@ func test_a_negative_spend_is_refused_rather_than_paying_the_player() -> void:
 	assert_int(Profile.data.balance).is_equal(10)
 
 
-func test_deeper_runs_pay_more() -> void:
-	assert_int(Profile.reward_for_depth(3)).is_greater(Profile.reward_for_depth(1))
+func test_settling_a_run_pays_no_currency_however_deep_it_went() -> void:
+	# Decision 0013. A run pays in loot; the faucet is gone because a hard capped
+	# supply cannot fund one.
+	var before: int = Profile.data.balance
+	Profile.settle_run("deep-run", _extracted([_item(SWORD)]))
+	assert_int(Profile.data.balance).is_equal(before)

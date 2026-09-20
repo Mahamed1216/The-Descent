@@ -13,6 +13,7 @@ import type { Database } from './db.js';
 import type { Cache } from './redis.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { registerObservability } from './observability.js';
+import { registerEconomyRoutes } from './economy/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -99,6 +100,7 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
 
   registerObservability(app, { db, cache });
   registerAuthRoutes(app, { db, cache, config });
+  registerEconomyRoutes(app, { db, cache });
 
   return app;
 }

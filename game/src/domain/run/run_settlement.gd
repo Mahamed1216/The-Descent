@@ -19,7 +19,7 @@ extends RefCounted
 ## 2. a relic with charges left protects the rest, and spends exactly one
 ## 3. otherwise a loss forfeits everything carried and worn
 ## 4. insurance returns forfeited items nobody else looted
-## 5. extraction returns everything and pays a reward
+## 5. extraction returns everything
 ## [/codeblock]
 
 
@@ -40,9 +40,6 @@ class Result:
 	## Policies that were used up, whether or not they paid out.
 	var policies_used: Array[InsurancePolicy] = []
 
-	## Currency earned. Only extraction pays.
-	var currency_reward: int = 0
-
 	## Relic charges spent protecting the run.
 	var charges_spent: int = 0
 
@@ -51,17 +48,20 @@ class Result:
 
 	func describe() -> String:
 		return (
-			"%d to stash, %d lost, %d insured, %d currency"
-			% [to_stash.size(), lost.size(), returned_by_insurance.size(), currency_reward]
+			"%d to stash, %d lost, %d insured"
+			% [to_stash.size(), lost.size(), returned_by_insurance.size()]
 		)
 
 
 ## Works out what a finished run is worth.
 ##
-## [param policies] are the policies in force. [param reward] is what extracting
-## pays; a loss pays nothing regardless.
+## [param policies] are the policies in force.
+##
+## Nothing here pays currency. A run pays out in loot: decision 0013 took the
+## faucet out of play entirely, because a hard capped supply cannot fund one.
+## Currency reaches a player through a contract, a bounty or another player.
 static func settle(
-	carried: CarriedLoadout, outcome: int, policies: Array[InsurancePolicy] = [], reward: int = 0
+	carried: CarriedLoadout, outcome: int, policies: Array[InsurancePolicy] = []
 ) -> Result:
 	var result: Result = Result.new()
 	if carried == null:
@@ -73,9 +73,8 @@ static func settle(
 	var at_risk: Array[ItemInstance] = carried.items_at_risk()
 
 	if not RunOutcome.is_loss(outcome):
-		# 5. Extraction. Everything comes home and the run pays out.
+		# 5. Extraction. Everything comes home.
 		result.to_stash.append_array(at_risk)
-		result.currency_reward = maxi(0, reward)
 		return result
 
 	# 2. A relic spends one charge to save the lot.
