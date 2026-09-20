@@ -47,3 +47,17 @@ func credit(_amount: int, _reason_id: StringName, _key: String) -> EconomyResult
 ## Whether [param key] has already been applied.
 func has_applied(_key: String) -> bool:
 	return false
+
+
+## The history behind the balance. Never null.
+##
+## Part of the interface rather than of the local mock, because the server that
+## replaces it will have one too, and the screens that read a history should not
+## have to be rewritten when the history starts coming from somewhere else.
+func get_ledger() -> Ledger:
+	return Ledger.new()
+
+
+## Whether the balance still matches the history that produced it.
+func is_consistent() -> bool:
+	return true

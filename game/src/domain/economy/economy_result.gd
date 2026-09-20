@@ -21,10 +21,18 @@ var reason: int = Reason.OK
 ## Balance after the request, whether or not it changed anything.
 var balance: int = 0
 
+## The ledger entry this settled, empty when nothing was written down.
+##
+## Set on a duplicate too, and to the same value: asking twice is answered with
+## what happened the first time rather than with silence, which is what makes a
+## retry safe to send.
+var transaction_id: String = ""
 
-func _init(outcome: int = Reason.OK, new_balance: int = 0) -> void:
+
+func _init(outcome: int = Reason.OK, new_balance: int = 0, transaction: String = "") -> void:
 	reason = outcome
 	balance = new_balance
+	transaction_id = transaction
 
 
 func is_ok() -> bool:

@@ -126,7 +126,7 @@ func test_the_interface_only_asks_for_letters_that_exist() -> void:
 	var written: String = (
 		"PACK WORN STASH TAKING IN SAFE BOX"
 		+ "LMB take and place   R turn   RMB put back   Tab close"
-		+ "Q insure  U upgrade  O surgery  E descend"
+		+ "Q insure  C mend  U upgrade  O surgery  E descend"
 		+ "weapon offhand head chest hands legs feet back accessory light"
 		+ "0123456789 kg coin floor holding / . , ' % -"
 		+ "Iron Sword Bone Dagger Rusted Axe Iron Hammer Pitch Torch Bone Lantern"

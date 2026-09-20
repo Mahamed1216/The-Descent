@@ -91,6 +91,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("upgrade_item"):
 		upgrade_held()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("repair_item"):
+		repair_held()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("organ_surgery"):
 		operate()
 		get_viewport().set_input_as_handled()
@@ -150,6 +153,31 @@ func upgrade_held() -> bool:
 
 	# Straight back into the hand the torch was in.
 	_cursor.replace_held(result.upgraded)
+	_say(result.describe())
+	refresh()
+	return true
+
+
+## Mends the item in hand, for currency.
+##
+## In place rather than replaced, so the sword a player has been carrying for
+## three floors is still that sword afterwards. The idempotency key names the
+## instance and the condition it was at, so holding the key down repairs once
+## and then refuses, while a genuinely second repair after more wear is a
+## different request and goes through.
+func repair_held() -> bool:
+	var item: ItemInstance = _cursor.get_item()
+	if not Repair.can_repair(item):
+		_say("nothing in hand worth mending")
+		return false
+
+	var price: int = Repair.cost_of(item)
+	var key: String = "repair:%d:%d" % [item.get_instance_id(), roundi(item.condition * 1000.0)]
+	var result: Repair.Result = Repair.repair(item, _economy, key)
+	if not result.is_ok():
+		_say("cannot afford %d to mend that" % price)
+		return false
+
 	_say(result.describe())
 	refresh()
 	return true

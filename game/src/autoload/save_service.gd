@@ -166,6 +166,16 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 			working["profile"] = {}
 		version = 2
 
+	# v2 has a balance and no history behind it. The balance is real, so it
+	# becomes the opening balance rather than being zeroed or explained away with
+	# invented entries; the ledger then audits from the first real transaction.
+	if version == 2:
+		var profile: Dictionary = working.get("profile", {})
+		profile["opening_balance"] = maxi(0, int(profile.get("balance", 0)))
+		profile["ledger"] = []
+		working["profile"] = profile
+		version = 3
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)

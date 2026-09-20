@@ -17,9 +17,6 @@ extends EconomyProvider
 
 var _profile: PlayerProfile
 
-## Idempotency keys already applied, so a double click charges once.
-var _applied: Dictionary = {}
-
 
 func _init(profile: PlayerProfile) -> void:
 	_profile = profile
@@ -29,8 +26,26 @@ func get_balance() -> int:
 	return 0 if _profile == null else _profile.balance
 
 
+## The history behind the balance. Never null, so a caller need not check.
+func get_ledger() -> Ledger:
+	return Ledger.new() if _profile == null else _profile.ledger
+
+
+## Whether the balance still matches the history that produced it.
+##
+## Currency that moved without being written down is the one failure a local
+## economy cannot detect any other way, so it is checkable rather than assumed.
+func is_consistent() -> bool:
+	return _profile == null or _profile.ledger.audit(_profile.balance, _profile.opening_balance)
+
+
+## Whether [param key] has already been settled.
+##
+## Answered by the ledger, which is saved, so a request settled before a restart
+## is still refused after one. It used to be a dictionary held in memory, which
+## meant quitting the game cleared every idempotency key the session had.
 func has_applied(key: String) -> bool:
-	return _applied.has(key)
+	return _profile != null and _profile.ledger.has_key(key)
 
 
 func try_spend(amount: int, reason_id: StringName, key: String) -> EconomyResult:
@@ -38,15 +53,13 @@ func try_spend(amount: int, reason_id: StringName, key: String) -> EconomyResult
 		return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
 	if amount <= 0:
 		return EconomyResult.new(EconomyResult.Reason.INVALID_AMOUNT, _profile.balance)
-	if has_applied(key):
-		return EconomyResult.new(EconomyResult.Reason.ALREADY_APPLIED, _profile.balance)
+	var settled: EconomyResult = _already_settled(key)
+	if settled != null:
+		return settled
 	if not _profile.try_spend(amount):
 		return EconomyResult.new(EconomyResult.Reason.INSUFFICIENT_FUNDS, _profile.balance)
 
-	_record(key)
-	Log.info("Economy", "spent %d on %s" % [amount, reason_id])
-	balance_changed.emit(_profile.balance)
-	return EconomyResult.new(EconomyResult.Reason.OK, _profile.balance)
+	return _record(LedgerEntry.Kind.SPEND, amount, reason_id, key)
 
 
 func credit(amount: int, reason_id: StringName, key: String) -> EconomyResult:
@@ -54,21 +67,36 @@ func credit(amount: int, reason_id: StringName, key: String) -> EconomyResult:
 		return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
 	if amount <= 0:
 		return EconomyResult.new(EconomyResult.Reason.INVALID_AMOUNT, _profile.balance)
-	if has_applied(key):
-		return EconomyResult.new(EconomyResult.Reason.ALREADY_APPLIED, _profile.balance)
+	var settled: EconomyResult = _already_settled(key)
+	if settled != null:
+		return settled
 
 	_profile.credit(amount)
-	_record(key)
-	Log.info("Economy", "credited %d from %s" % [amount, reason_id])
-	balance_changed.emit(_profile.balance)
-	return EconomyResult.new(EconomyResult.Reason.OK, _profile.balance)
+	return _record(LedgerEntry.Kind.CREDIT, amount, reason_id, key)
 
 
-## Remembers a key.
+## The answer to a request that has already been settled, or [code]null[/code].
 ##
-## Kept in memory only. A key that survived a restart would need the immutable
-## ledger this is standing in for, and pretending otherwise would make Phase 8
-## look like it had less to do than it does.
-func _record(key: String) -> void:
-	if not key.is_empty():
-		_applied[key] = true
+## Carries the original transaction id, so a caller that retries is told what
+## happened the first time rather than only that it was refused.
+func _already_settled(key: String) -> EconomyResult:
+	var existing: LedgerEntry = _profile.ledger.find_by_key(key)
+	if existing == null:
+		return null
+	return EconomyResult.new(
+		EconomyResult.Reason.ALREADY_APPLIED, _profile.balance, existing.transaction_id
+	)
+
+
+## Writes the movement down, after the balance has already moved.
+##
+## In that order deliberately: the entry records the balance it produced, so the
+## audit compares the ledger against the thing it is meant to explain.
+func _record(kind: int, amount: int, reason_id: StringName, key: String) -> EconomyResult:
+	var entry: LedgerEntry = _profile.ledger.append(kind, amount, reason_id, key, _profile.balance)
+	var transaction: String = "" if entry == null else entry.transaction_id
+	Log.info(
+		"Economy", "%s %d for %s [%s]" % [LedgerEntry.KINDS[kind], amount, reason_id, transaction]
+	)
+	balance_changed.emit(_profile.balance)
+	return EconomyResult.new(EconomyResult.Reason.OK, _profile.balance, transaction)

@@ -1,0 +1,119 @@
+class_name Repair
+extends RefCounted
+## Paying to undo wear.
+##
+## The currency sink Phase 8 asks for, and the one [Condition] was written
+## expecting: "condition is applied last in the resolution pipeline and only to
+## performance", so a worn item is a weaker item with a price on getting it back.
+##
+## Priced off what the repair is worth rather than off a flat fee. Restoring a
+## battered Legendary recovers far more than restoring a battered dagger, so it
+## costs far more; a flat fee would make repairing cheap items pointless and
+## repairing expensive ones free money.
+##
+## [b]Not a way to make an item better than it was.[/b] Condition is capped at
+## one and quality is untouched, so repeated repairs converge on the item the
+## player already owns rather than climbing.
+##
+## Everything it spends goes through [EconomyProvider], so the day the
+## authoritative server owns balances this needs no change beyond which provider
+## it is handed. No token, no chain, no network.
+
+## Below this much wear, repairing is refused rather than sold.
+##
+## A player clicking repair on a nearly pristine sword is not making a decision,
+## they are rounding a number, and charging them for it is the kind of sink that
+## reads as a tax rather than as a choice.
+const MINIMUM_WEAR: float = 0.1
+
+## Smallest repair worth charging for, mirroring the insurance floor.
+const MINIMUM_COST: int = 3
+
+## What one point of recovered condition costs, as a fraction of what the item
+## would be worth fully repaired.
+##
+## Under one, so repairing is always worth more than it costs in raw value. The
+## sink is paid for in currency the player would otherwise hoard, not in making
+## upkeep a losing trade.
+const COST_FRACTION: float = 0.55
+
+
+## What a completed repair produced, or why it did not happen.
+class Result:
+	extends RefCounted
+
+	var repaired: ItemInstance = null
+	var spent: int = 0
+	var restored: float = 0.0
+	var reason: int = EconomyResult.Reason.OK
+
+	func is_ok() -> bool:
+		return repaired != null
+
+	func describe() -> String:
+		if is_ok():
+			return "repaired %s for %d" % [repaired.get_display_name(), spent]
+		return EconomyResult.REASONS[reason] if reason < EconomyResult.REASONS.size() else "refused"
+
+
+## Whether [param item] is worn enough to be worth repairing.
+static func can_repair(item: ItemInstance) -> bool:
+	return item != null and item.definition != null and wear_of(item) >= MINIMUM_WEAR
+
+
+## How much condition [param item] has lost, from 0 to 1.
+static func wear_of(item: ItemInstance) -> float:
+	if item == null:
+		return 0.0
+	return clampf(1.0 - item.condition, 0.0, 1.0)
+
+
+## What repairing [param item] costs, or zero if it cannot be repaired.
+##
+## Measured against what the item will be worth once mended, so the price tracks
+## the thing being bought rather than the wreck being traded in.
+static func cost_of(item: ItemInstance) -> int:
+	if not can_repair(item):
+		return 0
+	return maxi(MINIMUM_COST, roundi(_value_when_whole(item) * wear_of(item) * COST_FRACTION))
+
+
+## Spends the currency and mends [param item] in place.
+##
+## In place, unlike [LightUpgrade], because a repaired sword is the same sword:
+## its affixes, its quality and anything a player has grown attached to about it
+## all survive, which is the difference between mending something and replacing
+## it. Nothing is spent unless the repair happens.
+static func repair(item: ItemInstance, economy: EconomyProvider, key: String) -> Result:
+	var result: Result = Result.new()
+
+	if economy == null:
+		result.reason = EconomyResult.Reason.NO_PROVIDER
+		return result
+	if not can_repair(item):
+		result.reason = EconomyResult.Reason.INVALID_AMOUNT
+		return result
+
+	var price: int = cost_of(item)
+	var payment: EconomyResult = economy.try_spend(price, &"repair", key)
+	if not payment.is_ok():
+		result.reason = payment.reason
+		return result
+
+	result.restored = wear_of(item)
+	item.set_condition(Condition.repaired(item.condition, result.restored))
+	result.repaired = item
+	result.spent = price
+	return result
+
+
+## What [param item] would be worth at full condition.
+##
+## Read through [ItemValue] with the wear taken back out, rather than
+## recomputed, so the price of a repair and the price of everything else come
+## from one table. Two ways of valuing an item is an arbitrage.
+static func _value_when_whole(item: ItemInstance) -> float:
+	var wear: float = Condition.performance_multiplier(item.condition)
+	if wear <= 0.0:
+		return float(ItemValue.market_value(item))
+	return float(ItemValue.market_value(item)) / wear

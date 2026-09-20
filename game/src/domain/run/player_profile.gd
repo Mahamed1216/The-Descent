@@ -31,6 +31,18 @@ var stash: InventoryGrid = InventoryGrid.new(STASH_WIDTH, STASH_HEIGHT)
 ## once the authoritative server exists.
 var balance: int = 0
 
+## What the balance was before the ledger's first entry.
+##
+## Zero for a new player and for every profile created since Phase 8. It exists
+## for the one case that would otherwise fail the audit forever: a save written
+## before there was a ledger, whose balance is real but whose history is not
+## recorded anywhere. Migration sets this to that balance, so the entries after
+## it still add up.
+var opening_balance: int = 0
+
+## Every movement of currency, in order. Append only; see [Ledger].
+var ledger: Ledger = Ledger.new()
+
 var policies: Array[InsurancePolicy] = []
 
 ## The organ currently installed, or [code]null[/code]. One at a time.
@@ -66,7 +78,19 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)
 
-	balance += result.currency_reward
+	# Written into the ledger rather than added to the balance and forgotten.
+	# Extraction is the largest source of currency in the game, so a settlement
+	# that moved the balance without recording it would be the single biggest
+	# hole in the audit - and the one the audit would be most needed to find.
+	if result.currency_reward > 0:
+		balance += result.currency_reward
+		ledger.append(
+			LedgerEntry.Kind.CREDIT,
+			result.currency_reward,
+			&"extraction",
+			"run:%s" % run_id,
+			balance
+		)
 	_consume_policies(result.policies_used)
 
 	changed.emit()
@@ -135,6 +159,8 @@ func to_dictionary() -> Dictionary:
 	return {
 		"stash": stash.to_dictionary(),
 		"balance": balance,
+		"opening_balance": opening_balance,
+		"ledger": ledger.to_array(),
 		"policies": saved_policies,
 		"settled_runs": _settled_runs.keys(),
 		"installed_organ": {} if installed_organ == null else installed_organ.to_dictionary(),
@@ -144,6 +170,8 @@ func to_dictionary() -> Dictionary:
 func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 	stash = InventoryGrid.from_dictionary(data.get("stash", {}), catalogue)
 	balance = maxi(0, int(data.get("balance", 0)))
+	opening_balance = maxi(0, int(data.get("opening_balance", 0)))
+	ledger = Ledger.from_array(data.get("ledger", []))
 
 	policies = []
 	for entry: Variant in data.get("policies", []):

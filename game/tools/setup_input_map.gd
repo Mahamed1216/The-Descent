@@ -37,6 +37,7 @@ func _initialize() -> void:
 		"insure_item": [KEY_Q],
 		"upgrade_item": [KEY_U],
 		"organ_surgery": [KEY_O],
+		"repair_item": [KEY_C],
 		"map": [KEY_M],
 		"pause": [KEY_ESCAPE],
 		# Developer tools, used in debug builds only.

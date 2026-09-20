@@ -116,3 +116,39 @@ func test_loaded_document_always_carries_current_version() -> void:
 	SaveService.save_slot(SLOT, {"a": 1})
 	var data: Dictionary = SaveService.load_slot(SLOT)["data"]
 	assert_int(int(data["save_version"])).is_equal(GameVersion.SAVE_FORMAT_VERSION)
+
+
+func test_a_v2_save_keeps_its_balance_and_gains_a_ledger_to_match() -> void:
+	# A file written before there was a ledger has a real balance and no history
+	# behind it. Zeroing the balance would rob the player; inventing entries to
+	# explain it would put fiction in an audit trail. It becomes the opening
+	# balance instead, and the ledger audits from the first real transaction.
+	var path: String = SaveService.slot_path(SLOT)
+	DirAccess.make_dir_recursive_absolute(SaveService.SAVE_DIR)
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(
+		JSON.stringify({"save_version": 2, "profile": {"balance": 1240, "stash": {}}})
+	)
+	file.close()
+
+	var loaded: Dictionary = SaveService.load_slot(SLOT)
+	assert_int(int(loaded["status"])).is_equal(SaveService.Status.OK)
+
+	var profile_data: Dictionary = loaded["data"]["profile"]
+	assert_int(int(profile_data["balance"])).is_equal(1240)
+	assert_int(int(profile_data["opening_balance"])).is_equal(1240)
+	assert_array(profile_data["ledger"]).is_empty()
+
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.from_dictionary(profile_data, Profile.get_catalogue())
+	var economy: LocalEconomyProvider = LocalEconomyProvider.new(profile)
+	(
+		assert_bool(economy.is_consistent())
+		. override_failure_message("a migrated save does not audit")
+		. is_true()
+	)
+
+	# And it keeps auditing once real transactions start arriving.
+	economy.try_spend(40, &"repair", "mend:1")
+	assert_int(economy.get_balance()).is_equal(1200)
+	assert_bool(economy.is_consistent()).is_true()
