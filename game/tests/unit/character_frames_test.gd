@@ -150,3 +150,29 @@ func _painted(cell: Vector2i) -> ImageTexture:
 	var image: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
 	return ImageTexture.create_from_image(image)
+
+
+func test_a_pose_that_holds_says_so() -> void:
+	# Read every frame by CharacterArt, because Godot reports a finished
+	# animation as not playing and it would otherwise be started again.
+	for pose in [&"attack", &"hit", &"death"]:
+		(
+			assert_bool(CharacterFrames.plays_once(pose))
+			. override_failure_message("%s should hold rather than repeat" % pose)
+			. is_true()
+		)
+	for pose in [&"idle", &"walk", &"block"]:
+		assert_bool(CharacterFrames.plays_once(pose)).is_false()
+
+
+func test_the_poses_that_hold_are_the_ones_that_do_not_loop() -> void:
+	# Two lists of the same fact would drift. This is the one that would show it.
+	var frames: SpriteFrames = CharacterFrames.build(null, Vector2i(64, 64))
+	for facing in CharacterFrames.FACINGS:
+		for pose: StringName in CharacterFrames.POSES.keys():
+			var name: StringName = CharacterFrames.name_of(pose, facing)
+			(
+				assert_bool(frames.get_animation_loop(name))
+				. override_failure_message("%s loops when plays_once says it holds" % name)
+				. is_equal(not CharacterFrames.plays_once(pose))
+			)

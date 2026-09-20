@@ -122,3 +122,56 @@ func test_a_heading_becomes_one_of_the_four_facings() -> void:
 	# the one whose swing is easiest to judge.
 	assert_that(CharacterArt.facing_of(Vector2(1.0, -1.0))).is_equal(&"east")
 	assert_that(CharacterArt.facing_of(Vector2(-1.0, 1.0))).is_equal(&"west")
+
+
+func test_a_death_plays_once_and_stays_where_it_stopped() -> void:
+	# The bug this is here for: a skeleton died, crumbled, and then died again,
+	# for ever. Godot reports a finished animation as not playing, the visual
+	# asks for its pose every frame, and `play` restarted anything that had
+	# stopped - which was only ever visible on the poses meant to hold.
+	var cell: Vector2i = Vector2i(64, 64)
+	var sprite: AnimatedSprite2D = _sprite(cell)
+
+	CharacterArt.play(sprite, &"death", &"south")
+	assert_bool(sprite.is_playing()).is_true()
+
+	# Let it run out, the way a real death does. Waited on the clock rather than
+	# on a frame count, because a headless frame is not a sixtieth of a second.
+	await get_tree().create_timer(1.0).timeout
+	assert_bool(sprite.is_playing()).is_false()
+
+	var resting: int = sprite.frame
+	# Asked again and again, exactly as the visual asks every frame.
+	for i in 5:
+		CharacterArt.play(sprite, &"death", &"south")
+		await get_tree().process_frame
+
+	(
+		assert_bool(sprite.is_playing())
+		. override_failure_message("the death animation started itself again")
+		. is_false()
+	)
+	assert_int(sprite.frame).is_equal(resting)
+
+
+func test_a_pose_that_loops_is_still_kept_running() -> void:
+	# The other half: the restart is what keeps a walk going, so removing it
+	# entirely would have traded one bug for another.
+	var sprite: AnimatedSprite2D = _sprite(Vector2i(64, 64))
+	CharacterArt.play(sprite, &"walk", &"south")
+	sprite.stop()
+
+	CharacterArt.play(sprite, &"walk", &"south")
+	assert_bool(sprite.is_playing()).is_true()
+
+
+func test_changing_pose_after_a_death_still_works() -> void:
+	# Holding must not mean stuck: a corpse that is reused, or a character that
+	# is revived in some later mode, has to be able to move again.
+	var sprite: AnimatedSprite2D = _sprite(Vector2i(64, 64))
+	CharacterArt.play(sprite, &"death", &"south")
+	await get_tree().create_timer(1.0).timeout
+
+	CharacterArt.play(sprite, &"idle", &"south")
+	assert_str(sprite.animation).is_equal(CharacterFrames.name_of(&"idle", &"south"))
+	assert_bool(sprite.is_playing()).is_true()

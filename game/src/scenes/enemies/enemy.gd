@@ -40,6 +40,17 @@ const SCAN_SPEED: float = 0.9
 ## How far either side of its resting facing an idle creature looks.
 const SCAN_ARC: float = 0.7
 
+## How close a creature will hold while it has no swing ready, as a share of its
+## own reach. Above one, so it waits just outside the range it would be hit at.
+const HOLD_RATIO: float = 1.25
+
+## How much of that holding is sideways rather than backwards. Mostly sideways,
+## so it circles rather than retreats and stays something to be dealt with.
+const CIRCLE_BIAS: float = 0.85
+
+## How hard it gives ground while circling.
+const GIVE_GROUND: float = 0.45
+
 @export var definition: EnemyDefinition
 
 ## Stable index assigned by [FloorBuilder] in spawn order, handed to the corpse
@@ -55,6 +66,10 @@ var _resting_facing: Vector2 = Vector2.DOWN
 var _scan_phase: float = 0.0
 var _sense_accumulator: float = 0.0
 var _attack_cooldown_left: float = 0.0
+
+## Which way round this creature works while it waits. Fixed per creature, so
+## two of them do not orbit in lockstep.
+var _circle_direction: float = 1.0
 var _swing_elapsed: float = 0.0
 var _swinging: bool = false
 var _swing_landed: bool = false
@@ -94,6 +109,7 @@ func _ready() -> void:
 	var spread: int = absi(DeterministicRng.fnv1a_64(str(get_path())) % 1000)
 	_sense_accumulator = float(spread) * 0.001 / SENSE_HZ
 	_scan_phase = float(spread) * 0.001 * TAU
+	_circle_direction = 1.0 if spread % 2 == 0 else -1.0
 
 	_combat.died.connect(_on_died)
 	_combat.staggered.connect(_on_staggered)
@@ -221,6 +237,16 @@ func _process_behaviour(delta: float) -> void:
 	if _try_attack(distance):
 		return
 
+	# Nothing ready to swing with, and close enough to be hit. Give ground and
+	# work round rather than standing in the player's face waiting for a
+	# cooldown, which is what made a fight into walking up and pressing attack
+	# until one of you fell over. Backing off forces the player to close the
+	# distance again, and a re-approach is a moment they have to time.
+	if _is_holding_off() and distance < _reach() * HOLD_RATIO:
+		_circle(to_goal / distance, delta)
+		_set_state(State.CHASE if _perception.is_target_visible() else State.INVESTIGATE)
+		return
+
 	if distance <= ARRIVAL_DISTANCE:
 		# Arrived at the last known position and found nothing. Stand and look.
 		_idle(delta)
@@ -233,6 +259,33 @@ func _process_behaviour(delta: float) -> void:
 		velocity, steering, definition.movement_profile, false, 0.0, delta
 	)
 	_set_state(State.CHASE if _perception.is_target_visible() else State.INVESTIGATE)
+
+
+## Whether this creature has no swing ready and should not be standing in reach.
+func _is_holding_off() -> bool:
+	return _attack_cooldown_left > 0.0 and definition.attack != null
+
+
+func _reach() -> float:
+	return 0.0 if definition.attack == null else definition.attack.reach
+
+
+## Gives ground and works round, while waiting for a swing to come back.
+##
+## Mostly sideways and partly backwards, so the creature stays a threat rather
+## than fleeing, and so two of them do not end up stacked on the same spot. Which
+## way round is fixed per creature and derived from its node path, because the
+## engineering rules forbid an unseeded source and a floor must replay
+## identically from its seed.
+func _circle(towards: Vector2, delta: float) -> void:
+	var sideways: Vector2 = towards.orthogonal() * _circle_direction
+	var steering: Vector2 = (sideways * CIRCLE_BIAS - towards * GIVE_GROUND).normalized()
+	# Still facing the player while it backs away. A creature that turns its back
+	# is a creature that cannot punish the approach it is inviting.
+	_facing = towards
+	velocity = MovementSolver.solve(
+		velocity, steering, definition.movement_profile, false, 0.0, delta
+	)
 
 
 func _idle(delta: float) -> void:

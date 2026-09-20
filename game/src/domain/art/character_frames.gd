@@ -58,6 +58,15 @@ const SIDE_MARGIN: int = 16
 const FOOT_MARGIN: int = 12
 
 
+## Whether [param pose] is meant to finish and hold rather than repeat.
+##
+## Asked by [CharacterArt] every frame, because a finished animation reports
+## itself as not playing and would otherwise be started again - which is a
+## skeleton that dies, crumbles, and then dies again for ever.
+static func plays_once(pose: StringName) -> bool:
+	return ONCE.has(pose)
+
+
 ## Every animation name a sheet carries, in sheet order.
 static func animation_names() -> Array[StringName]:
 	var names: Array[StringName] = []

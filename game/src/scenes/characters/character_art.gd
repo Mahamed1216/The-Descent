@@ -66,7 +66,20 @@ static func play(
 		return
 
 	sprite.flip_h = CharacterFrames.is_mirrored(facing)
-	if restart or sprite.animation != animation or not sprite.is_playing():
+	if restart:
+		sprite.play(animation)
+		return
+
+	# A pose that has run out is left where it stopped. Godot reports a finished
+	# animation as not playing, and the caller asks every frame, so without this
+	# a death plays, ends, is seen to have stopped, and is started again - a
+	# skeleton crumbling over and over on the floor. It was only ever visible on
+	# the poses meant to hold, because everything else loops.
+	var same: bool = sprite.animation == animation
+	if same and not sprite.is_playing() and CharacterFrames.plays_once(pose):
+		return
+
+	if not same or not sprite.is_playing():
 		sprite.play(animation)
 
 
