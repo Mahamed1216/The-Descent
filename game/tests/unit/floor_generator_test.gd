@@ -194,17 +194,21 @@ func test_traps_are_armed_but_never_at_the_entrance() -> void:
 		assert_int(plan.rooms[plan.entrance_index].traps.size()).is_equal(0)
 
 
-func test_the_key_is_reachable_without_its_own_door() -> void:
+func test_every_key_is_reachable_without_opening_anything() -> void:
+	# Not just the first key: locking a fifth door can strand the key to the
+	# second, and a floor where one key of four cannot be reached is as dead as
+	# a floor with no key at all.
 	for seed_value in range(1, 26):
 		var plan: FloorPlan = _generate(seed_value).plan
-		if plan.key_room_index == -1:
-			continue
 		var open_side: PackedInt32Array = plan.reachable_rooms(plan.entrance_index, false)
-		(
-			assert_bool(open_side.has(plan.key_room_index))
-			. override_failure_message("seed %d: the key is behind the door it opens" % seed_value)
-			. is_true()
-		)
+		for key in plan.keys:
+			(
+				assert_bool(open_side.has(key.room_index))
+				. override_failure_message(
+					"seed %d: %s is behind a locked door" % [seed_value, key.id]
+				)
+				. is_true()
+			)
 
 
 # --- Failure handling ------------------------------------------------------
@@ -325,3 +329,41 @@ func _passage_cells(plan: FloorPlan) -> int:
 		elif mask == RoomSide.Side.EAST | RoomSide.Side.WEST:
 			found += 1
 	return found
+
+
+func test_a_floor_gets_the_locks_it_asks_for_and_a_key_for_each() -> void:
+	# The generator puts a door back when locking it would strand something, so
+	# a floor with nowhere safe to lock quietly gets fewer locks. That is the
+	# right failure, and it would also hide a bug where the safety test rejects
+	# almost everything, so the count is asserted rather than assumed.
+	var config: FloorConfig = _config()
+	var short: PackedStringArray = PackedStringArray()
+
+	for seed_value in range(1, 26):
+		var plan: FloorPlan = _generate(seed_value, config).plan
+		assert_object(plan).is_not_null()
+
+		var locked: Array[StringName] = []
+		for door in plan.doors:
+			if door.locked:
+				locked.append(door.key_id)
+		if locked.size() != config.locked_door_count:
+			short.append("seed %d locked %d" % [seed_value, locked.size()])
+
+		# One key per lock, and no key that opens two doors.
+		assert_int(plan.keys.size()).is_equal(locked.size())
+		var opened: Dictionary = {}
+		for key in plan.keys:
+			(
+				assert_bool(locked.has(key.id))
+				. override_failure_message("%s opens no door" % key.id)
+				. is_true()
+			)
+			assert_bool(opened.has(key.id)).is_false()
+			opened[key.id] = true
+
+	(
+		assert_array(short)
+		. override_failure_message("floors short of their locks: %s" % [short])
+		. is_empty()
+	)

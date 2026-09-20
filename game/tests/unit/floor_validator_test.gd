@@ -176,11 +176,12 @@ func test_stairs_down_inside_a_wall_are_caught() -> void:
 func test_a_key_inside_a_wall_is_caught() -> void:
 	for seed_value in range(1, 40):
 		var plan: FloorPlan = _plan(seed_value)
-		if plan.key_room_index == -1:
+		if plan.keys.is_empty():
 			continue
-		plan.key_position = plan.cell_origin(plan.rooms[plan.key_room_index].cell)
+		var key: FloorPlan.KeyDrop = plan.keys[0]
+		key.position = plan.cell_origin(plan.rooms[key.room_index].cell)
 		assert_str("\n".join(FloorValidator.validate(plan, _config()))).contains(
-			"key is inside geometry"
+			"%s is inside geometry" % key.id
 		)
 		return
 	fail("no seed placed a key, so this proves nothing")

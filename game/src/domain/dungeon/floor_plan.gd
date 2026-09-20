@@ -70,6 +70,27 @@ class Doorway:
 		return room_b if room_index == room_a else room_a
 
 
+## One key, and where it lies.
+##
+## The door it opens is not stored here. A door holds its own `key_id` and that
+## is the only binding: two copies of "which door does this open" would be two
+## things that can disagree, and the disagreement would be a floor nobody can
+## finish.
+class KeyDrop:
+	extends RefCounted
+
+	## Index into [member FloorPlan.rooms].
+	var room_index: int = -1
+	## Matches the [member Doorway.key_id] of exactly one door.
+	var id: StringName = &""
+	## Where it lies, in world pixels.
+	var position: Vector2 = Vector2.ZERO
+
+	func _init(key_room: int = -1, key_id: StringName = &"") -> void:
+		room_index = key_room
+		id = key_id
+
+
 var plan_seed: int = 0
 var depth: int = 1
 var cell_size: Vector2i = Vector2i(768, 576)
@@ -85,10 +106,13 @@ var extraction_index: int = -1
 ## about where to walk, only about which key to press when you arrived.
 var descent_index: int = -1
 
-## Room holding the key to the locked door, or -1 when the floor has no lock.
-var key_room_index: int = -1
-var key_id: StringName = &""
-var key_position: Vector2 = Vector2.ZERO
+## Every key lying on this floor, one per locked door. Empty when nothing is
+## locked.
+##
+## A list rather than one key because a forty eight room floor with a single
+## lock on it has a lock nobody meets. Each key opens exactly one door, so four
+## locks are four separate errands rather than one key that opens everything.
+var keys: Array[KeyDrop] = []
 
 ## Where the player starts, in world pixels.
 var entrance_position: Vector2 = Vector2.ZERO

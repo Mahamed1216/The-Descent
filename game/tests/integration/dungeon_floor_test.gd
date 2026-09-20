@@ -137,23 +137,24 @@ func test_a_locked_door_refuses_until_the_key_is_carried() -> void:
 	assert_bool(locked.closed).is_false()
 
 
-func test_the_key_is_built_and_grants_its_key_on_use() -> void:
-	if _plan.key_room_index == -1:
-		return
-
-	assert_object(_built.key).is_not_null()
-	assert_bool(RunState.has_key(_plan.key_id)).is_false()
-
-	_built.key.interact(null)
-	assert_bool(RunState.has_key(_plan.key_id)).is_true()
+func test_every_key_is_built_and_grants_its_own_key_on_use() -> void:
+	# One key per locked door, each opening only its own, so four locks are four
+	# errands rather than one key that opens everything.
+	assert_int(_built.keys.size()).is_equal(_plan.keys.size())
+	for index in _plan.keys.size():
+		var id: StringName = _plan.keys[index].id
+		assert_bool(RunState.has_key(id)).is_false()
+		_built.keys[index].interact(null)
+		assert_bool(RunState.has_key(id)).is_true()
 
 
 func test_a_key_cannot_be_taken_twice() -> void:
-	if _built.key == null:
+	if _built.keys.is_empty():
 		return
-	assert_bool(_built.key.can_interact(null)).is_true()
-	_built.key.interact(null)
-	assert_bool(_built.key.can_interact(null)).is_false()
+	var key: DungeonKey = _built.keys[0]
+	assert_bool(key.can_interact(null)).is_true()
+	key.interact(null)
+	assert_bool(key.can_interact(null)).is_false()
 
 
 func test_extraction_ends_the_run_as_extracted() -> void:
@@ -216,13 +217,14 @@ func test_a_trap_springs_once_and_costs_health_and_stamina() -> void:
 func test_keys_do_not_survive_the_end_of_a_run() -> void:
 	# A key carried out through extraction and reused would break every locked
 	# route on every later floor.
-	if _plan.key_room_index == -1:
+	if _plan.keys.is_empty():
 		return
-	RunState.grant_key(_plan.key_id)
-	assert_bool(RunState.has_key(_plan.key_id)).is_true()
+	var id: StringName = _plan.keys[0].id
+	RunState.grant_key(id)
+	assert_bool(RunState.has_key(id)).is_true()
 
 	RunState.start_run(999)
-	assert_bool(RunState.has_key(_plan.key_id)).is_false()
+	assert_bool(RunState.has_key(id)).is_false()
 
 
 func test_the_same_seed_rebuilds_the_same_floor() -> void:

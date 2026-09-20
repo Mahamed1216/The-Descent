@@ -54,6 +54,12 @@ extends Resource
 ## sits next door is not a descent.
 @export_range(1, 30, 1) var min_route_length: int = 4
 
+## How many doors to lock, each with its own key somewhere on the open side.
+##
+## Proportional to the floor like everything else it is counted against: one
+## lock on a forty eight room floor is a lock most runs never meet.
+@export_range(0, 12, 1) var locked_door_count: int = 1
+
 ## How many traps to arm, subject to available hazard points.
 @export_range(0, 40, 1) var trap_count: int = 2
 

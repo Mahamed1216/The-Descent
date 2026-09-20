@@ -53,7 +53,7 @@ class Built:
 	var extraction: ExtractionPoint = null
 	var descent: DescentPoint = null
 	var urns: Array[LootUrn] = []
-	var key: DungeonKey = null
+	var keys: Array[DungeonKey] = []
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
 	var props: Array[Sprite2D] = []
 	var pits: StaticBody2D = null
@@ -383,10 +383,12 @@ static func _build_contents(
 		parent.add_child(descent)
 		built.descent = descent
 
-	if plan.key_room_index != -1:
+	for drop in plan.keys:
 		var key: DungeonKey = load(KEY_SCENE).instantiate()
-		key.name = "DungeonKey"
-		key.key_id = plan.key_id
-		key.position = plan.key_position
+		# Named after the key it is, so a floor with four of them is readable in
+		# the scene tree and in a test failure.
+		key.name = String(drop.id).to_pascal_case()
+		key.key_id = drop.id
+		key.position = drop.position
 		parent.add_child(key)
-		built.key = key
+		built.keys.append(key)

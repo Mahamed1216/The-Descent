@@ -81,7 +81,7 @@ static func _attempt(
 	if not _assign_templates(plan, config, rng.derive("templates")):
 		return null
 
-	_place_lock(plan, rng.derive("locks"))
+	_place_locks(plan, config, rng.derive("locks"))
 	_place_contents(plan, config, rng.derive("contents"))
 	_resolve_positions(plan)
 	return plan
@@ -283,44 +283,75 @@ static func _pool_for(plan: FloorPlan, config: FloorConfig, index: int) -> Array
 	return general
 
 
-## Locks one door, but only where extraction survives without the key.
+## Locks doors, but only where extraction survives without any of the keys.
 ##
 ## A locked door that is the sole way out is not a choice, it is a dead run. The
 ## generator refuses to create one and [FloorValidator] checks the result
 ## independently rather than trusting this.
-static func _place_lock(plan: FloorPlan, rng: DeterministicRng) -> void:
+##
+## Every key lies on the side of the floor reachable without opening anything,
+## so the locks never gate each other. A chain of locks would be a richer floor
+## and a much easier one to make unsolvable, and nothing in the design asks for
+## one yet.
+##
+## Doors are tried in a shuffled order and a door that cannot be locked safely is
+## put back, so a floor with nowhere safe to lock gets fewer locks rather than an
+## unfinishable layout.
+static func _place_locks(plan: FloorPlan, config: FloorConfig, rng: DeterministicRng) -> void:
 	var order: Array[int] = []
 	for index in plan.doors.size():
 		order.append(index)
 	rng.shuffle(order)
 
+	var taken: Dictionary = {}
 	for door_index in order:
+		if plan.keys.size() >= config.locked_door_count:
+			return
+
 		var door: FloorPlan.Doorway = plan.doors[door_index]
 		door.locked = true
+		door.key_id = &"catacomb_key_%d" % (plan.keys.size() + 1)
 
-		var still_reachable: bool = (
-			plan.route_length(plan.entrance_index, plan.extraction_index, false) >= 0
-		)
-		var key_room: int = _choose_key_room(plan, door)
-
-		if still_reachable and key_room != -1:
-			door.key_id = &"catacomb_key"
-			plan.key_id = door.key_id
-			plan.key_room_index = key_room
-			return
+		var key_room: int = _choose_key_room(plan, door, taken, rng)
+		if key_room != -1 and _keys_survive(plan):
+			plan.keys.append(FloorPlan.KeyDrop.new(key_room, door.key_id))
+			taken[key_room] = true
+			continue
 
 		# Not a safe door to lock. Put it back and try another.
 		door.locked = false
+		door.key_id = &""
 
 
-## A room the key can sit in: reachable from the entrance without opening the
-## very door the key is for, and not the room the lock guards.
-static func _choose_key_room(plan: FloorPlan, door: FloorPlan.Doorway) -> int:
+## Whether the floor still works with everything locked so far: extraction
+## reachable without a key, and every key already placed still on the open side.
+##
+## Checked after each lock rather than once at the end, because locking a fifth
+## door can strand the key to the second.
+static func _keys_survive(plan: FloorPlan) -> bool:
+	if plan.route_length(plan.entrance_index, plan.extraction_index, false) < 0:
+		return false
 	var open_side: PackedInt32Array = plan.reachable_rooms(plan.entrance_index, false)
-	for index in open_side:
-		if index != plan.entrance_index and index != door.room_a and index != door.room_b:
-			return index
-	return -1
+	for key in plan.keys:
+		if not open_side.has(key.room_index):
+			return false
+	return true
+
+
+## A room this key can sit in: reachable from the entrance without opening any
+## locked door, not the room the lock guards, and not already holding a key.
+static func _choose_key_room(
+	plan: FloorPlan, door: FloorPlan.Doorway, taken: Dictionary, rng: DeterministicRng
+) -> int:
+	var candidates: Array[int] = []
+	for index in plan.reachable_rooms(plan.entrance_index, false):
+		if index == plan.entrance_index or index == door.room_a or index == door.room_b:
+			continue
+		if not taken.has(index):
+			candidates.append(index)
+	if candidates.is_empty():
+		return -1
+	return rng.pick(candidates)
 
 
 ## Decides how lit each room is, and lights it.
@@ -429,9 +460,9 @@ static func _resolve_positions(plan: FloorPlan) -> void:
 			plan.cell_origin(descent.cell) + descent.definition.resolve_focal_point(plan.cell_size)
 		)
 
-	if plan.key_room_index != -1:
-		var key_room: FloorPlan.PlacedRoom = plan.rooms[plan.key_room_index]
-		plan.key_position = (
+	for key in plan.keys:
+		var key_room: FloorPlan.PlacedRoom = plan.rooms[key.room_index]
+		key.position = (
 			plan.cell_origin(key_room.cell)
 			+ key_room.definition.resolve_focal_point(plan.cell_size)
 		)

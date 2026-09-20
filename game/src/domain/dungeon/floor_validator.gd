@@ -97,10 +97,13 @@ static func check_extraction(plan: FloorPlan, config: FloorConfig) -> PackedStri
 	if unlocked_route < 0:
 		problems.append("a locked door is the only route to extraction")
 
-	if plan.key_room_index != -1:
-		var key_reachable: PackedInt32Array = plan.reachable_rooms(plan.entrance_index, false)
-		if not key_reachable.has(plan.key_room_index):
-			problems.append("the key is behind the door it opens")
+	# Every key, not just the first: locking a fifth door can strand the key to
+	# the second, and a floor where one key of four is unreachable is as dead as
+	# a floor with no key at all.
+	var key_reachable: PackedInt32Array = plan.reachable_rooms(plan.entrance_index, false)
+	for key in plan.keys:
+		if not key_reachable.has(key.room_index):
+			problems.append("%s is behind a locked door" % key.id)
 
 	return problems
 
@@ -290,9 +293,9 @@ static func check_spawns(plan: FloorPlan, config: FloorConfig) -> PackedStringAr
 	if plan.descent_index != -1:
 		if _is_inside_geometry(plan, config, plan.descent_index, plan.descent_position):
 			problems.append("the stairs down are inside geometry")
-	if plan.key_room_index != -1:
-		if _is_inside_geometry(plan, config, plan.key_room_index, plan.key_position):
-			problems.append("the key is inside geometry")
+	for key in plan.keys:
+		if _is_inside_geometry(plan, config, key.room_index, key.position):
+			problems.append("%s is inside geometry" % key.id)
 
 	for index in plan.rooms.size():
 		var room: FloorPlan.PlacedRoom = plan.rooms[index]
