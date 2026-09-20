@@ -48,6 +48,48 @@ Run all of these from the repository root.
 .\scripts\lint.ps1
 ```
 
+The backend is a separate toolchain with its own script:
+
+```powershell
+# First time on a checkout: start PostgreSQL and Redis, install packages, test.
+.\scripts\backend.ps1 -Up -Install
+
+# Afterwards, just the checks.
+.\scripts\backend.ps1
+
+# CI mode: typecheck, formatting, tests.
+.\scripts\backend.ps1 -Check
+
+# Stop the databases again.
+.\scripts\backend.ps1 -Down
+```
+
+## The backend
+
+`services/game-api/` is the authoritative service: it owns identity, the stash,
+the balance, the ledger, loot minting and extraction results. See
+[decision 0012](decisions/0012-the-account-id-comes-from-the-session.md) for the
+trust boundary and `services/game-api/README.md` for the layout.
+
+One rule matters more than the rest of it put together:
+
+> **The account id comes from the session, never from the request.**
+
+There is no field anywhere in that API through which a player can name another
+account. If you add an endpoint, it takes the account from `accountOf(request)`
+behind `requireSession`, and every query it makes is scoped to that id.
+
+Its tests run against a real PostgreSQL and a real Redis rather than fakes,
+because half of what makes the service trustworthy is enforced by database
+constraints and a fake would wave all of it through. `docker compose up -d` in
+`services/game-api`, or `.\scripts\backend.ps1 -Up`, starts them on ports 55432
+and 56379 — offset from the defaults so they never fight anything already
+installed.
+
+The game itself still runs and tests with no network at all. Player progression
+is online-only, but `LocalEconomyProvider` stays for the test suite and for
+offline development, which `CLAUDE.md` requires.
+
 Open the editor with the vendored engine:
 
 ```powershell

@@ -1,0 +1,42 @@
+# Local PostgreSQL and Redis for development and for the integration tests.
+#
+# The tests run against these rather than against fakes, deliberately. A good
+# half of what makes this service trustworthy is enforced by the database -
+# unique constraints on idempotency keys, and a ledger the application role has
+# no privilege to update or delete - and a fake would happily let all of it
+# through.
+#
+# Ports are offset from the defaults so this never fights a PostgreSQL or Redis
+# already installed on the machine.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: descent-postgres
+    environment:
+      POSTGRES_USER: descent
+      POSTGRES_PASSWORD: descent_local_only
+      POSTGRES_DB: descent
+    ports:
+      - "55432:5432"
+    volumes:
+      - descent-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U descent -d descent"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: descent-redis
+    ports:
+      - "56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  descent-pgdata:

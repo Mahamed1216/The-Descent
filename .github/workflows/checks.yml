@@ -1,0 +1,109 @@
+# The repository's first CI.
+#
+# Two jobs, because there are two languages with two toolchains and no reason
+# to make either wait for the other. `format.ps1 -Check` and `lint.ps1` were
+# written as "the CI mode" long before there was a CI to run them; this is it.
+
+name: checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  # A second push to the same branch cancels the first. Nobody needs the result
+  # of a commit that has already been replaced.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: game-api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/game-api
+
+    # Real PostgreSQL and real Redis, matching docker-compose.yml. The tests
+    # lean on database constraints, so running them against anything else would
+    # be testing something other than what ships.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: descent
+          POSTGRES_PASSWORD: descent_local_only
+          POSTGRES_DB: descent
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U descent -d descent"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: services/game-api/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+
+      # The image is part of the deliverable, so a Dockerfile that has stopped
+      # building should fail here rather than at deploy time.
+      - name: Build the image
+        run: docker build -t descent/game-api:ci .
+
+  client:
+    name: godot
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The Godot build is vendored under tools/godot on a developer machine but
+      # is deliberately not in Git, so CI fetches its own copy.
+      - name: Fetch Godot
+        shell: pwsh
+        run: |
+          $version = "4.7.1-stable"
+          $url = "https://github.com/godotengine/godot/releases/download/$version/Godot_v${version}_win64.exe.zip"
+          New-Item -ItemType Directory -Force -Path tools\godot | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath tools\godot -Force
+          Get-ChildItem tools\godot
+
+      - name: Install gdtoolkit
+        run: pip install "gdtoolkit==4.*"
+
+      - name: Format check
+        shell: pwsh
+        run: gdformat --check game/src game/tests game/tools
+
+      - name: Lint
+        shell: pwsh
+        run: gdlint game/src game/tests game/tools
+
+      - name: Import assets
+        shell: pwsh
+        run: |
+          $godot = (Get-ChildItem tools\godot -Filter "Godot_v*.exe" -Recurse | Select-Object -First 1).FullName
+          & $godot --headless --path game --import
+
+      - name: Tests
+        shell: pwsh
+        run: |
+          $godot = (Get-ChildItem tools\godot -Filter "Godot_v*.exe" -Recurse | Select-Object -First 1).FullName
+          & $godot --headless --path game -s `
+            res://addons/gdUnit4/bin/GdUnitCmdTool.gd --add res://tests --ignoreHeadlessMode
+          exit $LASTEXITCODE
