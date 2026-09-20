@@ -1,0 +1,236 @@
+extends SceneTree
+## Writes the game's content out as JSON for the authoritative server.
+##
+## The server mints every item from Phase 9d, which means it has to know what
+## items are: their bases, their rarity bands, their affixes and which loot
+## table drops what. All of that is authored as Godot resources, and a server
+## written in TypeScript cannot read a `.tres`.
+##
+## So the resources stay the single source of truth and this exports them.
+## `shared/schemas/` is checked in, and `schema_export_test.gd` compares the
+## checked-in files against a fresh export, exactly as the painter tests compare
+## a checked-in atlas against its painter. Editing a loot table and forgetting
+## to re-export is then a failing test rather than a server quietly dropping the
+## wrong thing.
+##
+## [b]This is content, not secrets.[/b] Nothing here is a balance, a key or a
+## player's anything. It is the same data that ships inside the game's own PCK.
+##
+## Run from the repository root:
+##   tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game \
+##       --script res://tools/export_schemas.gd
+
+const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
+const RARITY_TABLE: String = "res://src/resources/items/catacombs_rarity_table.tres"
+const LOOT_DIR: String = "res://src/resources/items/loot"
+const DUNGEON_DIR: String = "res://src/resources/dungeon"
+
+const OUTPUT_DIR: String = "res://../shared/schemas"
+
+## Raised when the shape of an exported file changes, so the server can refuse a
+## file it does not understand rather than misreading one.
+const SCHEMA_VERSION: int = 1
+
+
+func _initialize() -> void:
+	var out: String = ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(out)
+
+	var written: Array[String] = []
+	written.append(_write(out, "items.json", _items()))
+	written.append(_write(out, "rarity.json", _rarity()))
+	written.append(_write(out, "loot.json", _loot()))
+	written.append(_write(out, "floors.json", _floors()))
+
+	for path in written:
+		print("wrote %s" % path)
+	quit(0)
+
+
+## Everything in the catalogue, plus the affixes it admits.
+func _items() -> Dictionary:
+	var catalogue: ItemCatalogue = load(CATALOGUE)
+	var definitions: Array = []
+	for definition in catalogue.definitions:
+		if definition != null:
+			definitions.append(_definition(definition))
+
+	var affixes: Array = []
+	for affix in catalogue.affixes:
+		if affix != null:
+			affixes.append(_affix(affix))
+
+	return {"definitions": definitions, "affixes": affixes}
+
+
+func _definition(definition: ItemDefinition) -> Dictionary:
+	var row: Dictionary = {
+		"id": String(definition.id),
+		"display_name": definition.display_name,
+		"slot": int(definition.slot),
+		"family": String(definition.family),
+		"set_id": String(definition.set_id),
+		"tier": definition.tier,
+		"grid_size": [definition.grid_size.x, definition.grid_size.y],
+		"weight": definition.weight,
+		"condition_range": [definition.condition_range.x, definition.condition_range.y],
+	}
+
+	# What the server needs beyond the base, by kind. Only the fields it
+	# actually uses: prices, and the light a torch upgrades into.
+	var light: LightItem = definition as LightItem
+	if light != null:
+		row["kind"] = "light"
+		row["upgrade_cost"] = light.upgrade_cost
+		row["upgrades_to"] = String(light.upgrades_to)
+	var organ: OrganItem = definition as OrganItem
+	if organ != null:
+		row["kind"] = "organ"
+		row["surgery_cost"] = organ.surgery_cost
+		row["removal_cost"] = organ.removal_cost
+	var relic: RelicItem = definition as RelicItem
+	if relic != null:
+		row["kind"] = "relic"
+		row["charges"] = relic.charges
+	if not row.has("kind"):
+		row["kind"] = (
+			"weapon"
+			if definition is WeaponItem
+			else "armour" if definition is ArmourItem else "item"
+		)
+
+	return row
+
+
+func _affix(affix: AffixDefinition) -> Dictionary:
+	var slots: Array = []
+	for slot: int in affix.allowed_slots:
+		slots.append(slot)
+	var families: Array = []
+	for family: StringName in affix.allowed_families:
+		families.append(String(family))
+	var tags: Array = []
+	for tag: StringName in affix.tags:
+		tags.append(String(tag))
+	var excludes: Array = []
+	for tag: StringName in affix.excludes_tags:
+		excludes.append(String(tag))
+
+	return {
+		"id": String(affix.id),
+		"display_name": affix.display_name,
+		"kind": int(affix.kind),
+		"group": String(affix.group),
+		"tags": tags,
+		"excludes_tags": excludes,
+		"allowed_slots": slots,
+		"allowed_families": families,
+		"min_rarity": int(affix.min_rarity),
+		"weight": affix.weight,
+	}
+
+
+func _rarity() -> Dictionary:
+	var table: RarityTable = load(RARITY_TABLE)
+	var bands: Array = []
+	for band in table.bands:
+		if band == null:
+			continue
+		(
+			bands
+			. append(
+				{
+					"rarity": int(band.rarity),
+					"affix_min": band.affix_min,
+					"affix_max": band.affix_max,
+					"stat_affix_cap": band.stat_affix_cap,
+					"requires_trait": band.requires_trait,
+					"quality_min": band.quality_min,
+					"quality_max": band.quality_max,
+					"loot_weight": band.loot_weight,
+					"loot_weight_per_depth": band.loot_weight_per_depth,
+				}
+			)
+		)
+	return {"bands": bands}
+
+
+func _loot() -> Dictionary:
+	var tables: Dictionary = {}
+	for file in DirAccess.get_files_at(LOOT_DIR):
+		if not file.ends_with(".tres"):
+			continue
+		var table: LootTable = load("%s/%s" % [LOOT_DIR, file])
+		if table == null:
+			continue
+
+		var entries: Array = []
+		for entry in table.entries:
+			if entry == null or entry.definition == null:
+				continue
+			(
+				entries
+				. append(
+					{
+						"definition": String(entry.definition.id),
+						"weight": entry.weight,
+						"count_min": entry.count_min,
+						"count_max": entry.count_max,
+						"guaranteed": entry.guaranteed,
+					}
+				)
+			)
+
+		var pool: Array = []
+		for affix in table.affix_pool:
+			if affix != null:
+				pool.append(String(affix.id))
+
+		tables[file.get_basename()] = {
+			"entries": entries,
+			"nothing_weight": table.nothing_weight,
+			"rolls_min": table.rolls_min,
+			"rolls_max": table.rolls_max,
+			"rolls_per_depth": table.rolls_per_depth,
+			"affix_pool": pool,
+		}
+	return {"tables": tables}
+
+
+## What the server needs to bound a floor: how much it may ever yield.
+##
+## Not the geometry. The server never reproduces a floor - see the loot manifest
+## in decision 0012's successor - it only needs to know that a floor of this
+## biome cannot produce more than this many claims.
+func _floors() -> Dictionary:
+	var biomes: Dictionary = {}
+	for file in DirAccess.get_files_at(DUNGEON_DIR):
+		if not file.ends_with(".tres"):
+			continue
+		var config: FloorConfig = load("%s/%s" % [DUNGEON_DIR, file]) as FloorConfig
+		if config == null:
+			continue
+		biomes[file.get_basename()] = {
+			"room_count": config.room_count,
+			"container_count": config.container_count,
+			"enemy_count": config.enemy_count,
+			"locked_door_count": config.locked_door_count,
+		}
+	return {"biomes": biomes}
+
+
+## Writes one file, sorted and indented, so a diff is readable and an export
+## that changed nothing produces no diff at all.
+func _write(directory: String, name: String, payload: Dictionary) -> String:
+	var document: Dictionary = {"schema_version": SCHEMA_VERSION}
+	document.merge(payload)
+
+	var path: String = "%s/%s" % [directory, name]
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("could not write %s" % path)
+		quit(1)
+		return path
+	file.store_string("%s\n" % JSON.stringify(document, "  ", true))
+	file.close()
+	return path

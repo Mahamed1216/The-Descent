@@ -1,0 +1,759 @@
+{
+  "schema_version": 1,
+  "tables": {
+    "hulk_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "wrapped",
+        "notched",
+        "silent_edge",
+        "bellringer",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "featherlight",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_sabatons",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_mantle",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_wraps",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "pallbearers_cord",
+          "guaranteed": false,
+          "weight": 0.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "pallid_seal",
+          "guaranteed": false,
+          "weight": 0.04
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "eye_of_cthulhu",
+          "guaranteed": false,
+          "weight": 0.025
+        }
+      ],
+      "nothing_weight": 0.0,
+      "rolls_max": 3,
+      "rolls_min": 2,
+      "rolls_per_depth": 0.3
+    },
+    "rattler_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "wrapped",
+        "notched",
+        "silent_edge",
+        "bellringer",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "featherlight",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_sabatons",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_mantle",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_wraps",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "pallbearers_cord",
+          "guaranteed": false,
+          "weight": 0.6
+        }
+      ],
+      "nothing_weight": 14.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "urn_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "wrapped",
+        "notched",
+        "silent_edge",
+        "bellringer",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "featherlight",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_sabatons",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_mantle",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_wraps",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "pallbearers_cord",
+          "guaranteed": false,
+          "weight": 0.6
+        }
+      ],
+      "nothing_weight": 9.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.15
+    },
+    "warrior_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "wrapped",
+        "notched",
+        "silent_edge",
+        "bellringer",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "featherlight",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_sabatons",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_mantle",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_wraps",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_jerkin",
+          "guaranteed": false,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_leggings",
+          "guaranteed": false,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_cloak",
+          "guaranteed": false,
+          "weight": 1.8
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "pallbearers_cord",
+          "guaranteed": false,
+          "weight": 0.6
+        }
+      ],
+      "nothing_weight": 6.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.2
+    }
+  }
+}

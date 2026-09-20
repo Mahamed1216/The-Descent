@@ -1,0 +1,726 @@
+{
+  "affixes": [
+    {
+      "allowed_families": [
+        "sword",
+        "dagger",
+        "axe"
+      ],
+      "allowed_slots": [],
+      "display_name": "Keen",
+      "excludes_tags": [],
+      "group": "edge",
+      "id": "keen",
+      "kind": 0,
+      "min_rarity": 1,
+      "tags": [
+        "sharp"
+      ],
+      "weight": 4.0
+    },
+    {
+      "allowed_families": [
+        "sword",
+        "dagger",
+        "axe"
+      ],
+      "allowed_slots": [],
+      "display_name": "Honed",
+      "excludes_tags": [],
+      "group": "edge",
+      "id": "honed",
+      "kind": 0,
+      "min_rarity": 3,
+      "tags": [
+        "sharp"
+      ],
+      "weight": 2.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [],
+      "display_name": "Heavy Headed",
+      "excludes_tags": [],
+      "group": "heft",
+      "id": "heavy_head",
+      "kind": 0,
+      "min_rarity": 1,
+      "tags": [],
+      "weight": 3.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [],
+      "display_name": "Balanced",
+      "excludes_tags": [],
+      "group": "heft",
+      "id": "balanced",
+      "kind": 1,
+      "min_rarity": 1,
+      "tags": [],
+      "weight": 3.5
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [],
+      "display_name": "Cloth Wrapped",
+      "excludes_tags": [],
+      "group": "sound",
+      "id": "wrapped",
+      "kind": 1,
+      "min_rarity": 1,
+      "tags": [
+        "quiet"
+      ],
+      "weight": 3.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [],
+      "display_name": "Notched",
+      "excludes_tags": [
+        "quiet"
+      ],
+      "group": "",
+      "id": "notched",
+      "kind": 1,
+      "min_rarity": 0,
+      "tags": [],
+      "weight": 3.0
+    },
+    {
+      "allowed_families": [
+        "dagger"
+      ],
+      "allowed_slots": [],
+      "display_name": "Silent Edge",
+      "excludes_tags": [],
+      "group": "sound_trait",
+      "id": "silent_edge",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "quiet"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "hammer"
+      ],
+      "allowed_slots": [],
+      "display_name": "Bellringer's Toll",
+      "excludes_tags": [
+        "quiet"
+      ],
+      "group": "sound_trait",
+      "id": "bellringer",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "display_name": "Reinforced",
+      "excludes_tags": [],
+      "group": "plating",
+      "id": "reinforced",
+      "kind": 0,
+      "min_rarity": 1,
+      "tags": [],
+      "weight": 4.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "display_name": "Boiled Leather",
+      "excludes_tags": [],
+      "group": "plating",
+      "id": "boiled",
+      "kind": 0,
+      "min_rarity": 2,
+      "tags": [],
+      "weight": 3.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "display_name": "Padded",
+      "excludes_tags": [],
+      "group": "",
+      "id": "padded",
+      "kind": 1,
+      "min_rarity": 1,
+      "tags": [
+        "quiet"
+      ],
+      "weight": 3.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "display_name": "Rusted",
+      "excludes_tags": [],
+      "group": "",
+      "id": "rusted",
+      "kind": 1,
+      "min_rarity": 0,
+      "tags": [],
+      "weight": 4.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [],
+      "display_name": "Featherlight",
+      "excludes_tags": [],
+      "group": "",
+      "id": "featherlight",
+      "kind": 1,
+      "min_rarity": 3,
+      "tags": [],
+      "weight": 1.5
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        6
+      ],
+      "display_name": "Gravewalker's Step",
+      "excludes_tags": [],
+      "group": "step_trait",
+      "id": "gravewalker",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "quiet"
+      ],
+      "weight": 1.0
+    }
+  ],
+  "definitions": [
+    {
+      "condition_range": [
+        0.449999988079071,
+        1.0
+      ],
+      "display_name": "Iron Sword",
+      "family": "sword",
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "iron_sword",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "weight": 3.0
+    },
+    {
+      "condition_range": [
+        0.449999988079071,
+        1.0
+      ],
+      "display_name": "Bone Dagger",
+      "family": "dagger",
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "bone_dagger",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "weight": 1.1
+    },
+    {
+      "condition_range": [
+        0.449999988079071,
+        1.0
+      ],
+      "display_name": "Rusted Axe",
+      "family": "axe",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "rusted_axe",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "weight": 4.6
+    },
+    {
+      "condition_range": [
+        0.449999988079071,
+        1.0
+      ],
+      "display_name": "Iron Hammer",
+      "family": "hammer",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "iron_hammer",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "weight": 5.4
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Helm",
+      "family": "knight",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "knight_helm",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 2,
+      "tier": 1,
+      "weight": 3.2
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Cuirass",
+      "family": "knight",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "knight_cuirass",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 3,
+      "tier": 1,
+      "weight": 9.5
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Gauntlets",
+      "family": "knight",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "knight_gauntlets",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 4,
+      "tier": 1,
+      "weight": 2.4
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Greaves",
+      "family": "knight",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "knight_greaves",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 5,
+      "tier": 1,
+      "weight": 5.6
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Sabatons",
+      "family": "knight",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "knight_sabatons",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 6,
+      "tier": 1,
+      "weight": 3.1
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Knight's Mantle",
+      "family": "knight",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "knight_mantle",
+      "kind": "armour",
+      "set_id": "knight",
+      "slot": 7,
+      "tier": 1,
+      "weight": 2.8
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Hood",
+      "family": "assassin",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "assassin_hood",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 2,
+      "tier": 1,
+      "weight": 0.5
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Jerkin",
+      "family": "assassin",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "assassin_jerkin",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 3,
+      "tier": 1,
+      "weight": 2.1
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Wraps",
+      "family": "assassin",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "assassin_wraps",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 4,
+      "tier": 1,
+      "weight": 0.4
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Leggings",
+      "family": "assassin",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "assassin_leggings",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 5,
+      "tier": 1,
+      "weight": 1.4
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Boots",
+      "family": "assassin",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "assassin_boots",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 6,
+      "tier": 1,
+      "weight": 0.7
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Assassin's Cloak",
+      "family": "assassin",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "assassin_cloak",
+      "kind": "armour",
+      "set_id": "assassin",
+      "slot": 7,
+      "tier": 1,
+      "weight": 0.9
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Hood",
+      "family": "archer",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "archer_hood",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 2,
+      "tier": 1,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Jerkin",
+      "family": "archer",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "archer_jerkin",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 3,
+      "tier": 1,
+      "weight": 3.4
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Bracers",
+      "family": "archer",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "archer_bracers",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 4,
+      "tier": 1,
+      "weight": 0.7
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Leggings",
+      "family": "archer",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "archer_leggings",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 5,
+      "tier": 1,
+      "weight": 2.2
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Boots",
+      "family": "archer",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "archer_boots",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 6,
+      "tier": 1,
+      "weight": 1.0
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Archer's Cloak",
+      "family": "archer",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "archer_cloak",
+      "kind": "armour",
+      "set_id": "archer",
+      "slot": 7,
+      "tier": 1,
+      "weight": 1.1
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Pallbearer's Cord",
+      "family": "cord",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "pallbearers_cord",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 8,
+      "tier": 1,
+      "weight": 0.6
+    },
+    {
+      "condition_range": [
+        0.600000023841858,
+        1.0
+      ],
+      "display_name": "Pitch Torch",
+      "family": "torch",
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "pitch_torch",
+      "kind": "light",
+      "set_id": "",
+      "slot": 1,
+      "tier": 1,
+      "upgrade_cost": 180,
+      "upgrades_to": "bone_lantern",
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        0.699999988079071,
+        1.0
+      ],
+      "display_name": "Bone Lantern",
+      "family": "lantern",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "bone_lantern",
+      "kind": "light",
+      "set_id": "",
+      "slot": 9,
+      "tier": 2,
+      "upgrade_cost": 0,
+      "upgrades_to": "",
+      "weight": 1.6
+    },
+    {
+      "charges": 5,
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Pallid Seal",
+      "family": "seal",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "pallid_seal",
+      "kind": "relic",
+      "set_id": "",
+      "slot": 8,
+      "tier": 3,
+      "weight": 0.3
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Eye of Cthulhu",
+      "family": "organ",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "eye_of_cthulhu",
+      "kind": "organ",
+      "removal_cost": 120,
+      "set_id": "",
+      "slot": 8,
+      "surgery_cost": 400,
+      "tier": 4,
+      "weight": 1.2
+    }
+  ],
+  "schema_version": 1
+}

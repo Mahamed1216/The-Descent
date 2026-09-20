@@ -90,6 +90,25 @@ The game itself still runs and tests with no network at all. Player progression
 is online-only, but `LocalEconomyProvider` stays for the test suite and for
 offline development, which `CLAUDE.md` requires.
 
+### Content the server needs
+
+From Phase 9d the server decides what a container held, so it has to know what
+items are. The Godot resources stay the single source of truth and are exported
+to `shared/schemas/` as JSON, because a TypeScript service cannot read a
+`.tres`:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/export_schemas.gd
+```
+
+Run that after changing an item, an affix, a rarity band, a loot table or a
+floor config, and commit the result. `schema_export_test.gd` compares the
+checked-in files against a fresh export and fails if they disagree — the same
+arrangement as the painter tests and their atlases. Forgetting to re-export is
+then a failing test rather than a server quietly dropping the wrong item into
+somebody's bag.
+
 Open the editor with the vendored engine:
 
 ```powershell

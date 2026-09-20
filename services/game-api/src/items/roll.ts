@@ -1,0 +1,268 @@
+/**
+ * Minting an item.
+ *
+ * This is the function Phase 9's acceptance criterion is about. "The client
+ * cannot manufacture loot" is true because loot is made here, from content the
+ * server read off disk, using a seed the server issued, and the client is told
+ * the answer.
+ *
+ * Ported from the game's `ItemFactory`, `RarityTable`, `RarityBand` and
+ * `AffixRoller`, in that order of resolution:
+ *
+ *     rarity   -> from the band weights, which shift with depth
+ *     quality  -> uniform inside the band
+ *     condition-> uniform inside the base's range
+ *     affixes  -> legal combinations only, one at a time
+ *
+ * The client keeps its own copy of all of this for offline and development
+ * play. That copy is not an authority and never was; from 9d it never decides
+ * what anybody owns.
+ */
+
+import type {
+  AffixDefinition,
+  Catalogue,
+  ItemDefinition,
+  RarityBand,
+} from '../content/catalogue.js';
+import type { Rng } from '../content/rng.js';
+
+/** Matching `AffixDefinition.Kind` in the game. */
+export const AFFIX_STAT = 0;
+export const AFFIX_TRAIT = 2;
+
+export interface RolledItem {
+  readonly definition: string;
+  readonly rarity: number;
+  readonly quality: number;
+  readonly condition: number;
+  readonly affixes: readonly string[];
+  readonly charges: number;
+}
+
+/** The band for a rarity, or the lowest one if the tier has none. */
+function bandFor(catalogue: Catalogue, rarity: number): RarityBand {
+  const found = catalogue.bands.find((band) => band.rarity === rarity);
+  if (found !== undefined) return found;
+  const first = catalogue.bands[0];
+  if (first === undefined) throw new Error('the rarity table has no bands');
+  return first;
+}
+
+/**
+ * Which rung this roll lands on.
+ *
+ * Weights shift with depth, which is how going deeper pays better without
+ * anything else changing. The reason floor number is server-issued: it is the
+ * single most valuable integer for a client to inflate.
+ */
+export function rollRarity(catalogue: Catalogue, depth: number, rng: Rng): number {
+  const weights = catalogue.bands.map((band) =>
+    Math.max(0, band.lootWeight + band.lootWeightPerDepth * Math.max(0, depth - 1)),
+  );
+  const index = rng.weightedIndex(weights);
+  const band = catalogue.bands[index < 0 ? 0 : index];
+  return band?.rarity ?? 0;
+}
+
+/**
+ * Whether an affix may appear on this item at this rarity.
+ *
+ * The same rules as `AffixRules.may_appear_on`: slot, family, and the minimum
+ * rung the affix is worth appearing on.
+ */
+export function mayAppearOn(
+  affix: AffixDefinition,
+  definition: ItemDefinition,
+  rarity: number,
+): boolean {
+  if (rarity < affix.minRarity) return false;
+  if (affix.allowedSlots.length > 0 && !affix.allowedSlots.includes(definition.slot)) return false;
+  if (affix.allowedFamilies.length > 0 && !affix.allowedFamilies.includes(definition.family)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Whether a set of affixes can coexist.
+ *
+ * Two from the same group contradict each other, and a tag one affix excludes
+ * cannot be present on another. Checked as a set rather than pairwise on the
+ * way in, because "is this combination legal" is the question that matters and
+ * it is the one a hand-edited save would try to answer differently.
+ */
+export function isValidCombination(affixes: readonly AffixDefinition[]): boolean {
+  const groups = new Set<string>();
+  const tags = new Set<string>();
+  const excluded = new Set<string>();
+
+  for (const affix of affixes) {
+    if (affix.group !== '') {
+      if (groups.has(affix.group)) return false;
+      groups.add(affix.group);
+    }
+    for (const tag of affix.tags) tags.add(tag);
+    for (const tag of affix.excludesTags) excluded.add(tag);
+  }
+
+  for (const tag of excluded) {
+    if (tags.has(tag)) return false;
+  }
+  return true;
+}
+
+/** How many affixes this band wants, and of what kinds. */
+function rollAffixes(
+  catalogue: Catalogue,
+  definition: ItemDefinition,
+  rarity: number,
+  pool: readonly string[],
+  band: RarityBand,
+  rng: Rng,
+): string[] {
+  const wanted = rng.int(band.affixMin, band.affixMax);
+  if (wanted <= 0) return [];
+
+  const candidates: AffixDefinition[] = [];
+  for (const id of pool) {
+    const affix = catalogue.affixes.get(id);
+    if (affix !== undefined && mayAppearOn(affix, definition, rarity)) candidates.push(affix);
+  }
+  if (candidates.length === 0) return [];
+
+  const chosen: AffixDefinition[] = [];
+  let statCount = 0;
+
+  // A trait first when the band demands one, so a band that requires identity
+  // does not spend all its slots on numbers and then have none left.
+  if (band.requiresTrait) {
+    const traits = candidates.filter((affix) => affix.kind === AFFIX_TRAIT);
+    const trait = traits[rng.weightedIndex(traits.map((affix) => affix.weight))];
+    if (trait !== undefined) chosen.push(trait);
+  }
+
+  // Drawn one at a time and tested against the whole set, so nothing is ever
+  // added that makes the combination illegal. Bounded rather than looped until
+  // satisfied: a pool with nothing legal left must end the loop, not spin.
+  let attempts = 0;
+  const limit = candidates.length * 4 + 8;
+  while (chosen.length < wanted && attempts < limit) {
+    attempts += 1;
+    const remaining = candidates.filter((affix) => {
+      if (chosen.includes(affix)) return false;
+      if (affix.kind === AFFIX_STAT && statCount >= band.statAffixCap) return false;
+      return isValidCombination([...chosen, affix]);
+    });
+    if (remaining.length === 0) break;
+
+    const picked = remaining[rng.weightedIndex(remaining.map((affix) => affix.weight))];
+    if (picked === undefined) break;
+    chosen.push(picked);
+    if (picked.kind === AFFIX_STAT) statCount += 1;
+  }
+
+  return chosen.map((affix) => affix.id);
+}
+
+/**
+ * Rolls one item from a base.
+ *
+ * Nothing here takes a value from a caller that a client could have supplied.
+ * The definition id comes from a loot table, the depth from the run row, and
+ * the randomness from the run's own seed.
+ */
+export function rollItem(
+  catalogue: Catalogue,
+  definitionId: string,
+  depth: number,
+  pool: readonly string[],
+  rng: Rng,
+): RolledItem {
+  const definition = catalogue.items.get(definitionId);
+  if (definition === undefined) throw new Error(`no such item ${definitionId}`);
+
+  const rarity = rollRarity(catalogue, depth, rng.derive('rarity'));
+  const band = bandFor(catalogue, rarity);
+
+  const quality = rng.derive('quality').range(band.qualityMin, band.qualityMax);
+  const condition = rng
+    .derive('condition')
+    .range(definition.conditionRange[0], definition.conditionRange[1]);
+  const affixes = rollAffixes(catalogue, definition, rarity, pool, band, rng.derive('affixes'));
+
+  return {
+    definition: definitionId,
+    rarity,
+    quality: Math.min(1, Math.max(0, quality)),
+    condition: Math.min(1, Math.max(0, condition)),
+    affixes,
+    charges: definition.charges ?? -1,
+  };
+}
+
+/**
+ * Everything one loot source yields.
+ *
+ * Guaranteed entries first, then weighted picks. `nothingWeight` is what makes
+ * an empty urn possible: a container that always pays is a container nobody has
+ * to decide whether to open.
+ */
+export function rollLoot(
+  catalogue: Catalogue,
+  tableName: string,
+  depth: number,
+  rng: Rng,
+): RolledItem[] {
+  const table = catalogue.loot.get(tableName);
+  if (table === undefined) throw new Error(`no such loot table ${tableName}`);
+
+  const rolled: RolledItem[] = [];
+  let index = 0;
+
+  for (const entry of table.entries) {
+    if (!entry.guaranteed) continue;
+    const count = rng.derive(`guaranteed:${index}`).int(entry.countMin, entry.countMax);
+    for (let made = 0; made < count; made += 1) {
+      rolled.push(
+        rollItem(
+          catalogue,
+          entry.definition,
+          depth,
+          table.affixPool,
+          rng.derive(`item:${index}:${made}`),
+        ),
+      );
+    }
+    index += 1;
+  }
+
+  const optional = table.entries.filter((entry) => !entry.guaranteed);
+  const rolls = Math.max(
+    0,
+    rng.derive('rolls').int(table.rollsMin, table.rollsMax) +
+      Math.floor(table.rollsPerDepth * Math.max(0, depth - 1)),
+  );
+
+  for (let roll = 0; roll < rolls; roll += 1) {
+    const weights = [...optional.map((entry) => entry.weight), table.nothingWeight];
+    const chosen = rng.derive(`pick:${roll}`).weightedIndex(weights);
+    const entry = optional[chosen];
+    if (entry === undefined) continue; // 'nothing' won, or there was nothing to win.
+
+    const count = rng.derive(`count:${roll}`).int(entry.countMin, entry.countMax);
+    for (let made = 0; made < count; made += 1) {
+      rolled.push(
+        rollItem(
+          catalogue,
+          entry.definition,
+          depth,
+          table.affixPool,
+          rng.derive(`roll:${roll}:${made}`),
+        ),
+      );
+    }
+  }
+
+  return rolled;
+}

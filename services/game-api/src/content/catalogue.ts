@@ -1,0 +1,273 @@
+/**
+ * The game's content, as the server sees it.
+ *
+ * Read once at boot from `shared/schemas/`, which `game/tools/export_schemas.gd`
+ * writes from the Godot resources. The resources stay the single source of
+ * truth; a test in the Godot suite fails if the export is stale, so the two
+ * cannot drift.
+ *
+ * Validated on the way in rather than trusted. These files are checked into the
+ * repository and are not player input, but a service that mints items from a
+ * file should not discover halfway through a run that the file was missing a
+ * field.
+ */
+
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Shape this service understands. A file that says anything else is refused. */
+export const SUPPORTED_SCHEMA_VERSION = 1;
+
+const SCHEMA_DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  '..',
+  'shared',
+  'schemas',
+);
+
+export interface ItemDefinition {
+  readonly id: string;
+  readonly displayName: string;
+  readonly kind: string;
+  readonly slot: number;
+  readonly family: string;
+  readonly setId: string;
+  readonly tier: number;
+  readonly gridSize: readonly [number, number];
+  readonly weight: number;
+  readonly conditionRange: readonly [number, number];
+  /** Present on lights and organs; the price of the action they allow. */
+  readonly upgradeCost?: number;
+  readonly upgradesTo?: string;
+  readonly surgeryCost?: number;
+  readonly removalCost?: number;
+  readonly charges?: number;
+}
+
+export interface AffixDefinition {
+  readonly id: string;
+  readonly displayName: string;
+  /** 0 stat, 1 drawback, 2 trait - matching `AffixDefinition.Kind`. */
+  readonly kind: number;
+  readonly group: string;
+  readonly tags: readonly string[];
+  readonly excludesTags: readonly string[];
+  readonly allowedSlots: readonly number[];
+  readonly allowedFamilies: readonly string[];
+  readonly minRarity: number;
+  readonly weight: number;
+}
+
+export interface RarityBand {
+  readonly rarity: number;
+  readonly affixMin: number;
+  readonly affixMax: number;
+  readonly statAffixCap: number;
+  readonly requiresTrait: boolean;
+  readonly qualityMin: number;
+  readonly qualityMax: number;
+  readonly lootWeight: number;
+  readonly lootWeightPerDepth: number;
+}
+
+export interface LootEntry {
+  readonly definition: string;
+  readonly weight: number;
+  readonly countMin: number;
+  readonly countMax: number;
+  readonly guaranteed: boolean;
+}
+
+export interface LootTable {
+  readonly entries: readonly LootEntry[];
+  readonly nothingWeight: number;
+  readonly rollsMin: number;
+  readonly rollsMax: number;
+  readonly rollsPerDepth: number;
+  readonly affixPool: readonly string[];
+}
+
+export interface Biome {
+  readonly roomCount: number;
+  readonly containerCount: number;
+  readonly enemyCount: number;
+  readonly lockedDoorCount: number;
+}
+
+export interface Catalogue {
+  readonly items: ReadonlyMap<string, ItemDefinition>;
+  readonly affixes: ReadonlyMap<string, AffixDefinition>;
+  readonly bands: readonly RarityBand[];
+  readonly loot: ReadonlyMap<string, LootTable>;
+  readonly biomes: ReadonlyMap<string, Biome>;
+}
+
+type Json = Record<string, unknown>;
+
+async function readSchema(name: string): Promise<Json> {
+  let text: string;
+  try {
+    text = await readFile(join(SCHEMA_DIR, name), 'utf8');
+  } catch (error) {
+    throw new Error(
+      `Could not read shared/schemas/${name}. ` +
+        'Run game/tools/export_schemas.gd to produce it. ' +
+        `Original error: ${String(error)}`,
+    );
+  }
+
+  const parsed = JSON.parse(text) as Json;
+  const version = parsed['schema_version'];
+  if (version !== SUPPORTED_SCHEMA_VERSION) {
+    // Refused rather than read anyway. A file whose shape changed is one this
+    // code would misread, and misreading content that decides what a player
+    // owns is worse than not starting.
+    throw new Error(
+      `shared/schemas/${name} is schema version ${String(version)}, ` +
+        `and this service understands ${SUPPORTED_SCHEMA_VERSION}.`,
+    );
+  }
+  return parsed;
+}
+
+function requireArray(document: Json, key: string, name: string): unknown[] {
+  const value = document[key];
+  if (!Array.isArray(value)) throw new Error(`shared/schemas/${name} has no ${key} array`);
+  return value;
+}
+
+function requireObject(document: Json, key: string, name: string): Json {
+  const value = document[key];
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`shared/schemas/${name} has no ${key} object`);
+  }
+  return value as Json;
+}
+
+function toItem(row: Json): ItemDefinition {
+  const grid = row['grid_size'] as [number, number];
+  const condition = row['condition_range'] as [number, number];
+  const item: ItemDefinition = {
+    id: String(row['id']),
+    displayName: String(row['display_name']),
+    kind: String(row['kind']),
+    slot: Number(row['slot']),
+    family: String(row['family']),
+    setId: String(row['set_id']),
+    tier: Number(row['tier']),
+    gridSize: [grid[0], grid[1]],
+    weight: Number(row['weight']),
+    conditionRange: [condition[0], condition[1]],
+    ...(row['upgrade_cost'] !== undefined ? { upgradeCost: Number(row['upgrade_cost']) } : {}),
+    ...(row['upgrades_to'] !== undefined ? { upgradesTo: String(row['upgrades_to']) } : {}),
+    ...(row['surgery_cost'] !== undefined ? { surgeryCost: Number(row['surgery_cost']) } : {}),
+    ...(row['removal_cost'] !== undefined ? { removalCost: Number(row['removal_cost']) } : {}),
+    ...(row['charges'] !== undefined ? { charges: Number(row['charges']) } : {}),
+  };
+  if (item.id === '' || item.id === 'undefined') throw new Error('an item has no id');
+  return item;
+}
+
+function toAffix(row: Json): AffixDefinition {
+  return {
+    id: String(row['id']),
+    displayName: String(row['display_name']),
+    kind: Number(row['kind']),
+    group: String(row['group']),
+    tags: (row['tags'] as string[]) ?? [],
+    excludesTags: (row['excludes_tags'] as string[]) ?? [],
+    allowedSlots: (row['allowed_slots'] as number[]) ?? [],
+    allowedFamilies: (row['allowed_families'] as string[]) ?? [],
+    minRarity: Number(row['min_rarity']),
+    weight: Number(row['weight']),
+  };
+}
+
+/** Reads every schema and checks they agree with each other. */
+export async function loadCatalogue(): Promise<Catalogue> {
+  const itemsDoc = await readSchema('items.json');
+  const rarityDoc = await readSchema('rarity.json');
+  const lootDoc = await readSchema('loot.json');
+  const floorsDoc = await readSchema('floors.json');
+
+  const items = new Map<string, ItemDefinition>();
+  for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
+    const item = toItem(row as Json);
+    if (items.has(item.id)) throw new Error(`two items share the id ${item.id}`);
+    items.set(item.id, item);
+  }
+
+  const affixes = new Map<string, AffixDefinition>();
+  for (const row of requireArray(itemsDoc, 'affixes', 'items.json')) {
+    const affix = toAffix(row as Json);
+    if (affixes.has(affix.id)) throw new Error(`two affixes share the id ${affix.id}`);
+    affixes.set(affix.id, affix);
+  }
+
+  const bands: RarityBand[] = [];
+  for (const row of requireArray(rarityDoc, 'bands', 'rarity.json')) {
+    const band = row as Json;
+    bands.push({
+      rarity: Number(band['rarity']),
+      affixMin: Number(band['affix_min']),
+      affixMax: Number(band['affix_max']),
+      statAffixCap: Number(band['stat_affix_cap']),
+      requiresTrait: Boolean(band['requires_trait']),
+      qualityMin: Number(band['quality_min']),
+      qualityMax: Number(band['quality_max']),
+      lootWeight: Number(band['loot_weight']),
+      lootWeightPerDepth: Number(band['loot_weight_per_depth']),
+    });
+  }
+  if (bands.length === 0) throw new Error('rarity.json has no bands');
+
+  const loot = new Map<string, LootTable>();
+  const tables = requireObject(lootDoc, 'tables', 'loot.json');
+  for (const [name, raw] of Object.entries(tables)) {
+    const table = raw as Json;
+    const entries: LootEntry[] = [];
+    for (const row of (table['entries'] as Json[]) ?? []) {
+      const id = String(row['definition']);
+      // Checked here because a loot table naming an item that does not exist
+      // is a container the server could not fill, and finding that out mid-run
+      // is finding it out too late.
+      if (!items.has(id)) throw new Error(`loot table ${name} drops unknown item ${id}`);
+      entries.push({
+        definition: id,
+        weight: Number(row['weight']),
+        countMin: Number(row['count_min']),
+        countMax: Number(row['count_max']),
+        guaranteed: Boolean(row['guaranteed']),
+      });
+    }
+    for (const id of (table['affix_pool'] as string[]) ?? []) {
+      if (!affixes.has(id)) throw new Error(`loot table ${name} names unknown affix ${id}`);
+    }
+    loot.set(name, {
+      entries,
+      nothingWeight: Number(table['nothing_weight']),
+      rollsMin: Number(table['rolls_min']),
+      rollsMax: Number(table['rolls_max']),
+      rollsPerDepth: Number(table['rolls_per_depth']),
+      affixPool: (table['affix_pool'] as string[]) ?? [],
+    });
+  }
+
+  const biomes = new Map<string, Biome>();
+  for (const [name, raw] of Object.entries(requireObject(floorsDoc, 'biomes', 'floors.json'))) {
+    const biome = raw as Json;
+    biomes.set(name, {
+      roomCount: Number(biome['room_count']),
+      containerCount: Number(biome['container_count']),
+      enemyCount: Number(biome['enemy_count']),
+      lockedDoorCount: Number(biome['locked_door_count']),
+    });
+  }
+  if (biomes.size === 0) throw new Error('floors.json has no biomes');
+
+  return { items, affixes, bands, loot, biomes };
+}
