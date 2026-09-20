@@ -10,6 +10,9 @@
  * Start the dependencies with `docker compose up -d` before running the suite.
  */
 
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../src/config.js';
 import { createPool, type Database } from '../src/db.js';
@@ -92,11 +95,22 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
   };
 }
 
+/** The seed every test starts from, replayed rather than reimplemented. */
+const GENESIS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'migrations',
+  '0003_genesis_allocation.sql',
+);
+
 /**
- * Empties every table the migrations created, leaving the bookkeeping alone.
+ * Puts the database back to the state a fresh deployment starts in.
  *
- * Discovered rather than listed, so a table added in a later stage is cleaned
- * up without anybody having to remember to come back here.
+ * Empties every table the migrations created, then replays the genesis file, so
+ * each test begins with the asset, the system purses and the treasury
+ * allocation exactly as a first boot would leave them - and with no trace of
+ * whatever the last test did. The genesis file is replayed rather than
+ * reimplemented here, so the seed under test is the seed that ships.
  */
 export async function truncateAll(db: Database): Promise<void> {
   const { rows } = await db.query<{ tablename: string }>(
@@ -106,6 +120,7 @@ export async function truncateAll(db: Database): Promise<void> {
   if (rows.length === 0) return;
   const names = rows.map((row) => `"${row.tablename}"`).join(', ');
   await db.query(`TRUNCATE ${names} RESTART IDENTITY CASCADE`);
+  await db.query(await readFile(GENESIS, 'utf8'));
 }
 
 export interface RegisteredDevice {

@@ -76,9 +76,29 @@ Withdrawal flow:
 5. Indexer confirms or reconciles failure.
 6. Ledger finalizes exactly once.
 
+## Supply and the closed loop
+
+Set by the owner on 2026-09-20 and recorded in full in [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md).
+
+**One currency, hard capped at 1,000,000,000.** There is no second soft currency.
+
+**Treasury of 100,000,000**, a tenth of supply, for burns, in-game events and contracts.
+
+**Players earn no currency from playing.** A run pays out in loot, not coin. The only currency earned from play comes from completing a contract or bounty, paid out of the treasury. Everything else a player holds came from selling an item on the marketplace to another player.
+
+**Re-rolls and certain item actions burn currency the player holds.** Burns are permanent; supply only ever falls after the mint.
+
+The loop closes because sinks refill what the faucet drains: each sink burns a configurable share and routes the remainder to the treasury, so the treasury is not a countdown to zero. The marketplace is player to player and creates nothing.
+
+Only the treasury allocation is minted. The remaining nine tenths do not exist, because supply that has not been created cannot be lost, stolen or spent by mistake. Whether it is ever minted is a Phase 10 decision, and the cap holds either way.
+
+**A fixed supply cannot fund a faucet.** The game's own extraction reward, at a thousand concurrent players, would issue roughly eight million a day and empty the treasury in under a fortnight. That reward is therefore removed when the server owns settlement. Until contracts, bounties and the marketplace exist, the economy has no faucet at all, and they are on the critical path for a playable one.
+
 ## Token sinks and distribution
 
 Token sinks may burn a configurable share and route the remainder to treasury and ecosystem rewards. Keep percentages in server configuration rather than scattered through gameplay scripts. Economic parameters require simulation and owner approval before mainnet.
+
+Watch the pay to win boundary closely here. With a single currency, the route to buying power is buying tokens and re-rolling gear until it is good. Re-rolls read as the "build experimentation" this document permits, but the margin is thin, and the re-roll rules need owner sign off when they are designed.
 
 ## Prohibited shortcuts
 
