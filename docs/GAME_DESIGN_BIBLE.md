@@ -159,3 +159,72 @@ Major items retain provenance such as finder, dungeon depth, prior owners, playe
 
 Do not wipe valuable player items each season. Seasons introduce wings, monsters, bosses, organs, item families, environmental rules, and events. Examples include Blood Moon, Golden Depth, Dragon Hunt, Plague, Eclipse, and Goblin Market.
 
+
+---
+
+## Build status — 20 September 2026
+
+What actually exists, as distinct from what is designed above. Everything in the
+rest of this document that is not listed here is still a plan.
+
+### Playable now, offline
+
+A run: descend into a generated floor, move, sprint, dodge, use stamina, carry a
+torch, open and close doors, fight three skeleton variants, loot urns and
+corpses, manage a grid inventory, take the stairs down or extract, and come home
+to a stash that survives a restart. One locked door per four, with a key. Traps.
+An organ that changes how you see, installed at a cost and removable.
+
+**Floors are 48 rooms** with corridors between the chambers, sized for the
+PvPvE target above rather than for one player. **Darkness is the real system**:
+a visibility polygon with line of sight, light radius, door state and explored
+memory, and unlit rooms stay black however close you stand.
+
+Everything is drawn by code at 960x540 with 32 pixel tiles and 64 pixel
+characters — tiles, props, fixtures, item icons, the interface font, and the
+character sheets. There is no hand-drawn asset anywhere in the game.
+
+### Built and not yet connected to the game
+
+**The authoritative server** (`services/game-api/`). It owns identity, the
+balance, the ledger, and — as of this week — item rows, runs and loot claims.
+It mints loot from the game's own content, exported to `shared/schemas/`. The
+game does not talk to it yet: the client still runs on its local save, which is
+now explicitly a development mode rather than how the game works.
+
+**The currency ledger**: one hard-capped token, double entry, append-only at the
+database privilege level, with the treasury allocation minted and the rest
+deliberately not.
+
+**The entry requirement**: connect a wallet, hold 5,000. Tested against a
+holdings table that Phase 10's indexer will fill from the chain.
+
+### Known gaps, and they are the interesting ones
+
+**There is no way to earn currency.** The extraction reward was removed because
+a hard-capped supply cannot fund a faucet, and the things meant to replace it —
+contracts, bounties and the marketplace — do not exist. A new player today has
+loot and no coin, which means repair, insurance, torch upgrades and surgery are
+all unreachable. **This is the single biggest gap between the current build and
+a playable economy.**
+
+**Re-rolling is not implemented.** The rule is decided and the cap is enforced
+in two places; the act of re-rolling is not written, because it changes what an
+item is and that belongs to the server.
+
+**The client still simulates its own run.** Movement, combat and death are
+decided on the player's machine. The server owning outcomes means a modified
+client cannot create an item or alter a balance, but it can still lie about its
+own run. Closing that is Phase 11.
+
+**No wallet login yet.** Phase 10. Accounts are device-based for development.
+
+### Phase position
+
+Phases 0 to 8 are complete. Phase 9 is most of the way through: the service,
+identity, the ledger, minting, and the run and item tables are done; the run
+lifecycle endpoints, settlement, the sinks and the client's half remain. Phases
+10 to 13 — chain, multiplayer, content, production review — have not started.
+
+No mainnet deployment, token sale, liquidity launch or real money transaction
+has been made or is authorised.
