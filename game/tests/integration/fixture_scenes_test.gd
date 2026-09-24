@@ -67,10 +67,18 @@ func test_a_sconce_carries_its_bracket_and_its_own_flame() -> void:
 	assert_array(sconce.drawn_fixtures()).contains_exactly([&"sconce"])
 
 
-func test_a_carried_torch_draws_nothing_of_its_own() -> void:
-	# The flame in a player's hand belongs to the character sprite. A torch scene
-	# that drew a brazier would leave one standing wherever the player walked.
+func test_a_carried_torch_draws_its_flame_and_nothing_to_hold_it() -> void:
+	# This test used to assert the opposite, on the belief that a carried flame
+	# belonged to the character sprite. No sprite ever drew one, so the light in
+	# the player's hand was the only light in the game with nothing to look at:
+	# putting it out changed how much of the room could be seen and altered
+	# nothing on the character, which reads as the room going dark, not your
+	# torch. It still draws no brazier - one would stand wherever the player
+	# walked.
 	var carried: Torch = _spawn(TORCH_SCENE)
+	assert_array(carried.drawn_fixtures()).contains_exactly([&"sconce_flame"])
+
+	carried.lit = false
 	assert_array(carried.drawn_fixtures()).is_empty()
 
 

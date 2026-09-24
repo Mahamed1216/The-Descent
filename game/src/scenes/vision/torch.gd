@@ -14,6 +14,11 @@ extends Node2D
 ## Emitted when the torch is lit or put out.
 signal lit_changed(lit: bool)
 
+## Where a carried flame sits relative to the torch node, which the player holds
+## a little above their feet. Roughly chest height on a sixty four pixel
+## character, so the fire is where a raised hand would be.
+const CARRIED_FLAME_OFFSET: Vector2 = Vector2(-10.0, -30.0)
+
 ## How far the light reaches, in pixels.
 @export_range(8.0, 800.0, 1.0) var radius: float = 312.0:
 	set(value):
@@ -62,6 +67,12 @@ signal lit_changed(lit: bool)
 ## player reads a room by exactly that.
 @export var fixture: StringName = &""
 
+## The fire a torch shows when nothing is holding it but a hand.
+##
+## The sconce's flame rather than a brazier's: a brazier is a bowl of fire and
+## this is the end of a stick.
+@export var carried_flame: StringName = &"sconce_flame"
+
 ## How far the flicker swings the brightness.
 @export_range(0.0, 0.5, 0.01) var flicker_depth: float = 0.09
 
@@ -106,12 +117,22 @@ func _ready() -> void:
 ## What this light shows: the thing that holds the fire, and the fire itself only
 ## while it burns.
 ##
-## A carried torch shows nothing of its own; the hand holding it is drawn by
-## whoever is carrying it.
+## A carried torch has no bracket and no brazier, but it does have a flame. It
+## used to show nothing at all, which made the light in the player's hand the
+## one light in the game with nothing to look at: putting it out changed how
+## much of the room could be seen and altered nothing on the character, so it
+## read as the room's own light going out rather than as your torch.
 func drawn_fixtures() -> Array[StringName]:
+	var drawn: Array[StringName] = []
 	if fixture == &"":
-		return []
-	var drawn: Array[StringName] = [fixture]
+		# Built rather than returned as a literal: an inline array is untyped, and
+		# a caller that asked for an Array[StringName] would be handed a plain
+		# Array and fail on assignment rather than here.
+		if lit and carried_flame != &"":
+			drawn.append(carried_flame)
+		return drawn
+
+	drawn.append(fixture)
 	var flame: StringName = FixturePainter.flame_of(fixture)
 	if lit and flame != &"":
 		drawn.append(flame)
@@ -120,7 +141,14 @@ func drawn_fixtures() -> Array[StringName]:
 
 func _on_visual_draw() -> void:
 	for kind in drawn_fixtures():
-		FixtureArt.draw(_visual, kind)
+		# A flame in a hand is placed by the hand, not by the bracket it would
+		# otherwise hang from, so it is drawn at its own offset rather than the
+		# one the painter keeps for a wall.
+		if fixture == &"":
+			var size: Vector2 = Vector2(FixturePainter.region_of(kind).size)
+			FixtureArt.draw_in(_visual, kind, Rect2(CARRIED_FLAME_OFFSET, size))
+		else:
+			FixtureArt.draw(_visual, kind)
 
 
 func _exit_tree() -> void:

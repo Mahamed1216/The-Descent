@@ -156,3 +156,78 @@ func test_a_dropped_torch_stays_where_it_was_left() -> void:
 
 	player.drop_or_take_torch()
 	assert_bool(player.is_carrying_torch()).is_true()
+
+
+func test_putting_the_torch_out_leaves_every_other_fire_burning() -> void:
+	# What this is here for: "turning the torch on or off affects the main light
+	# in the room and not the torch in hand". The wiring was right - the toggle
+	# only ever reaches the carried torch - so this proves it and keeps it
+	# proved, and the rest of the fix was that a torch lit almost as much as a
+	# brazier and so read as the room's light.
+	var player: Player = _player()
+	var carried: Torch = player.get_torch()
+
+	var others: Array[Torch] = []
+	for node in get_tree().get_nodes_in_group("torch"):
+		var torch: Torch = node as Torch
+		if torch != null and torch != carried and torch.lit:
+			others.append(torch)
+	if others.is_empty():
+		return  # This seed lit no room, so there is nothing to leave alone.
+
+	player.toggle_torch()
+
+	assert_bool(carried.lit).is_false()
+	for torch in others:
+		(
+			assert_bool(torch.lit)
+			. override_failure_message("putting the carried torch out also killed %s" % torch.name)
+			. is_true()
+		)
+
+
+func test_a_carried_torch_lights_far_less_than_a_brazier() -> void:
+	# The half of that report which was real. At 296 against a brazier's 328 a
+	# hand torch lit within a tenth of what a whole brazier did, so putting it
+	# out changed the room rather than the circle around the player.
+	var config: FloorConfig = load("res://src/resources/dungeon/forgotten_catacombs.tres")
+	var carried: float = _player().get_torch().radius
+
+	(
+		assert_float(carried)
+		. override_failure_message("a carried torch reaches as far as a brazier")
+		. is_less(config.light_radius * 0.8)
+	)
+	assert_float(carried).is_greater(0.0)
+
+
+func test_the_carried_torch_shows_a_flame_only_while_it_burns() -> void:
+	# The other half: the carried light was the one light in the game with
+	# nothing to look at, so putting it out altered the room and nothing on the
+	# character.
+	var player: Player = _player()
+	var carried: Torch = player.get_torch()
+
+	assert_array(carried.drawn_fixtures()).is_not_empty()
+
+	player.toggle_torch()
+	(
+		assert_array(carried.drawn_fixtures())
+		. override_failure_message("a dead torch is still showing a flame")
+		. is_empty()
+	)
+
+	player.toggle_torch()
+	assert_array(carried.drawn_fixtures()).is_not_empty()
+
+
+func test_a_carried_torch_shows_no_bracket_to_hang_from() -> void:
+	# A flame, and only a flame. A sconce drawn in mid air beside the player
+	# would be worse than nothing there at all.
+	var drawn: Array[StringName] = _player().get_torch().drawn_fixtures()
+	for kind in drawn:
+		(
+			assert_bool(FixturePainter.flame_of(kind) == &"")
+			. override_failure_message("%s is something that holds a fire, not a fire" % kind)
+			. is_true()
+		)

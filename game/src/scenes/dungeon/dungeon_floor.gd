@@ -9,10 +9,6 @@ extends Node2D
 const CONFIG_PATH: String = "res://src/resources/dungeon/forgotten_catacombs.tres"
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 
-## How far the carried torch reaches. Smaller than a brazier: a torch shows you
-## the room you are in, not the room after it.
-const TORCH_RADIUS: float = 296.0
-
 var _plan: FloorPlan = null
 var _built: FloorBuilder.Built = null
 
@@ -88,15 +84,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _give_torch() -> void:
 	var torch: Torch = load(TORCH_SCENE).instantiate()
 	torch.name = "CarriedTorch"
-	torch.radius = TORCH_RADIUS
 	torch.add_to_group("torch")
 	_geometry.add_child(torch)
 	# Hosted by the geometry, so putting it down leaves it in the level rather
 	# than under the player who walked away from it.
 	_player.attach_torch(torch, _geometry)
 
-	# One light node whose character comes from whatever is equipped. Asked for
-	# after attaching, because there is nothing to configure until it exists.
+	# One light node whose character comes from whatever is equipped, its reach
+	# included. A radius set here would be overwritten a line later and was, which
+	# is how the carried torch came to light nearly as far as a brazier while a
+	# constant in this file claimed it did not. Asked for after attaching, because
+	# there is nothing to configure until it exists.
 	var equipment: Equipment = _player.get_node("Equipment")
 	_player.set_light_item(equipment.get_loadout().get_light())
 
