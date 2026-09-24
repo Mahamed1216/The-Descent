@@ -7,6 +7,11 @@
 // A light shines across a wall's top rather than onto it, so the top takes only
 // part of the light's brightness and less of its colour.
 //
+// It still takes the light by which way each stone faces, as everything with a
+// normal map does: the bevel of a cap stone that faces the fire catches it and the
+// far one does not. The light's texture is made for exactly that, so a level stone
+// here comes out as it did before the tiles had normal maps; see LightFalloff.
+//
 // This changes how much light a wall top shows and in what hue, nothing more.
 // Where light reaches, and so what darkness conceals, is decided by the light and
 // its occluders before this runs.
@@ -23,5 +28,6 @@ void light() {
 	vec3 colour = LIGHT_COLOR.rgb;
 	float grey = dot(colour, vec3(0.299, 0.587, 0.114));
 	colour = mix(vec3(grey), colour, warmth);
-	LIGHT = vec4(COLOR.rgb * colour * LIGHT_ENERGY * response, LIGHT_COLOR.a);
+	float facing = max(dot(NORMAL, LIGHT_DIRECTION), 0.0);
+	LIGHT = vec4(COLOR.rgb * colour * LIGHT_ENERGY * response * facing, LIGHT_COLOR.a);
 }

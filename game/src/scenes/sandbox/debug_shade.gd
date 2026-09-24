@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 
 func _on_visual_draw() -> void:
 	var body: Rect2 = Rect2(-20.0, -56.0, 40.0, 56.0)
-	_visual.draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(body, COLOUR_BODY, true)
-	_visual.draw_rect(Rect2(-12.0, -44.0, 8.0, 8.0), COLOUR_EYE, true)
-	_visual.draw_rect(Rect2(4.0, -44.0, 8.0, 8.0), COLOUR_EYE, true)
+	LitTexture.draw_flat_rect(_visual, body.grow(1.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(_visual, body, COLOUR_BODY)
+	LitTexture.draw_flat_rect(_visual, Rect2(-12.0, -44.0, 8.0, 8.0), COLOUR_EYE)
+	LitTexture.draw_flat_rect(_visual, Rect2(4.0, -44.0, 8.0, 8.0), COLOUR_EYE)

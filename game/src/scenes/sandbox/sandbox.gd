@@ -148,10 +148,10 @@ func _build_shade() -> void:
 ## geometry node, so a dropped item or a trap plate lies on top of it.
 func _on_geometry_draw() -> void:
 	for floor_rect in FLOORS:
-		_geometry.draw_rect(floor_rect, FLOOR_COLOUR, true)
+		LitTexture.draw_flat_rect(_geometry, floor_rect, FLOOR_COLOUR)
 	for wall in WALLS:
-		_geometry.draw_rect(wall.grow(1.0), WALL_EDGE_COLOUR, true)
-		_geometry.draw_rect(wall, WALL_COLOUR, true)
+		LitTexture.draw_flat_rect(_geometry, wall.grow(1.0), WALL_EDGE_COLOUR)
+		LitTexture.draw_flat_rect(_geometry, wall, WALL_COLOUR)
 
 
 func _describe_state() -> String:

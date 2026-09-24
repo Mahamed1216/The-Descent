@@ -464,6 +464,60 @@ in a capture, never in the tileset PNG alone. Wall tops use
 `assets/shaders/wall_light.gdshader`, which keeps them cold beside a torch as in
 the references; wall faces and floors take a torch's full colour.
 
+### Normal maps
+
+Everything painted in the world is lit through a normal map, so a torch lights the
+side of a stone or a body that faces it and leaves the far side dark. See
+[decision 0016](decisions/0016-art-is-lit-through-normal-maps.md) for why, and for how
+the light's falloff keeps flat floor lit exactly as the darkness rule says.
+
+The maps are made from the checked-in art and checked in beside it as
+`<name>_normal.png`. **Remake them after repainting the tiles, props or fixtures and
+after processing a character**, then commit them; `relief_maps_test.gd` fails while
+any map disagrees with its art:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_relief.gd
+
+# Just one piece of art, by any part of its path.
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_relief.gd -- --only=characters
+```
+
+Rescan with `--import` when a map is new. `ReliefMaps` lists every map and how
+each is made; how far an object rounds over and how much its painting stands out
+are constants there.
+
+Three rules keep the lighting honest, and each has bitten once:
+
+- **Every light stands at a height.** A `PointLight2D` left at the engine's default
+  height of zero skims the floor and lights nothing that faces out of the screen. A
+  new light takes its texture, height and energy from `LightFalloff`, as `Torch` and
+  the visibility controller's lights do.
+- **Shapes drawn in code use `LitTexture.draw_flat_rect`, not `draw_rect`.** The
+  light's texture is made for art with a normal map, and a plain `draw_rect` has none,
+  so it comes out brighter towards the edge of a light than the floor beside it. The
+  sandbox floor showed this as a bright ring.
+- **Judge relief in a capture, never in the normal map.** A map can look right and
+  still be lit from the wrong side; `Relief.encode` stores green up because that is
+  what the engine was measured to read.
+
+### Measuring what a frame costs
+
+A capture's frame counter is no measure of anything: it renders a handful of frames
+on a busy machine. To see what a change to lighting or art costs, time a real floor
+with vsync off, before and after, on the same machine:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/measure_render_cost.tscn -- --seed=1234 --frames=400
+```
+
+It prints the mean and worst frame time at the entrance, in a lit room and at the
+extraction chamber. A clean checkout of the previous commit in a `git worktree`,
+imported once with `--import`, gives the "before".
+
 The prototype room also measures whether light crosses a wall:
 `-- --no-overlay --probe` prints the brightness on both sides of a lit wall pair,
 and the far side must read 0.000.
@@ -572,7 +626,26 @@ the palette.
 
 A pose nobody has drawn yet is reported and left clear; in game it falls back to
 that facing's idle, so half a sheet reads as a character who has not learnt to
-swing rather than one who vanishes mid-swing. Rescan with `--import` afterwards.
+swing rather than one who vanishes mid-swing. Rescan with `--import` afterwards,
+and remake the character's normal map (see [Normal maps](#normal-maps)).
+
+No light is painted into a character any more. The cleanup keeps twenty four shades,
+outlines a figure in a darker shade of its own colours rather than in black, and
+leaves the direction of the light to the normal map, so the side of a body facing a
+torch is the lit side wherever the torch is. The sheets in `assets/characters` were
+made with these arguments to `process_sprite.gd`, and every one came out the size it
+was before:
+
+```text
+--input=art_review/strips         --id=player           --height=64
+--input=art_review/strips_rattler --id=skeleton_rattler --height=52 --keep=#f2b859
+--input=art_review/strips_warrior --id=skeleton_warrior --height=60 --keep=#94d1e6
+--input=art_review/strips_hulk    --id=bone_hulk        --height=88 --keep=#f26652
+```
+
+Every character with a sheet stands on a `ContactShadow`, drawn under its sprite and
+a quarter wider than its body. It is a child of the character, so a creature hidden
+by the darkness takes its shadow with it.
 
 Heights come from the world, not from the art: a rattler is 26 pixels tall, a bone
 warrior 30, a bone hulk 44, and the player about 32 on a 16 pixel floor grid. Each

@@ -52,7 +52,7 @@ func _ready() -> void:
 	_player.state_changed.connect(_on_state_changed)
 	_player.stamina_changed.connect(_on_stamina_changed)
 	# The placeholder is what runs until the sheet exists; see [CharacterArt].
-	_sprite = CharacterArt.attach(self, SHEET)
+	_sprite = CharacterArt.attach(self, SHEET, BODY_SIZE.x)
 
 
 func _process(_delta: float) -> void:
@@ -79,16 +79,16 @@ func _draw() -> void:
 		return
 
 	var body: Rect2 = Rect2(BODY_CENTRE - BODY_SIZE * 0.5, BODY_SIZE)
-	draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-	draw_rect(body, _body_colour(), true)
+	LitTexture.draw_flat_rect(self, body.grow(1.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(self, body, _body_colour())
 
 	# A nub marks the facing, so all eight directions are readable at this size.
 	var offset: Vector2 = BODY_CENTRE
 	if _player != null:
 		offset += _player.get_facing_vector() * NUB_DISTANCE
 	var nub: Rect2 = Rect2((offset - NUB_SIZE * 0.5).round(), NUB_SIZE)
-	draw_rect(nub.grow(1.0), COLOUR_OUTLINE, true)
-	draw_rect(nub, COLOUR_NUB, true)
+	LitTexture.draw_flat_rect(self, nub.grow(1.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(self, nub, COLOUR_NUB)
 
 
 func _body_colour() -> Color:

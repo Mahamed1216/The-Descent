@@ -111,7 +111,10 @@ func test_every_placed_prop_is_built_where_its_template_puts_it() -> void:
 		assert_bool(sprite.flip_h).is_equal(placement.flip)
 		# Standing on its anchor: the bottom edge of the art is the node's origin.
 		assert_float(sprite.offset.y + float(region.size.y)).is_equal(0.0)
-		assert_str(sprite.texture.resource_path).is_equal(FloorBuilder.PROP_ATLAS)
+		var painted: Texture2D = LitTexture.diffuse_of(sprite.texture)
+		assert_str(painted.resource_path).is_equal(FloorBuilder.PROP_ATLAS)
+		# Lit through its normal map, like the floor it stands on.
+		assert_bool(LitTexture.has_normals(sprite.texture)).is_true()
 
 
 func test_a_blocking_prop_stops_bodies_and_dressing_does_not() -> void:

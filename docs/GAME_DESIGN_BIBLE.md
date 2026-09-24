@@ -184,6 +184,12 @@ Everything is drawn by code at 960x540 with 32 pixel tiles and 64 pixel
 characters — tiles, props, fixtures, item icons, the interface font, and the
 character sheets. There is no hand-drawn asset anywhere in the game.
 
+**Light models what it falls on.** Every piece of art in the world has a normal map
+made from it, so a torch lights the side of a stone or a body that faces it and leaves
+the far side dark, and characters keep the shading of the rendered figures they were
+made from and stand on a shadow. Flat floor is lit exactly as the darkness rule says;
+see decision 0016.
+
 ### Built and proven, but the game does not use most of it yet
 
 Read this section and the next one together. The server is finished and

@@ -14,21 +14,29 @@ const SHEET_DIR: String = "res://assets/characters"
 
 
 ## The frames for [param id], or nothing if that character has no sheet yet.
+##
+## Cut from the sheet together with its normal map, so a torch lights the side of a
+## body that faces it and leaves the far side dark, whichever way the body is turned.
 static func frames_for(id: StringName) -> SpriteFrames:
 	var sheet: Texture2D = sheet_for(id)
 	if sheet == null:
 		return null
-	return CharacterFrames.build(sheet, CharacterFrames.cell_in(sheet.get_size()))
+	var lit: Texture2D = LitTexture.load_from(_path_of(id))
+	return CharacterFrames.build(lit, CharacterFrames.cell_in(sheet.get_size()))
 
 
 ## The sheet for [param id], or nothing.
 static func sheet_for(id: StringName) -> Texture2D:
 	if id == &"":
 		return null
-	var path: String = "%s/%s.png" % [SHEET_DIR, id]
+	var path: String = _path_of(id)
 	if not ResourceLoader.exists(path):
 		return null
 	return load(path) as Texture2D
+
+
+static func _path_of(id: StringName) -> String:
+	return "%s/%s.png" % [SHEET_DIR, id]
 
 
 ## Builds the sprite for [param id] under [param parent], or nothing if that
@@ -36,10 +44,16 @@ static func sheet_for(id: StringName) -> Texture2D:
 ##
 ## Nearest filtering and no material: a character is drawn like everything else in
 ## the world, so darkness and the shadow overlay cover it.
-static func attach(parent: Node2D, id: StringName) -> AnimatedSprite2D:
+##
+## A body [param body_width] pixels across stands on a [ContactShadow] that wide and a
+## little more, drawn under the sprite. None is drawn for a width of zero.
+static func attach(parent: Node2D, id: StringName, body_width: float = 0.0) -> AnimatedSprite2D:
 	var frames: SpriteFrames = frames_for(id)
 	if frames == null:
 		return null
+
+	if body_width > 0.0:
+		ContactShadow.attach(parent, body_width * ContactShadow.SPREAD)
 
 	var sprite: AnimatedSprite2D = AnimatedSprite2D.new()
 	sprite.name = "Sheet"

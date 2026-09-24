@@ -70,7 +70,9 @@ func _ready() -> void:
 	# placeholder silhouette until then. The glint is not art either way: it is a
 	# cue the darkness rules allow, and it stays exactly as it is.
 	if _enemy.definition != null:
-		_sprite = CharacterArt.attach(self, _enemy.definition.id)
+		_sprite = CharacterArt.attach(
+			self, _enemy.definition.id, _enemy.definition.silhouette_width
+		)
 
 
 ## The shared layer glints are drawn on, created on first use.
@@ -125,8 +127,8 @@ func _draw() -> void:
 	# well as over the placeholder.
 	if _sprite == null:
 		var body: Rect2 = Rect2(-size.x * 0.5, -size.y, size.x, size.y)
-		draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-		draw_rect(body, _body_colour(definition), true)
+		LitTexture.draw_flat_rect(self, body.grow(1.0), COLOUR_OUTLINE)
+		LitTexture.draw_flat_rect(self, body, _body_colour(definition))
 		_draw_eyes(definition, size)
 	_draw_health(size)
 
@@ -134,11 +136,13 @@ func _draw() -> void:
 ## Two eyes on the silhouette, and a facing nub so direction reads at this size.
 func _draw_eyes(definition: EnemyDefinition, size: Vector2) -> void:
 	var eye_y: float = -size.y + 6.0
-	draw_rect(Rect2(-5.0, eye_y, 4.0, 4.0), definition.eye_colour, true)
-	draw_rect(Rect2(1.0, eye_y, 4.0, 4.0), definition.eye_colour, true)
+	LitTexture.draw_flat_rect(self, Rect2(-5.0, eye_y, 4.0, 4.0), definition.eye_colour)
+	LitTexture.draw_flat_rect(self, Rect2(1.0, eye_y, 4.0, 4.0), definition.eye_colour)
 
 	var nub: Vector2 = _enemy.get_facing_vector() * 24.0 + Vector2(0.0, -size.y * 0.5)
-	draw_rect(Rect2(nub - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), COLOUR_OUTLINE, true)
+	LitTexture.draw_flat_rect(
+		self, Rect2(nub - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), COLOUR_OUTLINE
+	)
 
 
 func _draw_health(size: Vector2) -> void:
@@ -146,8 +150,8 @@ func _draw_health(size: Vector2) -> void:
 	if ratio >= 1.0 or ratio <= 0.0:
 		return
 	var top: float = -size.y - 20.0
-	draw_rect(Rect2(-24.0, top, 48.0, 8.0), COLOUR_OUTLINE, true)
-	draw_rect(Rect2(-24.0, top, 48.0 * ratio, 8.0), Color(0.78, 0.32, 0.30), true)
+	LitTexture.draw_flat_rect(self, Rect2(-24.0, top, 48.0, 8.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(self, Rect2(-24.0, top, 48.0 * ratio, 8.0), Color(0.78, 0.32, 0.30))
 
 
 func _body_colour(definition: EnemyDefinition) -> Color:

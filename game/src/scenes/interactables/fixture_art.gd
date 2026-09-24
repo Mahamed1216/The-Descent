@@ -39,8 +39,8 @@ static func draw_in(
 	canvas.draw_texture_rect_region(texture(), rect, Rect2(region), tint)
 
 
-## The atlas, loaded once for every fixture in the game.
+## The atlas with its normal map, loaded once for every fixture in the game.
 static func texture() -> Texture2D:
 	if _atlas == null:
-		_atlas = load(ATLAS) as Texture2D
+		_atlas = LitTexture.load_from(ATLAS)
 	return _atlas

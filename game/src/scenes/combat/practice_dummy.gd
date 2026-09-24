@@ -65,15 +65,15 @@ func _on_hit_taken(outcome: DefenceOutcome, result: DamageResult) -> void:
 
 func _on_visual_draw() -> void:
 	var body: Rect2 = Rect2(-SIZE.x * 0.5, -SIZE.y, SIZE.x, SIZE.y)
-	_visual.draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(body, _body_colour(), true)
+	LitTexture.draw_flat_rect(_visual, body.grow(1.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(_visual, body, _body_colour())
 
 	# A health bar above the head, so a swing reads as having done something.
 	var ratio: float = _combat.get_health().get_ratio()
-	_visual.draw_rect(Rect2(-12.0, -SIZE.y - 10.0, 24.0, 4.0), COLOUR_OUTLINE, true)
+	LitTexture.draw_flat_rect(_visual, Rect2(-12.0, -SIZE.y - 10.0, 24.0, 4.0), COLOUR_OUTLINE)
 	if ratio > 0.0:
-		_visual.draw_rect(
-			Rect2(-12.0, -SIZE.y - 10.0, 24.0 * ratio, 4.0), Color(0.75, 0.30, 0.28), true
+		LitTexture.draw_flat_rect(
+			_visual, Rect2(-12.0, -SIZE.y - 10.0, 24.0 * ratio, 4.0), Color(0.75, 0.30, 0.28)
 		)
 
 

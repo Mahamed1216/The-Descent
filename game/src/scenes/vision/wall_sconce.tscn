@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/vision/wall_sconce.gd" id="1_sconce"]
-[ext_resource type="Texture2D" path="res://src/resources/vision/torch_light_gradient.tres" id="2_gradient"]
 
 [node name="WallSconce" type="Node2D"]
 script = ExtResource("1_sconce")
@@ -13,7 +12,5 @@ energy = 1.0
 shadow_enabled = true
 shadow_filter = 1
 shadow_filter_smooth = 2.0
-texture = ExtResource("2_gradient")
-texture_scale = 0.61
 
 [node name="Visual" type="Node2D" parent="."]

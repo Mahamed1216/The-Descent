@@ -19,13 +19,18 @@ extends RefCounted
 ##    a colour belonging to neither side; the middle one belongs to whichever side
 ##    covers more of the block, which is the choice a person makes by eye.
 ## 4. **Quantise and reduce.** Snap every colour onto the locked [Palette], then
-##    down to a few shades chosen to span the range rather than to crowd its
-##    middle, because a figure's highlights and shadows are the least used parts
-##    of it and cutting by use throws away exactly the contrast that reads.
-## 5. **Clean up and outline.** Lone pixels go, the silhouette loses its frays, the
-##    rim is lit from the upper left like everything else in the world, alpha
-##    becomes all or nothing, and every clear pixel touching the body becomes the
-##    palette's darkest colour, the same outline pass the tiles and props get.
+##    down to the shades the character is drawn in, chosen to span the range rather
+##    than to crowd its middle, because a figure's highlights and shadows are the
+##    least used parts of it and cutting by use throws away exactly the contrast
+##    that reads.
+## 5. **Clean up and outline.** Lone pixels go, the silhouette loses its frays,
+##    alpha becomes all or nothing, and every clear pixel touching the body becomes
+##    a darker shade of what it touches.
+##
+## No light is painted in here. A character is lit by the scene, through a normal
+## map made from the finished sheet (see [Relief]), so the side of a body facing a
+## torch is the lit side wherever the torch is. A rim lit from the upper left, which
+## this step used to add, would say the light was always up there.
 ##
 ## Pure image work: no files, no nodes, so each step is tested on its own.
 
@@ -36,9 +41,16 @@ const SOLID_ALPHA: float = 0.5
 ## How many colours a character is drawn in, after the palette snap.
 ##
 ## Generated art carries hundreds of shades that all land on a different palette
-## entry, and at thirty two pixels that reads as speckle rather than as cloth.
-## Pixel art works the other way round: a few colours, used deliberately.
-const SHADES: int = 12
+## entry, and too many of them read as speckle rather than as cloth. Too few read as
+## mud: at twelve, steel and leather and bone were cut to the same few browns, the
+## lit shoulder and the shadowed fold went with them, and the modelling that made
+## the generated figures look solid was the first thing lost. Twenty four keeps a
+## ramp for each material at sixty four pixels, which is what a lit body needs to
+## read as round rather than as a cut-out.
+const SHADES: int = 24
+
+## How much darker than the body it touches the outline is drawn.
+const OUTLINE_SHADE: float = 0.55
 
 ## The range the values are stretched into before they are snapped. Not the full
 ## zero to one, because the darkest colour is the outline's and a body that
@@ -60,10 +72,6 @@ const MEASURED: Vector2 = Vector2(-1.0, -1.0)
 ## The share of the darkest and of the brightest painting left outside the measured
 ## range, so a single pixel at either end cannot speak for the whole character.
 const VALUE_TAIL: float = 0.02
-
-## How far, summed across the channels, a rim may reach for a lighter or darker
-## shade of the same material before it is better to leave the pixel as it is.
-const SHADE_REACH: float = 0.55
 
 
 ## Every step, in order, for one frame on its own. [param height] is the
@@ -103,8 +111,8 @@ static func resample_frames(sources: Array[Image], height: int) -> Array[Image]:
 	return resampled
 
 
-## The second half: lit, put on the palette, cut down to a few shades, hardened and
-## outlined.
+## The second half: brightened, put on the palette, cut down to its shades, hardened
+## and outlined.
 ##
 ## [param values] is the darkest and brightest the character is painted in. It is
 ## measured once for everything the character is drawn doing rather than per frame,
@@ -124,19 +132,19 @@ static func finish_frames(
 	for image in resampled:
 		lit.append(quantise(stretch(image, span), palette))
 
-	# Which few colours the character is drawn in is decided once, over everything
-	# they are drawn doing. Decided a frame at a time, two frames of the same stance
-	# pick two different sets of eight and the delver changes colour as they breathe.
+	# Which colours the character is drawn in is decided once, over everything they
+	# are drawn doing. Decided a frame at a time, two frames of the same stance pick
+	# two different sets and the delver changes colour as they breathe.
 	var shades: Palette = _with_kept(_shades_in(lit, SHADES), palette, keep)
 	var cleaned: Array[Image] = []
 	for image in lit:
 		var kept: PackedColorArray = _on_palette(palette, keep)
-		var art: Image = firm(harden(despeckle(_snap(image, shades), kept)), shades, kept)
+		var art: Image = unfray(harden(despeckle(_snap(image, shades), kept)), kept)
 		# Room for the outline to go in. Trimming leaves the figure touching every
 		# edge of its own image, and an outline pass only darkens clear pixels, so
 		# without this a character is outlined everywhere except its silhouette.
 		art = pad(art, 1)
-		PixelCanvas.outline(art, palette.darkest())
+		outline_in_shade(art, palette)
 		cleaned.append(art)
 	return cleaned
 
@@ -550,30 +558,16 @@ static func _shades_in(sources: Array[Image], shades: int) -> Palette:
 	return kept
 
 
-## The silhouette firmed up, and its rim lit from the upper left.
+## The silhouette firmed up: a pixel holding on by a single neighbour goes.
 ##
-## Two things a pixel artist does last, and neither survives a downscale on its own.
+## A body with one pixel hanging off it has a ragged edge, and the silhouette is the
+## first thing read at this size. A pixel holding on by a single neighbour is a fray
+## rather than a finger, and a pixel artist takes it off last.
 ##
-## First, a body with one pixel hanging off it has a ragged edge, and the silhouette
-## is the first thing read at this size. A pixel holding on by a single neighbour is
-## a fray rather than a finger, and it goes.
-##
-## Second, form. A generated figure reduced to eight shades is honest about its
-## colours and says nothing about its shape, because the light that modelled it was
-## averaged away with everything else. Lifting the rim where the body faces up and
-## left, and dropping it where it faces down and right, puts that back in the one
-## place it reads: the edge. It is the same light the tiles, props and fixtures are
-## painted under, so a character is lit like the room it stands in.
-## [param keep] names colours that are neither lifted, dropped nor trimmed away: a
-## creature's eye is the colour the game reads back, and a rim light on it would be
-## a different colour than the glint drawn beside it in the dark.
-static func firm(
-	source: Image, shades: Palette, keep: PackedColorArray = PackedColorArray()
-) -> Image:
+## [param keep] names colours that are never trimmed away: a creature's eye is the
+## colour the game reads back, and it can sit at the very edge of a face.
+static func unfray(source: Image, keep: PackedColorArray = PackedColorArray()) -> Image:
 	var image: Image = _copy(source)
-	if shades == null or shades.size() < 3:
-		return image
-
 	var width: int = image.get_width()
 	var height: int = image.get_height()
 	for y in height:
@@ -583,62 +577,53 @@ static func firm(
 				continue
 
 			var solid: int = 0
-			var lit: bool = false
-			var shaded: bool = false
 			for step in [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)]:
 				var at: Vector2i = Vector2i(x, y) + step
-				var clear: bool = (
-					at.x < 0
-					or at.y < 0
-					or at.x >= width
-					or at.y >= height
-					or source.get_pixel(at.x, at.y).a <= 0.0
-				)
-				if clear:
-					lit = lit or step.y < 0 or step.x < 0
-					shaded = shaded or step.y > 0 or step.x > 0
-				else:
+				if at.x < 0 or at.y < 0 or at.x >= width or at.y >= height:
+					continue
+				if source.get_pixel(at.x, at.y).a > 0.0:
 					solid += 1
-
 			if solid <= 1:
 				image.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			if lit == shaded:
-				continue
-
-			var step_by: int = 1 if lit else -1
-			image.set_pixel(x, y, _shade_beside(shades, pixel, step_by))
 	return image
 
 
-## The nearest shade to [param pixel] that is lighter, or darker, than it is.
+## Every clear pixel touching the body along an edge, drawn in a darker shade of what
+## it touches.
 ##
-## Nearest in colour rather than next in luminance, because the shades are ordered
-## by how light they are and are not a ramp: they are the character's whole range,
-## so the entry above a mid brown can be the cold blue of a rim light on steel, and
-## stepping to it turns the edge of a cloak into a row of blue dots. That is what
-## the first attempt at this did.
+## The outline used to be the palette's black, which is how pixel art lit by nothing
+## but its own painting cuts a figure out of the floor. Lit by the scene through a
+## normal map, the ring round a character is the edge of a rounded body turning away
+## from the viewer, and it reads as one when it is the same material in shadow: dark
+## brown at the edge of a cloak and dark grey at the edge of a helmet, rather than one
+## line drawn round everything alike.
 ##
-## Staying near in colour keeps the step inside the material: brown leather lifts to
-## the lighter brown the painting already used for it. Where no such shade is within
-## [constant SHADE_REACH], the pixel is left alone, which is the right answer for a
-## material that has only the one tone.
-static func _shade_beside(shades: Palette, pixel: Color, step: int) -> Color:
-	var value: float = Palette.luminance(pixel)
-	var best: Color = pixel
-	var closest: float = SHADE_REACH
-	for index in shades.size():
-		var candidate: Color = shades.colors[index]
-		var lighter: float = Palette.luminance(candidate) - value
-		if signf(lighter) != signf(float(step)) or is_zero_approx(lighter):
-			continue
-		var distance: float = (
-			absf(candidate.r - pixel.r) + absf(candidate.g - pixel.g) + absf(candidate.b - pixel.b)
-		)
-		if distance < closest:
-			closest = distance
-			best = candidate
-	return Color(best.r, best.g, best.b, pixel.a)
+## The shade is snapped onto [param palette] like everything else, so nothing it draws
+## is off palette.
+static func outline_in_shade(canvas: Image, palette: Palette) -> void:
+	var size: Vector2i = canvas.get_size()
+	var inks: Dictionary = {}
+	for y in size.y:
+		for x in size.x:
+			if canvas.get_pixel(x, y).a > 0.0:
+				continue
+			var total: Color = Color(0, 0, 0, 0)
+			var count: int = 0
+			for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var at: Vector2i = Vector2i(x, y) + step
+				if at.x < 0 or at.y < 0 or at.x >= size.x or at.y >= size.y:
+					continue
+				var touching: Color = canvas.get_pixelv(at)
+				if touching.a > 0.0:
+					total += touching
+					count += 1
+			if count == 0:
+				continue
+			var shade: Color = (total / float(count)).darkened(OUTLINE_SHADE)
+			var ink: Color = palette.nearest(shade)
+			inks[Vector2i(x, y)] = Color(ink.r, ink.g, ink.b, 1.0)
+	for at: Vector2i in inks.keys():
+		canvas.set_pixelv(at, inks[at])
 
 
 ## Every pixel that agrees with none of its neighbours redrawn as the colour most of

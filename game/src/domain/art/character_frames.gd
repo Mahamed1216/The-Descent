@@ -107,10 +107,17 @@ static func cell_of(pose: StringName, facing: StringName, frame: int) -> Vector2
 ##
 ## Only the drawn facings get animations. West is the same animation as east with
 ## the sprite mirrored, which is the scene's job.
+##
+## A sheet lit through a normal map arrives as a [CanvasTexture]. Its frames are cut
+## from it whole, so each frame carries its normals, and what is drawn is read from the
+## picture inside it.
 static func build(sheet: Texture2D, cell: Vector2i) -> SpriteFrames:
 	var frames: SpriteFrames = SpriteFrames.new()
 	frames.remove_animation(&"default")
-	var drawn: Image = sheet.get_image() if sheet != null else null
+	var painted: Texture2D = sheet
+	if sheet is CanvasTexture:
+		painted = (sheet as CanvasTexture).diffuse_texture
+	var drawn: Image = painted.get_image() if painted != null else null
 
 	for facing in FACINGS:
 		for pose: StringName in POSES.keys():

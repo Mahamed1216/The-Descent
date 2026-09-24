@@ -27,8 +27,8 @@ func _on_interact(_actor: Node) -> void:
 
 func _on_visual_draw() -> void:
 	var body: Rect2 = Rect2(-SIZE * 0.5, SIZE)
-	_visual.draw_rect(body.grow(1.0), COLOUR_OUTLINE, true)
-	_visual.draw_rect(body, _colour(), true)
+	LitTexture.draw_flat_rect(_visual, body.grow(1.0), COLOUR_OUTLINE)
+	LitTexture.draw_flat_rect(_visual, body, _colour())
 
 
 func _colour() -> Color:

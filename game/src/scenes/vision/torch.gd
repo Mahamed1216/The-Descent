@@ -161,12 +161,14 @@ func _process(delta: float) -> void:
 		_sync_light()
 	if flicker and lit and _light != null:
 		_flicker_phase += delta
-		_light.energy = (
-			energy
-			* (
-				1.0
-				+ sin(_flicker_phase * 7.3) * flicker_depth * 0.6
-				+ sin(_flicker_phase * 13.1) * flicker_depth * 0.4
+		_light.energy = LightFalloff.energy_for(
+			(
+				energy
+				* (
+					1.0
+					+ sin(_flicker_phase * 7.3) * flicker_depth * 0.6
+					+ sin(_flicker_phase * 13.1) * flicker_depth * 0.4
+				)
 			)
 		)
 
@@ -192,11 +194,16 @@ func _sync_light() -> void:
 	if _light != null:
 		_light.enabled = lit
 		_light.color = colour
-		_light.energy = energy
+		_light.energy = LightFalloff.energy_for(energy)
+		# Drawn in the falloff the game reveals by, and stood above the floor so that
+		# normal mapped stone and bodies are lit on the side that faces the fire. The
+		# texture allows for that height, so flat floor still lights exactly as the
+		# rule says; see [LightFalloff].
+		_light.texture = LightFalloff.texture(core_ratio)
+		_light.height = LightFalloff.height_for(radius)
 		# The engine light is sized to match the data radius exactly, so the lit
 		# area on screen is the area the game treats as revealed.
-		if _light.texture != null and _light.texture.get_width() > 0:
-			_light.texture_scale = (radius * 2.0) / float(_light.texture.get_width())
+		_light.texture_scale = (radius * 2.0) / float(_light.texture.get_width())
 
 	if _controller != null:
 		_controller.mark_lights_dirty()

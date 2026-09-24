@@ -31,9 +31,6 @@ const GROUP: String = "visibility_controller"
 ## change what is visible.
 const RECOMPUTE_DISTANCE: float = 2.0
 
-## Falloff texture shared by the personal glow and by torches.
-const GLOW_TEXTURE: String = "res://src/resources/vision/torch_light_gradient.tres"
-
 ## Brightness of the personal glow. Deliberately weak: the art direction allows
 ## the actor to keep a readable silhouette and immediately forbids that glow
 ## from revealing the surrounding room.
@@ -282,13 +279,14 @@ func _build_personal_glow() -> void:
 	_lights[self] = _glow_source
 	_lights_dirty = true
 
-	var texture: Texture2D = load(GLOW_TEXTURE) as Texture2D
-	if texture == null or texture.get_width() <= 0:
-		return
-
+	# Drawn and stood at a height like every other light, or it would light only the
+	# edges of a body that happen to face it and leave the rest of the silhouette it
+	# exists to keep readable in the dark.
+	var texture: Texture2D = LightFalloff.texture(_glow_source.core_ratio)
 	_glow_light = PointLight2D.new()
 	_glow_light.texture = texture
-	_glow_light.energy = GLOW_ENERGY
+	_glow_light.energy = LightFalloff.energy_for(GLOW_ENERGY)
+	_glow_light.height = LightFalloff.height_for(vision_profile.personal_glow_radius)
 	_glow_light.texture_scale = (vision_profile.personal_glow_radius * 2.0) / texture.get_width()
 	add_child(_glow_light)
 
@@ -317,14 +315,11 @@ func _build_dark_vision() -> void:
 			_dark_vision_light = null
 		return
 
-	var texture: Texture2D = load(GLOW_TEXTURE) as Texture2D
-	if texture == null or texture.get_width() <= 0:
-		return
-
+	var texture: Texture2D = LightFalloff.texture()
 	if _dark_vision_light == null:
 		_dark_vision_light = PointLight2D.new()
 		_dark_vision_light.texture = texture
-		_dark_vision_light.energy = DARK_VISION_ENERGY
+		_dark_vision_light.energy = LightFalloff.energy_for(DARK_VISION_ENERGY)
 		# Cold and dim, so seeing in the dark never looks like standing in
 		# torchlight and a player can always tell which one is keeping them alive.
 		_dark_vision_light.color = DARK_VISION_COLOUR
@@ -332,6 +327,7 @@ func _build_dark_vision() -> void:
 		if _viewer != null:
 			_dark_vision_light.global_position = _viewer.global_position
 	_dark_vision_light.texture_scale = (radius * 2.0) / texture.get_width()
+	_dark_vision_light.height = LightFalloff.height_for(radius)
 
 
 func _move_personal_glow(origin: Vector2) -> void:

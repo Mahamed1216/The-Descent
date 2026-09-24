@@ -199,7 +199,7 @@ static func _build_props(plan: FloorPlan, parent: Node2D, built: Built) -> void:
 		var origin: Vector2 = plan.cell_origin(room.cell)
 		for placement in room.definition.prop_points:
 			if atlas == null:
-				atlas = load(PROP_ATLAS)
+				atlas = LitTexture.load_from(PROP_ATLAS)
 			var sprite: Sprite2D = make_prop_sprite(placement, atlas)
 			sprite.name = "Prop%d" % built.props.size()
 			sprite.position = origin + placement.position

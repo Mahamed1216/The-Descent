@@ -179,7 +179,9 @@ func test_the_shades_kept_span_the_range_rather_than_crowding_its_middle() -> vo
 	for y in reduced[0].get_height():
 		for x in reduced[0].get_width():
 			var pixel: Color = reduced[0].get_pixel(x, y)
-			if pixel.a <= 0.0 or pixel.is_equal_approx(palette.darkest()):
+			# The outline is drawn darker than the body on purpose, so it is left out:
+			# it would widen the range whatever the reduction had kept.
+			if pixel.a <= 0.0 or _on_the_edge(reduced[0], x, y):
 				continue
 			darkest = minf(darkest, Palette.luminance(pixel))
 			brightest = maxf(brightest, Palette.luminance(pixel))
@@ -190,43 +192,55 @@ func test_the_shades_kept_span_the_range_rather_than_crowding_its_middle() -> vo
 	)
 
 
-func test_a_rim_is_lit_in_its_own_colour_rather_than_the_brightest_there_is() -> void:
-	# The shades are ordered by how light they are and are not a ramp, so the entry
-	# above a mid brown can be the cold blue of a rim light on steel. Stepping to it
-	# by position turned the edge of a cloak into a row of blue dots.
-	var shades: Palette = Palette.new()
-	shades.colors = PackedColorArray(
-		[Color("#2b140e"), Color("#5a463c"), Color("#8f6e4f"), Color("#7aa9d3")]
-	)
-	var body: Image = Image.create(5, 5, false, Image.FORMAT_RGBA8)
+func test_no_light_is_painted_into_a_character() -> void:
+	# A character is lit by the scene through its normal map. A rim lifted on the
+	# upper left and dropped on the lower right, which the cleanup used to paint in,
+	# would say the light was always up there whichever side the torch is on: a body
+	# of one colour comes out of the cleanup as one colour, edge and middle alike.
+	var palette: Palette = _palette()
+	var leather: Color = palette.nearest(Color("#5a463c"))
+	var body: Image = Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	body.fill(Color(0, 0, 0, 0))
-	body.fill_rect(Rect2i(1, 1, 3, 3), Color("#5a463c"))
+	body.fill_rect(Rect2i(2, 2, 8, 8), leather)
 
-	var firmed: Image = SpritePipeline.firm(body, shades)
-	var rim: Color = firmed.get_pixel(1, 1)
-	(
-		assert_bool(rim.b > rim.r)
-		. override_failure_message("the rim of the cloak was lit in blue")
-		. is_false()
-	)
-	assert_float(Palette.luminance(rim)).is_greater(Palette.luminance(Color("#5a463c")))
+	var frames: Array[Image] = [body]
+	var finished: Image = SpritePipeline.finish_frames(frames, palette, Vector2(0.0, 1.0))[0]
+	var inside: Rect2i = finished.get_used_rect().grow(-1)
+	var first: Color = finished.get_pixelv(inside.position)
+	for y in range(inside.position.y, inside.end.y):
+		for x in range(inside.position.x, inside.end.x):
+			(
+				assert_that(finished.get_pixel(x, y))
+				. override_failure_message("light was painted into the body at %d,%d" % [x, y])
+				. is_equal(first)
+			)
 
 
 func test_a_pixel_hanging_off_a_body_by_one_neighbour_is_a_fray() -> void:
-	var shades: Palette = Palette.new()
-	shades.colors = PackedColorArray([Color("#2b140e"), Color("#5a463c"), Color("#8f6e4f")])
 	var body: Image = Image.create(6, 6, false, Image.FORMAT_RGBA8)
 	body.fill(Color(0, 0, 0, 0))
 	body.fill_rect(Rect2i(1, 1, 3, 3), Color("#5a463c"))
 	body.set_pixel(4, 2, Color("#5a463c"))
 
-	var firmed: Image = SpritePipeline.firm(body, shades)
+	var firmed: Image = SpritePipeline.unfray(body)
 	(
 		assert_float(firmed.get_pixel(4, 2).a)
 		. override_failure_message("the silhouette kept a pixel hanging off it")
 		. is_equal(0.0)
 	)
 	assert_float(firmed.get_pixel(2, 2).a).is_equal(1.0)
+
+
+func test_a_kept_colour_is_never_trimmed_as_a_fray() -> void:
+	# An eye can sit at the very edge of a face with one neighbour.
+	var eye: Color = Color("#f2b85a")
+	var body: Image = Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	body.fill(Color(0, 0, 0, 0))
+	body.fill_rect(Rect2i(1, 1, 3, 3), Color("#5a463c"))
+	body.set_pixel(4, 2, eye)
+
+	var firmed: Image = SpritePipeline.unfray(body, PackedColorArray([eye]))
+	assert_float(firmed.get_pixel(4, 2).a).is_equal(1.0)
 
 
 func test_a_colour_too_rare_to_survive_can_be_kept_anyway() -> void:
@@ -282,6 +296,18 @@ func test_a_kept_colour_is_put_on_the_palette_like_everything_else() -> void:
 			var pixel: Color = kept[0].get_pixel(x, y)
 			if pixel.a > 0.0:
 				assert_bool(palette.contains(pixel)).is_true()
+
+
+## Whether a pixel touches a clear one or the frame's edge, which is where the outline
+## is drawn.
+func _on_the_edge(frame: Image, x: int, y: int) -> bool:
+	for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var at: Vector2i = Vector2i(x, y) + step
+		if at.x < 0 or at.y < 0 or at.x >= frame.get_width() or at.y >= frame.get_height():
+			return true
+		if frame.get_pixelv(at).a <= 0.0:
+			return true
+	return false
 
 
 ## How many pixels of a colour a frame holds.

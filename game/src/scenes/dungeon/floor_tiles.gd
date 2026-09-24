@@ -54,10 +54,11 @@ static func build(layout: TileLayout.Layout, parent: Node) -> void:
 	tops.material = cold
 
 
-## A tile set over the whole painted atlas, one tile per atlas cell.
+## A tile set over the whole painted atlas, one tile per atlas cell, lit through the
+## atlas's normal map so a torch picks out every bevel and joint.
 static func make_tile_set() -> TileSet:
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
-	source.texture = load(TILESET) as Texture2D
+	source.texture = LitTexture.load_from(TILESET)
 	source.texture_region_size = Vector2i(TilePainter.TILE, TilePainter.TILE)
 	for y in TilePainter.ROWS:
 		for x in TilePainter.COLUMNS:

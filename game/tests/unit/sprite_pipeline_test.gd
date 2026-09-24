@@ -162,16 +162,48 @@ func test_a_cleaned_frame_is_this_game_s_pixel_art() -> void:
 				)
 
 
-func test_a_cleaned_frame_is_outlined_in_the_darkest_colour() -> void:
+func test_a_cleaned_frame_is_outlined_in_a_darker_shade_of_itself() -> void:
 	var palette: Palette = _palette()
 	var art: Image = SpritePipeline.clean(_generated(128), palette, 32)
-	# The outline pass runs last, so the figure's border is the palette's black.
+	# The outline pass runs last, so the figure's border is its own material in
+	# shadow: darker than the body just inside it, and not the palette's black,
+	# which is what a figure lit by the scene rather than by its own painting needs.
 	var found: bool = false
 	for x in art.get_width():
-		if art.get_pixel(x, 0).a > 0.0:
-			assert_that(art.get_pixel(x, 0)).is_equal(palette.darkest())
-			found = true
+		var border: Color = art.get_pixel(x, 0)
+		if border.a <= 0.0 or art.get_pixel(x, 1).a <= 0.0:
+			continue
+		found = true
+		assert_bool(palette.contains(border)).is_true()
+		(
+			assert_float(Palette.luminance(border))
+			. override_failure_message("the outline is no darker than what it outlines")
+			. is_less(Palette.luminance(art.get_pixel(x, 1)))
+		)
+		assert_that(border).is_not_equal(palette.darkest())
 	assert_bool(found).override_failure_message("nothing was drawn at all").is_true()
+
+
+func test_an_outline_takes_the_colour_of_what_it_touches() -> void:
+	# Dark grey round a helmet and dark brown round a cloak, rather than one line
+	# drawn round everything alike.
+	var palette: Palette = _palette()
+	var art: Image = Image.create(12, 5, false, Image.FORMAT_RGBA8)
+	art.fill(Color(0, 0, 0, 0))
+	var steel: Color = palette.nearest(Color("#878586"))
+	var leather: Color = palette.nearest(Color("#cb7e41"))
+	art.fill_rect(Rect2i(1, 1, 3, 3), steel)
+	art.fill_rect(Rect2i(8, 1, 3, 3), leather)
+
+	SpritePipeline.outline_in_shade(art, palette)
+	var round_steel: Color = art.get_pixel(0, 2)
+	var round_leather: Color = art.get_pixel(11, 2)
+	assert_float(round_steel.a).is_equal(1.0)
+	assert_float(round_leather.a).is_equal(1.0)
+	assert_that(round_steel).is_not_equal(round_leather)
+	# The leather's outline is still warm, the steel's is not.
+	assert_bool(round_leather.r > round_leather.b).is_true()
+	assert_bool(round_steel.r - round_steel.b < round_leather.r - round_leather.b).is_true()
 
 
 func test_stretching_pulls_a_flat_dark_picture_into_the_full_range() -> void:
