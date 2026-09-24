@@ -696,6 +696,7 @@
       ],
       "id": "pallid_seal",
       "kind": "relic",
+      "protects_gear_on_death": true,
       "set_id": "",
       "slot": 8,
       "tier": 3,

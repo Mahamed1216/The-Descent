@@ -162,7 +162,7 @@ Do not wipe valuable player items each season. Seasons introduce wings, monsters
 
 ---
 
-## Build status — 20 September 2026
+## Build status — 24 September 2026
 
 What actually exists, as distinct from what is designed above. Everything in the
 rest of this document that is not listed here is still a plan.
@@ -184,20 +184,50 @@ Everything is drawn by code at 960x540 with 32 pixel tiles and 64 pixel
 characters — tiles, props, fixtures, item icons, the interface font, and the
 character sheets. There is no hand-drawn asset anywhere in the game.
 
-### Built and not yet connected to the game
+### Built and proven, but the game does not use most of it yet
 
-**The authoritative server** (`services/game-api/`). It owns identity, the
-balance, the ledger, and — as of this week — item rows, runs and loot claims.
-It mints loot from the game's own content, exported to `shared/schemas/`. The
-game does not talk to it yet: the client still runs on its local save, which is
-now explicitly a development mode rather than how the game works.
+Read this section and the next one together. The server is finished and
+demonstrably works; the client is wired to a fraction of it. Saying "Phase 9 is
+done" without that sentence would be misleading.
+
+**The authoritative server** (`services/game-api/`) is complete for Phase 9. It
+owns identity, the balance, the ledger, item rows, runs, loot claims, the whole
+run lifecycle — start, claim, descend, extract, die, abandon — settlement, the
+stash, and the six things currency is spent on. It mints loot from the game's
+own content, exported to `shared/schemas/`. 218 tests, against a real PostgreSQL
+and a real Redis rather than fakes, because half of what makes it trustworthy is
+enforced by database constraints.
+
+**The client has the seam, and uses it for spending only.** `EconomyProvider`
+is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
+chooses one provider for the session. Set `DESCENT_API_URL` and the server
+prices and applies every purchase; leave it unset and the game runs entirely
+offline, which is how the 1,120-test Godot suite runs and what `CLAUDE.md`
+requires of the slice.
+
+That is the *whole* of what the client sends today. `RunState` and `Profile`
+never call the service: starting a run, opening a container, descending,
+extracting and the stash itself are all still decided on the player's machine,
+against the local save. There is also no sign-in flow — nothing calls
+`GameApi.set_session`, so in practice the offline provider is always the one
+chosen. See the next section.
 
 **The currency ledger**: one hard-capped token, double entry, append-only at the
 database privilege level, with the treasury allocation minted and the rest
-deliberately not.
+deliberately not. Every sink splits what it takes between a burn and the
+treasury, so the loop closes. The books are audited on every metrics scrape,
+which is new — the integrity check written in Phase 8 had never actually run
+outside its own test.
 
-**The entry requirement**: connect a wallet, hold 5,000. Tested against a
-holdings table that Phase 10's indexer will fill from the chain.
+**The entry requirement**: connect a wallet, hold 5,000. Checked when a run
+starts, against a holdings table that Phase 10's indexer will fill from the
+chain.
+
+**The attacks are written down and they fail.** `test/cheat.test.ts` is the
+acceptance criterion as a list of attempts — forge an account id, replay a
+claim, claim past the floor, open twenty runs, name a price, buy a third
+re-roll, read somebody else's stash. Every one is refused.
+`docs/THREAT_MODEL.md` says what is covered and what is not.
 
 ### Known gaps, and they are the interesting ones
 
@@ -208,23 +238,108 @@ loot and no coin, which means repair, insurance, torch upgrades and surgery are
 all unreachable. **This is the single biggest gap between the current build and
 a playable economy.**
 
-**Re-rolling is not implemented.** The rule is decided and the cap is enforced
-in two places; the act of re-rolling is not written, because it changes what an
-item is and that belongs to the server.
+**Re-rolling exists on the server and has no interface.** The act is written,
+priced and capped at two per item — enforced in the service *and* by a database
+constraint, because it is the load-bearing anti pay-to-win rule. What is missing
+is a screen to do it from, and the currency to do it with.
+
+**Its price is a guess and is flagged as one.** Every other price here was
+carried over from the game's existing balance numbers. The re-roll never had
+one, so `REROLL_FRACTIONS` is new: 0.6 of the item's value for the first
+attempt, 1.4 for the second. The *shape* — bounded attempts, each dearer than
+the last — is deliberate. The numbers want the economy simulation the token
+document asks for, and owner approval before they mean anything in real value.
 
 **The client still simulates its own run.** Movement, combat and death are
 decided on the player's machine. The server owning outcomes means a modified
-client cannot create an item or alter a balance, but it can still lie about its
-own run. Closing that is Phase 11.
+client cannot create an item or alter a balance, but it can still claim a
+container it never walked to. That buys time, not value — the loot for a run is
+decided before the client can ask for any of it. Closing the rest is Phase 11.
 
-**No wallet login yet.** Phase 10. Accounts are device-based for development.
+**No wallet login yet.** Phase 10. Accounts are device-based for development,
+and an account with no wallet is currently admitted — the flag that allows it is
+on for CI and goes off when Phase 10 makes a wallet the only way to get an
+account at all.
 
-### Phase position
+**The entry gate is checked at login and at run start.** A player who sells
+immediately after starting a run keeps playing until the next one. Raised with
+the owner, who chose this.
 
-Phases 0 to 8 are complete. Phase 9 is most of the way through: the service,
-identity, the ledger, minting, and the run and item tables are done; the run
-lifecycle endpoints, settlement, the sinks and the client's half remain. Phases
-10 to 13 — chain, multiplayer, content, production review — have not started.
+## What needs to be done — as at 24 September 2026
 
-No mainnet deployment, token sale, liquidity launch or real money transaction
-has been made or is authorised.
+Ordered by what blocks what, not by size. The first two items are the ones that
+stand between this build and something a stranger could play.
+
+### 1. Sign in, and let the client use the server it already has
+
+**Engineering. Nothing blocks it.** The endpoints exist, are tested and were
+driven end to end over HTTP by hand. What is missing is the client half:
+
+- a sign-in screen that registers or restores a device and calls
+  `GameApi.set_session`, with the refresh token in the OS keyring;
+- `RunState` calling `/v1/runs`, `/claims`, `/descend`, `/extract`, `/die` and
+  `/abandon` instead of deciding those itself;
+- `Profile` reading `/v1/stash` and proposing placements to
+  `/v1/stash/placements` instead of owning the stash;
+- `SaveService` demoted to a cache, which its docstring already claims it is.
+
+Until this is done the acceptance criterion — *the client cannot manufacture
+loot* — is true of the **service** and not yet of the **game**.
+
+### 2. Decide how a player earns currency
+
+**Owner decision, then engineering.** This is the single biggest gap in the
+design, and it has been open since decision 0013 removed the extraction faucet.
+There is no faucet at all, so every sink built in Phase 9 — repair, insurance,
+light upgrade, surgery, removal, re-roll — is unreachable in normal play.
+
+The design names three replacements and none of them exist: **contracts**,
+**bounties**, and the **marketplace**. At least one has to be built for the
+economy to function, and which one comes first is a design call rather than an
+engineering one. The marketplace additionally needs economy simulation and
+owner approval before it is built.
+
+### 3. Approve the economic numbers
+
+**Owner decision.** `BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` requires simulation
+and owner approval for economic parameters before mainnet. Outstanding:
+
+- the **re-roll price** (`REROLL_FRACTIONS`, 0.6 then 1.4 of item value) — new,
+  not carried over from existing balance, and flagged as a guess;
+- the **burn/treasury split** (`DEFAULT_SINK_POLICY`, currently an even half) —
+  a starting point chosen for being the least opinionated, not a finding;
+- the **5,000-token entry requirement**, which is a paywall with securities,
+  gambling and consumer-protection implications that differ by jurisdiction.
+  Raised; the owner chose to proceed. It remains theirs, not engineering's.
+
+### 4. A re-roll interface
+
+**Engineering, blocked on 2.** The act is written, priced and capped on the
+server. There is no screen to do it from and no currency to do it with.
+
+### 5. Phase 10 — Robinhood Chain testnet
+
+Foundry contracts from reviewed libraries, an ERC-20 test token on testnet
+(chain 46630), wallet challenge login, deposit indexing, withdrawals and
+reconciliation. This is also what turns `allowAccountsWithoutWallet` off and
+makes a wallet the only way to obtain an account.
+
+### 6. Phase 11 — server-authoritative simulation
+
+The one thing Phase 9 deliberately did not close: a modified client can still
+claim a container it never walked to or survive a fight it should have lost. It
+buys time, not value, because the loot for a run is decided before the client
+can ask for any of it. Closing it needs movement, line of sight and combat to
+move server-side, which is a phase of work rather than a patch.
+
+### 7. Phases 12 and 13 — content, polish, production review
+
+Rooms, biomes, weapons, sets, monsters, organs, audio, onboarding,
+accessibility, telemetry, balancing. Not started.
+
+### Standing constraints
+
+No mainnet deployment, token sale, liquidity launch, unrestricted minting or
+real money transaction has been made or is authorised. The service refuses to
+boot with `DESCENT_ENV=mainnet` at all, which is a better guard than a note
+saying not to.

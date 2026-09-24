@@ -112,6 +112,32 @@ func test_an_exported_item_says_what_the_resource_says() -> void:
 	)
 
 
+func test_a_relic_exports_the_rule_the_server_settles_on() -> void:
+	# A relic's charges went over on the first pass and the thing they are spent
+	# on did not, so the server had the budget for a protection it could not
+	# know about. Settlement is the server's from 9d, and a relic that does not
+	# say it protects gear is a relic that stops protecting it.
+	var exported: Dictionary = {}
+	for row: Variant in _read("items.json")["definitions"]:
+		exported[str((row as Dictionary)["id"])] = row as Dictionary
+
+	var relics: int = 0
+	for definition in _catalogue().definitions:
+		var relic: RelicItem = definition as RelicItem
+		if relic == null:
+			continue
+		relics += 1
+		var row: Dictionary = exported.get(String(relic.id), {})
+		(
+			assert_bool(row.get("protects_gear_on_death", null) == relic.protects_gear_on_death)
+			. override_failure_message("%s lost its protection rule; %s" % [relic.id, REEXPORT])
+			. is_true()
+		)
+		assert_int(int(row.get("charges", -1))).is_equal(relic.charges)
+
+	assert_int(relics).override_failure_message("no relic to check").is_greater(0)
+
+
 func test_every_affix_was_exported() -> void:
 	var exported: Dictionary = {}
 	for row: Variant in _read("items.json")["affixes"]:

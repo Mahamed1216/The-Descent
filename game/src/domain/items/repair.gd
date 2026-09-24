@@ -84,6 +84,10 @@ static func cost_of(item: ItemInstance) -> int:
 ## its affixes, its quality and anything a player has grown attached to about it
 ## all survive, which is the difference between mending something and replacing
 ## it. Nothing is spent unless the repair happens.
+## Awaits the payment, because from Phase 9d a spend may be a round trip to the
+## server that decides it. The item is mended only once the charge has actually
+## settled: mending first and paying after would leave a mended item behind
+## whenever the answer was no.
 static func repair(item: ItemInstance, economy: EconomyProvider, key: String) -> Result:
 	var result: Result = Result.new()
 
@@ -95,7 +99,7 @@ static func repair(item: ItemInstance, economy: EconomyProvider, key: String) ->
 		return result
 
 	var price: int = cost_of(item)
-	var payment: EconomyResult = economy.try_spend(price, &"repair", key)
+	var payment: EconomyResult = await economy.spend(price, &"repair", key).settled()
 	if not payment.is_ok():
 		result.reason = payment.reason
 		return result

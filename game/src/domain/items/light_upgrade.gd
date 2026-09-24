@@ -66,7 +66,11 @@ static func upgrade(
 		result.reason = EconomyResult.Reason.NO_PROVIDER
 		return result
 
-	var payment: EconomyResult = economy.try_spend(light.upgrade_cost, &"light_upgrade", key)
+	# Awaited, because from Phase 9d the answer may come from a server. Nothing
+	# is built until the charge has actually settled.
+	var payment: EconomyResult = await (
+		economy.spend(light.upgrade_cost, &"light_upgrade", key).settled()
+	)
 	if not payment.is_ok():
 		result.reason = payment.reason
 		return result

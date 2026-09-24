@@ -134,7 +134,7 @@ func test_installing_takes_the_organ_out_of_the_bag_and_charges_for_it() -> void
 	_hold(_item(EYE))
 	var before: int = Profile.data.balance
 
-	assert_bool(_hub.operate()).is_true()
+	assert_bool(await _hub.operate()).is_true()
 
 	assert_object(_hub.get_installed_organ()).is_not_null()
 	(
@@ -152,7 +152,7 @@ func test_surgery_that_cannot_be_afforded_changes_nothing() -> void:
 	await _open()
 	_hold(_item(EYE))
 
-	assert_bool(_hub.operate()).is_false()
+	assert_bool(await _hub.operate()).is_false()
 	assert_object(_hub.get_installed_organ()).is_null()
 	(
 		assert_int(Profile.data.balance)
@@ -168,11 +168,11 @@ func test_only_one_organ_fits_at_a_time() -> void:
 	Profile.data.credit(2000)
 	await _open()
 	_hold(_item(EYE))
-	_hub.operate()
+	await _hub.operate()
 
 	var first: ItemInstance = _hub.get_installed_organ()
 	_hold(_item(EYE))
-	assert_bool(_hub.operate()).is_false()
+	assert_bool(await _hub.operate()).is_false()
 
 	assert_object(_hub.get_installed_organ()).is_same(first)
 	(
@@ -187,7 +187,7 @@ func test_a_sword_is_not_an_organ() -> void:
 	await _open()
 	_hold(_item(SWORD))
 
-	assert_bool(_hub.operate()).is_false()
+	assert_bool(await _hub.operate()).is_false()
 	assert_int(Profile.data.balance).is_equal(1000)
 
 
@@ -198,13 +198,13 @@ func test_removing_returns_the_organ_and_charges_for_the_operation() -> void:
 	Profile.data.credit(2000)
 	await _open()
 	_hold(_item(EYE))
-	_hub.operate()
+	await _hub.operate()
 
 	var after_install: int = Profile.data.balance
 	var stashed: int = Profile.data.stash.get_count()
 
 	(
-		assert_bool(_hub.operate())
+		assert_bool(await _hub.operate())
 		. override_failure_message(
 			"pressing surgery with empty hands did not remove the installed organ"
 		)
@@ -224,10 +224,10 @@ func test_removal_that_cannot_be_afforded_leaves_the_organ_in() -> void:
 	Profile.data.credit(400)
 	await _open()
 	_hold(_item(EYE))
-	_hub.operate()
+	await _hub.operate()
 	# Exactly enough for the surgery and nothing for taking it out again.
 
-	assert_bool(_hub.operate()).is_false()
+	assert_bool(await _hub.operate()).is_false()
 	(
 		assert_object(_hub.get_installed_organ())
 		. override_failure_message("a removal nobody could pay for happened anyway")
@@ -238,7 +238,7 @@ func test_removal_that_cannot_be_afforded_leaves_the_organ_in() -> void:
 func test_removing_with_nothing_installed_is_harmless() -> void:
 	Profile.data.credit(500)
 	await _open()
-	assert_bool(_hub.operate()).is_false()
+	assert_bool(await _hub.operate()).is_false()
 	assert_int(Profile.data.balance).is_equal(500)
 
 
@@ -249,7 +249,7 @@ func test_an_installed_organ_survives_a_reload() -> void:
 	Profile.data.credit(2000)
 	await _open()
 	_hold(_item(EYE))
-	_hub.operate()
+	await _hub.operate()
 
 	Profile.reset()
 	assert_object(Profile.data.installed_organ).is_null()
@@ -271,8 +271,8 @@ func test_removing_an_organ_leaves_a_save_that_still_loads() -> void:
 	await _open()
 	Profile.data.deposit(_item(SWORD))
 	_hold(_item(EYE))
-	_hub.operate()
-	_hub.operate()
+	await _hub.operate()
+	await _hub.operate()
 
 	var stashed: int = Profile.data.stash.get_count()
 	var balance: int = Profile.data.balance

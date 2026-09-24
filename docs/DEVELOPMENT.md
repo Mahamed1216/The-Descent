@@ -90,6 +90,43 @@ The game itself still runs and tests with no network at all. Player progression
 is online-only, but `LocalEconomyProvider` stays for the test suite and for
 offline development, which `CLAUDE.md` requires.
 
+### Two suites worth running on their own
+
+```bash
+cd services/game-api
+npm run test:cheat   # every attack, all of which must fail
+npm run test:load    # k6 to 2,000 concurrent; needs k6 and a running service
+```
+
+`test/cheat.test.ts` is the acceptance criterion written out as attacks:
+forging an account id, replaying a claim, claiming out of range, spending past
+a balance, reading another account's stash. It is part of `npm test` as well,
+but it is worth running alone after touching anything near the trust boundary,
+because it reads as a list of what the service promises.
+
+The load test is deliberately *not* part of `npm test`: it takes minutes and
+needs a real server rather than an injected app. What it checks beyond latency
+is that no balance drifts from its ledger under concurrent claims, which is the
+correctness property that only appears under load.
+
+`docs/THREAT_MODEL.md` says what all of this does and does not cover. The
+short version: a modified client cannot touch another account, cannot make
+currency or loot, and *can* still lie about the journey — claiming a container
+it never walked to buys time, not value, and closing it needs the server-side
+simulation that is Phase 11.
+
+### Pointing the game at the server
+
+The client is offline unless told otherwise:
+
+```powershell
+$env:DESCENT_API_URL = "http://127.0.0.1:8080"
+.\tools\godot\Godot_v4.7.1-stable_win64.exe --path game
+```
+
+With nothing set, `GameApi.enabled` is false and nothing reaches the network —
+which is how the whole test suite runs.
+
 ### Content the server needs
 
 From Phase 9d the server decides what a container held, so it has to know what

@@ -39,7 +39,7 @@ func test_mending_restores_the_item_in_place() -> void:
 	# In place, so the sword a player has been carrying is still that sword.
 	var item: ItemInstance = _item(0.3)
 	var economy: LocalEconomyProvider = _economy(1000)
-	var result: Repair.Result = Repair.repair(item, economy, "mend:1")
+	var result: Repair.Result = await Repair.repair(item, economy, "mend:1")
 
 	assert_bool(result.is_ok()).is_true()
 	assert_object(result.repaired).is_same(item)
@@ -50,14 +50,14 @@ func test_mending_restores_the_item_in_place() -> void:
 func test_mending_cannot_make_an_item_better_than_new() -> void:
 	var item: ItemInstance = _item(0.3)
 	var economy: LocalEconomyProvider = _economy(1000)
-	Repair.repair(item, economy, "mend:1")
+	await Repair.repair(item, economy, "mend:1")
 	assert_float(item.condition).is_less_equal(1.0)
 
 
 func test_nothing_is_spent_when_the_player_cannot_afford_it() -> void:
 	var item: ItemInstance = _item(0.2)
 	var economy: LocalEconomyProvider = _economy(1)
-	var result: Repair.Result = Repair.repair(item, economy, "mend:1")
+	var result: Repair.Result = await Repair.repair(item, economy, "mend:1")
 
 	assert_bool(result.is_ok()).is_false()
 	assert_int(result.reason).is_equal(EconomyResult.Reason.INSUFFICIENT_FUNDS)
@@ -71,10 +71,10 @@ func test_mending_the_same_request_twice_charges_once() -> void:
 	var item: ItemInstance = _item(0.3)
 	var economy: LocalEconomyProvider = _economy(1000)
 
-	var first: Repair.Result = Repair.repair(item, economy, "mend:1")
+	var first: Repair.Result = await Repair.repair(item, economy, "mend:1")
 	var after_first: int = economy.get_balance()
 	item.set_condition(0.3)
-	var second: Repair.Result = Repair.repair(item, economy, "mend:1")
+	var second: Repair.Result = await Repair.repair(item, economy, "mend:1")
 
 	assert_bool(first.is_ok()).is_true()
 	assert_bool(second.is_ok()).is_false()
@@ -85,7 +85,7 @@ func test_mending_the_same_request_twice_charges_once() -> void:
 func test_mending_writes_one_entry_and_the_books_still_balance() -> void:
 	var item: ItemInstance = _item(0.3)
 	var economy: LocalEconomyProvider = _economy(1000)
-	Repair.repair(item, economy, "mend:1")
+	await Repair.repair(item, economy, "mend:1")
 
 	assert_int(economy.get_ledger().size()).is_equal(1)
 	assert_str(economy.get_ledger().last().reason_id).is_equal("repair")
@@ -94,6 +94,6 @@ func test_mending_writes_one_entry_and_the_books_still_balance() -> void:
 
 func test_a_repair_with_no_economy_behind_it_changes_nothing() -> void:
 	var item: ItemInstance = _item(0.3)
-	var result: Repair.Result = Repair.repair(item, null, "mend:1")
+	var result: Repair.Result = await Repair.repair(item, null, "mend:1")
 	assert_bool(result.is_ok()).is_false()
 	assert_float(item.condition).is_equal_approx(0.3, 0.0001)

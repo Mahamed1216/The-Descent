@@ -54,11 +54,19 @@ Implement the EconomyProvider interface, mock token balances, immutable local le
 
 Acceptance: the vertical slice is fully playable without a wallet or network.
 
-## Phase 9: Authoritative service
+## Phase 9: Authoritative service — service complete, client partly wired, 24 September 2026
 
 Create the backend, PostgreSQL schema, authentication, authoritative stash, run settlement, immutable ledger, queues, and observability.
 
-Acceptance: the client cannot manufacture loot or alter its own balance.
+Acceptance: the client cannot manufacture loot or alter its own balance. **Met by the service**, and written out as attacks in `services/game-api/test/cheat.test.ts`, every one of which must fail.
+
+**Not yet true of the game.** The client calls the service for spending only. `RunState` and `Profile` still decide runs, claims, extraction and the stash locally, and there is no sign-in flow, so the offline provider is always the one chosen in practice. Wiring those through is the first item in `GAME_DESIGN_BIBLE.md`'s "What needs to be done" and needs no new server work.
+
+Built in five stages: 9a client prerequisites and two live bugs, 9b the service foundation and the repository's first CI, 9c the authoritative economy, 9d items, runs, settlement, the sinks and the client's asynchronous provider, 9e rate limits, `docs/THREAT_MODEL.md`, the cheat suite and a k6 load test to 2,000 concurrent.
+
+Decisions taken along the way: [0012](decisions/0012-the-account-id-comes-from-the-session.md), [0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md), [0014](decisions/0014-a-wallet-holding-buys-entry-and-two-re-rolls-an-item.md), [0015](decisions/0015-spending-is-asynchronous-and-reading-is-not.md).
+
+Not closed, deliberately: a modified client can still lie about its own run. It gains time, not value. Phase 11.
 
 ## Phase 10: Robinhood Chain testnet
 

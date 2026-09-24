@@ -12,9 +12,10 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import { Registry, collectDefaultMetrics, Histogram } from '@prometheus-io/client';
+import { Registry, collectDefaultMetrics, Gauge, Histogram } from '@prometheus-io/client';
 import type { Cache } from './redis.js';
 import type { Database } from './db.js';
+import { audit, supplyOf } from './economy/ledger.js';
 
 export interface ObservabilityDeps {
   readonly db: Database;
@@ -46,7 +47,65 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
     );
   });
 
+  /**
+   * Whether every purse still adds up to what was minted less what was burned.
+   *
+   * A gauge rather than a job that logs, because the thing worth knowing is not
+   * "did it drift once" but "is it drifting now", and an alert wants a number
+   * it can watch. One means intact.
+   *
+   * Collected on scrape rather than on a timer: Prometheus already asks at an
+   * interval somebody chose, and a second interval inside the process is a
+   * second thing to tune.
+   *
+   * This closes a gap worth naming. `audit()` was written in Phase 8 and had no
+   * production caller at all — the integrity check that justified the ledger
+   * was never actually run outside its own test.
+   */
+  // Registered by construction via `registers`, so neither is bound to a name:
+  // nothing calls them, Prometheus collects them.
+  new Gauge({
+    name: 'descent_ledger_intact',
+    help: 'One when every purse balance is explained by the ledger, zero when it is not.',
+    registers: [registry],
+    async collect() {
+      try {
+        this.set((await audit(deps.db)) ? 1 : 0);
+      } catch {
+        // Unreachable is not the same as drifted. Left at its last value rather
+        // than reported as a drift, which would page somebody about the wrong
+        // thing; /ready is what says the database is gone.
+      }
+    },
+  });
+
+  new Gauge({
+    name: 'descent_tokens_circulating',
+    help: 'Tokens in circulation, in whole tokens. For the supply cap in decision 0013.',
+    registers: [registry],
+    async collect() {
+      try {
+        const supply = await supplyOf(deps.db);
+        // Whole tokens: a billion with eighteen decimals is 10^27, which is
+        // past what a float gauge represents exactly.
+        this.set(Number(BigInt(supply.circulating) / 10n ** 18n));
+      } catch {
+        /* see above */
+      }
+    },
+  });
+
   app.get('/health', async () => ({ status: 'ok' }));
+
+  /**
+   * The same audit, as an answer rather than a metric.
+   *
+   * Unauthenticated, like `/v1/economy/supply`: it says nothing about any
+   * account, only whether the books balance, and that is a fact anybody holding
+   * the token is entitled to. The load test reads it after the storm, which is
+   * the one moment drift would appear if it were going to.
+   */
+  app.get('/v1/economy/audit', async () => ({ consistent: await audit(deps.db) }));
 
   app.get('/ready', async (request, reply) => {
     try {

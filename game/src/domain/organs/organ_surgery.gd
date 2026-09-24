@@ -60,7 +60,7 @@ static func install(
 		return result
 
 	var organ: OrganItem = item.definition
-	var payment: EconomyResult = economy.try_spend(organ.surgery_cost, &"surgery", key)
+	var payment: EconomyResult = await economy.spend(organ.surgery_cost, &"surgery", key).settled()
 	if not payment.is_ok():
 		result.reason = payment.reason
 		result.refusal = "cannot afford %d for surgery" % organ.surgery_cost
@@ -92,7 +92,7 @@ static func remove(current: ItemInstance, economy: EconomyProvider, key: String)
 	# A free removal still has to go through the economy, so the ledger Phase 8
 	# adds sees every operation rather than only the ones that cost something.
 	if cost > 0:
-		var payment: EconomyResult = economy.try_spend(cost, &"organ_removal", key)
+		var payment: EconomyResult = await economy.spend(cost, &"organ_removal", key).settled()
 		if not payment.is_ok():
 			result.reason = payment.reason
 			result.refusal = "cannot afford %d to remove it" % cost

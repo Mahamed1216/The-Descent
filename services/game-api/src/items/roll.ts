@@ -166,6 +166,36 @@ function rollAffixes(
 }
 
 /**
+ * Re-draws an item's quality and affixes, keeping what it is and how rare.
+ *
+ * The rarity is deliberately held. Re-rolling is a bounded number of attempts
+ * at a better roll on an item that still has to be found; letting it move the
+ * rarity would make it a way to buy a Legendary, which is the exact thing the
+ * two-attempt cap exists to prevent.
+ *
+ * The condition is held too, for a duller reason: an item's wear is what the
+ * player did to it, and a sink that quietly mended things would undercut the
+ * one that charges for it.
+ */
+export function rerollItem(
+  catalogue: Catalogue,
+  definitionId: string,
+  rarity: number,
+  pool: readonly string[],
+  rng: Rng,
+): { quality: number; affixes: string[] } {
+  const definition = catalogue.items.get(definitionId);
+  if (definition === undefined) throw new Error(`no such item ${definitionId}`);
+
+  const band = bandFor(catalogue, rarity);
+  const quality = rng.derive('quality').range(band.qualityMin, band.qualityMax);
+  return {
+    quality: Math.min(1, Math.max(0, quality)),
+    affixes: rollAffixes(catalogue, definition, rarity, pool, band, rng.derive('affixes')),
+  };
+}
+
+/**
  * Rolls one item from a base.
  *
  * Nothing here takes a value from a caller that a client could have supplied.

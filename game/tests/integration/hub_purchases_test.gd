@@ -110,7 +110,7 @@ func test_insuring_takes_the_premium_and_writes_the_policy() -> void:
 	_hold(item)
 	var before: int = Profile.data.balance
 
-	assert_bool(_hub.insure_held()).is_true()
+	assert_bool(await _hub.insure_held()).is_true()
 
 	assert_int(Profile.data.balance).is_less(before)
 	(
@@ -127,7 +127,7 @@ func test_insurance_that_cannot_be_afforded_changes_nothing() -> void:
 	var item: ItemInstance = _item(SWORD, ItemRarity.Tier.LEGENDARY)
 	_hold(item)
 
-	assert_bool(_hub.insure_held()).is_false()
+	assert_bool(await _hub.insure_held()).is_false()
 	(
 		assert_int(Profile.data.balance)
 		. override_failure_message("a refused policy still took money")
@@ -144,10 +144,10 @@ func test_the_same_item_cannot_be_insured_twice() -> void:
 
 	var item: ItemInstance = _item(SWORD, ItemRarity.Tier.RARE)
 	_hold(item)
-	_hub.insure_held()
+	await _hub.insure_held()
 	var after_first: int = Profile.data.balance
 
-	assert_bool(_hub.insure_held()).is_false()
+	assert_bool(await _hub.insure_held()).is_false()
 	assert_int(Profile.data.balance).is_equal(after_first)
 	assert_int(Profile.data.policies.size()).is_equal(1)
 
@@ -155,7 +155,7 @@ func test_the_same_item_cannot_be_insured_twice() -> void:
 func test_insuring_nothing_is_harmless() -> void:
 	Profile.data.credit(500)
 	await _open()
-	assert_bool(_hub.insure_held()).is_false()
+	assert_bool(await _hub.insure_held()).is_false()
 	assert_int(Profile.data.balance).is_equal(500)
 
 
@@ -166,7 +166,7 @@ func test_a_policy_bought_here_pays_out_on_a_real_death() -> void:
 
 	var sword: ItemInstance = _item(SWORD, ItemRarity.Tier.RARE)
 	_hold(sword)
-	_hub.insure_held()
+	await _hub.insure_held()
 	_hub.get_node("%BagView").cell_pressed.emit(Vector2i.ZERO)
 	_hub.descend()
 
@@ -207,7 +207,7 @@ func test_upgrading_spends_the_cost_and_hands_back_a_lantern() -> void:
 	var before: int = Profile.data.balance
 	var cost: int = LightUpgrade.cost_of(torch)
 
-	assert_bool(_hub.upgrade_held()).is_true()
+	assert_bool(await _hub.upgrade_held()).is_true()
 
 	assert_int(Profile.data.balance).is_equal(before - cost)
 	(
@@ -222,7 +222,7 @@ func test_the_upgrade_really_frees_the_hand() -> void:
 	Profile.data.credit(1000)
 	await _open()
 	_hold(_item(TORCH))
-	_hub.upgrade_held()
+	await _hub.upgrade_held()
 
 	# Put it away, then read what a loadout makes of it.
 	_hub.get_node("%BagView").cell_pressed.emit(Vector2i.ZERO)
@@ -246,7 +246,7 @@ func test_an_upgrade_that_cannot_be_afforded_changes_nothing() -> void:
 	var torch: ItemInstance = _item(TORCH)
 	_hold(torch)
 
-	assert_bool(_hub.upgrade_held()).is_false()
+	assert_bool(await _hub.upgrade_held()).is_false()
 	(
 		assert_int(Profile.data.balance)
 		. override_failure_message("a refused upgrade still took money")
@@ -264,7 +264,7 @@ func test_a_battered_torch_makes_a_battered_lantern() -> void:
 	var torch: ItemInstance = _item(TORCH)
 	torch.set_condition(0.3)
 	_hold(torch)
-	_hub.upgrade_held()
+	await _hub.upgrade_held()
 
 	_hub.get_node("%BagView").cell_pressed.emit(Vector2i.ZERO)
 	var made: ItemInstance = _hub.get_entry_loadout().bag.get_placements()[0].item

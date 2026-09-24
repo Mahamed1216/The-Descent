@@ -22,6 +22,15 @@ func _init(profile: PlayerProfile) -> void:
 	_profile = profile
 
 
+## The profile this is the economy of.
+##
+## Asked by [Economy] to notice that the profile has been replaced - loading a
+## save swaps the object, and a provider still holding the old one would report
+## the balance of a game nobody is playing any more.
+func get_profile() -> PlayerProfile:
+	return _profile
+
+
 func get_balance() -> int:
 	return 0 if _profile == null else _profile.balance
 
@@ -48,7 +57,21 @@ func has_applied(key: String) -> bool:
 	return _profile != null and _profile.ledger.has_key(key)
 
 
-func try_spend(amount: int, reason_id: StringName, key: String) -> EconomyResult:
+## Answers straight away.
+##
+## The request object exists for the provider that cannot, and costs this one a
+## single allocation. [method EconomyRequest.settled] returns without awaiting
+## anything when the answer is already there, so a local purchase is still a
+## purchase that happens in the same frame the player asked for it.
+func spend(amount: int, reason_id: StringName, key: String) -> EconomyRequest:
+	return EconomyRequest.answered(_spend_now(amount, reason_id, key))
+
+
+func credit(amount: int, reason_id: StringName, key: String) -> EconomyRequest:
+	return EconomyRequest.answered(_credit_now(amount, reason_id, key))
+
+
+func _spend_now(amount: int, reason_id: StringName, key: String) -> EconomyResult:
 	if _profile == null:
 		return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
 	if amount <= 0:
@@ -62,7 +85,7 @@ func try_spend(amount: int, reason_id: StringName, key: String) -> EconomyResult
 	return _record(LedgerEntry.Kind.SPEND, amount, reason_id, key)
 
 
-func credit(amount: int, reason_id: StringName, key: String) -> EconomyResult:
+func _credit_now(amount: int, reason_id: StringName, key: String) -> EconomyResult:
 	if _profile == null:
 		return EconomyResult.new(EconomyResult.Reason.NO_PROVIDER, 0)
 	if amount <= 0:

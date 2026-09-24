@@ -72,10 +72,23 @@ function assertAmount(amount: string): void {
  * directions at the same moment.
  */
 export async function record(db: Database, movement: Movement): Promise<RecordedEntry> {
+  return inTransaction(db, (tx) => recordIn(tx, movement));
+}
+
+/**
+ * The same movement, written inside a transaction somebody else opened.
+ *
+ * Sinks need this. Charging for a repair and mending the item are one act: a
+ * charge that lands without the repair takes a player's money for nothing, and
+ * a repair that lands without the charge is free. Two separate transactions
+ * cannot promise that, however carefully they are ordered, so the sink opens
+ * one and both writes go inside it.
+ */
+export async function recordIn(tx: Transaction, movement: Movement): Promise<RecordedEntry> {
   assertAmount(movement.amount);
   const asset = movement.asset ?? ASSET;
 
-  return inTransaction(db, async (tx) => {
+  {
     if (movement.idempotencyKey !== undefined) {
       const existing = await findByKey(tx, movement.idempotencyKey);
       if (existing !== null) return { ...existing, wasDuplicate: true };
@@ -140,7 +153,7 @@ export async function record(db: Database, movement: Movement): Promise<Recorded
       createdAt: entry.created_at.toISOString(),
       wasDuplicate: false,
     };
-  });
+  }
 }
 
 async function findByKey(
@@ -261,4 +274,22 @@ export async function audit(db: Database, asset = ASSET): Promise<boolean> {
     [asset],
   );
   return rows[0]?.drift === '0';
+}
+
+/**
+ * How many decimal places this asset has.
+ *
+ * Read from the asset row rather than configured, because the ledger's own
+ * amounts are already in base units against that number: a service configured
+ * with 18 while the table says 8 would price every sink ten orders of magnitude
+ * out, and nothing else would notice.
+ */
+export async function assetDecimals(db: Database, asset = ASSET): Promise<number> {
+  const { rows } = await db.query<{ decimals: number }>(
+    'SELECT decimals FROM assets WHERE code = $1',
+    [asset],
+  );
+  const decimals = rows[0]?.decimals;
+  if (decimals === undefined) throw new Error(`no asset named ${asset}`);
+  return decimals;
 }

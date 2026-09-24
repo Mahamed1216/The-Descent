@@ -92,6 +92,10 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 	if relic != null:
 		row["kind"] = "relic"
 		row["charges"] = relic.charges
+		# The rule that decides whether a death costs a player their gear, so the
+		# server cannot settle a run without it. Missed on the first pass: the
+		# charge count went over and the thing the charges are spent on did not.
+		row["protects_gear_on_death"] = relic.protects_gear_on_death
 	if not row.has("kind"):
 		row["kind"] = (
 			"weapon"

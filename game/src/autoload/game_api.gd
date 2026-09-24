@@ -1,0 +1,169 @@
+extends Node
+## The one place the game talks to the authoritative server.
+##
+## Everything that leaves the client goes through here, so there is one place
+## that holds the session, one place that sets headers, and one place to look
+## when a request misbehaves.
+##
+## [b]What this never carries.[/b] No private key, no seed phrase, no signing
+## secret, no treasury credential. `CLAUDE.md` is explicit and this is the file
+## the rule is most likely to be broken in. What it holds is an opaque access
+## token the server issued, which buys exactly one account's own actions and can
+## be revoked by the server at any moment.
+##
+## [b]Off by default.[/b] [member enabled] starts false, so the game runs, and
+## the whole test suite runs, with no server and no network — which `CLAUDE.md`
+## requires of the vertical slice. Turning it on is a deliberate act by
+## [Economy] when a base URL is configured.
+##
+## The house pattern for a fake, as [SceneRouter] does it: a real object with an
+## `enabled` flag rather than a mocking library.
+
+## Emitted when a request fails in a way the player should be told about.
+signal unreachable(detail: String)
+
+## Emitted when the session is refused, so screens can send the player back.
+signal session_lost
+
+## How long to wait before giving up on one request.
+const TIMEOUT_SECONDS: float = 10.0
+
+## Where the service lives. Empty means there is none and the game is offline.
+##
+## From the environment rather than a constant, so a build does not have a
+## server address baked into it and a developer can point at a local one.
+var base_url: String = ""
+
+## Whether anything here actually reaches the network.
+var enabled: bool = false
+
+## The account this client is signed in as, for logs. Never sent in a request:
+## the server takes the account from the session and never from the body.
+var account_id: String = ""
+
+var _access_token: String = ""
+
+
+## One answer from the service.
+class Response:
+	extends RefCounted
+
+	## HTTP status, or 0 when the request never arrived.
+	var status: int = 0
+
+	## Parsed body. Empty when there was none or it was not JSON.
+	var body: Dictionary = {}
+
+	func is_ok() -> bool:
+		return status >= 200 and status < 300
+
+	## Whether the failure was the network rather than the server's answer.
+	func was_unreachable() -> bool:
+		return status == 0
+
+	## What the server called the problem, or empty.
+	func error_code() -> String:
+		return str(body.get("error", ""))
+
+
+func _ready() -> void:
+	base_url = OS.get_environment("DESCENT_API_URL").strip_edges()
+	enabled = not base_url.is_empty()
+	if enabled:
+		Log.info("Api", "talking to %s" % base_url)
+
+
+## Signs this client in with an access token the server issued.
+func set_session(token: String, account: String) -> void:
+	_access_token = token
+	account_id = account
+
+
+## Whether there is a session to make requests with.
+func is_signed_in() -> bool:
+	return enabled and not _access_token.is_empty()
+
+
+## Sends one request and waits for the answer.
+##
+## [param idempotency_key] is set on anything that moves currency or items: only
+## the client knows whether a call is a new act or a retry of one whose answer
+## it never received, so only the client can say. The server scopes the key to
+## the account, so it can collide with nothing but this player's own earlier
+## requests.
+func request(
+	method: int, path: String, payload: Dictionary = {}, idempotency_key: String = ""
+) -> Response:
+	var answer: Response = Response.new()
+	if not enabled:
+		return answer
+
+	var http: HTTPRequest = HTTPRequest.new()
+	http.timeout = TIMEOUT_SECONDS
+	add_child(http)
+
+	var headers: PackedStringArray = PackedStringArray(["Content-Type: application/json"])
+	if not _access_token.is_empty():
+		headers.append("Authorization: Bearer %s" % _access_token)
+	if not idempotency_key.is_empty():
+		headers.append("Idempotency-Key: %s" % idempotency_key)
+
+	var body: String = (
+		"" if payload.is_empty() and method == HTTPClient.METHOD_GET else (JSON.stringify(payload))
+	)
+	var sent: Error = http.request(base_url + path, headers, method, body)
+	if sent != OK:
+		http.queue_free()
+		Log.error("Api", "could not send %s: %d" % [path, sent])
+		unreachable.emit("could not send the request")
+		return answer
+
+	var outcome: Array = await http.request_completed
+	http.queue_free()
+
+	# [result, response_code, headers, body]
+	var result: int = int(outcome[0])
+	answer.status = int(outcome[1])
+	if result != HTTPRequest.RESULT_SUCCESS:
+		# A status of zero is the whole signal: nothing arrived, so nothing was
+		# decided, and a caller must not read this as a refusal.
+		answer.status = 0
+		Log.error("Api", "%s did not arrive (%d)" % [path, result])
+		unreachable.emit("could not reach the vault")
+		return answer
+
+	var text: String = (outcome[3] as PackedByteArray).get_string_from_utf8()
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		answer.body = parsed as Dictionary
+
+	if answer.status == 401:
+		# The session is gone rather than the request being wrong. Screens send
+		# the player back rather than telling them their sword is invalid.
+		Log.info("Api", "the session was refused")
+		session_lost.emit()
+
+	return answer
+
+
+func get_json(path: String) -> Response:
+	return await request(HTTPClient.METHOD_GET, path)
+
+
+func post(path: String, payload: Dictionary = {}, idempotency_key: String = "") -> Response:
+	return await request(HTTPClient.METHOD_POST, path, payload, idempotency_key)
+
+
+func put(path: String, payload: Dictionary = {}) -> Response:
+	return await request(HTTPClient.METHOD_PUT, path, payload)
+
+
+## A fresh key for one act the player has just asked for.
+##
+## From [Crypto] rather than a counter or an object id: the game's own hub built
+## these from [method Object.get_instance_id], which Godot recycles, so a brand
+## new item could inherit a freed one's id and have a legitimate purchase
+## refused as already applied.
+static func new_key() -> String:
+	var bytes: PackedByteArray = Crypto.new().generate_random_bytes(16)
+	return bytes.hex_encode()

@@ -46,6 +46,8 @@ export interface ItemDefinition {
   readonly surgeryCost?: number;
   readonly removalCost?: number;
   readonly charges?: number;
+  /** A relic that spends a charge to save a run's gear. Settlement turns on it. */
+  readonly protectsGearOnDeath?: boolean;
 }
 
 export interface AffixDefinition {
@@ -167,6 +169,9 @@ function toItem(row: Json): ItemDefinition {
     ...(row['surgery_cost'] !== undefined ? { surgeryCost: Number(row['surgery_cost']) } : {}),
     ...(row['removal_cost'] !== undefined ? { removalCost: Number(row['removal_cost']) } : {}),
     ...(row['charges'] !== undefined ? { charges: Number(row['charges']) } : {}),
+    ...(row['protects_gear_on_death'] !== undefined
+      ? { protectsGearOnDeath: row['protects_gear_on_death'] === true }
+      : {}),
   };
   if (item.id === '' || item.id === 'undefined') throw new Error('an item has no id');
   return item;

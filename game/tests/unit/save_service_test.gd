@@ -149,6 +149,6 @@ func test_a_v2_save_keeps_its_balance_and_gains_a_ledger_to_match() -> void:
 	)
 
 	# And it keeps auditing once real transactions start arriving.
-	economy.try_spend(40, &"repair", "mend:1")
+	await economy.spend(40, &"repair", "mend:1").settled()
 	assert_int(economy.get_balance()).is_equal(1200)
 	assert_bool(economy.is_consistent()).is_true()

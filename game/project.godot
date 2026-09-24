@@ -26,6 +26,8 @@ AudioService="*res://src/autoload/audio_service.gd"
 RunState="*res://src/autoload/run_state.gd"
 Profile="*res://src/autoload/profile.gd"
 SceneRouter="*res://src/autoload/scene_router.gd"
+GameApi="*res://src/autoload/game_api.gd"
+Economy="*res://src/autoload/economy.gd"
 
 [debug]
 

@@ -14,11 +14,18 @@ import type { Cache } from './redis.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { registerObservability } from './observability.js';
 import { registerEconomyRoutes } from './economy/routes.js';
+import { registerSinkRoutes } from './economy/sink_routes.js';
+import { registerRunRoutes } from './runs/routes.js';
+import { loadCatalogue, type Catalogue } from './content/catalogue.js';
+import { assetDecimals } from './economy/ledger.js';
 
 export interface BuildOptions {
   readonly config: Config;
   readonly db: Database;
   readonly cache: Cache;
+  /** Supplied by tests that want content of their own. Read from
+   *  `shared/schemas/` when omitted, which is what production does. */
+  readonly catalogue?: Catalogue;
 }
 
 export async function buildServer(options: BuildOptions): Promise<FastifyInstance> {
@@ -101,6 +108,14 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   registerObservability(app, { db, cache });
   registerAuthRoutes(app, { db, cache, config });
   registerEconomyRoutes(app, { db, cache });
+
+  // Read once at boot rather than per request. The content is checked into the
+  // repository and the asset's decimals never change; re-reading either on every
+  // claim would be a file read and a query in the hot path for nothing.
+  const catalogue = options.catalogue ?? (await loadCatalogue());
+  const decimals = await assetDecimals(db);
+  registerRunRoutes(app, { db, cache, catalogue });
+  registerSinkRoutes(app, { db, cache, catalogue, decimals });
 
   return app;
 }

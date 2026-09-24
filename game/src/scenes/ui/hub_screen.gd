@@ -37,6 +37,14 @@ var _entry: CarriedLoadout = null
 var _cursor: InventoryCursor = InventoryCursor.new()
 var _economy: EconomyProvider = null
 
+## Whether a paid act is waiting on an answer.
+##
+## From Phase 9d a spend can take a round trip, and a player holding a key down
+## would otherwise send four repairs before the first one came back. The
+## idempotency key means the server charges once regardless, but four requests
+## and four messages on screen is not what anybody asked for.
+var _busy: bool = false
+
 @onready var _stash_view: GridView = %StashView
 @onready var _bag_view: GridView = %BagView
 @onready var _safe_view: GridView = %SafeView
@@ -49,7 +57,10 @@ var _economy: EconomyProvider = null
 func _ready() -> void:
 	_entry = CarriedLoadout.new(BAG_WIDTH, BAG_HEIGHT)
 	if _economy == null:
-		_economy = LocalEconomyProvider.new(Profile.data)
+		# The session's provider rather than one of this screen's own. Two
+		# providers over one balance is two opinions about what a player owns.
+		_economy = Economy.provider()
+	_economy.balance_changed.connect(func(_balance_now: int) -> void: refresh())
 
 	_cursor.changed.connect(refresh)
 	Profile.changed.connect(refresh)
@@ -94,6 +105,12 @@ func is_holding_item() -> bool:
 	return _cursor.is_holding()
 
 
+## Keys to acts.
+##
+## The paid acts are coroutines now and are started rather than awaited: there
+## is nothing for this to do with the answer, and each one puts its own line on
+## screen. A second press while one is in flight is refused by [member _busy]
+## rather than queued.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("rotate_item"):
 		_cursor.rotate_held()
@@ -129,15 +146,16 @@ func _unhandled_input(event: InputEvent) -> void:
 ## a toll on every descent.
 func insure_held() -> bool:
 	var item: ItemInstance = _cursor.get_item()
-	if item == null or Profile.data.policy_for(item) != null:
+	if item == null or Profile.data.policy_for(item) != null or not _begin(item):
 		return false
 
 	var premium: int = ItemValue.insurance_premium(item)
-	var payment: EconomyResult = _economy.try_spend(
-		premium, &"insurance", "insure:%s" % item.item_id
+	var payment: EconomyResult = await (
+		_economy.spend(premium, &"insurance", GameApi.new_key()).settled()
 	)
+	_busy = false
 	if not payment.is_ok():
-		_say("cannot afford %d to insure that" % premium)
+		_say(_refusal(payment, "%d to insure that" % premium))
 		return false
 
 	# The premium is already taken, so the policy is recorded without charging
@@ -154,12 +172,13 @@ func insure_held() -> bool:
 ## the player is never briefly holding neither.
 func upgrade_held() -> bool:
 	var item: ItemInstance = _cursor.get_item()
-	if not LightUpgrade.can_upgrade(item):
+	if not LightUpgrade.can_upgrade(item) or not _begin(item):
 		return false
 
-	var result: LightUpgrade.Result = LightUpgrade.upgrade(
-		item, Profile.get_catalogue(), _economy, "upgrade:%s" % item.item_id
+	var result: LightUpgrade.Result = await LightUpgrade.upgrade(
+		item, Profile.get_catalogue(), _economy, GameApi.new_key()
 	)
+	_busy = false
 	if not result.is_ok():
 		_say("cannot afford %d to upgrade that" % LightUpgrade.cost_of(item))
 		return false
@@ -174,19 +193,26 @@ func upgrade_held() -> bool:
 ## Mends the item in hand, for currency.
 ##
 ## In place rather than replaced, so the sword a player has been carrying for
-## three floors is still that sword afterwards. The idempotency key names the
-## instance and the condition it was at, so holding the key down repairs once
-## and then refuses, while a genuinely second repair after more wear is a
-## different request and goes through.
+## three floors is still that sword afterwards.
+##
+## The idempotency key is minted fresh for each press. It used to be built from
+## the item and the condition it was at, which made "the same request" mean
+## "the same item in the same state" - so holding the key down repaired once,
+## but a retry after a dropped connection also read as the same request and was
+## silently refused rather than resolved. [member _busy] handles the held key,
+## which is what it was actually for, and a fresh key lets a genuine retry be
+## recognised as one.
 func repair_held() -> bool:
 	var item: ItemInstance = _cursor.get_item()
 	if not Repair.can_repair(item):
 		_say("nothing in hand worth mending")
 		return false
+	if not _begin(item):
+		return false
 
 	var price: int = Repair.cost_of(item)
-	var key: String = "repair:%s:%d" % [item.item_id, roundi(item.condition * 1000.0)]
-	var result: Repair.Result = Repair.repair(item, _economy, key)
+	var result: Repair.Result = await Repair.repair(item, _economy, GameApi.new_key())
+	_busy = false
 	if not result.is_ok():
 		_say("cannot afford %d to mend that" % price)
 		return false
@@ -203,7 +229,9 @@ func repair_held() -> bool:
 ## holding nothing means you are here to have it taken out.
 func operate() -> bool:
 	var held: ItemInstance = _cursor.get_item()
-	return _install(held) if OrganSurgery.is_organ(held) else _remove()
+	if OrganSurgery.is_organ(held):
+		return await _install(held)
+	return await _remove()
 
 
 ## The organ currently fitted, or [code]null[/code].
@@ -212,9 +240,13 @@ func get_installed_organ() -> ItemInstance:
 
 
 func _install(held: ItemInstance) -> bool:
-	var result: OrganSurgery.Result = OrganSurgery.install(
-		held, Profile.data.installed_organ, _economy, "surgery:%s" % held.item_id
+	if not _begin(held):
+		return false
+
+	var result: OrganSurgery.Result = await OrganSurgery.install(
+		held, Profile.data.installed_organ, _economy, GameApi.new_key()
 	)
+	_busy = false
 	if not result.is_ok():
 		_say(result.refusal)
 		return false
@@ -232,12 +264,13 @@ func _install(held: ItemInstance) -> bool:
 
 func _remove() -> bool:
 	var current: ItemInstance = Profile.data.installed_organ
-	if current == null:
+	if current == null or not _begin(current):
 		return false
 
-	var result: OrganSurgery.Result = OrganSurgery.remove(
-		current, _economy, "removal:%s" % current.item_id
+	var result: OrganSurgery.Result = await OrganSurgery.remove(
+		current, _economy, GameApi.new_key()
 	)
+	_busy = false
 	if not result.is_ok():
 		_say(result.refusal)
 		return false
@@ -245,7 +278,16 @@ func _remove() -> bool:
 	if not Profile.data.deposit(result.returned):
 		# Refusing rather than dropping it. An organ taken out with nowhere to
 		# put it would be destroyed by the operation that was meant to save it.
-		_economy.credit(result.spent, &"organ_removal_refund", "refund:%s" % current.item_id)
+		#
+		# The refund is only possible offline: decision 0013 gave the server no
+		# way to pay a player, so against a server this charge is not refunded
+		# and the room is checked first instead. Checking first is the better
+		# shape and is what the server-side removal does.
+		var refund: EconomyResult = await (
+			_economy.credit(result.spent, &"organ_removal_refund", GameApi.new_key()).settled()
+		)
+		if not refund.is_ok():
+			Log.error("Hub", "an organ removal could not be refunded: %s" % refund.describe())
 		_say("no room in the stash for it")
 		return false
 
@@ -331,3 +373,37 @@ func _redraw() -> void:
 ## does nothing.
 func _say(text: String) -> void:
 	_message.text = text
+
+
+## Claims the screen for one paid act, or refuses because one is already going.
+##
+## Returns false rather than queueing. A player who presses repair twice wants
+## one repair, not two in a row, and the second press happening a second later
+## would be a charge they did not watch themselves make.
+func _begin(item: ItemInstance) -> bool:
+	if _busy:
+		return false
+	if item == null:
+		return false
+
+	# The server prices and applies against the item's own row, so it has to
+	# know which item this is about. Set immediately before the spend, because
+	# the provider interface has no room for a subject; see the note on
+	# `RemoteEconomyProvider.target_item_id`.
+	var remote: RemoteEconomyProvider = _economy as RemoteEconomyProvider
+	if remote != null:
+		remote.target_item_id = item.item_id
+
+	_busy = true
+	return true
+
+
+## What to tell the player about a refusal.
+##
+## A failed connection and a refused purchase are different problems and need
+## different words: one is "try again in a moment" and the other is "you cannot
+## afford it". Telling somebody the wrong one sends them to do the wrong thing.
+func _refusal(payment: EconomyResult, what: String) -> String:
+	if payment.can_retry():
+		return "could not reach the vault; try again"
+	return "cannot afford %s" % what

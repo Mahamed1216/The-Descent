@@ -16,7 +16,9 @@
     "format": "prettier --write \"{src,test}/**/*.ts\"",
     "format:check": "prettier --check \"{src,test}/**/*.ts\"",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:cheat": "vitest run test/cheat.test.ts",
+    "test:load": "k6 run test/load/descent.load.js"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10.2.2",

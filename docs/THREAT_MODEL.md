@@ -1,0 +1,239 @@
+# Threat model
+
+What this system is meant to withstand, what it is not, and how each claim is
+checked. Written at the end of Phase 9, when the authoritative service exists
+but before a wallet, a token, a marketplace or any real value does.
+
+`TECHNICAL_ARCHITECTURE.md` asks for this before mainnet. It is written now
+because it is far easier to write while the reasoning is fresh than to
+reconstruct later, and because the honest version of "we locked it down" is a
+list of what remains open.
+
+**No mainnet deployment, liquidity launch, public token sale, unrestricted
+minting or real money transaction is authorised.** Everything below concerns a
+testnet-and-local system. Several items are flagged for the owner rather than
+solved, because they are commercial or legal decisions rather than engineering
+ones.
+
+## What is worth attacking
+
+In rough order of what an attacker gains:
+
+1. **Another player's assets.** Their stash, their balance, their account.
+2. **Currency from nothing.** Minting, duplicating, or spending without paying.
+3. **Loot from nothing.** Items that no run produced.
+4. **Better loot than a run earned.** Rarity, quality, depth, or seed shopping.
+5. **Denying service.** Making the game unplayable for others.
+6. **The treasury and the contract**, once either exists. Phase 10.
+
+## Trust boundary
+
+One sentence: **the client proposes, the server disposes.**
+
+The client may say *"I opened container four"* or *"put this at 3,4"*. It may
+never say what the container held, what anything is worth, how deep it is, or
+which account is asking.
+
+Three rules carry this, and each is enforced somewhere it cannot be forgotten:
+
+| Rule | Enforced by |
+|---|---|
+| The account comes from the session, never the request | `accountOf(request)`; every query scoped `WHERE account_id = $1` |
+| Items exist only as server-written rows | `items` table; no endpoint accepts a rarity, quality, affix or definition |
+| The ledger is append-only | `REVOKE UPDATE, DELETE ON ledger_entries FROM descent_app` |
+
+The third is worth dwelling on. It is a *database grant*, not application
+discipline: rewriting history is not something this service is capable of doing
+wrong. That is a stronger claim than "it does not".
+
+## Threats, and what answers them
+
+### T1 — Reaching another account
+
+**Attack.** Name another account in a body, a query string or a path; reuse a
+token; guess an id.
+
+**Answer.** The account id is read from the session and from nowhere else. There
+is no route parameter or body field anywhere in the API through which one player
+names another. Unknown fields are *refused* rather than stripped
+(`removeAdditional: false`), so an attempt is a 400 rather than a silent
+success. Anything belonging to somebody else answers **404, not 403** — a 403
+confirms the thing exists, which is itself a fact about another account.
+
+**Checked by.** `cheat.test.ts` → *forging an identity*, *reaching another
+account*. Six tests, each of which must fail to get through.
+
+**Residual.** A stolen access token is that account until it expires or the
+session is revoked. Tokens are opaque and Redis-backed precisely so revocation
+works; they are never logged (`redact` in `server.ts`).
+
+### T2 — Manufacturing currency
+
+**Attack.** Spend without paying; repeat a credit; name a price; edit the save
+file.
+
+**Answer.** One function writes currency (`record`/`recordIn`) and it moves the
+purse and writes the entry in one transaction. Prices are computed on the server
+from the item's own row; no sink endpoint accepts an amount — a body carrying
+one is refused. Idempotency is by key, scoped to the account. The save file is a
+cache once signed in; editing it changes nothing anybody else can see.
+
+**Checked by.** `cheat.test.ts` → *altering its own balance*; `sinks.test.ts`;
+`ledger.test.ts`.
+
+**Residual, and flagged for the owner.** There is **no faucet at all**.
+Extraction pays no currency (decision 0013) and contracts, bounties and the
+marketplace do not exist yet, so nothing in the game gives a player currency.
+Every sink is therefore unreachable in normal play. This is a design gap, not a
+security one, but it is the largest open item in the economy and it has been
+raised repeatedly.
+
+### T3 — Manufacturing loot
+
+**Attack.** Ask for an item; replay a claim; claim past the floor; open many
+runs at once; claim from a finished run.
+
+**Answer.** An item exists only as a row the server wrote in answer to a claim
+against a run it issued. The loot for an index is *derived from the run's seed*,
+so it is the same items whenever it is asked for — which is what makes a claim
+safe to repeat. `UNIQUE (run_id, claim_index)` makes asking twice settle once. A
+trigger refuses a claim past the floor's budget. One live run per account, by
+partial unique index, so the budget cannot be multiplied by opening twenty runs.
+
+**Checked by.** `cheat.test.ts` → *manufacturing loot*; `lifecycle.test.ts`;
+`runs.test.ts`.
+
+### T4 — Getting better loot than the run earned
+
+**Attack.** Shop for a seed; inflate depth; claim the best container first;
+re-roll until perfect.
+
+**Answer.** The seed is server-minted from `randomBytes` and **never sent to the
+client**, so the manifest cannot be derived and claiming in a clever order buys
+nothing: opening every source the instant a run starts yields exactly what
+playing properly yields, only sooner. Depth moves only through `/descend`.
+Re-rolls are capped at two per item, in the service *and* by a CHECK constraint
+on the column, and a re-roll keeps the item's rarity.
+
+**Checked by.** `cheat.test.ts` → *cannot ask for the loot it wants*, *cannot go
+deeper without descending*, *cannot get a third re-roll at any price*.
+
+**Why the cap matters more than it looks.** With a currency that is bought
+rather than earned, an uncapped re-roll is the short path from spending money to
+owning the best item in the game — exactly what
+`BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` forbids. It is the load-bearing anti
+pay-to-win rule in the design, which is why it is guarded twice.
+
+### T5 — Lying about the journey — **open, and closes in Phase 11**
+
+**Attack.** A modified client claims a container it never walked to, survives a
+fight it should have lost, moves at impossible speed, or opens a locked door
+without the key.
+
+**Answer.** *None today.* Movement and combat are client-side until Phase 11.
+
+**What it is worth.** Time, not value. The loot for a run is decided before the
+client can ask for any of it, and the budget caps the total. A cheater finishes
+a floor faster and ends with the same items a patient player would have had.
+
+**Why it is acceptable for now.** Closing it needs server-side simulation of
+movement, line of sight and combat, which is a phase of work rather than a
+patch. Stated here rather than left as an impression that Phase 9 is airtight.
+
+### T6 — Denial of service
+
+**Attack.** Hammer claims or sinks; open enormous bodies; hold connections.
+
+**Answer.** Per-account token buckets in Redis, keyed by account once there is a
+session and by address before there is one — without the account key everyone
+behind one NAT shares a bucket. Limits are tightest where the damage is
+(`/v1/runs` 10/min, sinks 60/min) and loosest where the game genuinely is busy
+(claims 240/min, since the manifest is the real cap). Bodies are capped at 64 KB
+and statements at 10 s.
+
+**Residual.** No global circuit breaker, and no WAF. The load test
+(`npm run test:load`) sets the p99 budget; anything beyond that is deployment
+work.
+
+### T7 — The entry gate
+
+**Attack.** Play without holding the 5,000 tokens decision 0014 requires.
+
+**Answer.** `mayPlay` is checked when a run starts, reading a holding recorded
+by the server and never reported by a client.
+
+**Residual, flagged and accepted by the owner.**
+
+- The holding is checked **at login and at run start only**, so a player may
+  sell immediately after and keep playing until their next run. The owner chose
+  this.
+- `allowAccountsWithoutWallet` is currently **true**, so a device with no wallet
+  is admitted. This is for development and CI. Phase 10 makes a wallet the only
+  way to obtain an account at all, at which point it goes false. There is a test
+  asserting the current behaviour so that the day it changes, something says so.
+- A 5,000-token holding requirement is a **paywall with legal implications**
+  (securities, gambling and consumer-protection regimes differ by jurisdiction).
+  Raised with the owner, who chose to proceed. It remains an owner decision, not
+  an engineering one.
+
+### T8 — Secrets
+
+**Attack.** Extract a key from the client or the repository.
+
+**Answer.** There are none to extract. The client holds an opaque access token
+and nothing else — no private key, seed phrase, signing secret or privileged API
+key, in the client, the repository, a committed `.env`, the logs or a prompt.
+`game_api.gd` says so at the top, because it is the file the rule is most likely
+to be broken in.
+
+Configuration has no production defaults: the service refuses to boot without
+`DATABASE_URL` and `REDIS_URL`, and `DESCENT_ENV` will not accept `mainnet` at
+all — refusing to start is a better guard than a comment saying not to.
+
+### T9 — Content drift
+
+**Attack.** Not an attack. A failure mode worth listing because it produces the
+same damage.
+
+The server mints from `shared/schemas/`, exported from the Godot resources. A
+stale export is a server dropping the wrong item into somebody's bag. A test in
+the Godot suite compares the checked-in files against a fresh export in both
+directions and fails if they disagree.
+
+This was not theoretical: the relic's `protects_gear_on_death` was missed on the
+first pass, so the server had the charge count for a protection it could not
+know about. There is now a test for that field specifically.
+
+## Phase 10 and beyond
+
+Out of scope here, listed so nothing is assumed to be covered:
+
+- **Wallet signature verification** — replay windows, chain id binding, nonce.
+- **Deposits and withdrawals** — confirmation depth, reorg handling, the
+  custody model, withdrawal limits and manual review thresholds.
+- **The token contract** — mint authority, burn mechanics, ownership and
+  timelocks. All require owner approval and an audit before any mainnet action.
+- **The marketplace** — needs economy simulation and owner approval first, and
+  introduces trade-based attacks (wash trading, price manipulation) that do not
+  exist while there is no market.
+- **Server-authoritative simulation** — T5.
+
+## How to check these claims
+
+```bash
+cd services/game-api
+docker compose up -d
+npm test            # the whole suite, against real PostgreSQL and Redis
+npx vitest run test/cheat.test.ts   # the attacks, all of which must fail
+npm run test:load   # k6 to 2,000 concurrent
+```
+
+```powershell
+# The client, which must stay green with no network at all
+.\scripts\run_tests.ps1
+```
+
+The integration tests run against a real database rather than fakes, because
+half of what makes this service trustworthy is enforced by PostgreSQL — unique
+constraints, foreign keys, triggers and the append-only grant — and a fake would
+wave every one of them through.

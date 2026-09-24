@@ -202,6 +202,36 @@ describe('supply, which anybody may check', () => {
     const response = await harness.app.inject({ method: 'GET', url: '/v1/economy/supply' });
     expect(response.json()).toMatchObject({ burned: String(7n * ONE) });
   });
+
+  it('says the books balance, and actually runs the check', async () => {
+    // `audit()` was written in Phase 8 and had no production caller at all: the
+    // integrity check that justified the ledger was never run outside its own
+    // test. It is a gauge and an endpoint now, and this is what says so.
+    const response = await harness.app.inject({ method: 'GET', url: '/v1/economy/audit' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ consistent: true });
+  });
+
+  it('notices a balance that was moved without an entry to explain it', async () => {
+    // The one failure a ledger exists to make impossible. Forced here by going
+    // round the ledger entirely, which only a test can do - the application
+    // role has no path to it.
+    const { purseId } = await fundedDevice(100n);
+    await harness.db.query('UPDATE purses SET balance = balance + $1::numeric WHERE id = $2', [
+      String(5n * ONE),
+      purseId,
+    ]);
+
+    const response = await harness.app.inject({ method: 'GET', url: '/v1/economy/audit' });
+    expect(response.json()).toEqual({ consistent: false });
+  });
+
+  it('publishes the audit and the circulating supply as metrics', async () => {
+    const response = await harness.app.inject({ method: 'GET', url: '/metrics' });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('descent_ledger_intact 1');
+    expect(response.body).toContain('descent_tokens_circulating');
+  });
 });
 
 describe('pricing, ported from the game', () => {
