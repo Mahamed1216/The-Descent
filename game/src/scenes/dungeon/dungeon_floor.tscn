@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/dungeon/dungeon_floor.gd" id="1_floor"]
 [ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://src/scenes/ui/inventory_screen.tscn" id="7_inventory"]
 [ext_resource type="Script" path="res://src/scenes/ui/run_hud.gd" id="8_run_hud"]
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
+[ext_resource type="Script" path="res://src/scenes/ui/floor_labels.gd" id="10_floor_labels"]
+[ext_resource type="Script" path="res://src/scenes/ui/map_screen.gd" id="11_map"]
 
 [node name="DungeonFloor" type="Node2D"]
 y_sort_enabled = true
@@ -41,6 +43,23 @@ unique_name_in_owner = true
 position_smoothing_enabled = false
 
 [node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="FloorLabels" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("10_floor_labels")
+
+[node name="Map" type="Control" parent="Hud"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("11_map")
 
 [node name="RunHud" type="Control" parent="Hud" node_paths=PackedStringArray()]
 unique_name_in_owner = true

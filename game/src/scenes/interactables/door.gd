@@ -72,9 +72,41 @@ func _exit_tree() -> void:
 		_controller.clear_blocker(self)
 
 
+## The nearest point of the leaf to [param from]: a door is reached by reaching
+## its face, from whichever side the actor is on.
+func interaction_point(from: Vector2) -> Vector2:
+	var leaf: Rect2 = Rect2(global_position + panel.position, panel.size)
+	return Vector2(
+		clampf(from.x, leaf.position.x, leaf.end.x), clampf(from.y, leaf.position.y, leaf.end.y)
+	)
+
+
 ## Whether the carried keys open this door.
 func can_unlock() -> bool:
 	return not locked or (key_id != &"" and RunState.has_key(key_id))
+
+
+## Open, close, unlock, or the word that says why none of them will happen.
+##
+## A locked door is still offered as a target rather than skipped, so pressing the
+## button on it answers instead of doing nothing: a door that ignores you reads as
+## broken, and one that says it is locked reads as a lock.
+func get_prompt(_actor: Node) -> String:
+	if not closed:
+		return "Close"
+	if not locked:
+		return "Open"
+	return "Unlock" if can_unlock() else "Locked"
+
+
+## What the door says when it will not open, in words a player can act on.
+##
+## A lock whose key exists points at the key. One with none says so, so nobody
+## spends a run searching a floor for something that was never on it.
+func refusal() -> String:
+	if key_id == &"":
+		return "Locked. No key opens it."
+	return "Locked. It needs a key."
 
 
 ## Opens a shut door, shuts an open one. A locked door consumes nothing: the key
@@ -82,6 +114,8 @@ func can_unlock() -> bool:
 func _on_interact(actor: Node) -> void:
 	if closed and not can_unlock():
 		Log.info("Door", "%s is locked" % name)
+		if actor != null and actor.has_method("tell"):
+			actor.call("tell", refusal())
 		refused.emit(actor)
 		return
 

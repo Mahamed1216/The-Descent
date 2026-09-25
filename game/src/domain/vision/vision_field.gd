@@ -41,6 +41,19 @@ var _segments: PackedVector2Array = PackedVector2Array()
 ## floors could not be made bigger until it was gone.
 var _near_segments: PackedVector2Array = PackedVector2Array()
 var _lights: Array[LightSource] = []
+
+## The lights that could reach anything this viewer can see, worked out once per
+## update, and how far the viewer could possibly see when it was.
+##
+## A light reaches only what is closer to it than its radius, so a point within
+## sight of the origin can only be lit by a light nearer the origin than sight plus
+## that light's radius. Asking the rest is asking a question whose answer is
+## already known, and on a floor of forty eight rooms it was most of the asking:
+## every sample point of every creature and every cell of map memory was tested
+## against every torch on the floor.
+var _lights_in_view: Array[LightSource] = []
+var _sight_bound: float = 0.0
+
 var _polygon: PackedVector2Array = PackedVector2Array()
 var _display_polygon: PackedVector2Array = PackedVector2Array()
 var _angles: PackedFloat64Array = PackedFloat64Array()
@@ -63,6 +76,13 @@ func update(
 	_segments = segments
 	_lights = lights
 	_near_segments = Occlusion.cull_to_radius(origin, segments, _lighting_reach())
+	_sight_bound = _furthest_sight()
+	# Burning or not: a light put out and lit again between updates is still the
+	# light it was, and [method LightSource.level_at] asks whether it burns.
+	_lights_in_view = []
+	for light in lights:
+		if light.position.distance_to(origin) < _sight_bound + light.radius:
+			_lights_in_view.append(light)
 
 	# Lights and segments are assigned first because how far this viewer can see
 	# depends on how much light it is standing in, and that cannot be measured
@@ -125,9 +145,11 @@ func is_point_revealed(point: Vector2) -> bool:
 	if _profile == null:
 		return false
 	var dark_sight: float = effective_dark_vision_radius()
-	if dark_sight > 0.0 and _origin.distance_to(point) <= dark_sight:
+	var distance: float = _origin.distance_to(point)
+	if dark_sight > 0.0 and distance <= dark_sight:
 		return true
-	return LightField.is_lit(point, _lights, _near_segments)
+	var lights: Array[LightSource] = _lights_in_view if distance <= _sight_bound else _lights
+	return LightField.is_lit(point, lights, _near_segments)
 
 
 ## How far the viewer sees with no light at all right now: an organ's dark vision
@@ -190,12 +212,17 @@ func light_on_viewer() -> float:
 ## unreduced distance is an upper bound on the reduced one either way, and a
 ## radius that is too generous only costs a little speed.
 func _lighting_reach() -> float:
+	var widest: float = 0.0
+	for light in _lights:
+		widest = maxf(widest, light.radius)
+	return _furthest_sight() + widest
+
+
+## The furthest this viewer could see, dazzled or not, by light or without it: an
+## upper bound on every distance [method is_point_visible] can say yes at.
+func _furthest_sight() -> float:
 	var sight: float = effective_dark_vision_radius()
 	if _profile != null:
 		var dazzled: float = _profile.view_distance * maxf(0.0, _profile.dazzled_view_multiplier)
 		sight = maxf(sight, maxf(_profile.view_distance, dazzled))
-
-	var widest: float = 0.0
-	for light in _lights:
-		widest = maxf(widest, light.radius)
-	return sight + widest
+	return sight

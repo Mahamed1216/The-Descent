@@ -162,7 +162,7 @@ Do not wipe valuable player items each season. Seasons introduce wings, monsters
 
 ---
 
-## Build status — 24 September 2026
+## Build status — 25 September 2026
 
 What actually exists, as distinct from what is designed above. Everything in the
 rest of this document that is not listed here is still a plan.
@@ -195,6 +195,15 @@ was redrawn looking down on the figure, so hoods, skulls and helmets are seen fr
 above and bodies are foreshortened, as in the pre-rendered sprites of the old
 isometric RPGs; see decision 0017.
 
+**The game tells the player what they can do.** A prompt shows what E will do to
+whatever is in reach. Locked doors say they are locked and need a key, and a search that
+finds nothing says so. An item lying on the floor is drawn as itself and has its name over
+it in its rarity's colour when it is near, or when Alt is held; a name is never written
+over anything the darkness is hiding. In the pack, the item picked up or pointed at shows
+which part of the body it is for and what it does, from the numbers the game plays by. The
+carried torch is a small torch in the hand. M opens a map that starts blank and holds only
+what the player has seen lit, with no creature, loot or trap on it; see decision 0018.
+
 ### Built and proven, but the game does not use most of it yet
 
 Read this section and the next one together. The server is finished and
@@ -213,7 +222,7 @@ enforced by database constraints.
 is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
 chooses one provider for the session. Set `DESCENT_API_URL` and the server
 prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,120-test Godot suite runs and what `CLAUDE.md`
+offline, which is how the 1,226-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
 
 That is the *whole* of what the client sends today. `RunState` and `Profile`

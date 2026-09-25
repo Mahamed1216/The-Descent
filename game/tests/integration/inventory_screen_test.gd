@@ -220,3 +220,54 @@ func _click_on_slot(slot: int) -> InputEventMouseButton:
 	event.pressed = true
 	event.position = Vector2(4.0, float(slot * InventoryScreen.SLOT_ROW_HEIGHT) + 4.0)
 	return event
+
+
+# --- Reading an item ------------------------------------------------------------
+
+
+func _tooltip() -> ItemTooltip:
+	return _screen.get_node("%Tooltip")
+
+
+func test_picking_an_item_up_shows_where_it_goes_and_what_it_does() -> void:
+	# The moment a player clicks an item is the moment they want to know what it
+	# is for, and clicking is what picks it up.
+	var helm: ItemInstance = _item(HELM)
+	_grid().place(helm, Vector2i.ZERO)
+	_screen.set_open(true)
+	_press(Vector2i.ZERO)
+	_screen._update_tooltip()
+
+	assert_object(_tooltip().get_item()).is_same(helm)
+	assert_array(_tooltip().get_lines()).contains(["Worn on the head"])
+	assert_bool(_tooltip().get_box().has_area()).is_true()
+
+
+func test_pointing_at_an_item_in_the_bag_describes_it() -> void:
+	var cuirass: ItemInstance = _item(CUIRASS)
+	_grid().place(cuirass, Vector2i(2, 1))
+	_screen.set_open(true)
+
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = Vector2(2.5, 1.5) * float(GridView.CELL_SIZE)
+	_view()._gui_input(motion)
+	_screen._update_tooltip()
+
+	assert_object(_tooltip().get_item()).is_same(cuirass)
+	assert_array(_tooltip().get_lines()).contains(["Worn on the chest"])
+
+
+func test_the_description_stays_on_the_screen() -> void:
+	var cuirass: ItemInstance = _item(CUIRASS)
+	_grid().place(cuirass, Vector2i(0, 0))
+	_screen.set_open(true)
+	_tooltip().show_item(cuirass, Rect2(Vector2(940.0, 520.0), Vector2(16.0, 16.0)))
+
+	var screen: Rect2 = Rect2(Vector2.ZERO, _tooltip().size)
+	assert_bool(screen.encloses(_tooltip().get_box())).is_true()
+
+
+func test_nothing_under_the_pointer_describes_nothing() -> void:
+	_screen.set_open(true)
+	_screen._update_tooltip()
+	assert_object(_tooltip().get_item()).is_null()

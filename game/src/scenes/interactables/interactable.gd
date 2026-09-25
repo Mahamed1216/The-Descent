@@ -26,6 +26,27 @@ func can_interact(_actor: Node) -> bool:
 	return enabled
 
 
+## The point of this thing an actor standing at [param from] reaches for, in world
+## space. Reach is measured to it.
+##
+## The node's own position for anything small. A door overrides it with the
+## nearest point of its leaf, because a door is as wide as a passage and as deep as
+## two walls: measured to its middle, the leaf's own collision held a player on the
+## far side of a north or south door further away than they could reach, so those
+## doors only ever opened from one side.
+func interaction_point(_from: Vector2) -> Vector2:
+	return global_position
+
+
+## What pressing the button will do for [param actor], for the prompt on screen.
+##
+## A method rather than the field alone, because what a thing does can depend on
+## who is asking and on what they carry: a locked door opens for the player
+## holding its key and says it is locked to everybody else.
+func get_prompt(_actor: Node) -> String:
+	return prompt
+
+
 ## Uses the object. Refused silently when [method can_interact] says no.
 func interact(actor: Node) -> bool:
 	if not can_interact(actor):

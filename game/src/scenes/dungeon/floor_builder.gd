@@ -111,12 +111,10 @@ static func _wall_rects(plan: FloorPlan, config: FloorConfig) -> Array[Rect2]:
 ## only ever drawn where a wall actually is. Variants follow the plan's seed, so a
 ## floor that is regenerated from its seed looks the same as well as plays the same.
 static func _build_floor_visual(plan: FloorPlan, config: FloorConfig, parent: Node2D) -> void:
-	var floors: Array[Rect2] = []
 	var stains: Array[TileLayout.DecalArea] = []
 	for room in plan.rooms:
 		var origin: Vector2 = plan.cell_origin(room.cell)
 		var interior: Rect2 = RoomGeometry.interior(plan.cell_size, config.wall_thickness)
-		floors.append(Rect2(origin + interior.position, interior.size))
 		stains.append(
 			TileLayout.DecalArea.new(
 				Rect2(origin + interior.position, interior.size),
@@ -124,6 +122,27 @@ static func _build_floor_visual(plan: FloorPlan, config: FloorConfig, parent: No
 				room.definition.stains
 			)
 		)
+
+	var layout: TileLayout.Layout = TileLayout.build(
+		_wall_rects(plan, config),
+		_floor_rects(plan, config),
+		plan.plan_seed,
+		config.tile_size,
+		_pit_rects(plan),
+		stains,
+		_bridge_rects(plan)
+	)
+	FloorTiles.build(layout, parent)
+
+
+## Every piece of open ground on the floor, in world pixels: each room's interior
+## and the passage through every doorway.
+static func _floor_rects(plan: FloorPlan, config: FloorConfig) -> Array[Rect2]:
+	var floors: Array[Rect2] = []
+	for room in plan.rooms:
+		var origin: Vector2 = plan.cell_origin(room.cell)
+		var interior: Rect2 = RoomGeometry.interior(plan.cell_size, config.wall_thickness)
+		floors.append(Rect2(origin + interior.position, interior.size))
 
 		# The passage between two rooms needs floor too, or a doorway reads as a
 		# hole in the ground.
@@ -133,17 +152,20 @@ static func _build_floor_visual(plan: FloorPlan, config: FloorConfig, parent: No
 				side, config.wall_thickness, config.door_width
 			)
 			floors.append(Rect2(centre + panel.position, panel.size))
+	return floors
 
-	var layout: TileLayout.Layout = TileLayout.build(
+
+## The floor's shape for the map: the same walls, ground, pits and bridges the
+## tiles are laid over, so the map and the floor cannot disagree about where a wall
+## is.
+static func map_of(plan: FloorPlan, config: FloorConfig) -> FloorMap:
+	return FloorMap.new(
 		_wall_rects(plan, config),
-		floors,
-		plan.plan_seed,
-		config.tile_size,
+		_floor_rects(plan, config),
 		_pit_rects(plan),
-		stains,
-		_bridge_rects(plan)
+		_bridge_rects(plan),
+		config.tile_size
 	)
-	FloorTiles.build(layout, parent)
 
 
 ## Every pit on the floor, in world pixels.

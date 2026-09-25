@@ -8,14 +8,29 @@ extends RefCounted
 ## discipline: this class stores nothing but cell coordinates, so there is no
 ## entity state in it to leak in the first place.
 ##
+## Memory is what was seen, not what was in line of sight. A dark room across an
+## open doorway is in line of sight and shows nothing, and remembering it would
+## put its walls on the map the player draws from this: the layout of a room they
+## never saw, which is exactly what the darkness is there to keep from them. So a
+## cell is only remembered once something revealed it: a light that reaches it,
+## or eyes that see in the dark.
+##
 ## Cells are stored sparsely, because a dungeon floor is mostly unvisited.
 
-## Edge length of one memory cell, in pixels. Coarser than a tile on purpose:
-## map memory is meant to be approximate, not a free survey of the floor.
-const DEFAULT_CELL_SIZE: int = 64
+## Edge length of one memory cell, in pixels: one floor tile.
+##
+## It was twice that once, to keep memory approximate rather than a free survey of
+## the floor. Remembering only what was lit is what stops it being a free survey,
+## and at a tile a remembered cell is a tile the player really saw, rather than a
+## block of four of which they may have seen one.
+const DEFAULT_CELL_SIZE: int = 32
 
 var _cell_size: int
 var _cells: Dictionary = {}
+
+## Every remembered cell in the order it was first seen, so whatever draws the map
+## can take only what is new since it last looked instead of the whole floor.
+var _order: Array[Vector2i] = []
 
 
 func _init(cell_size: int = DEFAULT_CELL_SIZE) -> void:
@@ -48,14 +63,18 @@ func cell_centre(cell: Vector2i) -> Vector2:
 
 ## Records the cell containing [param world_position].
 func mark(world_position: Vector2) -> void:
-	_cells[cell_at(world_position)] = true
+	_remember(cell_at(world_position))
 
 
-## Records every cell whose centre falls inside [param polygon].
+## Records every cell whose centre falls inside [param polygon] and, when
+## [param reveals] is given, that it says was revealed.
 ##
 ## Driven by the visibility polygon, so memory only ever grows where the actor
-## genuinely had sight, never through a wall.
-func mark_polygon(polygon: PackedVector2Array) -> void:
+## genuinely had sight, never through a wall. [param reveals] takes a cell's centre
+## in world space and answers whether anything showed it; a cell already
+## remembered is never asked about again, so the question is only put to the edge
+## of what is known.
+func mark_polygon(polygon: PackedVector2Array, reveals: Callable = Callable()) -> void:
 	if polygon.size() < 3:
 		return
 
@@ -77,7 +96,12 @@ func mark_polygon(polygon: PackedVector2Array) -> void:
 			var from: int = ceili(crossings[index] / size - 0.5)
 			var to: int = ceili(crossings[index + 1] / size - 0.5) - 1
 			for x in range(from, to + 1):
-				_cells[Vector2i(x, y)] = true
+				var cell: Vector2i = Vector2i(x, y)
+				if _cells.has(cell):
+					continue
+				if reveals.is_valid() and not reveals.call(cell_centre(cell)):
+					continue
+				_remember(cell)
 			index += 2
 
 
@@ -96,9 +120,25 @@ func get_cells() -> Array:
 	return _cells.keys()
 
 
+## The cells first seen after the first [param count], in the order they were
+## seen. [method get_explored_count] is where to start next time.
+func cells_since(count: int) -> Array[Vector2i]:
+	if count >= _order.size():
+		return []
+	return _order.slice(maxi(0, count))
+
+
+func _remember(cell: Vector2i) -> void:
+	if _cells.has(cell):
+		return
+	_cells[cell] = true
+	_order.append(cell)
+
+
 ## Forgets everything. Used when a new run begins.
 func clear() -> void:
 	_cells.clear()
+	_order.clear()
 
 
 ## Serialises to a save friendly dictionary.
@@ -119,7 +159,7 @@ func from_dictionary(data: Dictionary) -> void:
 	var raw: Array = data.get("cells", [])
 	var index: int = 0
 	while index + 1 < raw.size():
-		_cells[Vector2i(int(raw[index]), int(raw[index + 1]))] = true
+		_remember(Vector2i(int(raw[index]), int(raw[index + 1])))
 		index += 2
 
 

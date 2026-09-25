@@ -249,7 +249,7 @@ fails; it just stops failing at random.
 
 ## Looking at all of it at once
 
-Eight capture scenes cover the game between them. Running them one at a time is
+Nine capture scenes cover the game between them. Running them one at a time is
 how a detail gets checked; running them together is how an inconsistency gets
 found, because a thing that looks right in its own capture can still be the only
 thing on the screen drawn in a different material.
@@ -260,10 +260,12 @@ thing on the screen drawn in a different material.
 .\scripts\capture_all.ps1 -Seed 4242         # a different floor
 ```
 
-Sixty images, in the order the game is: the floor you stand on, what hides it, the
-rooms it is made of, what lives there, the characters, what you carry, the hub, and
-the organ bench. The seed is fixed by default so two passes can be laid side by
-side.
+Sixty seven images, in the order the game is: the floor you stand on, what hides
+it, the rooms it is made of, what lives there, the characters, what you carry, the
+hub, the organ bench, and what the interface tells the player on the floor (the
+torch in the hand, names over loot, the prompt, a locked door answering, the map and
+an item's description). The seed is fixed by default so two passes can be laid side
+by side.
 
 **Every capture must run windowed.** A headless Godot renders nothing, so a headless
 capture writes black PNGs and reports success. The script never passes `--headless`
@@ -522,6 +524,31 @@ The prototype room also measures whether light crosses a wall:
 `-- --no-overlay --probe` prints the brightness on both sides of a lit wall pair,
 and the far side must read 0.000.
 
+**The visibility pass is the frame, on a 48 room floor.** Measured on 25 September
+2026, walking room to room with the doors open, the running floor managed about 19
+frames a second. That was after the change below; it had been 13. One pass of the
+visibility controller, taken apart on the same floor, spent:
+
+| Part | Mean |
+|---|---|
+| `VisibilityPolygon.compute`, the sight polygon | 116 ms |
+| `ExploredMap.mark_polygon`, map memory | 8.6 ms, all of it new ground |
+| `WallReveal.extend` | 6.1 ms |
+| Concealment for every creature and item | 2.0 ms |
+
+The polygon already culls walls to the view distance. What costs is the method: a ray
+for every wall corner and a nudge either side of it, each tested against every wall
+left after the cull. That comes to more than a thousand rays against about two hundred
+walls, in GDScript, on every pass the player moves. Every pass while the player walks
+is that expensive. Making it cheaper is its own piece of work: native physics raycasts,
+a sweep that sorts corners once instead of casting against everything, or passes spread
+across frames.
+
+`VisionField` now keeps the lights that could reach anything in sight, once per
+update, and tests points against those alone. That is what took the floor from 13
+frames to 19. Before it, every sample point of every creature and every cell of map
+memory was tested against every torch on the floor.
+
 `tools/migrate_world_scale.gd` doubled the world for the move to 480x270 and
 again for the move to 960x540, and is kept as the record of what it changed. It
 doubles whatever it finds, so running it again would double everything a third
@@ -749,8 +776,11 @@ coarse sprites. Godot's default font is a vector face, so a label at 8px scaled 
 three was exactly that. Nothing in the interface uses a `Label` any more except the
 two debug readouts.
 
-The font is five by eight with a one pixel gap, on the shape of the classic dot
-matrix set. A character nobody drew is written as a box rather than as a gap, and a
+The font is ten by sixteen with two clear columns after each letter, redrawn at
+that size for the 960x540 screen rather than scaled up from the old five by eight,
+so it cannot be drawn at half size either: its strokes are two pixels wide and
+halving them would drop pixels. A character nobody drew is written as a box rather
+than as a gap, and a
 test holds every string the interface actually uses against the glyphs that exist,
 so new copy with an unpainted character fails a test instead of showing a box to a
 player.
@@ -768,6 +798,55 @@ wind it has, whether its torch is burning, what it carries that opens doors, and
 how far down it went. The meters carry no numbers, because a bar is read in a glance
 during a fight and a number is not. The torch is the item's own icon going dark
 rather than a word saying "out".
+
+Two things are said in words, because playtesting found nothing said them at all:
+
+- **The prompt.** What E would do to whatever is in reach, low in the middle of the
+  screen: "Search Skeleton Rattler", "Take Iron Sword", "Open", "Locked". Every
+  `Interactable` answers `get_prompt(actor)`, so the words can depend on who is asking
+  and what they carry: a locked door says "Unlock" to the player holding its key. The
+  key's name comes from the input map through `RunHud.key_label`, so a rebinding
+  cannot leave the screen naming the old key.
+- **The message line.** Anything the world tells the player, for a few seconds above
+  the prompt. The world tells the *actor who tried*, through `Player.tell(text)`, not
+  the whole floor, so a door one player rattles will not print on everyone's screen
+  once parties share a floor. A locked door says "Locked. It needs a key.", a full bag
+  says so, and a search that finds nothing says so rather than looking like a key press
+  that did nothing. `MessageFeed` holds the rules: how long a line stays, three lines at
+  most, and the same line twice brings it back rather than stacking.
+
+Reach is measured to `Interactable.interaction_point(from)`, which is the node's own
+position for anything small and the nearest point of the leaf for a door. Measured to
+a door's middle, the leaf's own collision kept a player on the south side of a north
+or south door further away than they could reach, so those doors only ever opened from
+one side.
+
+**Names over loot.** `FloorLabels` writes each item's name over it on the interface
+layer, in its rarity's colour, for items within a few steps of the player, and for every
+item in sight while **Alt** is held. The one E would take is framed. A name is only
+written over an item the darkness is showing: `Concealable` hides an item nobody can
+see, and a hidden item gets no label. `LabelStack` lifts names clear of each other and
+of the player's body, so a pile of loot reads as a stack of names above their head
+rather than one smudge over them. The items themselves are drawn as their own icons,
+fitted into a tile and never enlarged (`GroundItem.floor_rect`), not as the tied bundle
+every drop used to be.
+
+**An item's description.** `ItemDescription` turns an item into lines: its name,
+rarity and kind, which part of the body it is for, what it does, what it costs, its
+weight and condition, its set, and its own words. Every number comes from
+`ItemInstance.get_stats()`, the same composed numbers the game plays by. Armour is
+written as reduction points rather than percentages, because pieces add points and
+the total is converted once: two pieces printed as 33% each would promise 66% and
+give 50%. `ItemTooltip` shows it in the pack for the item in hand, or else for the one
+under the pointer. Clicking an item picks it up, so that one click shows what the item
+is and where it goes.
+
+**The map.** M opens a map drawn from the floor's shape (`FloorMap`) and the memory of
+what the player has seen (`ExploredMap`), and from nothing else, so it cannot show a
+creature, an item or a trap. Memory holds only cells that were lit or seen in the dark
+by eyes that need no light, so a dark room glimpsed through a doorway is not on it.
+The floor keeps running while the map is open. See
+[decision 0018](decisions/0018-the-map-remembers-only-what-was-seen.md).
 
 ### Fire, and anything else that glows
 

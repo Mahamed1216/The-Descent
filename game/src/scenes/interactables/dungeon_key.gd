@@ -25,9 +25,11 @@ func can_interact(actor: Node) -> bool:
 	return not _taken and super.can_interact(actor)
 
 
-func _on_interact(_actor: Node) -> void:
+func _on_interact(actor: Node) -> void:
 	_taken = true
 	RunState.grant_key(key_id)
+	if actor != null and actor.has_method("tell"):
+		actor.call("tell", "Took a key for a locked door.")
 	# Removed rather than hidden: a taken key is gone from the world, and
 	# leaving it in the tree would keep it in the interaction search.
 	queue_free()

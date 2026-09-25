@@ -160,7 +160,10 @@ func _process(_delta: float) -> void:
 
 	_field.update(origin, vision_profile, _segments, _light_list, _solid_list)
 	if track_explored:
-		_explored.mark_polygon(_field.get_polygon())
+		# Only what was lit, or seen by eyes that need no light. The map drawn from
+		# this memory would otherwise show the walls of every dark room glimpsed
+		# through a doorway.
+		_explored.mark_polygon(_field.get_polygon(), _field.is_point_revealed)
 
 	_apply_concealment()
 	field_updated.emit(_field)

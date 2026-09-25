@@ -57,6 +57,10 @@ func _on_interact(actor: Node) -> void:
 
 	var dropped: Array[ItemInstance] = roll_loot()
 	_scatter(dropped)
+	# Loot shows itself by landing on the floor. Nothing does not, so it is said,
+	# or an empty search reads as a key press that did nothing.
+	if dropped.is_empty() and actor != null and actor.has_method("tell"):
+		actor.call("tell", "Nothing of use.")
 
 	(
 		Log

@@ -110,3 +110,55 @@ func test_memory_stores_no_entity_information() -> void:
 	assert_array(saved.keys()).contains_exactly_in_any_order(["cell_size", "cells"])
 	for cell in map.get_cells():
 		assert_int(typeof(cell)).is_equal(TYPE_VECTOR2I)
+
+
+func test_a_cell_nothing_revealed_is_not_remembered() -> void:
+	# The line of sight polygon reaches into dark rooms; memory must not. What
+	# counts as revealed is asked of the caller, cell centre by cell centre.
+	var map: ExploredMap = ExploredMap.new(16)
+	var square: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(64.0, 0.0), Vector2(64.0, 64.0), Vector2(0.0, 64.0)]
+	)
+	var lit_left_half: Callable = func(centre: Vector2) -> bool: return centre.x < 32.0
+	map.mark_polygon(square, lit_left_half)
+
+	assert_bool(map.is_explored(Vector2(8.0, 8.0))).is_true()
+	assert_bool(map.is_explored(Vector2(56.0, 8.0))).is_false()
+	assert_int(map.get_explored_count()).is_equal(8)
+
+
+func test_a_remembered_cell_is_not_asked_about_again() -> void:
+	var map: ExploredMap = ExploredMap.new(16)
+	var square: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(32.0, 0.0), Vector2(32.0, 32.0), Vector2(0.0, 32.0)]
+	)
+	map.mark_polygon(square)
+	var asked: Array[Vector2] = []
+	map.mark_polygon(
+		square,
+		func(centre: Vector2) -> bool:
+			asked.append(centre)
+			return false
+	)
+	# Remembering is for good: a cell seen once does not go dark again because
+	# its light went out.
+	assert_int(asked.size()).is_equal(0)
+	assert_int(map.get_explored_count()).is_equal(4)
+
+
+func test_new_cells_can_be_taken_in_the_order_they_were_seen() -> void:
+	var map: ExploredMap = ExploredMap.new(16)
+	map.mark(Vector2(8.0, 8.0))
+	map.mark(Vector2(40.0, 8.0))
+	var seen_so_far: int = map.get_explored_count()
+	map.mark(Vector2(40.0, 8.0))
+	map.mark(Vector2(72.0, 8.0))
+
+	assert_array(map.cells_since(0)).contains_exactly(
+		[Vector2i(0, 0), Vector2i(2, 0), Vector2i(4, 0)]
+	)
+	assert_array(map.cells_since(seen_so_far)).contains_exactly([Vector2i(4, 0)])
+	assert_array(map.cells_since(map.get_explored_count())).is_empty()
+
+	map.clear()
+	assert_array(map.cells_since(0)).is_empty()

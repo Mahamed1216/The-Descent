@@ -75,6 +75,12 @@ which covered the character from the belt to the chin: most of a character drawn
 above. It is drawn beside the head now. Only the art moved; the light stays on the
 torch node, so what it lights and what the game reveals are where they were.
 
+*Superseded on 25 September 2026.* Playtesting found the flame beside the head still
+read as a large image rather than a torch. The carried light is now drawn as the
+equipped item's own icon, small enough to sit in a fist, with a half size flame on a
+torch. It is held in the hand on the side the player faces, and behind the body when
+they face away. The light itself still stays on the torch node.
+
 ## Consequences
 
 - The cast reads as seen from the same place as the floor: hoods, skulls and helmets

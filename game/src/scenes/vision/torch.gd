@@ -14,14 +14,22 @@ extends Node2D
 ## Emitted when the torch is lit or put out.
 signal lit_changed(lit: bool)
 
-## Where a carried flame is drawn relative to the torch node, which the player holds
-## at chest height: the top left of the flame's art, held out beside the head.
+## The most room a light takes in a hand, in pixels.
 ##
-## Held out, not in front. Drawn centred on the torch node the flame covered the
-## body from the belt to the chin, which on a character drawn from above is most of
-## the character. Only the art moves: the light stays on the torch node, so what it
-## lights and what the game reveals are exactly where they were.
-const CARRIED_FLAME_OFFSET: Vector2 = Vector2(10.0, -48.0)
+## A carried torch was once drawn as nothing but a brazier's worth of flame beside
+## the head, twenty pixels by twenty eight on a delver sixty four tall: a bonfire
+## on a stick nobody could see. It is drawn now as what it is, the item's own icon,
+## small enough to sit in a fist, with a flame to match. Only the art is small: the
+## light stays on the torch node, so what it lights and what the game reveals do
+## not depend on how it is drawn.
+const CARRIED_BOX: Vector2 = Vector2(12.0, 24.0)
+
+## The flame on a carried torch, in pixels: the sconce's own flame at half size.
+const CARRIED_FLAME_SIZE: Vector2 = Vector2(10.0, 14.0)
+
+## How far down the torch's head the flame is set, in pixels, so it burns on the
+## pitch rather than floating above it.
+const CARRIED_FLAME_SINK: float = 4.0
 
 ## How far the light reaches, in pixels.
 @export_range(8.0, 800.0, 1.0) var radius: float = 312.0:
@@ -79,6 +87,24 @@ const CARRIED_FLAME_OFFSET: Vector2 = Vector2(10.0, -48.0)
 
 ## How far the flicker swings the brightness.
 @export_range(0.0, 0.5, 0.01) var flicker_depth: float = 0.09
+
+## Which item is drawn in the hand while this is carried: the icon of the light
+## that is equipped, set by whoever carries it.
+var carried_icon: StringName = &"pitch_torch":
+	set(value):
+		carried_icon = value
+		if _visual != null:
+			_visual.queue_redraw()
+
+## Where the hand holding this is, relative to the torch node: the bottom of the
+## carried icon, where a fist closes round it. Set by the carrier as they turn.
+var hand: Vector2 = Vector2(14.0, 2.0):
+	set(value):
+		if hand == value:
+			return
+		hand = value
+		if _visual != null:
+			_visual.queue_redraw()
 
 var _source: LightSource = LightSource.new()
 var _controller: VisibilityController = null
@@ -143,16 +169,39 @@ func drawn_fixtures() -> Array[StringName]:
 	return drawn
 
 
+## Where the carried icon is drawn, relative to the torch node: fitted into
+## [constant CARRIED_BOX], kept to its own proportions, and stood on the hand.
+func carried_rect() -> Rect2:
+	var icon: Vector2 = Vector2(ItemPainter.region_of(carried_icon).size)
+	if icon.x <= 0.0 or icon.y <= 0.0:
+		return Rect2(hand, Vector2.ZERO)
+	var fit: float = minf(CARRIED_BOX.x / icon.x, CARRIED_BOX.y / icon.y)
+	var drawn: Vector2 = (icon * fit).round()
+	return Rect2(hand - Vector2(floorf(drawn.x * 0.5), drawn.y), drawn)
+
+
+## Where the flame of a carried torch burns, relative to the torch node: on the
+## head of the torch, stretched a pixel or two by the flicker so it moves like fire.
+func carried_flame_rect() -> Rect2:
+	var held: Rect2 = carried_rect()
+	var flame: Vector2 = CARRIED_FLAME_SIZE
+	if flicker:
+		flame.y += roundf(sin(_flicker_phase * 9.7) * 1.5)
+	var bottom: float = held.position.y + CARRIED_FLAME_SINK
+	return Rect2(Vector2(held.get_center().x - floorf(flame.x * 0.5), bottom - flame.y), flame)
+
+
 func _on_visual_draw() -> void:
+	if fixture == &"":
+		# The light in a hand: the thing itself, lit or not, and its flame on top
+		# only while it burns.
+		ItemArt.draw(_visual, carried_icon, carried_rect())
+		for kind in drawn_fixtures():
+			FixtureArt.draw_in(_visual, kind, carried_flame_rect())
+		return
+
 	for kind in drawn_fixtures():
-		# A flame in a hand is placed by the hand, not by the bracket it would
-		# otherwise hang from, so it is drawn at its own offset rather than the
-		# one the painter keeps for a wall.
-		if fixture == &"":
-			var size: Vector2 = Vector2(FixturePainter.region_of(kind).size)
-			FixtureArt.draw_in(_visual, kind, Rect2(CARRIED_FLAME_OFFSET, size))
-		else:
-			FixtureArt.draw(_visual, kind)
+		FixtureArt.draw(_visual, kind)
 
 
 func _exit_tree() -> void:
@@ -163,6 +212,9 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if global_position.distance_to(_last_position) > 0.5:
 		_sync_light()
+	if flicker and lit and fixture == &"" and _visual != null:
+		# The small flame on a torch in the hand moves with the flicker.
+		_visual.queue_redraw()
 	if flicker and lit and _light != null:
 		_flicker_phase += delta
 		_light.energy = LightFalloff.energy_for(

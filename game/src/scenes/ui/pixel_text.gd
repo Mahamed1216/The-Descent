@@ -55,6 +55,25 @@ static func width_of(line: String) -> int:
 	return GlyphPainter.width_of(line)
 
 
+## [param text] broken into lines no wider than [param width] pixels, at spaces.
+##
+## A single word too long for the width is left whole on a line of its own rather
+## than cut, since a word broken in half reads worse than one that overhangs.
+static func wrap(text: String, width: int) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	var current: String = ""
+	for word in text.split(" ", false):
+		var tried: String = word if current == "" else "%s %s" % [current, word]
+		if current != "" and width_of(tried) > width:
+			lines.append(current)
+			current = word
+		else:
+			current = tried
+	if current != "":
+		lines.append(current)
+	return lines
+
+
 ## The font, loaded once for the whole interface.
 static func texture() -> Texture2D:
 	if _atlas == null:

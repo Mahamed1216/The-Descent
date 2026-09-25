@@ -181,26 +181,6 @@ func test_moving_out_of_range_conceals_an_entity_again() -> void:
 	assert_bool(subject["entity"].visible).is_false()
 
 
-func test_explored_memory_grows_where_the_viewer_has_been() -> void:
-	await _settle()
-	var first: int = _controller.get_explored_map().get_explored_count()
-	assert_int(first).is_greater(0)
-
-	_viewer.global_position = Vector2(600.0, 0.0)
-	await _settle()
-
-	assert_int(_controller.get_explored_map().get_explored_count()).is_greater(first)
-
-
-func test_explored_memory_does_not_reach_through_a_wall() -> void:
-	_controller.set_blocker(self, Occlusion.rect_to_segments(Rect2(60.0, -400.0, 16.0, 800.0)))
-	await _settle()
-
-	var explored: ExploredMap = _controller.get_explored_map()
-	assert_bool(explored.is_explored(Vector2(20.0, 0.0))).is_true()
-	assert_bool(explored.is_explored(Vector2(240.0, 0.0))).is_false()
-
-
 func test_the_field_survives_a_blocker_being_removed() -> void:
 	_controller.set_blocker(self, Occlusion.rect_to_segments(Rect2(60.0, -120.0, 16.0, 240.0)))
 	var subject: Dictionary = _add_entity(Vector2(160.0, 0.0))

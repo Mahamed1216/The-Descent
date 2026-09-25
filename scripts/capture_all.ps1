@@ -5,9 +5,10 @@
 
 .DESCRIPTION
     The art pass is judged in captures rather than in atlases: a tile is painted
-    fully lit and only the lighting system says what it looks like in a room. Eight
+    fully lit and only the lighting system says what it looks like in a room. Nine
     scenes cover the floors, the darkness rules, the themed chambers, combat, the
-    characters, the items and the pack, the hub, and the organ bench.
+    characters, the items and the pack, the hub, the organ bench, and what the
+    interface tells the player on the floor.
 
     Every one of them must run windowed. A headless Godot renders nothing, so a
     headless capture writes black PNGs and says it succeeded.
@@ -20,7 +21,7 @@
 
 .PARAMETER Only
     Capture just one scene, by name: floor, darkness, chambers, combat,
-    characters, items, hub, organ.
+    characters, items, hub, organ, interface.
 #>
 param(
     [string]$OutputDir,
@@ -48,6 +49,7 @@ $scenes = [ordered]@{
     items      = "res://tools/capture_items.tscn"
     hub        = "res://tools/capture_hub.tscn"
     organ      = "res://tools/capture_organ.tscn"
+    interface  = "res://tools/capture_interface.tscn"
 }
 
 if ($Only) {
@@ -68,7 +70,7 @@ foreach ($name in $scenes.Keys) {
     New-Item -ItemType Directory -Force -Path $into | Out-Null
 
     $arguments = @("--path", $GameDir, $scenes[$name], "--", "--output-dir=$into")
-    if ($name -eq "floor") {
+    if ($name -eq "floor" -or $name -eq "interface") {
         $arguments += "--seed=$Seed"
     }
 

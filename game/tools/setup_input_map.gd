@@ -39,6 +39,8 @@ func _initialize() -> void:
 		"organ_surgery": [KEY_O],
 		"repair_item": [KEY_C],
 		"map": [KEY_M],
+		# Held to write the name over every item in sight, not only the near ones.
+		"show_labels": [KEY_ALT],
 		"pause": [KEY_ESCAPE],
 		# Developer tools, used in debug builds only.
 		"debug_visibility": [KEY_F3],

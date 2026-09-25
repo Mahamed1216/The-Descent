@@ -163,6 +163,8 @@ func test_a_full_bag_refuses_rather_than_destroying_the_item() -> void:
 		pass
 
 	var ground: GroundItem = _ground(_item(CUIRASS))
+	var told: Array[String] = []
+	player.told.connect(func(text: String) -> void: told.append(text))
 	ground.interact(player)
 	await get_tree().process_frame
 
@@ -172,7 +174,35 @@ func test_a_full_bag_refuses_rather_than_destroying_the_item() -> void:
 		. is_true()
 	)
 	assert_object(ground.get_item()).is_not_null()
-	assert_str(ground.prompt).is_equal("Bag full")
+	# Said, rather than written over the prompt. The prompt used to become "Bag
+	# full" for good, and still said so after the bag had been emptied.
+	assert_array(told).contains(["No room in the bag."])
+	assert_str(ground.get_prompt(player)).contains("Cuirass")
+
+
+func test_a_ground_item_is_drawn_as_the_item_it_is() -> void:
+	# The tied bundle every drop used to be said nothing about what was in it, and
+	# a small item could only be told from another by walking up to it.
+	var ground: GroundItem = _ground(_item(CUIRASS))
+	assert_str(String(ground.drawn_art())).is_equal("knight_cuirass")
+	var drawn: Rect2 = GroundItem.floor_rect(ground.drawn_art())
+	assert_bool(drawn.has_area()).is_true()
+	assert_float(maxf(drawn.size.x, drawn.size.y)).is_less_equal(GroundItem.FLOOR_BOX.x)
+
+
+func test_a_small_item_on_the_floor_is_not_shrunk() -> void:
+	# The fit only ever makes an icon smaller. The ring-sized things are the ones
+	# that were hard to see, and shrinking them further would undo the point.
+	var small: Vector2 = Vector2(ItemPainter.region_of(&"pallbearers_cord").size)
+	assert_vector(GroundItem.floor_rect(&"pallbearers_cord").size).is_equal(small)
+
+
+func test_a_ground_item_is_labelled_in_its_rarity() -> void:
+	var item: ItemInstance = _item(CUIRASS)
+	item.rarity = ItemRarity.Tier.RARE
+	var ground: GroundItem = _ground(item)
+	assert_str(ground.get_label()).is_equal(item.get_display_name())
+	assert_that(ground.get_label_colour()).is_equal(ItemRarity.colour_for(ItemRarity.Tier.RARE))
 
 
 func test_a_ground_item_names_what_it_is() -> void:

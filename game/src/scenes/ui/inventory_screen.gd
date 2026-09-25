@@ -49,6 +49,7 @@ var _slot_rects: Array[Rect2] = []
 @onready var _weight: PixelLabel = %Weight
 @onready var _held: PixelLabel = %Held
 @onready var _hint: PixelLabel = %Hint
+@onready var _tooltip: ItemTooltip = %Tooltip
 
 
 func _ready() -> void:
@@ -190,6 +191,50 @@ func _refresh() -> void:
 
 	_grid_view.queue_redraw()
 	_slots.queue_redraw()
+	_update_tooltip()
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_update_tooltip()
+
+
+## Describes the item in hand if there is one, and otherwise whatever the pointer
+## is over, in the pack or on the body.
+##
+## Clicking an item picks it up, so the item in hand coming first is what makes a
+## click show what the thing is and where it goes, which is the moment a player
+## wants to know.
+func _update_tooltip() -> void:
+	if _tooltip == null or _equipment == null:
+		return
+	var sets: Array[ArmourSet] = _equipment.armour_sets
+
+	if _cursor.is_holding():
+		var pointer: Vector2 = _root.get_local_mouse_position()
+		_tooltip.show_item(_cursor.get_item(), Rect2(pointer, Vector2.ONE * 8.0), sets)
+		return
+
+	var grid: InventoryGrid = _equipment.get_inventory().get_grid()
+	var placement: InventoryGrid.Placement = grid.placement_at(_grid_view.get_hovered_cell())
+	if placement != null:
+		var cells: Rect2 = Rect2(
+			Vector2(placement.origin * GridView.CELL_SIZE),
+			Vector2(placement.footprint() * GridView.CELL_SIZE)
+		)
+		_tooltip.show_item(
+			placement.item, Rect2(_grid_view.position + cells.position, cells.size), sets
+		)
+		return
+
+	var slot: int = _slot_at(_slots.get_local_mouse_position())
+	var worn: ItemInstance = null if slot < 0 else _equipment.get_loadout().get_item(slot)
+	if worn != null:
+		var row: Rect2 = _slot_rects[slot]
+		_tooltip.show_item(worn, Rect2(_slots.position + row.position, row.size), sets)
+		return
+
+	_tooltip.clear()
 
 
 ## Draws the ten slots as a labelled column, each with what is worn in it.

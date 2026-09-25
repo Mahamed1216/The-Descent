@@ -12,6 +12,9 @@ const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 var _plan: FloorPlan = null
 var _built: FloorBuilder.Built = null
 
+## The interact key's name, for the prompt. Read once from the input map.
+var _interact_key: String = ""
+
 @onready var _player: Player = %Player
 @onready var _camera: Camera2D = %Camera
 @onready var _visibility: VisibilityController = %Visibility
@@ -19,6 +22,8 @@ var _built: FloorBuilder.Built = null
 @onready var _geometry: Node2D = %Geometry
 @onready var _inventory: InventoryScreen = %InventoryScreen
 @onready var _run_hud: RunHud = %RunHud
+@onready var _floor_labels: FloorLabels = %FloorLabels
+@onready var _map: MapScreen = %Map
 @onready var _hud: CanvasLayer = $Hud
 
 
@@ -51,6 +56,10 @@ func _ready() -> void:
 		enemy.set_sense_candidate(_player)
 
 	_run_hud.watch(_player.get_combatant(), _player.get_stamina(), _player.get_torch())
+	_interact_key = RunHud.key_label(&"interact")
+	_player.told.connect(_run_hud.show_message)
+	_floor_labels.watch(_player)
+	_bind_map()
 
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
 
@@ -58,8 +67,34 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_camera.global_position = _player.global_position.round()
 	_run_hud.show_run(_plan.depth if _plan != null else 1, RunState.get_keys())
+	_run_hud.show_prompt(_interact_key, _prompt_for(_player.get_interaction_target()))
 	if _readout.visible:
 		_readout.text = _describe_state()
+
+
+## What pressing the interact key would do now, or nothing while the player cannot
+## act: a prompt over a dead body's hands, or behind an open pack, would offer
+## something that cannot be done.
+func _prompt_for(target: Node) -> String:
+	if target == null or not _player.input_enabled:
+		return ""
+	if not _player.get_combatant().can_act():
+		return ""
+	if target.has_method("get_prompt"):
+		return str(target.call("get_prompt", _player))
+	return ""
+
+
+## Gives the map the floor's shape, the memory it fills from, and the architecture
+## worth marking once seen.
+func _bind_map() -> void:
+	_map.bind(FloorBuilder.map_of(_plan, _load_config()), _visibility.get_explored_map(), _player)
+	for door in _built.doors:
+		var across: bool = door.side == RoomSide.Side.NORTH or door.side == RoomSide.Side.SOUTH
+		_map.add_landmark(door.global_position, &"door_h" if across else &"door_v")
+	_map.add_landmark(_built.extraction.global_position, &"exit")
+	if _built.descent != null:
+		_map.add_landmark(_built.descent.global_position, &"stairs")
 
 
 func _unhandled_input(event: InputEvent) -> void:

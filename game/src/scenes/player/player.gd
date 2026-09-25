@@ -29,6 +29,9 @@ signal attack_started(attack: AttackDefinition)
 signal attack_landed(target: Node, outcome: DefenceOutcome)
 ## Emitted when the player dies. The run ends on this.
 signal died
+## Emitted when something in the world has something to tell this player: a door
+## that is locked, a bag that is full. For the message line on screen.
+signal told(text: String)
 
 enum State { IDLE, WALK, SPRINT, DODGE, ATTACK, BLOCK, STAGGERED, DEAD }
 
@@ -48,6 +51,20 @@ const SWING_LOUDNESS: float = 380.0
 
 ## Where a carried torch sits, roughly at chest height.
 const TORCH_OFFSET: Vector2 = Vector2(0.0, -24.0)
+
+## Where the hand holding the light is, relative to the light itself, for each of
+## the eight facings in [enum Facing.Direction] order: out at the side, just below
+## chest height. Only the drawing moves with it; the light stays where it is.
+const TORCH_HANDS: Array[Vector2] = [
+	Vector2(13.0, 2.0),
+	Vector2(16.0, 2.0),
+	Vector2(17.0, 2.0),
+	Vector2(12.0, 2.0),
+	Vector2(-13.0, 2.0),
+	Vector2(-16.0, 2.0),
+	Vector2(-17.0, 2.0),
+	Vector2(-12.0, 2.0),
+]
 
 @export var movement_profile: MovementProfile
 @export var stamina_profile: StaminaProfile
@@ -106,6 +123,9 @@ var _torch: Torch = null
 ## Where the torch was picked up from, so dropping it puts it back in the level
 ## rather than orphaning it under the player.
 var _torch_host: Node = null
+
+## The facing the torch was last put in the hand for.
+var _torch_facing: Facing.Direction = Facing.Direction.SOUTH
 
 var _footstep_timer: float = 0.0
 var _swing: AttackDefinition = null
@@ -168,6 +188,8 @@ func _physics_process(delta: float) -> void:
 	_emit_footsteps(delta)
 	move_and_slide()
 	_update_facing(steering)
+	if facing != _torch_facing:
+		_hold_torch()
 	_update_interaction_target()
 
 
@@ -254,6 +276,7 @@ func attach_torch(torch: Torch, host: Node = null) -> void:
 	if torch.get_parent() != self:
 		torch.reparent(self)
 	torch.position = TORCH_OFFSET
+	_hold_torch()
 
 
 ## The carried torch, or [code]null[/code]. Null while it is put down.
@@ -283,6 +306,10 @@ func set_light_item(item: LightItem) -> void:
 	_torch.radius = item.light_radius
 	_torch.colour = item.light_colour
 	_torch.energy = item.light_energy
+	# Drawn as the item it is. A torch in a hand burns in the open and shows its
+	# flame; a lantern keeps its fire behind glass, and its icon already shows it.
+	_torch.carried_icon = item.id
+	_torch.carried_flame = &"sconce_flame" if item.occupies_a_hand() else &""
 
 
 ## Whether the light being carried leaves the offhand free.
@@ -318,10 +345,56 @@ func drop_or_take_torch() -> void:
 		var where: Vector2 = _torch.global_position
 		_torch.reparent(_torch_host)
 		_torch.global_position = where
+		# Planted upright where the player stood, its foot on the floor below the
+		# light, rather than hanging in the air where the hand was.
+		_torch.hand = Vector2(0.0, -TORCH_OFFSET.y)
 		return
 
 	_torch.reparent(self)
 	_torch.position = TORCH_OFFSET
+	_hold_torch()
+
+
+## Puts the carried light in the hand on the side the player is facing, and behind
+## the body when they face away, so the torch turns with the delver instead of
+## floating at one fixed point beside them.
+func _hold_torch() -> void:
+	if not is_carrying_torch():
+		return
+	_torch_facing = facing
+	_torch.hand = TORCH_HANDS[int(facing)]
+	var behind: bool = (
+		facing == Facing.Direction.NORTH
+		or facing == Facing.Direction.NORTH_EAST
+		or facing == Facing.Direction.NORTH_WEST
+	)
+	var visual: Node = get_node_or_null("Visual")
+	if visual == null:
+		return
+	# Drawn before the body to be behind it, after it to be in front. Children of
+	# the player are drawn in order, so the order is the whole of it.
+	var torch_index: int = _torch.get_index()
+	var visual_index: int = visual.get_index()
+	if behind and torch_index > visual_index:
+		move_child(_torch, visual_index)
+	elif not behind and torch_index < visual_index:
+		move_child(_torch, get_child_count() - 1)
+
+
+## Whether the carried light is drawn behind the body, for tests.
+func is_torch_behind() -> bool:
+	var visual: Node = get_node_or_null("Visual")
+	return is_carrying_torch() and visual != null and _torch.get_index() < visual.get_index()
+
+
+## Passes on something the world wants this player to know.
+##
+## Told to the actor who tried rather than announced to the floor, so a door one
+## player rattles does not print its refusal on everybody's screen once parties
+## share a floor.
+func tell(text: String) -> void:
+	if text != "":
+		told.emit(text)
 
 
 ## Triggers the highlighted interactable, if there is one.
@@ -574,7 +647,10 @@ func _update_interaction_target() -> void:
 		if not area.is_visible_in_tree():
 			continue
 		candidates.append(area)
-		positions.append(area.global_position)
+		if area.has_method("interaction_point"):
+			positions.append(area.call("interaction_point", global_position))
+		else:
+			positions.append(area.global_position)
 
 	var index: int = InteractionSelector.pick_best_index(
 		global_position, get_facing_vector(), positions, INTERACTION_RANGE
