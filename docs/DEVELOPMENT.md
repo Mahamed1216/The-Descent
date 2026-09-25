@@ -632,16 +632,68 @@ and remake the character's normal map (see [Normal maps](#normal-maps)).
 No light is painted into a character any more. The cleanup keeps twenty four shades,
 outlines a figure in a darker shade of its own colours rather than in black, and
 leaves the direction of the light to the normal map, so the side of a body facing a
-torch is the lit side wherever the torch is. The sheets in `assets/characters` were
-made with these arguments to `process_sprite.gd`, and every one came out the size it
-was before:
+torch is the lit side wherever the torch is.
+
+The sheets in `assets/characters` are cut from the strips drawn from the elevated
+camera (see [decision 0017](decisions/0017-characters-are-drawn-from-the-elevated-camera.md)),
+with these arguments to `process_sprite.gd`:
 
 ```text
---input=art_review/strips         --id=player           --height=64
---input=art_review/strips_rattler --id=skeleton_rattler --height=52 --keep=#f2b859
---input=art_review/strips_warrior --id=skeleton_warrior --height=60 --keep=#94d1e6
---input=art_review/strips_hulk    --id=bone_hulk        --height=88 --keep=#f26652
+--input=art_review/strips_high         --id=player           --height=64
+--input=art_review/strips_high_rattler --id=skeleton_rattler --height=52 --keep=#f2b859
+--input=art_review/strips_high_warrior --id=skeleton_warrior --height=60 --keep=#94d1e6
+--input=art_review/strips_high_hulk    --id=bone_hulk        --height=88 --keep=#f26652
 ```
+
+The eye level strips in `art_review/strips*` without `_high` are what those were
+drawn from, and are kept as the source of every pose.
+
+### Drawing a character from the elevated camera
+
+A new pose, or a new character, is drawn at eye level first and then redrawn from the
+camera the game looks down from. Each redraw gives the image model two references:
+the eye level strip, for the poses, their order, their count and the facing; and the
+character's anchor, one of its strips already redrawn from the elevated camera, for
+the camera, the proportions and the rendering. Anchor a side view to a side view: the
+warrior's walk east, anchored to its walk south, came back turned towards the camera.
+
+The template, with the parts in angle brackets filled in:
+
+```text
+Re-render the sprite strip in the first image from the steep overhead camera of the
+second image. The second image shows this same creature already re-rendered from that
+camera: match its camera angle (high above, looking down at about 50 degrees), its
+compact foreshortened proportions, its rendering, colours and materials exactly. From
+the first image keep: exactly <N> figures in one row, the same <poses> in the same
+order, <facing>, evenly spaced with clear white space between them, each figure
+complete and not cropped. Show what the steep camera shows: <the top of the head and
+the shoulders from above, the body and legs foreshortened, the feet seen from above>.
+Detailed dark fantasy 3D render, soft even light, pure white seamless background, no
+ground plane, no floor, no cast shadows, no text.
+```
+
+`<facing>` is one of "facing the camera", "facing to the right and seen side on" or
+"facing away from the camera and seen from behind". Describe what the camera shows
+rather than asking for an angle: asked for "45 degrees" on its own, a model moves the
+camera barely at all. A character's first elevated strip has no anchor yet; give it
+`art_reference/Torchlit Catacomb Descent.png` as a reference for the camera only, and
+say so in the prompt.
+
+GPT Image 2.5 at 2k and high quality made every strip in the game, at 2.75 credits a
+strip. Check each result before processing it: the count of figures, the facing, and
+that the camera matches the anchor.
+
+Keep the full size result in `art_review/_fullres/<folder>`, which git ignores, and
+halve it into the tracked folder before processing:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/halve_strips.gd -- `
+    --input=art_review\_fullres\strips_high --output=art_review\strips_high
+```
+
+The sheets are cut from the halved strips, so what is in history is what they were
+made from.
 
 Every character with a sheet stands on a `ContactShadow`, drawn under its sprite and
 a quarter wider than its body. It is a child of the character, so a creature hidden

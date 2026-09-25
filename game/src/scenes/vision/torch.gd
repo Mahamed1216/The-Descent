@@ -14,10 +14,14 @@ extends Node2D
 ## Emitted when the torch is lit or put out.
 signal lit_changed(lit: bool)
 
-## Where a carried flame sits relative to the torch node, which the player holds
-## a little above their feet. Roughly chest height on a sixty four pixel
-## character, so the fire is where a raised hand would be.
-const CARRIED_FLAME_OFFSET: Vector2 = Vector2(-10.0, -30.0)
+## Where a carried flame is drawn relative to the torch node, which the player holds
+## at chest height: the top left of the flame's art, held out beside the head.
+##
+## Held out, not in front. Drawn centred on the torch node the flame covered the
+## body from the belt to the chin, which on a character drawn from above is most of
+## the character. Only the art moves: the light stays on the torch node, so what it
+## lights and what the game reveals are exactly where they were.
+const CARRIED_FLAME_OFFSET: Vector2 = Vector2(10.0, -48.0)
 
 ## How far the light reaches, in pixels.
 @export_range(8.0, 800.0, 1.0) var radius: float = 312.0:

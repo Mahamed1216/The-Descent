@@ -71,9 +71,16 @@ game/addons/gdUnit4/test/
 # The generated character strips beside it are kept, deliberately. They cost
 # credits, and image generation is not deterministic: losing them would not mean
 # re-running a script, it would mean four characters that can never be rebuilt as
-# they are now.
+# they are now. strips_high* are the same characters redrawn from the elevated
+# camera the sheets are now made from; the eye level strips stay as their source.
+# They are kept at half the generated size, and the full size originals live in
+# art_review/_fullres, which this rule leaves out of history (see decision 0017).
 art_review/*
 !art_review/strips
 !art_review/strips_hulk
 !art_review/strips_rattler
 !art_review/strips_warrior
+!art_review/strips_high
+!art_review/strips_high_hulk
+!art_review/strips_high_rattler
+!art_review/strips_high_warrior

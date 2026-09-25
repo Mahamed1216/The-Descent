@@ -190,6 +190,11 @@ the far side dark, and characters keep the shading of the rendered figures they 
 made from and stand on a shadow. Flat floor is lit exactly as the darkness rule says;
 see decision 0016.
 
+**The cast is drawn from the camera the floor is seen from.** Every character strip
+was redrawn looking down on the figure, so hoods, skulls and helmets are seen from
+above and bodies are foreshortened, as in the pre-rendered sprites of the old
+isometric RPGs; see decision 0017.
+
 ### Built and proven, but the game does not use most of it yet
 
 Read this section and the next one together. The server is finished and
