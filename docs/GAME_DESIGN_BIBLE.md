@@ -193,8 +193,14 @@ models of their own. See decision 0020.
 **The cast is drawn as rendered figures.** The delver and every skeleton are drawn from
 detailed sheets: the same rendered figures the pixel sheets were cut from, at four times
 the size, in full colour, drawn smoothly and lit by the scene. They look like part of the
-rendered room rather than sprites pasted onto it. Loot, props and the torch in a hand
-are still pixel art. See decision 0022.
+rendered room rather than sprites pasted onto it. See decision 0022.
+
+**The furniture is solid.** Statues, crates, barrels, urns, sarcophagi, tombs, braziers,
+candelabra and candles are real 3D models built in code: lit by the torches, smashed or
+opened or emptied exactly when the game says, with their fires burning in their bowls and
+on their candles and the coals glowing while they burn. They throw no shadow, because a prop
+blocks no light in the game. Shelves, racks, tables, what hangs on walls, the torch in a
+hand, and the bones and loot on the floor are still painted. See decision 0023.
 
 Everything is drawn by code: the stone's surfaces, tiles, props, fixtures, item icons,
 the interface font, and the character sheets. The interface stays pixel art at 960x540.
@@ -286,7 +292,7 @@ enforced by database constraints.
 is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
 chooses one provider for the session. Set `DESCENT_API_URL` and the server
 prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,424-test Godot suite runs and what `CLAUDE.md`
+offline, which is how the 1,439-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
 
 That is the *whole* of what the client sends today. `RunState` and `Profile`

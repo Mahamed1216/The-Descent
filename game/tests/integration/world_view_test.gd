@@ -66,9 +66,14 @@ func test_no_3d_light_reaches_further_than_its_game_light_and_all_stop_at_walls(
 		if light == null:
 			continue
 		lights += 1
+		# All it lights lies inside the game light's reach: a light burning over its candles
+		# rather than where the game stands it reaches that much less far.
+		var torch: Torch = light.get_torch()
+		var moved: float = LightView.burns_over(torch).distance_to(torch.global_position)
 		assert_float(light.omni_range).is_equal_approx(
-			WorldSpace.metres(light.get_torch().radius), 0.001
+			WorldSpace.metres(torch.radius - moved), 0.001
 		)
+		assert_float(light.omni_range).is_less_equal(WorldSpace.metres(torch.radius) + 0.001)
 		assert_bool(light.shadow_enabled).is_true()
 		assert_bool(light.visible).is_equal(light.get_torch().lit)
 	assert_int(lights).is_greater(1)

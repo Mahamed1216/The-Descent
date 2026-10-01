@@ -11,8 +11,10 @@ extends OmniLight3D
 ## It casts shadows, so it stops at walls and shut doors as the game's light does.
 
 ## How high above the floor each kind of fire burns, in metres. Candles burn as high as
-## their flames are painted.
-const BRAZIER_HEIGHT: float = 1.35
+## their flames are painted. A brazier's light stands in the middle of its fire, which rises
+## a pace above the coals in its bowl; any lower and the bowl's rim, a hand under the light,
+## glares white.
+const BRAZIER_HEIGHT: float = 1.55
 const SCONCE_HEIGHT: float = 2.1
 const HAND_HEIGHT: float = 1.3
 const PLANTED_HEIGHT: float = 0.95
@@ -61,10 +63,26 @@ func sync() -> void:
 		return
 	visible = _torch.lit
 	var at: Vector2 = _torch.global_position
-	global_position = WorldSpace.to_view(at, height_of(_torch) + float(ground.call(at)))
-	omni_range = WorldSpace.metres(_torch.radius)
+	var standing: Vector2 = burns_over(_torch)
+	global_position = WorldSpace.to_view(standing, height_of(_torch) + float(ground.call(at)))
+	# Moved off the game's own light, it reaches that much less far, so it still lights
+	# nothing the game's light does not.
+	omni_range = maxf(0.0, WorldSpace.metres(_torch.radius - standing.distance_to(at)))
 	light_color = _torch.colour
 	light_energy = ENERGY_SCALE * _torch.energy * _torch.get_brightness()
+
+
+## Where on the plane the fire of [param torch] burns over, in pixels.
+##
+## The torch's own place for everything but candles. The 2D world stands a candle's light
+## part way up the picture of its candles, which on the plane is a pace north of them, so
+## in the 3D picture it would burn behind the candelabrum rather than on it. It burns over
+## the candles instead.
+static func burns_over(torch: Torch) -> Vector2:
+	var candles: LightableProp = torch.get_parent() as LightableProp
+	if candles != null:
+		return candles.global_position
+	return torch.global_position
 
 
 ## How high the fire of [param torch] burns: in a brazier, on a wall, in a hand, on a

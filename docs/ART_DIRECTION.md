@@ -34,6 +34,8 @@ Weapons must remain recognizable at gameplay scale. Use shape, length, head prof
 
 Rooms should communicate gameplay purpose through shape: choke point, arena, ambush, shrine, treasure room, trap room, vertical crossing, flooded route, secret passage, extraction chamber, and boss space.
 
+Furniture in the world is solid: modelled in code from the same stone, wood, iron, clay and wax the floor is painted in, at the size of the real thing, lit by the fires and never casting a shadow, since a prop blocks no light in the game. See [decision 0023](decisions/0023-furniture-is-modelled-in-code.md).
+
 ## Monsters
 
 Enemies need readable silhouettes and anticipation frames. Darkness may hide identity until the creature crosses into light, but players should be able to learn sound cues, eye reflections, movement patterns, and environmental signs.

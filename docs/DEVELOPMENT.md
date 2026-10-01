@@ -374,6 +374,40 @@ imported without them shimmers as the camera moves.
 **Measuring.** `measure_render_cost.tscn` takes `--view=2d` to time the same floor in
 2D. On the Iris Xe it was built on, standing still, a 3D frame costs about 10.6 ms.
 
+**Furniture is modelled** ([decision 0023](decisions/0023-furniture-is-modelled-in-code.md)).
+`PropModels` (`src/domain/world3d/`) builds a model for each painted kind it knows, from
+boxes and turned shapes made by `ModelMeshes`, in metres, standing on the spot its painting
+stands on: the middle of the front edge of a prop's footprint, reaching back north, and the
+middle of a brazier's foot. `CardView` shows a picture whose painted kind has a model as that
+model, so the broken crate, the opened tomb and the emptied urn are models of their own and
+swap exactly when the 2D art does.
+
+To model another kind:
+
+1. Add it to `PropModels.KINDS` and give it a recipe in `PropModels._build`, at the real
+   thing's size. Use the finishes `WorldMaterials.FINISH` lists; a new one is painted by
+   `MaterialPainter` and written by `tools/art/paint_materials.gd`, and its `.import`
+   files need `mipmaps/generate=true`.
+2. Model every state its picture can change to: a prop's `spent_art` is a kind too.
+   `prop_models_test.gd` fails otherwise.
+3. Anything with fire in it lists where each fire burns in `PropModel.flames`, in the order
+   the 2D world draws its flames, and how wide in `flame_width`. A lightable prop's fires
+   are its definition's flame points (`PropModels.flame_point`); the test holds them to the
+   definition and to the height its light burns at.
+4. Look at it in `capture_world3d.tscn` lit and unlit, and in front of and behind the
+   player.
+
+What models do and do not do:
+
+- **No shadows.** A prop blocks no light in the game, so it darkens no floor in the
+  picture. A brazier's own bowl a hand under its light blacked out its room.
+- **Wrapped light.** They are drawn with `prop.gdshader`, the stone's surface lit with the
+  light wrapped round each face, so a coffin lid at a grazing angle or a statue's back to a
+  torch still reads. Its highlight is kept faint: a highlight is not darkened by colour, and
+  soot under a fire glared white.
+- **Never cut away**, and blacked out by the mask like every surface.
+- **Coals glow** while the thing draws a flame (`PropModel.embers`).
+
 Rules for anything added to the 3D view:
 
 - **Every material reads the mask.** Make them through `WorldMaterials`, never
@@ -385,7 +419,10 @@ Rules for anything added to the 3D view:
 - **What hides itself hides through [Concealable].** Its cards are drawn only while its
   2D nodes are visible.
 - **Stone is cut away where it hides floor in sight**, never in a shadow pass. Ground
-  sets `cut_away` off.
+  and furniture set `cut_away` off.
+- **Furniture throws no shadow** and is made through `WorldMaterials.prop`.
+- **A 3D light may stand off its game light only by reaching that much less far**, so
+  everything it lights lies inside the game light's reach (`LightView.burns_over`).
 - **Cards are kept up to date only near the camera.** Kept for a whole floor, they cost
   18 ms a frame.
 

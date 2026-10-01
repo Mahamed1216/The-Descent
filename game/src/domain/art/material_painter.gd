@@ -1,7 +1,8 @@
 class_name MaterialPainter
 extends RefCounted
 ## Paints the surfaces of the 3D floor: flagstones, wall blocks, the tops of walls,
-## planks, iron and the rock at the bottom of a pit.
+## planks, iron and the rock at the bottom of a pit, and what the furniture standing on it
+## is made of: carved stone, clay and candle wax.
 ##
 ## Each is three textures: the colour of the surface, which way each point of it faces,
 ## and how rough it is. The relief does most of the work. A flagstone is a plateau with a
@@ -22,6 +23,9 @@ const METRES: Dictionary = {
 	&"planks": 2.0,
 	&"iron": 1.0,
 	&"rock": 4.0,
+	&"carved": 2.0,
+	&"clay": 1.0,
+	&"wax": 0.5,
 }
 
 ## Pixels across each material's textures.
@@ -32,6 +36,9 @@ const SIZES: Dictionary = {
 	&"planks": 256,
 	&"iron": 128,
 	&"rock": 256,
+	&"carved": 256,
+	&"clay": 256,
+	&"wax": 128,
 }
 
 ## How far the surface of a stone rises out of its joint, in metres.
@@ -101,6 +108,12 @@ static func paint(kind: StringName, seed_value: int = 1) -> Painted:
 			return _planks(size, metres, rng)
 		&"iron":
 			return _iron(size, metres, rng)
+		&"carved":
+			return _carved(size, metres, rng)
+		&"clay":
+			return _clay(size, metres, rng)
+		&"wax":
+			return _wax(size, metres, rng)
 		_:
 			return _rock(size, metres, rng)
 
@@ -468,6 +481,75 @@ static func _rock(size: int, metres: float, rng: DeterministicRng) -> Painted:
 		_put(albedo, at, Color(0.13 * shade, 0.12 * shade, 0.12 * shade))
 		heights[at] = lumps[at] * 0.05 + fine[at] * 0.008
 		_put(rough, at, Color(0.92, 0.92, 0.92))
+	return _finish(size, albedo, rough, heights, metres, 1.0)
+
+
+## Dressed stone for coffins, tombs and statues: paler than the walls, worked smooth,
+## mottled where the stone varies, and scored with fine tool marks.
+static func _carved(size: int, metres: float, rng: DeterministicRng) -> Painted:
+	var mottle: PackedFloat32Array = _noise(size, rng, metres * 2.5, 4)
+	var grain: PackedFloat32Array = _noise(size, rng, metres * 24.0, 2)
+	var marks: PackedFloat32Array = _stretched_noise(
+		size, rng, Vector2(metres * 30.0, metres * 2.0)
+	)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(size * size)
+	var albedo: PackedByteArray = PackedByteArray()
+	albedo.resize(size * size * 4)
+	var rough: PackedByteArray = PackedByteArray()
+	rough.resize(size * size * 4)
+	for at in size * size:
+		var shade: float = 0.82 + (mottle[at] - 0.5) * 0.35 + (grain[at] - 0.5) * 0.12
+		shade -= smoothstep(0.62, 0.8, marks[at]) * 0.08
+		_put(albedo, at, Color(0.46 * shade, 0.45 * shade, 0.44 * shade))
+		heights[at] = (grain[at] - 0.5) * 0.0012 - smoothstep(0.62, 0.8, marks[at]) * 0.0008
+		var roughness: float = 0.78 + grain[at] * 0.14
+		_put(rough, at, Color(roughness, roughness, roughness))
+	return _finish(size, albedo, rough, heights, metres, 1.0)
+
+
+## Fired clay: warm terracotta, flecked, faintly ringed where it was thrown on the wheel.
+## Turned shapes lay their texture up their profile, so the rings run round the pot.
+static func _clay(size: int, metres: float, rng: DeterministicRng) -> Painted:
+	var mottle: PackedFloat32Array = _noise(size, rng, metres * 4.0, 3)
+	var flecks: PackedFloat32Array = _noise(size, rng, metres * 60.0, 1)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(size * size)
+	var albedo: PackedByteArray = PackedByteArray()
+	albedo.resize(size * size * 4)
+	var rough: PackedByteArray = PackedByteArray()
+	rough.resize(size * size * 4)
+	var rings: float = 26.0
+	for y in size:
+		var ring: float = sin(float(y) / float(size) * TAU * rings)
+		for x in size:
+			var at: int = y * size + x
+			var shade: float = 0.85 + (mottle[at] - 0.5) * 0.3 + ring * 0.025
+			if flecks[at] > 0.78:
+				shade *= 0.72
+			_put(albedo, at, Color(0.42 * shade, 0.2 * shade, 0.11 * shade))
+			heights[at] = ring * 0.0007 + (flecks[at] - 0.5) * 0.0003
+			var roughness: float = 0.8 + mottle[at] * 0.12
+			_put(rough, at, Color(roughness, roughness, roughness))
+	return _finish(size, albedo, rough, heights, metres, 1.0)
+
+
+## Candle wax: a pale, slightly waxy cream, smooth, with softer runs down it.
+static func _wax(size: int, metres: float, rng: DeterministicRng) -> Painted:
+	var runs: PackedFloat32Array = _stretched_noise(size, rng, Vector2(metres * 12.0, metres))
+	var soft: PackedFloat32Array = _noise(size, rng, metres * 3.0, 2)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(size * size)
+	var albedo: PackedByteArray = PackedByteArray()
+	albedo.resize(size * size * 4)
+	var rough: PackedByteArray = PackedByteArray()
+	rough.resize(size * size * 4)
+	for at in size * size:
+		var shade: float = 0.9 + (soft[at] - 0.5) * 0.12 + (runs[at] - 0.5) * 0.1
+		_put(albedo, at, Color(0.76 * shade, 0.7 * shade, 0.56 * shade))
+		heights[at] = (runs[at] - 0.5) * 0.0015
+		var roughness: float = 0.42 + soft[at] * 0.15
+		_put(rough, at, Color(roughness, roughness, roughness))
 	return _finish(size, albedo, rough, heights, metres, 1.0)
 
 

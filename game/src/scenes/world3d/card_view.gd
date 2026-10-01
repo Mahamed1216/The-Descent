@@ -12,6 +12,12 @@ extends Node3D
 ## Things standing up lean back with the camera, so their art is seen as it was painted;
 ## things lying on the floor, like loot, gold and pressure plates, lie flat on it.
 ##
+## A picture of furniture that has a model ([PropModels]) is stood up as that model instead:
+## upright where the picture meets the floor, lit and blacked out wherever the player cannot
+## see, like the stone. Which model is the picture's painted kind, so a
+## crate's model breaks exactly when its picture does. Flames drawn after a model with fire
+## in it burn where the model says its fires are.
+##
 ## A thing that hides itself through [Concealable] takes its cards with it: they are drawn
 ## only while its 2D nodes are visible. Dressing that never hides itself is masked at the
 ## spot it stands on, and anything lying flat is masked like the floor it lies on.
@@ -47,6 +53,9 @@ static var _resolved: Dictionary = {}
 ## Where the fixture atlas keeps its fire.
 static var _fire: Array[Rect2] = []
 
+## Which painted kind each prop and fixture picture is, by atlas and region.
+static var _painted: Dictionary = {}
+
 ## How high the ground is under a point of the plane, in metres, so a thing standing on
 ## the stairs stands on its step. Level ground when nothing says otherwise.
 var ground: Callable = func(_point: Vector2) -> float: return 0.0
@@ -62,6 +71,19 @@ var _canvases: Array[CanvasItem] = []
 ## The values each card was last given, so a card that has not changed is not told again.
 var _given: Array[Array] = []
 var _parked: bool = false
+
+## The model standing in for each layer that has one, and which kind it is, or null and
+## nothing for a layer drawn as a card.
+var _models: Array[MeshInstance3D] = []
+var _model_kinds: Array[StringName] = []
+
+## Where the fires of this sync's models burn, in metres in the world, and how wide each
+## is drawn, in the order the thing draws its flames; and how many have been lit so far.
+var _seats: Array[Array] = []
+var _next_seat: int = 0
+
+## This sync's models with coals in them, each with its model, to glow if their fire burns.
+var _glowing: Array[Array] = []
 
 
 ## Stands [param actor] up as cards, leaning back [param pitch] radians with the camera,
@@ -143,6 +165,9 @@ func sync() -> void:
 	var used: int = 0
 	var shadow_width: float = 0.0
 	var to_actor: Transform2D = _actor.global_transform.affine_inverse()
+	_seats.clear()
+	_next_seat = 0
+	_glowing.clear()
 	for canvas in _canvases:
 		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree():
 			continue
@@ -157,6 +182,10 @@ func sync() -> void:
 			used += 1
 	for index in range(used, _quads.size()):
 		_quads[index].visible = false
+		_hide_model(index)
+	# Coals glow while a flame burns over them, which is while the thing draws one.
+	for pair in _glowing:
+		_glow(pair[0], pair[1], _next_seat > 0)
 	_show_shadow(shadow_width)
 
 
@@ -215,6 +244,11 @@ func _show(
 	var source: Array = resolve(layer.texture)
 	if source.is_empty():
 		return
+	var kind: StringName = painted_kind(layer)
+	if PropModels.has_model(kind):
+		_show_model(index, kind, layer, place)
+		return
+	_hide_model(index)
 	var quad: MeshInstance3D = _quad_at(index)
 	quad.visible = true
 
@@ -228,6 +262,10 @@ func _show(
 		# Drawn fire licks higher and wider than the painted egg it replaces, from the
 		# same root.
 		var grown: Vector2 = (high - low) * FLAME_GROWTH
+		if _next_seat < _seats.size():
+			# A model with fire in it: the flame burns where the model says.
+			_seat_fire(index, quad, grown)
+			return
 		var middle: float = (low.x + high.x) * 0.5
 		low = Vector2(middle - grown.x * 0.5, high.y - grown.y)
 		high = Vector2(middle + grown.x * 0.5, high.y)
@@ -268,6 +306,107 @@ func _show(
 	quad.material_override = WorldMaterials.card(source[0], source[1], smooth)
 	quad.set_instance_shader_parameter(&"region", region)
 	quad.set_instance_shader_parameter(&"tint", shade)
+
+
+## Stands the model of [param kind] at the card [param index], where [param layer]'s
+## picture meets the floor: upright whatever the cards lean, mirrored with the picture,
+## lit and shadowed by the scene. Notes where its fires burn, for the flames drawn after it.
+func _show_model(index: int, kind: StringName, layer: CardRecord.Layer, place: Transform2D) -> void:
+	_quad_at(index).visible = false
+	_given[index] = []
+	var model: PropModels.PropModel = PropModels.model_of(kind)
+	var node: MeshInstance3D = _model_at(index)
+	if _model_kinds[index] != kind:
+		_model_kinds[index] = kind
+		node.mesh = model.mesh
+		node.remove_meta(&"burning")
+		for surface in model.finishes.size():
+			node.set_surface_override_material(
+				surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface])
+			)
+	node.visible = true
+	if not model.embers.is_empty():
+		_glowing.append([node, model])
+
+	# The picture stands on the middle of its bottom edge, and so does the model.
+	var from: Vector2 = place * layer.rect.position
+	var to: Vector2 = place * layer.rect.end
+	var foot: Vector2 = _actor.global_position + Vector2((from.x + to.x) * 0.5, 0.0)
+	var lift: float = WorldSpace.metres(maxf(0.0, -maxf(from.y, to.y)))
+	var turn: Basis = Basis.from_scale(Vector3(-1.0 if to.x < from.x else 1.0, 1.0, 1.0))
+	var stands: Transform3D = Transform3D(
+		turn, WorldSpace.to_view(foot, float(ground.call(foot)) + lift)
+	)
+	if not node.global_transform.is_equal_approx(stands):
+		node.global_transform = stands
+	for flame in model.flames:
+		_seats.append([stands * flame, model.flame_width])
+
+
+## Lights or darkens the coals of [param model], shown by [param node], as [param burning].
+func _glow(node: MeshInstance3D, model: PropModels.PropModel, burning: bool) -> void:
+	if node.get_meta(&"burning", not burning) == burning:
+		return
+	node.set_meta(&"burning", burning)
+	for surface in model.embers:
+		node.set_surface_override_material(
+			surface,
+			WorldMaterials.prop(
+				model.finishes[surface],
+				model.tints[surface],
+				PropModels.EMBER_GLOW if burning else Color.BLACK,
+				PropModels.EMBER_ENERGY if burning else 0.0
+			)
+		)
+
+
+## Burns the next of this sync's model fires on the card [param index]: the flame the 2D
+## world drew, [param grown] as the painted one grows, but as wide as the model says and
+## standing where its fire burns, tested for depth there.
+func _seat_fire(index: int, quad: MeshInstance3D, grown: Vector2) -> void:
+	var seat: Array = _seats[_next_seat]
+	_next_seat += 1
+	var burns: Vector3 = seat[0]
+	var width: float = seat[1]
+	var size: Vector2 = Vector2(width, width * grown.y / maxf(grown.x, 0.001))
+	var local: Vector3 = to_local(burns)
+	var anchor: Vector4 = Vector4(burns.x, burns.y, burns.z, LAYER_STEP)
+	var flags: Vector4 = Vector4(0.0, float(_masking), 1.0, 1.0)
+	var wanted: Array = [&"seated", local, size, anchor, flags]
+	if _given[index] == wanted:
+		return
+	_given[index] = wanted
+	quad.position = local + Vector3(0.0, size.y * 0.5, 0.0)
+	quad.rotation = Vector3.ZERO
+	quad.scale = Vector3(size.x, size.y, 1.0)
+	quad.set_instance_shader_parameter(&"anchor", anchor)
+	quad.set_instance_shader_parameter(&"flags", flags)
+	quad.material_override = WorldMaterials.flame()
+	quad.set_instance_shader_parameter(
+		&"phase", float(get_instance_id() % 997) * 0.37 + float(_next_seat) * 1.7
+	)
+
+
+## The painted kind [param layer] shows, as [PropPainter] or [FixturePainter] names it, or
+## nothing for any other picture.
+static func painted_kind(layer: CardRecord.Layer) -> StringName:
+	var source: Array = resolve(layer.texture)
+	if source.is_empty():
+		return &""
+	if _painted.is_empty():
+		for kind: StringName in PropPainter.LAYOUT.keys():
+			_painted[_painted_key(PropPainter.ATLAS, Rect2(PropPainter.LAYOUT[kind]))] = kind
+		for kind: StringName in FixturePainter.LAYOUT.keys():
+			_painted[_painted_key(FixtureArt.ATLAS, Rect2(FixturePainter.LAYOUT[kind]))] = kind
+	var path: String = (source[0] as Texture2D).resource_path
+	var start: Vector2 = source[3]
+	return _painted.get(
+		_painted_key(path, Rect2(start + layer.region.position, layer.region.size)), &""
+	)
+
+
+static func _painted_key(path: String, region: Rect2) -> String:
+	return "%s|%s" % [path, region]
 
 
 ## The picture behind [param texture], as its colour texture, its normal texture or null,
@@ -397,7 +536,29 @@ func _quad_at(index: int) -> MeshInstance3D:
 		add_child(quad)
 		_quads.append(quad)
 		_given.append([])
+		_models.append(null)
+		_model_kinds.append(&"")
 	return _quads[index]
+
+
+## The model at layer [param index], made on first use. Top level, so it stands upright
+## where it is put rather than leaning with the cards; still hidden with them. It throws
+## no shadow, because a prop blocks no light in the game; see [PropModels].
+func _model_at(index: int) -> MeshInstance3D:
+	_quad_at(index)
+	if _models[index] == null:
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.name = "Model%d" % index
+		node.top_level = true
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_models[index] = node
+	return _models[index]
+
+
+func _hide_model(index: int) -> void:
+	if index < _models.size() and _models[index] != null:
+		_models[index].visible = false
 
 
 ## The colour everything above [param canvas] up to the thing tints it by, and its own.

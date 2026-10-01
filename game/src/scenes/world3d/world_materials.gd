@@ -7,6 +7,8 @@ extends RefCounted
 ## make a material for it here.
 
 const SURFACE_SHADER: String = "res://assets/shaders/world/surface.gdshader"
+const PROP_SHADER: String = "res://assets/shaders/world/prop.gdshader"
+const SURFACE_BODY: String = "res://assets/shaders/world/surface_body.gdshaderinc"
 const CARD_SHADER: String = "res://assets/shaders/world/card.gdshader"
 const SMOOTH_CARD_SHADER: String = "res://assets/shaders/world/card_smooth.gdshader"
 const BLOB_SHADER: String = "res://assets/shaders/world/blob_shadow.gdshader"
@@ -23,9 +25,13 @@ const FINISH: Dictionary = {
 	&"planks": {"normal_depth": 1.0, "specular": 0.3},
 	&"iron": {"normal_depth": 0.8, "specular": 0.7},
 	&"rock": {"normal_depth": 1.5, "specular": 0.15, "cut_away": false},
+	&"carved": {"normal_depth": 1.0, "specular": 0.3},
+	&"clay": {"normal_depth": 0.8, "specular": 0.25},
+	&"wax": {"normal_depth": 0.6, "specular": 0.45},
 }
 
 static var _surfaces: Dictionary = {}
+static var _props: Dictionary = {}
 static var _cards: Dictionary = {}
 static var _blob: ShaderMaterial = null
 static var _flame: ShaderMaterial = null
@@ -37,8 +43,39 @@ static var _flat_normal: Texture2D = null
 static func surface(kind: StringName) -> ShaderMaterial:
 	if _surfaces.has(kind):
 		return _surfaces[kind]
+	var material: ShaderMaterial = _finished(kind, SURFACE_SHADER)
+	material.set_shader_parameter("cut_away", FINISH.get(kind, {}).get("cut_away", true))
+	_surfaces[kind] = material
+	return material
+
+
+## The [param kind] surface for furniture, tinted [param tint]: blacked out wherever the
+## player cannot see like every surface, never cut away, and lit with the light wrapped a
+## little round it, as the painted cards were; see `prop.gdshader`. A wall is opened up where
+## it hides floor in sight; a crate in front of a room is just in front of it, as a creature
+## would be.
+##
+## Glowing [param glow] at [param energy] for coals in a burning brazier, multiplied by what
+## the player sees like everything else.
+static func prop(
+	kind: StringName, tint: Color = Color.WHITE, glow: Color = Color.BLACK, energy: float = 0.0
+) -> ShaderMaterial:
+	var key: String = "%s/%s/%s/%.2f" % [kind, tint.to_html(), glow.to_html(), energy]
+	if _props.has(key):
+		return _props[key]
+	var material: ShaderMaterial = _finished(kind, PROP_SHADER)
+	material.set_shader_parameter("cut_away", false)
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("glow", glow)
+	material.set_shader_parameter("glow_energy", energy)
+	_props[key] = material
+	return material
+
+
+## A material of [param shader] finished as [param kind]: its textures and how it shines.
+static func _finished(kind: StringName, shader: String) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = load(SURFACE_SHADER) as Shader
+	material.shader = load(shader) as Shader
 	material.set_shader_parameter("albedo_map", _texture(kind, "albedo"))
 	material.set_shader_parameter("normal_map", _texture(kind, "normal"))
 	material.set_shader_parameter("roughness_map", _texture(kind, "rough"))
@@ -46,8 +83,6 @@ static func surface(kind: StringName) -> ShaderMaterial:
 	var finish: Dictionary = FINISH.get(kind, {})
 	material.set_shader_parameter("normal_depth", finish.get("normal_depth", 1.0))
 	material.set_shader_parameter("specular_level", finish.get("specular", 0.4))
-	material.set_shader_parameter("cut_away", finish.get("cut_away", true))
-	_surfaces[kind] = material
 	return material
 
 
