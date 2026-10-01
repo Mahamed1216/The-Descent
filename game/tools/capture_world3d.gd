@@ -66,7 +66,35 @@ func _run() -> void:
 	await _candles()
 	await _shield()
 	await _menu()
+	await _modelled_furniture()
 	get_tree().quit(0)
+
+
+## The first of each piece of furniture modelled since the first set, standing back from it,
+## and what hangs on the walls: a banner and a corridor's sconce.
+func _modelled_furniture() -> void:
+	var built: FloorBuilder.Built = _level.get("_built")
+	if not _player.get_torch().lit:
+		_player.toggle_torch()
+	var shot: int = 18
+	for id: StringName in [&"armour_stand", &"bone_shelf", &"weapon_table"]:
+		for container in built.containers:
+			if container.definition.id == id:
+				await _stand_at(container.global_position + Vector2(0.0, 96.0), Vector2.UP)
+				await _capture("%d_%s" % [shot, id])
+				shot += 1
+				break
+	for prop in built.props:
+		if prop.region_rect == Rect2(PropPainter.region_of(&"banner")):
+			await _stand_at(prop.global_position + Vector2(0.0, 110.0), Vector2.UP)
+			await _capture("%d_banner" % shot)
+			shot += 1
+			break
+	for torch in built.torches:
+		if torch is WallSconce:
+			await _stand_at(torch.global_position + Vector2(0.0, 80.0), Vector2.UP)
+			await _capture("%d_sconce" % shot)
+			return
 
 
 ## The menu Escape opens, and the question abandoning asks.

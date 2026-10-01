@@ -85,6 +85,70 @@ func test_a_statue_is_drawn_as_its_model_and_not_as_a_picture() -> void:
 	assert_vector(model.global_position).is_equal_approx(feet, Vector3.ONE * 0.01)
 
 
+func test_a_banner_hangs_on_its_wall_facing_the_room() -> void:
+	await _settle()
+	var banner: Sprite2D = null
+	for prop in _built().props:
+		if prop.region_rect == Rect2(PropPainter.region_of(&"banner")):
+			banner = prop
+			break
+	assert_object(banner).is_not_null()
+	await _stand_by(banner, Vector2(0.0, 96.0))
+	var model: MeshInstance3D = _models_of(banner)[PropModels.model_of(&"banner").mesh]
+	var card: CardView = _view().card_of(banner)
+	var face: Array = WallFaces.nearest(card.walls, banner.global_position)
+	assert_array(face).is_not_empty()
+	# Against the face, its front looking out of it into the room.
+	var looks: Vector3 = Vector3(face[1].x, 0.0, face[1].y)
+	assert_vector(model.global_basis.z.normalized()).is_equal_approx(looks, Vector3.ONE * 0.01)
+	var against: Vector3 = WorldSpace.to_view(face[0])
+	assert_vector(model.global_position).is_equal_approx(against, Vector3.ONE * 0.01)
+
+
+func test_every_corridor_sconce_hangs_on_a_wall_as_far_off_it_as_its_model_holds_a_torch() -> void:
+	await _settle()
+	var walls: Array[Rect2] = _view().card_of(_player()).walls
+	assert_array(walls).is_not_empty()
+	var hung: int = 0
+	for torch in _built().torches:
+		if not torch is WallSconce:
+			continue
+		var face: Array = WallFaces.nearest(walls, torch.global_position)
+		assert_array(face).is_not_empty()
+		var off: float = torch.global_position.distance_to(face[0])
+		assert_float(WorldSpace.metres(off)).is_equal_approx(HungModels.SCONCE_REACH, 0.05)
+		hung += 1
+	assert_int(hung).is_greater(0)
+
+
+func test_the_torch_in_hand_is_a_model_burning_at_its_tip_in_front_of_the_body() -> void:
+	await _settle()
+	var player: Player = _player()
+	player.facing = Facing.Direction.SOUTH
+	await _settle()
+	var torch: PropModels.PropModel = PropModels.model_of(&"pitch_torch")
+	var shown: Dictionary = _models_of(player)
+	assert_bool(shown.has(torch.mesh)).is_true()
+	var model: MeshInstance3D = shown[torch.mesh]
+	# Upright, scaled to the card the delver is drawn on, and nearer the camera than the
+	# body's picture is drawn.
+	var size: Vector3 = model.global_basis.get_scale()
+	assert_float(size.y).is_greater(1.0)
+	var feet: Vector3 = WorldSpace.to_view(player.global_position)
+	assert_float(model.global_position.z).is_greater(feet.z)
+	# Its flame burns at its tip.
+	var tip: Vector3 = model.global_transform * torch.flames[0]
+	var burning: bool = false
+	for child in _view().card_of(player).get_children():
+		var quad: MeshInstance3D = child as MeshInstance3D
+		if quad == null or not quad.visible or quad.material_override != WorldMaterials.flame():
+			continue
+		var anchor: Vector4 = quad.get_instance_shader_parameter(&"anchor")
+		if tip.distance_to(Vector3(anchor.x, anchor.y, anchor.z)) < 0.01:
+			burning = true
+	assert_bool(burning).is_true()
+
+
 func test_a_crate_s_model_breaks_open_when_its_picture_does() -> void:
 	await _settle()
 	var crate: LootCrate = _first_container(&"crate")

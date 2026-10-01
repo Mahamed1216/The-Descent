@@ -6,7 +6,24 @@ extends GdUnitTestSuite
 const PROPS: String = "res://src/resources/props"
 
 ## Props whose footprint is their whole body, so the model should be about as wide.
-const BODIED: Array[StringName] = [&"crate", &"barrel", &"sarcophagus", &"tomb", &"statue"]
+const BODIED: Array[StringName] = [
+	&"crate",
+	&"barrel",
+	&"sarcophagus",
+	&"tomb",
+	&"statue",
+	&"weapon_rack",
+	&"armour_stand",
+	&"weapon_table",
+	&"bone_shelf",
+	&"potion_shelf",
+	&"barricade",
+	&"alchemy_table",
+	&"still",
+]
+
+## What hangs on walls.
+const HUNG: Array[StringName] = [&"banner", &"chain", &"shield", &"cage", &"sconce"]
 
 
 func _definition(id: StringName) -> PropDefinition:
@@ -31,7 +48,7 @@ func _bounds(model: PropModels.PropModel) -> AABB:
 
 
 func test_every_kind_builds_a_solid_model_with_a_finish_for_each_surface() -> void:
-	for kind in PropModels.KINDS:
+	for kind in PropModels.all_kinds():
 		var model: PropModels.PropModel = PropModels.model_of(kind)
 		assert_object(model).is_not_null()
 		var surfaces: int = model.mesh.get_surface_count()
@@ -50,7 +67,7 @@ func test_every_face_of_every_model_faces_out() -> void:
 	# Godot draws the clockwise side as the front, which is the side a triangle's cross
 	# product points away from. A face turned in is a hole in the model from outside.
 	var inward: PackedStringArray = PackedStringArray()
-	for kind in PropModels.KINDS:
+	for kind in PropModels.all_kinds():
 		var model: PropModels.PropModel = PropModels.model_of(kind)
 		for surface in model.mesh.get_surface_count():
 			var arrays: Array = model.mesh.surface_get_arrays(surface)
@@ -67,7 +84,7 @@ func test_every_face_of_every_model_faces_out() -> void:
 
 
 func test_every_finish_is_one_the_world_paints() -> void:
-	for kind in PropModels.KINDS:
+	for kind in PropModels.all_kinds():
 		for finish in PropModels.model_of(kind).finishes:
 			assert_bool(MaterialPainter.METRES.has(finish)).is_true()
 			assert_bool(WorldMaterials.FINISH.has(finish)).is_true()
@@ -83,7 +100,11 @@ func test_a_prop_stands_on_the_floor_behind_its_anchor_as_wide_as_it_blocks() ->
 	for id in BODIED:
 		var bounds: AABB = _bounds(PropModels.model_of(id))
 		# On the floor, not sunk into it or floating over it.
-		assert_float(bounds.position.y).is_between(-0.001, 0.02)
+		(
+			assert_float(bounds.position.y)
+			. override_failure_message("%s is not on the floor: %.3f" % [id, bounds.position.y])
+			. is_between(-0.001, 0.02)
+		)
 		# The anchor is the front of what it blocks; the model reaches back from it.
 		assert_float(bounds.end.z).override_failure_message("%s stands forward" % id).is_less(0.06)
 		assert_float(bounds.position.z).is_less(-0.3)
@@ -152,7 +173,63 @@ func test_a_model_is_built_once_and_shared_and_only_for_its_kinds() -> void:
 	assert_object(PropModels.model_of(&"crate")).is_same(PropModels.model_of(&"crate"))
 	assert_object(PropModels.model_of(&"web_corner")).is_null()
 	assert_bool(PropModels.has_model(&"statue")).is_true()
-	assert_bool(PropModels.has_model(&"banner")).is_false()
+	assert_bool(PropModels.has_model(&"banner")).is_true()
+	# Remains and webs lie on the floor as they were painted.
+	assert_bool(PropModels.has_model(&"bones")).is_false()
+
+
+func test_what_hangs_on_a_wall_hangs_in_front_of_it_off_the_floor() -> void:
+	for id in HUNG:
+		var model: PropModels.PropModel = PropModels.model_of(id)
+		assert_bool(model.hung).override_failure_message("%s does not hang" % id).is_true()
+		var bounds: AABB = _bounds(model)
+		# Its back against the face of the wall, nothing of it inside the stone.
+		(
+			assert_float(bounds.position.z)
+			. override_failure_message("%s is in the wall" % id)
+			. is_greater(-0.001)
+		)
+		(
+			assert_float(bounds.position.y)
+			. override_failure_message("%s stands on the floor" % id)
+			. is_greater(0.8)
+		)
+		assert_float(bounds.end.y).is_less(Architecture.WALL_HEIGHT)
+	for id in BODIED:
+		assert_bool(PropModels.model_of(id).hung).is_false()
+
+
+func test_what_is_held_stands_on_its_foot_as_tall_as_it_says() -> void:
+	# A held model is scaled to the hand from its height, so the height has to be true.
+	for id in HeldModels.KINDS:
+		var model: PropModels.PropModel = PropModels.model_of(id)
+		assert_bool(model.held).is_true()
+		var bounds: AABB = _bounds(model)
+		assert_float(bounds.position.y).is_between(-0.001, 0.01)
+		(
+			assert_float(bounds.end.y)
+			. override_failure_message(
+				"%s is %.2f tall, not %.2f" % [id, bounds.end.y, model.height]
+			)
+			. is_equal_approx(model.height, 0.03)
+		)
+		assert_float(model.depth).is_greater(0.0)
+	var torch: PropModels.PropModel = PropModels.model_of(&"pitch_torch")
+	assert_int(torch.flames.size()).is_equal(1)
+	assert_float(torch.flames[0].y).is_between(torch.height * 0.85, torch.height)
+	# A lantern's fire is behind its glass, which glows while it burns.
+	var lantern: PropModels.PropModel = PropModels.model_of(&"bone_lantern")
+	assert_array(lantern.flames).is_empty()
+	assert_int(lantern.embers.size()).is_equal(1)
+
+
+func test_a_sconce_burns_where_the_corridor_s_light_burns() -> void:
+	var model: PropModels.PropModel = PropModels.model_of(&"sconce")
+	assert_int(model.flames.size()).is_equal(1)
+	var fire: Vector3 = model.flames[0]
+	# Out from the wall as far as a corridor sconce stands from it, just under its light.
+	assert_float(fire.z).is_equal_approx(WorldSpace.metres(16.0), 0.001)
+	assert_float(fire.y).is_between(LightView.SCONCE_HEIGHT - 0.3, LightView.SCONCE_HEIGHT)
 
 
 func test_a_box_is_six_faces_facing_out_with_its_texture_in_metres() -> void:

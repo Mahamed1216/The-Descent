@@ -26,6 +26,7 @@ const METRES: Dictionary = {
 	&"carved": 2.0,
 	&"clay": 1.0,
 	&"wax": 0.5,
+	&"cloth": 0.5,
 }
 
 ## Pixels across each material's textures.
@@ -39,6 +40,7 @@ const SIZES: Dictionary = {
 	&"carved": 256,
 	&"clay": 256,
 	&"wax": 128,
+	&"cloth": 256,
 }
 
 ## How far the surface of a stone rises out of its joint, in metres.
@@ -114,6 +116,8 @@ static func paint(kind: StringName, seed_value: int = 1) -> Painted:
 			return _clay(size, metres, rng)
 		&"wax":
 			return _wax(size, metres, rng)
+		&"cloth":
+			return _cloth(size, metres, rng)
 		_:
 			return _rock(size, metres, rng)
 
@@ -550,6 +554,37 @@ static func _wax(size: int, metres: float, rng: DeterministicRng) -> Painted:
 		heights[at] = (runs[at] - 0.5) * 0.0015
 		var roughness: float = 0.42 + soft[at] * 0.15
 		_put(rough, at, Color(roughness, roughness, roughness))
+	return _finish(size, albedo, rough, heights, metres, 1.0)
+
+
+## Coarse woven cloth for banners and wrappings: undyed, so the tint it is drawn with is its
+## colour, with the over and under of its threads raised and its weave faded in patches.
+static func _cloth(size: int, metres: float, rng: DeterministicRng) -> Painted:
+	var fade: PackedFloat32Array = _noise(size, rng, metres * 6.0, 3)
+	var grime: PackedFloat32Array = _noise(size, rng, metres * 2.0, 2)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(size * size)
+	var albedo: PackedByteArray = PackedByteArray()
+	albedo.resize(size * size * 4)
+	var rough: PackedByteArray = PackedByteArray()
+	rough.resize(size * size * 4)
+	# Threads per texture, a whole number so the weave tiles.
+	var threads: float = 64.0
+	for y in size:
+		var across: float = float(y) / float(size) * threads
+		for x in size:
+			var at: int = y * size + x
+			var along: float = float(x) / float(size) * threads
+			var warp: float = 0.5 + 0.5 * sin(along * TAU)
+			var weft: float = 0.5 + 0.5 * sin(across * TAU)
+			# Over and under: which thread is on top swaps every crossing.
+			var over: bool = (int(along) + int(across)) % 2 == 0
+			var thread: float = warp if over else weft
+			var shade: float = 0.78 + thread * 0.18 - (grime[at] - 0.5) * 0.25 + fade[at] * 0.08
+			_put(albedo, at, Color(0.62 * shade, 0.58 * shade, 0.53 * shade))
+			heights[at] = thread * 0.0006
+			var roughness: float = 0.9 + fade[at] * 0.08
+			_put(rough, at, Color(roughness, roughness, roughness))
 	return _finish(size, albedo, rough, heights, metres, 1.0)
 
 

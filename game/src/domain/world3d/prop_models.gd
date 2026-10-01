@@ -96,11 +96,36 @@ class PropModel:
 	var flame_width: float = 0.0
 	## The surfaces that glow while its fire burns: the coals in a brazier.
 	var embers: Array[int] = []
+	## Whether it hangs on a wall: built with its back to the wall at z nought and facing
+	## south, and hung on the face of the wall nearest its anchor, turned to face the room.
+	var hung: bool = false
+	## Whether it is held in a hand, and so stood where the camera sees the hand on a
+	## character's card; see [HeldModels].
+	var held: bool = false
+	## How tall it stands from its foot, in metres, which a held model is scaled from.
+	var height: float = 0.0
+	## How thick it is front to back, in metres.
+	var depth: float = 0.0
 
 
 ## Whether [param kind] is built as a model.
 static func has_model(kind: StringName) -> bool:
-	return KINDS.has(kind)
+	return (
+		KINDS.has(kind)
+		or FurnitureModels.KINDS.has(kind)
+		or HungModels.KINDS.has(kind)
+		or HeldModels.KINDS.has(kind)
+	)
+
+
+## Every kind that has a model, built here or by [FurnitureModels], [HungModels] or
+## [HeldModels].
+static func all_kinds() -> Array[StringName]:
+	var kinds: Array[StringName] = KINDS.duplicate()
+	kinds.append_array(FurnitureModels.KINDS)
+	kinds.append_array(HungModels.KINDS)
+	kinds.append_array(HeldModels.KINDS)
+	return kinds
 
 
 ## The model for [param kind], built once and shared, or null when it has none.
@@ -154,12 +179,20 @@ static func _build(kind: StringName) -> PropModel:
 		&"candles":
 			made.flames = _candles(builder)
 			made.flame_width = CANDLE_FIRE_WIDTH
+		_:
+			if FurnitureModels.KINDS.has(kind):
+				FurnitureModels.build(kind, builder)
+			elif HungModels.KINDS.has(kind):
+				HungModels.build(kind, builder, made)
+			elif HeldModels.KINDS.has(kind):
+				HeldModels.build(kind, builder, made)
 	made.mesh = builder.commit()
 	made.finishes = builder.finishes()
 	made.tints = builder.tints()
 	for surface in made.tints.size():
-		if made.tints[surface] == EMBERS:
+		if made.tints[surface] in [EMBERS, HeldModels.LANTERN_GLASS]:
 			made.embers.append(surface)
+	made.depth = made.mesh.get_aabb().size.z
 	return made
 
 

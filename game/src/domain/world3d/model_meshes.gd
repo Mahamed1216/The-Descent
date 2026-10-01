@@ -100,6 +100,54 @@ class Builder:
 				]
 				ModelMeshes.add_quad(tool, points, normals, uvs, place)
 
+	## A flat shape cut from [param outline], points in metres across and up, [param depth]
+	## metres thick and centred on [param place]'s origin through its thickness: a shield, a
+	## banner with a notched tail.
+	func extrude(
+		finish: StringName,
+		outline: PackedVector2Array,
+		depth: float,
+		place: Transform3D,
+		tint: Color = Color.WHITE
+	) -> void:
+		var corners: PackedInt32Array = Geometry2D.triangulate_polygon(outline)
+		if corners.is_empty():
+			return
+		var tool: SurfaceTool = _tool(finish, tint)
+		var half: float = depth * 0.5
+		for side in [1.0, -1.0]:
+			var normal: Vector3 = Vector3(0.0, 0.0, side)
+			for first in range(0, corners.size(), 3):
+				var points: Array[Vector3] = []
+				var uvs: Array[Vector2] = []
+				for index in 3:
+					var at: Vector2 = outline[corners[first + index]]
+					points.append(Vector3(at.x, at.y, side * half))
+					uvs.append(Vector2(at.x * side, -at.y))
+				ModelMeshes.add_shape_triangle(tool, points, normal, uvs, place)
+		# The edge all round. Walking an outline that winds anticlockwise, the outside is on
+		# the right; one that winds the other way has it on the left.
+		var winding: float = 1.0 if ModelMeshes.signed_area(outline) > 0.0 else -1.0
+		for index in outline.size():
+			var a: Vector2 = outline[index]
+			var b: Vector2 = outline[(index + 1) % outline.size()]
+			var run: Vector2 = b - a
+			if run.is_zero_approx():
+				continue
+			var out: Vector2 = Vector2(run.y, -run.x).normalized() * winding
+			var normal: Vector3 = Vector3(out.x, out.y, 0.0)
+			var points: Array[Vector3] = [
+				Vector3(a.x, a.y, half),
+				Vector3(b.x, b.y, half),
+				Vector3(b.x, b.y, -half),
+				Vector3(a.x, a.y, -half),
+			]
+			var length: float = run.length()
+			var uvs: Array[Vector2] = [
+				Vector2(0.0, 0.0), Vector2(length, 0.0), Vector2(length, depth), Vector2(0.0, depth)
+			]
+			ModelMeshes.add_quad(tool, points, [normal, normal, normal, normal], uvs, place)
+
 	## The finished mesh: one surface for each finish and tint, in the order they were first
 	## used.
 	func commit() -> ArrayMesh:
@@ -165,6 +213,32 @@ static func add_quad(
 		faced.append((turn * normals[index]).normalized())
 	for triangle: Array in [[0, 1, 2], [0, 2, 3]]:
 		add_triangle(tool, triangle, moved, faced, uvs)
+
+
+## Twice the area [param outline] encloses, positive when it winds anticlockwise with y up.
+static func signed_area(outline: PackedVector2Array) -> float:
+	var area: float = 0.0
+	for index in outline.size():
+		var a: Vector2 = outline[index]
+		var b: Vector2 = outline[(index + 1) % outline.size()]
+		area += a.x * b.y - b.x * a.y
+	return area
+
+
+## One triangle of a flat face facing [param normal], moved by [param place].
+static func add_shape_triangle(
+	tool: SurfaceTool,
+	points: Array[Vector3],
+	normal: Vector3,
+	uvs: Array[Vector2],
+	place: Transform3D
+) -> void:
+	var turn: Basis = place.basis.inverse().transposed()
+	var faced: Vector3 = (turn * normal).normalized()
+	var moved: Array[Vector3] = []
+	for point in points:
+		moved.append(place * point)
+	add_triangle(tool, [0, 1, 2], moved, [faced, faced, faced], uvs)
 
 
 ## The triangle [param corners] of [param points], with its front facing the way its normals

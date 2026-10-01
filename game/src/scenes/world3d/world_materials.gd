@@ -28,6 +28,7 @@ const FINISH: Dictionary = {
 	&"carved": {"normal_depth": 1.0, "specular": 0.3},
 	&"clay": {"normal_depth": 0.8, "specular": 0.25},
 	&"wax": {"normal_depth": 0.6, "specular": 0.45},
+	&"cloth": {"normal_depth": 0.7, "specular": 0.05},
 }
 
 static var _surfaces: Dictionary = {}

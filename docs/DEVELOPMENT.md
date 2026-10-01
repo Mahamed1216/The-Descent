@@ -268,7 +268,7 @@ thing on the screen drawn in a different material.
 .\scripts\capture_all.ps1 -Seed 4242         # a different floor
 ```
 
-A hundred and two images on the default seed, in the order the game is: the menu it opens on and each of its
+A hundred and seven images on the default seed, in the order the game is: the menu it opens on and each of its
 panels, the floor you stand on, what hides it, the rooms it is made of, what lives
 there, the characters, what you carry, the hub and its quartermaster, the organ bench,
 what the interface tells the player on the floor (the torch in the hand from four
@@ -384,8 +384,12 @@ swap exactly when the 2D art does.
 
 To model another kind:
 
-1. Add it to `PropModels.KINDS` and give it a recipe in `PropModels._build`, at the real
-   thing's size. Use the finishes `WorldMaterials.FINISH` lists; a new one is painted by
+1. Give it a recipe at the real thing's size, in the class for its sort: `PropModels`
+   for the first set, `FurnitureModels` for furniture, `HungModels` for what hangs on a
+   wall (built with its back at z nought, facing south; the view hangs it on the nearest
+   wall face, `WallFaces`), `HeldModels` for what is held (built standing on its foot,
+   with its `height`; the view stands it in the hand the card shows). Add it to that
+   class's `KINDS`. Use the finishes `WorldMaterials.FINISH` lists; a new one is painted by
    `MaterialPainter` and written by `tools/art/paint_materials.gd`, and its `.import`
    files need `mipmaps/generate=true`.
 2. Model every state its picture can change to: a prop's `spent_art` is a kind too.
@@ -406,7 +410,11 @@ What models do and do not do:
   torch still reads. Its highlight is kept faint: a highlight is not darkened by colour, and
   soot under a fire glared white.
 - **Never cut away**, and blacked out by the mask like every surface.
-- **Coals glow** while the thing draws a flame (`PropModel.embers`).
+- **Coals glow** while the thing draws a flame, and a lantern's glass while its light
+  burns (`PropModel.embers`).
+- **Held models are placed to match the card, not the room**: where the camera sees the
+  hand on the leaning card, on the upright plane the card is depth tested at, scaled to
+  the card. A loose torch or shield lying on the floor stays a picture.
 
 Rules for anything added to the 3D view:
 

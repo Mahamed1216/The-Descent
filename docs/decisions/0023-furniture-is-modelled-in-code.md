@@ -80,16 +80,46 @@ reads. It is still only light from the fires, kept to their reach and stopped by
 the mask still blacks out whatever the player cannot see. Models are never cut away: a crate
 in front of a room is in front of it, as a creature would be.
 
+### The rest of the furniture (G2b)
+
+`FurnitureModels` builds weapon racks, armour stands, weapon tables, shelves of skulls and of
+bottles, each with its emptied state, the barricade, the alchemist's table and the still.
+Coloured glass is wax tinted; a skull is a turned shape with dark sockets.
+
+### What hangs on walls (G2c)
+
+`HungModels` builds banners, chains, shields, the gibbet cage and corridor sconces with their
+backs to the wall and facing the room. Where they hang is found, not recorded: `WallFaces`
+takes the face of the floor's walls nearest the thing's anchor that looks onto open floor,
+never the seam between two pieces of one wall, and prefers one facing south when two are as
+near, because a face the camera sees is the face the thing was painted on. A sconce holds its
+torch half a metre out, exactly where a corridor sconce stands from its wall and where its
+light burns. Banners are cloth, a fourth finish painted for them.
+
+### What is held (G2d)
+
+`HeldModels` builds the pitch torch, the bone lantern and both shields. The cast are leaning
+cards, so a torch held at a hand's height in the room floats clear of the hand the card
+shows. A held model is stood where the camera sees its picture on the card instead: the ray
+from the eye through the picture's foot and top, met with the upright plane the picture is
+depth tested at, which is the same ray the card shader uses. It is scaled to that height,
+pushed clear of the body's picture in front or behind as its picture was, turned the way its
+holder faces but only part of the way to the side (square to the side a shield is a black
+edge), and whatever is drawn after it in the same canvas, the fingers round a torch's
+handle, is drawn in front of it. A torch's flame burns at its tip and a lantern's glass glows
+while its light burns. A torch or a shield lying on the floor as loot stays the picture of
+one.
+
 ## Measured
 
 Walking floor 1234 at High, one run straight after the other: the same frame times with the
-models as with the cards they replace.
+models as with the cards they replace, after G2a and again after G2d.
 
 ## Consequences
 
 - Darkness holds: a lit room behind a shut door still reads 0.0000 on screen, and opens to
   the same brightness as before the models.
-- What is left as cards: shelves, racks, armour stands, tables, barricades and the other
-  furniture (G2b), what hangs on walls (G2c), the torch in a hand and the held shield
-  (G2d), and the bones, skulls and webs lying on the floor.
-- The cast is still a set of cards beside solid furniture, and leans as cards do.
+- What is left as cards: the bones, skulls, skeletons, rubble, webs, cocoons, eggs, grates
+  and runners lying on the floor, the loot on it, and the cast.
+- The cast is still a set of cards beside solid furniture, and leans as cards do; a held
+  model is placed to match the card, not the room.

@@ -69,6 +69,9 @@ var _glow: OmniLight3D = null
 var _dark_sight: OmniLight3D = null
 var _stale: Array[CardView] = []
 var _stairs: Array[StairsView] = []
+
+## The floor's walls, which what hangs on a wall finds its face among.
+var _walls: Array[Rect2] = []
 var _overlay: CanvasItem = null
 
 
@@ -139,6 +142,7 @@ func show_floor(
 	dressing: FloorDressing = null
 ) -> void:
 	_world = world
+	_walls = shape.walls
 	_containers = containers
 	_controller = controller
 	_viewer = viewer
@@ -285,6 +289,7 @@ func _consider(node: Node) -> void:
 		return
 	var card: CardView = CardView.new()
 	card.ground = ground_at
+	card.walls = _walls
 	add_child(card)
 	card.watch(actor, ViewCamera.pitch(), _lies_flat(actor))
 	_cards[actor] = card

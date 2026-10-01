@@ -33,6 +33,10 @@ const LAYER_STEP: float = 0.02
 const FLOOR_LIFT: float = 0.006
 const LIFT_STEP: float = 0.004
 
+## How far a held thing turns of the way its holder turns to either side: enough that its
+## face shows as much as the painting of it side on did.
+const HELD_SIDE_TURN: float = 0.62
+
 ## How much bigger drawn fire is than the painted flame it stands in for.
 const FLAME_GROWTH: Vector2 = Vector2(1.9, 1.45)
 
@@ -60,6 +64,9 @@ static var _painted: Dictionary = {}
 ## the stairs stands on its step. Level ground when nothing says otherwise.
 var ground: Callable = func(_point: Vector2) -> float: return 0.0
 
+## The floor's walls, in pixels on the plane: what hangs on a wall hangs on one of these.
+var walls: Array[Rect2] = []
+
 var _actor: Node2D = null
 var _lying: bool = false
 var _masking: Masking = Masking.AT_ANCHOR
@@ -82,8 +89,24 @@ var _model_kinds: Array[StringName] = []
 var _seats: Array[Array] = []
 var _next_seat: int = 0
 
-## This sync's models with coals in them, each with its model, to glow if their fire burns.
+## This sync's models with coals or glass in them, each with its model and the light that
+## burns in it if one does, to glow while their fire burns.
 var _glowing: Array[Array] = []
+
+## The layer the thing's body is drawn at this sync, or less than nought for none: what is
+## held is in front of the body after it and behind it before it.
+var _body_index: int = -1
+
+## How far towards the camera the rest of this canvas's pictures are drawn, in metres, to
+## stay in front of a model held among them: the fingers round a torch's handle.
+var _push: float = 0.0
+
+## The light this canvas draws, when it is a torch's: a lantern's glass glows while it burns.
+var _light: Torch = null
+
+## The wall face this thing hangs on, found once for where it stands: where, which way it
+## looks, and the spot it was found for.
+var _hung_on: Array = []
 
 
 ## Stands [param actor] up as cards, leaning back [param pitch] radians with the camera,
@@ -168,6 +191,7 @@ func sync() -> void:
 	_seats.clear()
 	_next_seat = 0
 	_glowing.clear()
+	_body_index = _body_layer()
 	for canvas in _canvases:
 		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree():
 			continue
@@ -177,16 +201,35 @@ func sync() -> void:
 		var place: Transform2D = to_actor * canvas.get_global_transform()
 		var tint: Color = _tint_of(canvas)
 		var smooth: bool = is_smooth(canvas)
+		_push = 0.0
+		_light = canvas.get_parent() as Torch
 		for layer: CardRecord.Layer in _layers_of(canvas):
 			_show(used, layer, place, tint, feet, smooth or layer.smooth)
 			used += 1
 	for index in range(used, _quads.size()):
 		_quads[index].visible = false
 		_hide_model(index)
-	# Coals glow while a flame burns over them, which is while the thing draws one.
-	for pair in _glowing:
-		_glow(pair[0], pair[1], _next_seat > 0)
+	# Coals glow while a flame burns over them, which is while the thing draws one; a
+	# lantern's glass while the light it carries burns.
+	for glowing in _glowing:
+		var light: Torch = glowing[2]
+		_glow(glowing[0], glowing[1], light.lit if light != null else _next_seat > 0)
 	_show_shadow(shadow_width)
+
+
+## The layer the thing's body will be drawn at this sync, counting the pictures drawn before
+## it, or less than nought when it has no body.
+func _body_layer() -> int:
+	var counted: int = 0
+	for canvas in _canvases:
+		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree():
+			continue
+		if canvas is ContactShadow:
+			continue
+		if canvas is AnimatedSprite2D:
+			return counted
+		counted += _layers_of(canvas).size()
+	return -1
 
 
 ## The pictures [param canvas] is drawing, whatever kind of node it is.
@@ -245,7 +288,8 @@ func _show(
 	if source.is_empty():
 		return
 	var kind: StringName = painted_kind(layer)
-	if PropModels.has_model(kind):
+	# A torch or a shield lying on the floor as loot stays the picture of one.
+	if PropModels.has_model(kind) and not (_lying and PropModels.model_of(kind).held):
 		_show_model(index, kind, layer, place)
 		return
 	_hide_model(index)
@@ -280,7 +324,7 @@ func _show(
 		layer.region.size.x / atlas.x,
 		layer.region.size.y / atlas.y
 	)
-	var anchor: Vector4 = Vector4(feet.x, feet.y, feet.z, LAYER_STEP * float(index))
+	var anchor: Vector4 = Vector4(feet.x, feet.y, feet.z, LAYER_STEP * float(index) + _push)
 	var flags: Vector4 = Vector4(
 		1.0 if mirrored else 0.0, float(_masking), 0.0 if _lying else 1.0, 1.0 if fire else 0.0
 	)
@@ -326,21 +370,92 @@ func _show_model(index: int, kind: StringName, layer: CardRecord.Layer, place: T
 			)
 	node.visible = true
 	if not model.embers.is_empty():
-		_glowing.append([node, model])
+		_glowing.append([node, model, _light if model.held else null])
 
-	# The picture stands on the middle of its bottom edge, and so does the model.
+	# The picture stands on the middle of its bottom edge, and so does the model; what hangs
+	# on a wall hangs on the face nearest where the thing stands, facing the room.
 	var from: Vector2 = place * layer.rect.position
 	var to: Vector2 = place * layer.rect.end
-	var foot: Vector2 = _actor.global_position + Vector2((from.x + to.x) * 0.5, 0.0)
-	var lift: float = WorldSpace.metres(maxf(0.0, -maxf(from.y, to.y)))
-	var turn: Basis = Basis.from_scale(Vector3(-1.0 if to.x < from.x else 1.0, 1.0, 1.0))
-	var stands: Transform3D = Transform3D(
-		turn, WorldSpace.to_view(foot, float(ground.call(foot)) + lift)
-	)
+	var mirror: Basis = Basis.from_scale(Vector3(-1.0 if to.x < from.x else 1.0, 1.0, 1.0))
+	var stands: Transform3D
+	if model.hung:
+		var face: Array = _face_hung_on()
+		var turn: Basis = Basis(Vector3.UP, atan2(face[1].x, face[1].y))
+		stands = Transform3D(
+			turn * mirror, WorldSpace.to_view(face[0], float(ground.call(face[0])))
+		)
+	elif model.held:
+		stands = _held_at(model, from, to, index)
+	else:
+		var foot: Vector2 = _actor.global_position + Vector2((from.x + to.x) * 0.5, 0.0)
+		var lift: float = WorldSpace.metres(maxf(0.0, -maxf(from.y, to.y)))
+		stands = Transform3D(mirror, WorldSpace.to_view(foot, float(ground.call(foot)) + lift))
 	if not node.global_transform.is_equal_approx(stands):
 		node.global_transform = stands
 	for flame in model.flames:
-		_seats.append([stands * flame, model.flame_width])
+		_seats.append([stands * flame, model.flame_width * absf(stands.basis.get_scale().y)])
+
+
+## Where a model held in a hand stands: upright where the camera sees the picture it stands
+## for on the thing's leaning card, from [param from] to [param to] in the thing's pixels, at
+## the depth that picture is drawn at, as tall as it looks, and turned the way the thing
+## faces. The cast are cards, so a torch held at a hand's height in the room would float
+## clear of the hand the card shows; stood here it is in that hand, and in front of or behind
+## the body exactly as its picture was.
+func _held_at(model: PropModels.PropModel, from: Vector2, to: Vector2, index: int) -> Transform3D:
+	var across: float = (from.x + to.x) * 0.5
+	var foot: Vector3 = _upright(Vector2(across, maxf(from.y, to.y)), index)
+	var top: Vector3 = _upright(Vector2(across, minf(from.y, to.y)), index)
+	var scale: float = maxf(top.y - foot.y, 0.01) / maxf(model.height, 0.01)
+	# Clear of the body's own picture, by half its thickness and a little, and everything
+	# after it in this canvas clear of it in turn.
+	var clear: float = model.depth * scale * 0.5 + 0.01
+	var in_front: bool = _body_index < 0 or index > _body_index
+	foot.z += clear if in_front else -clear
+	_push += clear * 2.0 if in_front else 0.0
+	var turn: float = 0.0
+	if _actor.has_method(&"get_facing_vector"):
+		var facing: Vector2 = _actor.call(&"get_facing_vector")
+		if not facing.is_zero_approx():
+			turn = atan2(facing.x, facing.y)
+	# Turned only part of the way to the side, as the painting narrowed it: square to the
+	# side, a shield is a black edge.
+	if absf(turn) <= PI * 0.5:
+		turn *= HELD_SIDE_TURN
+	var mirror: float = -1.0 if to.x < from.x else 1.0
+	var size: Basis = Basis.from_scale(Vector3(mirror * scale, scale, scale))
+	return Transform3D(Basis(Vector3.UP, turn) * size, foot)
+
+
+## Where the camera sees [param point] of the thing's leaning card, given in the thing's
+## pixels, on the upright plane layer [param index] is drawn at: the same ray the card shader
+## tests a card's depth along.
+func _upright(point: Vector2, index: int) -> Vector3:
+	var on_card: Vector3 = (
+		global_transform * (Vector3(point.x, -point.y, 0.0) / WorldSpace.PIXELS_PER_METRE)
+	)
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null:
+		return on_card
+	var eye: Vector3 = camera.global_position
+	var ray: Vector3 = on_card - eye
+	var plane: float = global_position.z + LAYER_STEP * float(index) + _push
+	if absf(ray.z) < 0.0001:
+		return on_card
+	return eye + ray * ((plane - eye.z) / ray.z)
+
+
+## The wall face the thing hangs on, as where on the plane and the way it looks: found once
+## for where it stands, and looking south from where it stands when no wall is near.
+func _face_hung_on() -> Array:
+	var at: Vector2 = _actor.global_position
+	if _hung_on.size() == 3 and (_hung_on[2] as Vector2).is_equal_approx(at):
+		return _hung_on
+	var face: Array = WallFaces.nearest(walls, at)
+	if face.is_empty():
+		face = [at, Vector2.DOWN]
+	_hung_on = [face[0], face[1], at]
+	return _hung_on
 
 
 ## Lights or darkens the coals of [param model], shown by [param node], as [param burning].
@@ -398,6 +513,8 @@ static func painted_kind(layer: CardRecord.Layer) -> StringName:
 			_painted[_painted_key(PropPainter.ATLAS, Rect2(PropPainter.LAYOUT[kind]))] = kind
 		for kind: StringName in FixturePainter.LAYOUT.keys():
 			_painted[_painted_key(FixtureArt.ATLAS, Rect2(FixturePainter.LAYOUT[kind]))] = kind
+		for kind: StringName in HeldModels.KINDS:
+			_painted[_painted_key(ItemArt.ATLAS, Rect2(ItemPainter.region_of(kind)))] = kind
 	var path: String = (source[0] as Texture2D).resource_path
 	var start: Vector2 = source[3]
 	return _painted.get(
