@@ -31,6 +31,12 @@ var stash: InventoryGrid = InventoryGrid.new(STASH_WIDTH, STASH_HEIGHT)
 ## once the authoritative server exists.
 var balance: int = 0
 
+## Gold, banked from runs and spent in the store. A soft currency of the game's own
+## and never the token: nothing converts one into the other in either direction,
+## so gold earned by playing can never become a claim on the hard capped supply.
+## See decision 0019.
+var gold: int = 0
+
 ## What the balance was before the ledger's first entry.
 ##
 ## Zero for a new player and for every profile created since Phase 8. It exists
@@ -77,6 +83,7 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 	for item in result.to_stash:
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)
+	gold += maxi(0, result.gold_to_stash)
 
 	# A settled run moves no currency. Extraction used to pay out here, and
 	# decision 0013 took that away: the token is hard capped, and at a thousand
@@ -125,6 +132,23 @@ func credit(amount: int) -> void:
 	changed.emit()
 
 
+## Spends [param amount] gold if it is there. Returns false without spending if not.
+func try_spend_gold(amount: int) -> bool:
+	if amount < 0 or amount > gold:
+		return false
+	gold -= amount
+	changed.emit()
+	return true
+
+
+## Adds [param amount] gold, from selling something in the store.
+func credit_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	gold += amount
+	changed.emit()
+
+
 ## Insures [param item] for [param premium], taking the money now.
 func insure(item: ItemInstance, premium: int) -> bool:
 	if item == null or policy_for(item) != null or not try_spend(premium):
@@ -152,6 +176,7 @@ func to_dictionary() -> Dictionary:
 	return {
 		"stash": stash.to_dictionary(),
 		"balance": balance,
+		"gold": gold,
 		"opening_balance": opening_balance,
 		"ledger": ledger.to_array(),
 		"policies": saved_policies,
@@ -163,6 +188,8 @@ func to_dictionary() -> Dictionary:
 func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 	stash = InventoryGrid.from_dictionary(data.get("stash", {}), catalogue)
 	balance = maxi(0, int(data.get("balance", 0)))
+	# Absent from every save written before gold existed, when there was none.
+	gold = maxi(0, int(data.get("gold", 0)))
 	opening_balance = maxi(0, int(data.get("opening_balance", 0)))
 	ledger = Ledger.from_array(data.get("ledger", []))
 

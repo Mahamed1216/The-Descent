@@ -25,21 +25,6 @@ var adapted_dark_sight: float = 0.0
 var _origin: Vector2 = Vector2.ZERO
 var _profile: VisionProfile = null
 var _segments: PackedVector2Array = PackedVector2Array()
-## The walls close enough to matter to this viewer, worked out once per update.
-##
-## Every lighting question this field answers is a ray between a light in range
-## of a point and a point inside the sweep, so no such ray leaves a disc around
-## the origin of the view distance plus the widest light. A wall outside that
-## disc cannot cross any of them, which makes dropping it exact rather than an
-## approximation.
-##
-## Without this, deciding whether one urn is lit costs a ray against every wall
-## on the floor, and that is paid per sample point, per concealable, per frame.
-## Measured on the catacombs at 48 rooms: 1.19ms for one such query against the
-## whole floor, against 0.28ms at 12 rooms. It is the one cost that grows with
-## how big the floor is rather than with what is near the viewer, which is why
-## floors could not be made bigger until it was gone.
-var _near_segments: PackedVector2Array = PackedVector2Array()
 var _lights: Array[LightSource] = []
 
 ## The lights that could reach anything this viewer can see, worked out once per
@@ -58,24 +43,44 @@ var _polygon: PackedVector2Array = PackedVector2Array()
 var _display_polygon: PackedVector2Array = PackedVector2Array()
 var _angles: PackedFloat64Array = PackedFloat64Array()
 
+## What each light can see: the walls within its reach, sorted, by light. Made the first
+## time a light is asked about and kept while it stands where it is and the walls stay as
+## they are, which for a brazier is the whole floor, so deciding whether a point is lit is
+## a line against a handful of walls rather than against every wall near the viewer.
+## Thrown away whenever the walls change.
+var _light_sight: Dictionary = {}
+var _walls_version: int = -1
+
+## The walls bucketed by where they are, made again only when they change, so the viewer
+## and each light find the walls near them without measuring every wall on the floor.
+var _grid: WallGrid = null
+
 
 ## Recomputes the field. Call when the viewer moves, a door changes, or a light
 ## is lit or put out.
 ##
 ## [param solids] are the rectangles behind [param segments], for walls and shut
 ## doors. They change only what is drawn; see [method get_display_polygon].
+##
+## [param walls_version] says whether [param segments] are the walls of the last update:
+## the same number is the same walls, and what each light can see is kept. Left at -1,
+## nothing is assumed and it is worked out again.
 func update(
 	origin: Vector2,
 	profile: VisionProfile,
 	segments: PackedVector2Array,
 	lights: Array[LightSource],
-	solids: Array[Rect2] = []
+	solids: Array[Rect2] = [],
+	walls_version: int = -1
 ) -> void:
+	if walls_version < 0 or walls_version != _walls_version or _grid == null:
+		_light_sight.clear()
+		_grid = WallGrid.of(segments)
+	_walls_version = walls_version
 	_origin = origin
 	_profile = profile
 	_segments = segments
 	_lights = lights
-	_near_segments = Occlusion.cull_to_radius(origin, segments, _lighting_reach())
 	_sight_bound = _furthest_sight()
 	# Burning or not: a light put out and lit again between updates is still the
 	# light it was, and [method LightSource.level_at] asks whether it burns.
@@ -87,7 +92,8 @@ func update(
 	# Lights and segments are assigned first because how far this viewer can see
 	# depends on how much light it is standing in, and that cannot be measured
 	# until there is something to measure it against.
-	_polygon = VisibilityPolygon.compute(origin, segments, effective_view_distance())
+	var sight: float = effective_view_distance()
+	_polygon = VisibilityPolygon.compute(origin, _grid.near(origin, sight), sight)
 	_angles = VisibilityPolygon.sweep_angles(origin, _polygon)
 	_display_polygon = WallReveal.extend(origin, _polygon, solids)
 
@@ -149,7 +155,17 @@ func is_point_revealed(point: Vector2) -> bool:
 	if dark_sight > 0.0 and distance <= dark_sight:
 		return true
 	var lights: Array[LightSource] = _lights_in_view if distance <= _sight_bound else _lights
-	return LightField.is_lit(point, lights, _near_segments)
+	# Lit is a total over the threshold, and no light takes anything away, so the first
+	# lights that carry it past are the whole answer.
+	var total: float = 0.0
+	for light in lights:
+		var contribution: float = light.level_at(point)
+		if contribution <= 0.0 or not _sight_of(light).sees(point):
+			continue
+		total += contribution
+		if total > LightField.LIT_THRESHOLD:
+			return true
+	return false
 
 
 ## How far the viewer sees with no light at all right now: an organ's dark vision
@@ -174,7 +190,7 @@ func is_any_point_visible(points: PackedVector2Array) -> bool:
 
 ## Combined brightness at [param point], for light sensitivity and for art.
 func light_level_at(point: Vector2) -> float:
-	return LightField.level_at(point, _lights, _near_segments)
+	return _level_at(point, _lights)
 
 
 ## Whether the viewer is standing in light bright enough to impair it.
@@ -200,22 +216,31 @@ func light_on_viewer() -> float:
 	for light in _lights:
 		if light.dazzles:
 			outside.append(light)
-	return LightField.level_at(_origin, outside, _near_segments)
+	return _level_at(_origin, outside)
 
 
-## How far from the origin a lighting ray can reach, which is what
-## [member _near_segments] is culled to.
-##
-## Taken from the profile rather than from [method effective_view_distance],
-## because that asks whether the viewer is dazzled, which asks how much light
-## reaches them, which is the question this is being worked out to answer. The
-## unreduced distance is an upper bound on the reduced one either way, and a
-## radius that is too generous only costs a little speed.
-func _lighting_reach() -> float:
-	var widest: float = 0.0
-	for light in _lights:
-		widest = maxf(widest, light.radius)
-	return _furthest_sight() + widest
+## Total brightness at [param point] from each of [param lights] that can see it, as
+## [method LightField.level_at] adds it up, asked through what each light can see.
+func _level_at(point: Vector2, lights: Array[LightSource]) -> float:
+	var total: float = 0.0
+	for light in lights:
+		var contribution: float = light.level_at(point)
+		if contribution > 0.0 and _sight_of(light).sees(point):
+			total += contribution
+	return total
+
+
+## The walls [param light] can see, sorted: kept from before while it has not moved and
+## reaches no further, and made again when it has.
+func _sight_of(light: LightSource) -> SightLines:
+	var known: SightLines = _light_sight.get(light)
+	if known == null or known.origin != light.position or known.reach < light.radius:
+		var near: PackedVector2Array = (
+			_segments if _grid == null else _grid.near(light.position, light.radius)
+		)
+		known = SightLines.around(light.position, near, light.radius)
+		_light_sight[light] = known
+	return known
 
 
 ## The furthest this viewer could see, dazzled or not, by light or without it: an

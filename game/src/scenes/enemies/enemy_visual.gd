@@ -95,8 +95,9 @@ func _process(_delta: float) -> void:
 		CharacterArt.play(_sprite, _pose(), CharacterArt.facing_of(_enemy.get_facing_vector()))
 	if _glint == null or not is_instance_valid(_glint):
 		return
-	# Screen space, because the glint lives on its own canvas layer.
-	_glint.position = get_viewport().get_canvas_transform() * global_position
+	# Screen space, because the glint lives on its own canvas layer, and through whichever
+	# camera the floor is drawn with.
+	_glint.position = WorldView.to_screen(self, global_position)
 	_glint.visible = _should_glint()
 	if _glint.visible:
 		_glint.queue_redraw()

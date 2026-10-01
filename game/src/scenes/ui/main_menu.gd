@@ -1,0 +1,198 @@
+class_name MainMenu
+extends Control
+## The first thing a player sees: the game's name over a torchlit crypt, and the way into
+## everything else.
+##
+## Play and the stash both lead to the camp, where a bag is packed and the quartermaster
+## keeps shop; the party and the settings open over the menu itself. Driven by the keys a
+## menu is always driven by, and by the mouse.
+##
+## Drawn rather than built from controls, in the painted font, like the rest of the
+## interface.
+
+## What the menu offers, in order.
+enum Entry { PLAY, STASH, PARTY, SETTINGS, QUIT }
+
+const ENTRIES: Array[String] = ["PLAY", "STASH AND QUARTERMASTER", "PARTY", "SETTINGS", "QUIT"]
+const HINTS: Array[String] = [
+	"Pack a bag in the camp, and go down",
+	"What you own, and what the quartermaster will sell you",
+	"Who goes down with you",
+	"The window, the sound and the keys",
+	"Leave the game",
+]
+
+## How big the title is drawn, in whole multiples of the painted font.
+const TITLE_SCALE: float = 4.0
+
+## Where the list starts and how far apart its entries are.
+const LIST_AT: Vector2 = Vector2(84.0, 250.0)
+const ROW: float = 32.0
+
+const COLOUR_TITLE: Color = Color(0.9, 0.84, 0.72, 1.0)
+const COLOUR_TEXT: Color = Color(0.82, 0.8, 0.76, 1.0)
+const COLOUR_FAINT: Color = Color(0.55, 0.53, 0.5, 1.0)
+const COLOUR_CHOSEN: Color = Color(0.95, 0.72, 0.38, 1.0)
+const COLOUR_SHADE: Color = Color(0.0, 0.0, 0.0, 0.72)
+const COLOUR_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
+
+var _selected: int = 0
+
+@onready var _settings: SettingsPanel = %Settings
+@onready var _party: PartyPanel = %Party
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_settings.closed.connect(queue_redraw)
+	_party.closed.connect(queue_redraw)
+
+
+## The entry the keys would choose now.
+func get_selected() -> int:
+	return _selected
+
+
+## Does what [param entry] says: goes to the camp, opens a panel, or quits.
+func choose(entry: int) -> void:
+	match entry:
+		Entry.PLAY, Entry.STASH:
+			SceneRouter.goto_hub()
+		Entry.PARTY:
+			_party.open()
+		Entry.SETTINGS:
+			_settings.open()
+		Entry.QUIT:
+			get_tree().quit()
+	queue_redraw()
+
+
+## Where entry [param index] is drawn, in the interface's pixels.
+func entry_rect(index: int) -> Rect2:
+	var width: float = float(PixelText.width_of(ENTRIES[index])) + 24.0
+	return Rect2(LIST_AT + Vector2(-12.0, float(index) * ROW - 6.0), Vector2(width, ROW - 4.0))
+
+
+## Whether a panel is open over the menu.
+func is_panel_open() -> bool:
+	return _settings.visible or _party.visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _settings.visible:
+		_settings.handle(event)
+		get_viewport().set_input_as_handled()
+		return
+	if _party.visible:
+		_party.handle(event)
+		get_viewport().set_input_as_handled()
+		return
+	if _pressed(event, [&"ui_up", &"move_up"]):
+		_selected = wrapi(_selected - 1, 0, ENTRIES.size())
+	elif _pressed(event, [&"ui_down", &"move_down"]):
+		_selected = wrapi(_selected + 1, 0, ENTRIES.size())
+	elif _pressed(event, [&"ui_accept", &"interact"]):
+		choose(_selected)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if is_panel_open():
+		return
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null:
+		var over: int = _entry_at(motion.position)
+		if over != -1 and over != _selected:
+			_selected = over
+			queue_redraw()
+		return
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		var chosen: int = _entry_at(click.position)
+		if chosen != -1:
+			accept_event()
+			_selected = chosen
+			choose(chosen)
+
+
+func _entry_at(point: Vector2) -> int:
+	for index in ENTRIES.size():
+		if entry_rect(index).has_point(point):
+			return index
+	return -1
+
+
+## Whether [param event] presses any of [param actions].
+static func _pressed(event: InputEvent, actions: Array[StringName]) -> bool:
+	if event.is_echo():
+		return false
+	for action in actions:
+		if InputMap.has_action(action) and event.is_action_pressed(action):
+			return true
+	return false
+
+
+func _draw() -> void:
+	if is_panel_open():
+		# The crypt dimmed behind the panel, and none of the menu showing through it.
+		draw_rect(Rect2(Vector2.ZERO, size), COLOUR_DIM, true)
+		return
+	# Shade down the left of the screen, so the words read over the fire.
+	var shade: PackedColorArray = PackedColorArray(
+		[COLOUR_SHADE, Color(0, 0, 0, 0), Color(0, 0, 0, 0), COLOUR_SHADE]
+	)
+	draw_polygon(
+		PackedVector2Array(
+			[
+				Vector2.ZERO,
+				Vector2(size.x * 0.55, 0.0),
+				Vector2(size.x * 0.55, size.y),
+				Vector2(0.0, size.y)
+			]
+		),
+		shade
+	)
+	_draw_title()
+	for index in ENTRIES.size():
+		var chosen: bool = index == _selected
+		var at: Vector2 = LIST_AT + Vector2(0.0, float(index) * ROW)
+		if chosen:
+			PixelText.draw(self, ">", at - Vector2(14.0, 0.0), COLOUR_CHOSEN)
+		PixelText.draw(self, ENTRIES[index], at, COLOUR_CHOSEN if chosen else COLOUR_TEXT)
+	PixelText.draw(self, HINTS[_selected], Vector2(LIST_AT.x, size.y - 48.0), COLOUR_FAINT)
+	PixelText.draw_right(
+		self, "build %s" % GameVersion.BUILD, Vector2(size.x - 16.0, size.y - 28.0), COLOUR_FAINT
+	)
+
+
+func _draw_title() -> void:
+	var title: String = "THE DESCENT"
+	var width: float = float(PixelText.width_of(title)) * TITLE_SCALE
+	var at: Vector2 = Vector2(LIST_AT.x - 8.0, 70.0)
+	for offset: Vector2 in [Vector2(3, 3), Vector2.ZERO]:
+		draw_set_transform(at + offset, 0.0, Vector2(TITLE_SCALE, TITLE_SCALE))
+		PixelText.draw(
+			self,
+			title,
+			Vector2.ZERO,
+			Color(0, 0, 0, 0.8) if offset != Vector2.ZERO else COLOUR_TITLE
+		)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	PixelText.draw(
+		self,
+		"descend, take what you can, and get out alive",
+		Vector2(at.x + 4.0, at.y + float(GlyphPainter.CELL.y) * TITLE_SCALE + 14.0),
+		COLOUR_FAINT
+	)
+	# A rule under the title, as long as the title.
+	draw_rect(
+		Rect2(
+			at + Vector2(0.0, float(GlyphPainter.CELL.y) * TITLE_SCALE + 6.0), Vector2(width, 2.0)
+		),
+		COLOUR_CHOSEN * Color(1, 1, 1, 0.6),
+		true
+	)

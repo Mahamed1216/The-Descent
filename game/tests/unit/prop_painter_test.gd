@@ -126,11 +126,16 @@ func test_an_unknown_kind_has_no_region() -> void:
 
 
 func test_every_definition_has_art_and_every_painted_kind_a_definition() -> void:
+	# A painted kind is either a prop of its own or what one looks like once it
+	# has been emptied: a broken crate is not placed anywhere, it is what a crate
+	# becomes.
 	var defined: Dictionary = {}
 	for definition in _definitions():
 		assert_object(definition).is_not_null()
 		assert_array(definition.describe_problems()).is_empty()
 		defined[definition.id] = true
+		if definition.spent_art != &"":
+			defined[definition.spent_art] = true
 	assert_int(defined.size()).is_equal(PropPainter.LAYOUT.size())
 	for kind: StringName in PropPainter.LAYOUT.keys():
 		(

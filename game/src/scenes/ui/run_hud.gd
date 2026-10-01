@@ -40,6 +40,10 @@ const PROMPT_BOTTOM: float = 108.0
 ## Room around the words of the prompt and of each message.
 const PROMPT_PAD: Vector2 = Vector2(8.0, 4.0)
 
+## One belt slot on the hud, and the room between two.
+const BELT_BOX: Vector2 = Vector2(26.0, 26.0)
+const BELT_GAP: float = 6.0
+
 var _combatant: Combatant = null
 var _stamina: StaminaPool = null
 var _torch: Torch = null
@@ -48,6 +52,10 @@ var _keys: Array = []
 var _prompt_key: String = ""
 var _prompt: String = ""
 var _messages: MessageFeed = MessageFeed.new()
+var _belt_counts: Array[int] = []
+var _gold: int = 0
+var _progress_label: String = ""
+var _progress: float = 0.0
 
 var _ink_frame: Color = Color.BLACK
 var _ink_empty: Color = Color.BLACK
@@ -104,6 +112,40 @@ func get_prompt() -> String:
 	return _prompt
 
 
+## Shows how many of each belt slot's kind the pack holds, slot by slot. What each slot
+## holds and the key that uses it are read from the settings and the input map as the
+## belt is drawn, so changing either shows at once.
+##
+## Beside the torch, because both are things a body carries to stay alive, and a player
+## about to die should not have to open the pack to find out whether they have a drink
+## left.
+func show_belt(counts: Array[int]) -> void:
+	_belt_counts = counts
+
+
+## How many of each belt slot's kind the hud says the pack holds, for tests.
+func get_belt_counts() -> Array[int]:
+	return _belt_counts
+
+
+## Shows the gold the run is carrying: what comes home at the gate, and what a
+## death takes.
+func show_gold(amount: int) -> void:
+	_gold = maxi(0, amount)
+
+
+## How much gold the hud says is carried, for tests.
+func get_gold() -> int:
+	return _gold
+
+
+## Shows something the player is in the middle of, such as climbing a rope, and
+## how far through it they are from 0 to 1. Empty text shows nothing.
+func show_progress(label: String, ratio: float) -> void:
+	_progress_label = label
+	_progress = clampf(ratio, 0.0, 1.0)
+
+
 ## Shows [param text] for a few seconds above the prompt.
 func show_message(text: String) -> void:
 	_messages.push(text)
@@ -150,10 +192,30 @@ func _draw() -> void:
 	_draw_meter(Vector2(MARGIN.x, bottom - float(METER_HEIGHT)), _ratio_of_stamina(), _ink_stamina)
 	# Stood on the same line the meters end on, so the corner reads as one group.
 	_draw_torch(Vector2(MARGIN.x + float(METER_WIDTH) + 14.0, bottom - 44.0))
+	_draw_belt(Vector2(MARGIN.x + float(METER_WIDTH) + 46.0, bottom - BELT_BOX.y))
 	_draw_depth_and_keys(Vector2(MARGIN.x, MARGIN.y))
 	var prompt_top: float = size.y - PROMPT_BOTTOM
+	_draw_progress(prompt_top + float(GlyphPainter.LINE_HEIGHT) + PROMPT_PAD.y * 4.0)
 	_draw_prompt(prompt_top)
 	_draw_messages(prompt_top - float(GlyphPainter.LINE_HEIGHT) - PROMPT_PAD.y * 4.0)
+
+
+## What the player is in the middle of, and a bar for how far through it they are.
+func _draw_progress(top: float) -> void:
+	if _progress_label == "":
+		return
+	var width: float = float(METER_WIDTH) * 2.0
+	var left: float = floorf((size.x - width) * 0.5)
+	PixelText.draw(
+		self,
+		_progress_label,
+		Vector2(floorf((size.x - float(PixelText.width_of(_progress_label))) * 0.5), top),
+		_ink_text
+	)
+	var bar: Rect2 = Rect2(left, top + float(GlyphPainter.LINE_HEIGHT), width, 6.0)
+	draw_rect(bar.grow(2.0), _ink_frame, true)
+	draw_rect(bar, _ink_empty, true)
+	draw_rect(Rect2(bar.position, Vector2(floorf(width * _progress), bar.size.y)), _ink_lit, true)
 
 
 ## The key and what it does, centred low on the screen, on a dark plate so it
@@ -207,26 +269,59 @@ func _draw_meter(at: Vector2, ratio: float, ink: Color) -> void:
 	draw_rect(Rect2(at, Vector2(filled, float(METER_HEIGHT))), ink, true)
 
 
-## The torch the player is carrying, drawn from the item icon it already has, lit
-## when it burns and dark when it does not.
+## The light the player is carrying, drawn from its own item icon, lit when it burns
+## and dark when it does not; and nothing at all when there is no light equipped, as
+## when a shield has the hand a torch would be in.
 ##
 ## Not a word saying "lit". The thing itself, going dark, which is the same cue the
 ## room gives.
 func _draw_torch(at: Vector2) -> void:
-	var burning: bool = _torch != null and _torch.lit
+	if _torch == null or _torch.carried_icon == &"":
+		return
+	var burning: bool = _torch.lit
+	var icon: StringName = _torch.carried_icon
 	if not ItemArt.draw(
 		self,
-		&"pitch_torch",
-		Rect2(at, Vector2(ItemPainter.region_of(&"pitch_torch").size)),
+		icon,
+		Rect2(at, Vector2(ItemPainter.region_of(icon).size)),
 		Color.WHITE if burning else Color(0.45, 0.45, 0.5, 1.0)
 	):
 		return
-	if burning:
+	# A torch shows its fire at the head; a lantern keeps its behind glass, and its icon
+	# already shows it.
+	if burning and _torch.carried_flame != &"":
 		draw_rect(Rect2(at + Vector2(6.0, 2.0), Vector2(10.0, 6.0)), _ink_lit, true)
 
 
+## The belt: each slot with what its key uses, how many are left, and the key above it. A
+## slot with none left is drawn dark, like a torch that has gone out.
+func _draw_belt(at: Vector2) -> void:
+	var dry: Color = Color(0.45, 0.45, 0.5, 1.0)
+	for index in GameSettings.BELT_SIZE:
+		var box: Rect2 = Rect2(at + Vector2(float(index) * (BELT_BOX.x + BELT_GAP), 0.0), BELT_BOX)
+		draw_rect(box, Color(0.0, 0.0, 0.0, 0.45), true)
+		draw_rect(box, _ink_faint, false, 1.0)
+		var kind: StringName = Settings.data.belt[index]
+		if kind != &"":
+			var count: int = _belt_counts[index] if index < _belt_counts.size() else 0
+			BeltView.draw_slot(self, kind, count, box, _ink_text, dry)
+		var key: String = key_label(GameSettings.BELT_KEYS[index])
+		PixelText.draw(
+			self,
+			key,
+			Vector2(
+				box.get_center().x - float(PixelText.width_of(key)) * 0.5,
+				box.position.y - float(GlyphPainter.LINE_HEIGHT)
+			),
+			_ink_faint
+		)
+
+
 func _draw_depth_and_keys(at: Vector2) -> void:
-	PixelText.draw(self, "floor %d" % _depth, at, _ink_text)
+	var end: Vector2 = PixelText.draw(self, "floor %d" % _depth, at, _ink_text)
+	# The purse on the same line: how much a death would take, in the gold's own
+	# colour so it is found at a glance.
+	PixelText.draw(self, "%d gold" % _gold, end + Vector2(24.0, 0.0), GoldPile.LABEL_COLOUR)
 	if _keys.is_empty():
 		return
 

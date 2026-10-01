@@ -346,14 +346,16 @@ func test_a_player_can_walk_up_to_a_drop_and_take_it_with_the_interact_key() -> 
 		. is_same(ground)
 	)
 
+	var grid: InventoryGrid = player.get_node("Equipment").get_inventory().get_grid()
+	# Counted from what the bag already held: every run is issued a draught.
+	var before: int = grid.get_count()
 	runner.simulate_key_pressed(KEY_E)
 	await runner.simulate_frames(4)
 
-	var grid: InventoryGrid = player.get_node("Equipment").get_inventory().get_grid()
 	(
 		assert_int(grid.get_count())
 		. override_failure_message("pressing interact on a drop did not put it in the bag")
-		. is_equal(1)
+		. is_equal(before + 1)
 	)
 	assert_bool(is_instance_valid(ground)).is_false()
 

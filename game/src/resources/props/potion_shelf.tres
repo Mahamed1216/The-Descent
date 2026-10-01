@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+; A shelf of flasks, searched for any still good.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/potion_shelf_loot.tres" id="2_loot"]
 
 [resource]
 script = ExtResource("1_prop")
 id = &"potion_shelf"
 footprint = Rect2(-44, -12, 88, 12)
 mounted = false
+loot_table = ExtResource("2_loot")
+spent_art = &"potion_shelf_empty"
+noun = "shelf"
+verb = "Search"

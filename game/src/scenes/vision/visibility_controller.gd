@@ -31,6 +31,11 @@ const GROUP: String = "visibility_controller"
 ## change what is visible.
 const RECOMPUTE_DISTANCE: float = 2.0
 
+## How far the viewer must move before map memory takes in what they can see again, in
+## pixels: half a memory cell. Memory is a record of where the player has been, and taking
+## it in on every two pixel step asked about every unlit tile in sight on every one.
+const MEMORY_STEP: float = 16.0
+
 ## Brightness of the personal glow. Deliberately weak: the art direction allows
 ## the actor to keep a readable silhouette and immediately forbids that glow
 ## from revealing the surrounding room.
@@ -64,7 +69,21 @@ var _solid_list: Array[Rect2] = []
 var _light_list: Array[LightSource] = []
 var _segments_dirty: bool = true
 var _lights_dirty: bool = true
+
+## Whether the field must be swept again: a door opened or shut, a light lit or put out.
+##
+## Kept apart from the two flags above, which only say the cached lists are out of date.
+## Creatures ask for those lists every tick, and asking rebuilds them, so while the field
+## read the list flags a creature's question cleared them first. A door opened by a
+## player standing still then showed nothing through it until they stepped, and a torch
+## put out went on counting as lit for concealment until they moved.
+var _field_dirty: bool = true
 var _last_origin: Vector2 = Vector2(INF, INF)
+## Where map memory last took in what was in sight.
+var _remembered_at: Vector2 = Vector2(INF, INF)
+## Counts every time the walls change, so the field keeps what each light can see for as
+## long as the walls are the ones it was worked out against.
+var _walls_version: int = 0
 var _glow_source: LightSource = null
 var _glow_light: PointLight2D = null
 
@@ -120,6 +139,7 @@ func apply_vision_profile(profile: VisionProfile) -> void:
 	_build_personal_glow()
 	_build_dark_vision()
 	_lights_dirty = true
+	_field_dirty = true
 
 
 ## Sets how far the viewer's adjusted eyes see in complete darkness, in pixels.
@@ -148,7 +168,7 @@ func _process(_delta: float) -> void:
 	var origin: Vector2 = _viewer.global_position
 	_move_personal_glow(origin)
 	var moved: bool = origin.distance_to(_last_origin) >= RECOMPUTE_DISTANCE
-	if not (moved or _segments_dirty or _lights_dirty):
+	if not (moved or _field_dirty):
 		# Lights can be extinguished without the geometry changing, so the
 		# concealment pass still runs on a cached polygon.
 		_apply_concealment()
@@ -156,14 +176,18 @@ func _process(_delta: float) -> void:
 
 	_rebuild_segments()
 	_rebuild_lights()
+	# Something other than a step changed what can be seen: a door or a light.
+	var changed: bool = _field_dirty
+	_field_dirty = false
 	_last_origin = origin
 
-	_field.update(origin, vision_profile, _segments, _light_list, _solid_list)
-	if track_explored:
+	_field.update(origin, vision_profile, _segments, _light_list, _solid_list, _walls_version)
+	if track_explored and (changed or origin.distance_to(_remembered_at) >= MEMORY_STEP):
 		# Only what was lit, or seen by eyes that need no light. The map drawn from
 		# this memory would otherwise show the walls of every dark room glimpsed
 		# through a doorway.
 		_explored.mark_polygon(_field.get_polygon(), _field.is_point_revealed)
+		_remembered_at = origin
 
 	_apply_concealment()
 	field_updated.emit(_field)
@@ -227,6 +251,7 @@ func set_blocker(owner_node: Node, segments: PackedVector2Array, solids: Array[R
 		else:
 			_solids[owner_node] = solids
 	_segments_dirty = true
+	_field_dirty = true
 
 
 ## Removes any geometry registered by [param owner_node].
@@ -234,6 +259,7 @@ func clear_blocker(owner_node: Node) -> void:
 	_solids.erase(owner_node)
 	if _blockers.erase(owner_node):
 		_segments_dirty = true
+		_field_dirty = true
 
 
 ## Registers a light. The same [LightSource] instance is kept, so changing its
@@ -241,12 +267,14 @@ func clear_blocker(owner_node: Node) -> void:
 func add_light(owner_node: Node, light: LightSource) -> void:
 	_lights[owner_node] = light
 	_lights_dirty = true
+	_field_dirty = true
 
 
 ## Removes a light.
 func remove_light(owner_node: Node) -> void:
 	if _lights.erase(owner_node):
 		_lights_dirty = true
+		_field_dirty = true
 
 
 ## Registers an entity that must be hidden when it cannot be seen.
@@ -263,6 +291,7 @@ func remove_concealable(concealable: Concealable) -> void:
 ## Forces a rebuild. Used when a light moves with its carrier.
 func mark_lights_dirty() -> void:
 	_lights_dirty = true
+	_field_dirty = true
 
 
 ## Creates the faint light that keeps the actor's own silhouette readable.
@@ -281,6 +310,7 @@ func _build_personal_glow() -> void:
 	_glow_source.dazzles = false
 	_lights[self] = _glow_source
 	_lights_dirty = true
+	_field_dirty = true
 
 	# Drawn and stood at a height like every other light, or it would light only the
 	# edges of a body that happen to face it and leave the rest of the silhouette it
@@ -348,7 +378,11 @@ func _rebuild_segments() -> void:
 		return
 	_segments = PackedVector2Array()
 	_solid_list = []
-	for owner_node: Node in _blockers.keys():
+	_walls_version += 1
+	# Untyped: an owner freed without clearing its blocker, as a wall body can be, cannot
+	# be put in a variable typed as a node, and the error would stop this halfway, leaving
+	# out every wall after it.
+	for owner_node: Variant in _blockers.keys():
 		if is_instance_valid(owner_node):
 			_segments.append_array(_blockers[owner_node])
 			if _solids.has(owner_node):
@@ -363,7 +397,8 @@ func _rebuild_lights() -> void:
 	if not _lights_dirty:
 		return
 	_light_list = []
-	for owner_node: Node in _lights.keys():
+	# Untyped for the same reason as the blockers.
+	for owner_node: Variant in _lights.keys():
 		if is_instance_valid(owner_node):
 			_light_list.append(_lights[owner_node])
 		else:

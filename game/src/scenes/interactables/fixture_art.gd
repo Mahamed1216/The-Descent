@@ -37,6 +37,8 @@ static func draw_in(
 	if not region.has_area():
 		return
 	canvas.draw_texture_rect_region(texture(), rect, Rect2(region), tint)
+	# The same picture for the 3D view, which stands it up as a card.
+	CardRecord.note(canvas, texture(), rect, Rect2(region), tint)
 
 
 ## The atlas with its normal map, loaded once for every fixture in the game.

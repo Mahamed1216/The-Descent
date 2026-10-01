@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://src/scenes/player/player_visual.gd" id="2_visual"]
@@ -14,6 +14,9 @@
 [ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="12_torch"]
 [ext_resource type="Script" path="res://src/scenes/player/dark_sight_sense.gd" id="13_dark_sight"]
 [ext_resource type="Resource" path="res://src/resources/items/sets/archer_set.tres" id="14_archer"]
+[ext_resource type="Script" path="res://src/scenes/player/supplies.gd" id="15_supplies"]
+[ext_resource type="Script" path="res://src/scenes/player/held_shield.gd" id="16_shield"]
+[ext_resource type="Script" path="res://src/scenes/player/lock_on.gd" id="17_lock"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 20.0
@@ -39,6 +42,9 @@ shape = SubResource("CircleShape2D_body")
 [node name="Visual" type="Node2D" parent="."]
 script = ExtResource("2_visual")
 
+[node name="HeldShield" type="Node2D" parent="."]
+script = ExtResource("16_shield")
+
 [node name="Combatant" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("5_combatant")
@@ -59,6 +65,14 @@ armour_sets = [ExtResource("9_knight"), ExtResource("10_assassin"), ExtResource(
 starting_weapon = ExtResource("7_weapon")
 starting_light = ExtResource("12_torch")
 
+[node name="Supplies" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("15_supplies")
+
+[node name="LockOn" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("17_lock")
+
 [node name="InteractionSensor" type="Area2D" parent="."]
 unique_name_in_owner = true
 position = Vector2(0, -24)
@@ -73,7 +87,7 @@ shape = SubResource("CircleShape2D_sensor")
 unique_name_in_owner = true
 position = Vector2(0, -24)
 collision_layer = 0
-collision_mask = 4
+collision_mask = 36
 monitorable = false
 
 [node name="AttackShape" type="CollisionShape2D" parent="AttackSensor"]

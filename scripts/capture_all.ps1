@@ -5,10 +5,11 @@
 
 .DESCRIPTION
     The art pass is judged in captures rather than in atlases: a tile is painted
-    fully lit and only the lighting system says what it looks like in a room. Nine
-    scenes cover the floors, the darkness rules, the themed chambers, combat, the
-    characters, the items and the pack, the hub, the organ bench, and what the
-    interface tells the player on the floor.
+    fully lit and only the lighting system says what it looks like in a room.
+    Eleven scenes cover the main menu and its panels, the floors, the darkness
+    rules, the themed chambers, combat, the characters, the items and the pack,
+    the hub, the organ bench, what the interface tells the player on the floor,
+    and the floor drawn in 3D.
 
     Every one of them must run windowed. A headless Godot renders nothing, so a
     headless capture writes black PNGs and says it succeeded.
@@ -20,8 +21,8 @@
     The floor seed to capture. Fixed by default so two passes can be compared.
 
 .PARAMETER Only
-    Capture just one scene, by name: floor, darkness, chambers, combat,
-    characters, items, hub, organ, interface.
+    Capture just one scene, by name: menu, floor, darkness, chambers, combat,
+    characters, items, hub, organ, interface, world3d.
 #>
 param(
     [string]$OutputDir,
@@ -38,9 +39,11 @@ if (-not $OutputDir) {
     $OutputDir = Join-Path $RepoRoot "art_review\pass_$stamp"
 }
 
-# Ordered the way the game is: the floor you stand on, what hides it, the rooms
-# it is made of, what lives there, what you carry, and where you go afterwards.
+# Ordered the way the game is: the menu it opens on, the floor you stand on, what
+# hides it, the rooms it is made of, what lives there, what you carry, and where
+# you go afterwards.
 $scenes = [ordered]@{
+    menu       = "res://tools/capture_menu.tscn"
     floor      = "res://tools/capture_floor.tscn"
     darkness   = "res://tools/capture_darkness.tscn"
     chambers   = "res://tools/capture_chambers.tscn"
@@ -50,6 +53,7 @@ $scenes = [ordered]@{
     hub        = "res://tools/capture_hub.tscn"
     organ      = "res://tools/capture_organ.tscn"
     interface  = "res://tools/capture_interface.tscn"
+    world3d    = "res://tools/capture_world3d.tscn"
 }
 
 if ($Only) {
@@ -70,7 +74,7 @@ foreach ($name in $scenes.Keys) {
     New-Item -ItemType Directory -Force -Path $into | Out-Null
 
     $arguments = @("--path", $GameDir, $scenes[$name], "--", "--output-dir=$into")
-    if ($name -eq "floor" -or $name -eq "interface") {
+    if ($name -eq "floor" -or $name -eq "interface" -or $name -eq "world3d") {
         $arguments += "--seed=$Seed"
     }
 

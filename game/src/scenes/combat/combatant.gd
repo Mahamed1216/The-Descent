@@ -46,10 +46,16 @@ var _health: HealthPool
 var _stagger: StaggerMeter
 var _guard: GuardState
 
+## The guard this actor was authored with, kept so that putting a shield down gives
+## it back rather than leaving the actor guarding with a shield it no longer holds.
+var _own_block_profile: BlockProfile = null
+var _own_block_profile_taken: bool = false
+
 
 func _ready() -> void:
 	_health = HealthPool.new(health_capacity)
 	_stagger = StaggerMeter.new(stagger_threshold, stagger_decay, stagger_duration)
+	_take_own_block_profile()
 	if block_profile != null:
 		_guard = GuardState.new(block_profile)
 
@@ -73,6 +79,38 @@ func get_stagger() -> StaggerMeter:
 ## The guard, or [code]null[/code] for an actor that cannot block.
 func get_guard() -> GuardState:
 	return _guard
+
+
+## Guards with [param profile], as a shield in the off hand does, or with this
+## actor's own guard again when [param profile] is null.
+##
+## A new guard state rather than the old one retuned: a guard raised with a blade
+## and then carried on with a shield would keep the blade's parry timing for the
+## rest of that raise.
+func use_guard(profile: BlockProfile) -> void:
+	_take_own_block_profile()
+	var chosen: BlockProfile = profile if profile != null else _own_block_profile
+	if chosen == block_profile and (_guard != null or chosen == null):
+		return
+	block_profile = chosen
+	_guard = null if chosen == null else GuardState.new(chosen)
+
+
+## The guard this actor was authored with, which it guards with when nothing in its hand
+## gives it another. Null for an actor that cannot guard at all.
+func get_own_block_profile() -> BlockProfile:
+	_take_own_block_profile()
+	return _own_block_profile
+
+
+## Remembers the authored guard the first time anybody asks, which may be before
+## this node is ready: equipment composes during its own ready, and children are
+## made ready before their parent.
+func _take_own_block_profile() -> void:
+	if _own_block_profile_taken:
+		return
+	_own_block_profile_taken = true
+	_own_block_profile = block_profile
 
 
 ## Whether this actor can act right now.

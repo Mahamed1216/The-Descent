@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A trophy: carried home and sold, never worn. Its worth is weighed against the
+; room it takes and the weight it adds on the way out.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"knucklebones"
+display_name = "Knucklebones"
+description = "A handful of finger bones, worn smooth by somebody else's dice."
+family = &"trophy"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.2
+condition_range = Vector2(1, 1)
+value = 4

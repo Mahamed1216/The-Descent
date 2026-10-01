@@ -74,6 +74,10 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 		"grid_size": [definition.grid_size.x, definition.grid_size.y],
 		"weight": definition.weight,
 		"condition_range": [definition.condition_range.x, definition.condition_range.y],
+		# A trophy or a draught is never worn, and so never rolls a rarity or an
+		# affix. The server has to mint it the same way or the two disagree about
+		# what a skull is.
+		"wearable": definition.is_wearable(),
 	}
 
 	# What the server needs beyond the base, by kind. Only the fields it
@@ -96,6 +100,23 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 		# server cannot settle a run without it. Missed on the first pass: the
 		# charge count went over and the thing the charges are spent on did not.
 		row["protects_gear_on_death"] = relic.protects_gear_on_death
+	if definition is ShieldItem:
+		row["kind"] = "shield"
+	var trophy: TrophyItem = definition as TrophyItem
+	if trophy != null:
+		row["kind"] = "trophy"
+		# What it sells for, which is the whole of what a trophy is.
+		row["value"] = trophy.value
+	var draught: DraughtItem = definition as DraughtItem
+	if draught != null:
+		row["kind"] = "draught"
+		row["heal_ratio"] = draught.heal_ratio
+	if definition is SkeletonKeyItem:
+		row["kind"] = "skeleton_key"
+	var rope: RopeItem = definition as RopeItem
+	if rope != null:
+		row["kind"] = "rope"
+		row["climb_seconds"] = rope.climb_seconds
 	if not row.has("kind"):
 		row["kind"] = (
 			"weapon"
@@ -181,6 +202,7 @@ func _loot() -> Dictionary:
 						"count_min": entry.count_min,
 						"count_max": entry.count_max,
 						"guaranteed": entry.guaranteed,
+						"min_depth": entry.min_depth,
 					}
 				)
 			)
@@ -197,6 +219,11 @@ func _loot() -> Dictionary:
 			"rolls_max": table.rolls_max,
 			"rolls_per_depth": table.rolls_per_depth,
 			"affix_pool": pool,
+			# Gold is the game's soft currency and never the token. Exported so the
+			# server can one day mint it as it mints items; see decision 0019.
+			"gold_chance": table.gold_chance,
+			"gold_range": [table.gold_range.x, table.gold_range.y],
+			"gold_per_depth": table.gold_per_depth,
 		}
 	return {"tables": tables}
 
@@ -219,6 +246,9 @@ func _floors() -> Dictionary:
 			"container_count": config.container_count,
 			"enemy_count": config.enemy_count,
 			"locked_door_count": config.locked_door_count,
+			"gold_pile_count": config.gold_pile_count,
+			"gold_pile_range": [config.gold_pile_range.x, config.gold_pile_range.y],
+			"gold_pile_per_depth": config.gold_pile_per_depth,
 		}
 	return {"biomes": biomes}
 

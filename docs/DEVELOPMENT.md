@@ -201,6 +201,14 @@ test command intentionally points Godot's debugger at an unbound port so a
 parse error fails the run instead of dropping into an interactive debugger
 prompt that would hang CI.
 
+**Tests and tools never touch a player's saves.** The suite writes, corrupts and
+deletes saves on purpose, and the hub capture resets the profile to show an empty
+stash. Both used to do it in `user://saves`, the folder the game plays from, so every
+full run wiped the stash of whoever had been playing the build on the same machine.
+`SaveService` now uses `user://test_saves` whenever the process was started by
+GdUnit or with a scene under `res://tools/`, and `save_service_test.gd` holds it
+there.
+
 A new `class_name` is invisible to the test runner until the project is scanned,
 because global class names live in `game/.godot/global_script_class_cache.cfg`
 and headless test runs do not rebuild it. The symptom is
@@ -249,7 +257,7 @@ fails; it just stops failing at random.
 
 ## Looking at all of it at once
 
-Nine capture scenes cover the game between them. Running them one at a time is
+Eleven capture scenes cover the game between them. Running them one at a time is
 how a detail gets checked; running them together is how an inconsistency gets
 found, because a thing that looks right in its own capture can still be the only
 thing on the screen drawn in a different material.
@@ -260,12 +268,16 @@ thing on the screen drawn in a different material.
 .\scripts\capture_all.ps1 -Seed 4242         # a different floor
 ```
 
-Sixty seven images, in the order the game is: the floor you stand on, what hides
-it, the rooms it is made of, what lives there, the characters, what you carry, the
-hub, the organ bench, and what the interface tells the player on the floor (the
-torch in the hand, names over loot, the prompt, a locked door answering, the map and
-an item's description). The seed is fixed by default so two passes can be laid side
-by side.
+A hundred and two images on the default seed, in the order the game is: the menu it opens on and each of its
+panels, the floor you stand on, what hides it, the rooms it is made of, what lives
+there, the characters, what you carry, the hub and its quartermaster, the organ bench,
+what the interface tells the player on the floor (the torch in the hand from four
+sides, names over loot, the prompt, a locked door answering, the map, an item's
+description, gold and a crate, the crate broken open, and a climb up a rope), and the
+floor drawn in 3D (the darkness rules again, a creature's health bar and a lock on to it,
+furniture before and after it is searched, each kind of candle lit with the torch out, a
+shield carried and raised, and the menu Escape opens with the question abandoning asks).
+The seed is fixed by default so two passes can be laid side by side.
 
 **Every capture must run windowed.** A headless Godot renders nothing, so a headless
 capture writes black PNGs and reports success. The script never passes `--headless`
@@ -320,6 +332,62 @@ occluder segments, light radii, explored cells, and which entities are currently
 concealed. A wall that was never registered shows up there as a missing red
 line. The overlay removes itself from non-debug builds, because a key that
 reveals the level is a cheat once multiplayer exists.
+
+## The 3D view
+
+Floors are drawn in real time 3D; see
+[decision 0020](decisions/0020-the-floor-is-drawn-in-3d.md). The game itself is still
+played on its 2D plane, which goes on running underneath and is simply not drawn.
+`src/scenes/world3d/` draws it: `WorldView` builds and follows everything, `Architecture`
+builds the stone, `DoorView`, `LightView` and `CardView` stand in for doors, lights and
+everything else, and `VisionMask` carries the darkness. The pure pieces are in
+`src/domain/world3d/`, the shaders in `assets/shaders/world/`, and the surfaces in
+`assets/materials/`.
+
+**Switching views.** `descent/view/world_3d` in `project.godot` chooses the view. The
+test runner always draws in 2D unless a test sets `WorldView.forced = 1`, and resets it
+to `-1` after.
+
+**Looking at it.** Capture the 3D view at each darkness rule, and measure the lit room
+behind a shut door:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_world3d.tscn -- --output-dir=<folder> --seed=1234
+```
+
+It prints the brightness of the far room just past the doorway with the door shut and
+open. Shut must read 0.0000. The interface captures draw the 3D view too, since they
+load a real floor.
+
+**Painting surfaces.** `MaterialPainter` paints every surface in code:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_materials.gd
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game --import
+```
+
+`-- --only=flagstone` paints one. Their `.import` files keep mipmaps on; a texture
+imported without them shimmers as the camera moves.
+
+**Measuring.** `measure_render_cost.tscn` takes `--view=2d` to time the same floor in
+2D. On the Iris Xe it was built on, standing still, a 3D frame costs about 10.6 ms.
+
+Rules for anything added to the 3D view:
+
+- **Every material reads the mask.** Make them through `WorldMaterials`, never
+  directly: a material that does not read `vision.gdshaderinc` shows what the player
+  cannot see.
+- **No other light.** No sky, no ambient, no directional light. A light is a
+  `LightView` of a [Torch], which keeps its range to the torch's radius, or the
+  viewer's own glow and dark sight.
+- **What hides itself hides through [Concealable].** Its cards are drawn only while its
+  2D nodes are visible.
+- **Stone is cut away where it hides floor in sight**, never in a shadow pass. Ground
+  sets `cut_away` off.
+- **Cards are kept up to date only near the camera.** Kept for a whole floor, they cost
+  18 ms a frame.
 
 ## Looking at generated floors
 
@@ -524,30 +592,58 @@ The prototype room also measures whether light crosses a wall:
 `-- --no-overlay --probe` prints the brightness on both sides of a lit wall pair,
 and the far side must read 0.000.
 
-**The visibility pass is the frame, on a 48 room floor.** Measured on 25 September
-2026, walking room to room with the doors open, the running floor managed about 19
-frames a second. That was after the change below; it had been 13. One pass of the
-visibility controller, taken apart on the same floor, spent:
+**The visibility pass was the frame, on a 48 room floor, and is not any more.** It runs
+every time the player moves two pixels, so its cost is the cost of walking. On 25
+September 2026 the sight polygon alone took 116 ms a pass and the floor ran at about 19
+frames a second walking. Measured on 29 September with
+`tools/measure_visibility_cost.tscn`, which times each part of a pass at the entrance
+and a loot point in each room, a few steps at each:
 
-| Part | Mean |
-|---|---|
-| `VisibilityPolygon.compute`, the sight polygon | 116 ms |
-| `ExploredMap.mark_polygon`, map memory | 8.6 ms, all of it new ground |
-| `WallReveal.extend` | 6.1 ms |
-| Concealment for every creature and item | 2.0 ms |
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    res://tools/measure_visibility_cost.tscn -- --seed=1234 --places=16
+```
 
-The polygon already culls walls to the view distance. What costs is the method: a ray
-for every wall corner and a nudge either side of it, each tested against every wall
-left after the cull. That comes to more than a thousand rays against about two hundred
-walls, in GDScript, on every pass the player moves. Every pass while the player walks
-is that expensive. Making it cheaper is its own piece of work: native physics raycasts,
-a sweep that sorts corners once instead of casting against everything, or passes spread
-across frames.
+| Part | Before | Now |
+|---|---|---|
+| The sight polygon | 138 ms | 6.8 ms |
+| The whole field update | over 140 ms | 11.5 ms |
+| Map memory, per pass it runs | 16 ms, 108 ms worst | 3 ms, and once every 16 px |
 
-`VisionField` now keeps the lights that could reach anything in sight, once per
+It also casts the polygon the old way beside the new one and prints how many differ: it
+must say 0. Walking the floor with `measure_render_cost.tscn --walk` now runs at 63 to
+96 frames a second on integrated graphics, depending on the quality setting.
+
+What changed, all of it exact rather than approximate:
+
+- **Walls in slices.** A ray can only hit a wall whose ends lie either side of it as the
+  viewer sees them, so `VisibilityPolygon.sort_into_slices` sorts the walls into 360
+  slices of the turn by the arc each spans, and a ray is tested against its own slice.
+  Each slice is ordered nearest first, and a ray stops at the first wall that comes no
+  nearer than the hit it already has, since no hit on a wall can be closer than the wall.
+- **Lights keep what they can see.** `SightLines` is one point's walls, sorted that way.
+  `VisionField` makes one per light and keeps it while the light stands still and the
+  walls stay as they are, so deciding whether a point is lit is a line against a handful
+  of walls, and it stops at the first light that lights it.
+- **Walls in a grid.** `WallGrid` buckets the floor's walls once per change of walls, so
+  finding the walls near a point is a few cells rather than two thousand measurements.
+- **Wall reveal buckets its solids** per pass, so each end of a sight line asks only the
+  solids in its own cell.
+- **Map memory takes in what is in sight once every half cell** of movement, and on any
+  door or light change, rather than on every two pixel step.
+
+`tests/unit/sight_lines_test.gd` holds all of it to the plain method, every ray against
+every wall, on seeded random layouts. What is left of a walking frame is mostly drawing:
+ambient occlusion, which High quality adds, costs 3 to 5 ms a frame on integrated
+graphics, so a first run on such a machine starts at Medium (`Settings.first_settings`).
+The detailed character sheets cost nothing measurable: on 1 October, walking at High ran
+at 55 to 66 frames a second with them and 55 to 67 with them moved aside, one run
+straight after the other.
+
+`VisionField` also keeps the lights that could reach anything in sight, once per
 update, and tests points against those alone. That is what took the floor from 13
-frames to 19. Before it, every sample point of every creature and every cell of map
-memory was tested against every torch on the floor.
+frames to 19 before the slices. Before it, every sample point of every creature and
+every cell of map memory was tested against every torch on the floor.
 
 `tools/migrate_world_scale.gd` doubled the world for the move to 480x270 and
 again for the move to 960x540, and is kept as the record of what it changed. It
@@ -562,7 +658,9 @@ ever running it again.** See
 
 A character is drawn from one sheet at `assets/characters/<id>.png`: the player's
 is `player.png`, and a creature's is named after its definition's `id`. Nothing
-else has to be registered. A character with no sheet keeps the placeholder
+else has to be registered. When the detailed sheet of the same name is in
+`assets/characters/detail`, the world draws that instead; see
+[Detailed sheets](#detailed-sheets). A character with no sheet keeps the placeholder
 silhouette Phase 1 shipped, so the game stays playable while sheets arrive one at
 a time.
 
@@ -582,7 +680,7 @@ Generated pictures become frames through the cleanup pipeline:
 .\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
     --script res://tools/art/process_sprite.gd -- `
     --input=<folder of pictures> --id=<character> --height=<pixels> `
-    --keep=<#rrggbb,...>
+    --keep=<#rrggbb,...> --detail=4
 ```
 
 The folder holds one picture per pose, named `<pose>_<facing>.png`, each holding
@@ -663,14 +761,44 @@ torch is the lit side wherever the torch is.
 
 The sheets in `assets/characters` are cut from the strips drawn from the elevated
 camera (see [decision 0017](decisions/0017-characters-are-drawn-from-the-elevated-camera.md)),
-with these arguments to `process_sprite.gd`:
+with these arguments to `process_sprite.gd`. A relative `--input` is read from `game/`,
+hence the `../`:
 
 ```text
---input=art_review/strips_high         --id=player           --height=64
---input=art_review/strips_high_rattler --id=skeleton_rattler --height=52 --keep=#f2b859
---input=art_review/strips_high_warrior --id=skeleton_warrior --height=60 --keep=#94d1e6
---input=art_review/strips_high_hulk    --id=bone_hulk        --height=88 --keep=#f26652
+--input=../art_review/strips_high         --id=player           --height=64 --detail=4
+--input=../art_review/strips_high_rattler --id=skeleton_rattler --height=52 --detail=4 --keep=#f2b859
+--input=../art_review/strips_high_warrior --id=skeleton_warrior --height=60 --detail=4 --keep=#94d1e6
+--input=../art_review/strips_high_hulk    --id=bone_hulk        --height=88 --detail=4 --keep=#f26652
 ```
+
+### Detailed sheets
+
+The world is drawn in 3D, and a pixel figure in it reads as a sprite pasted onto a
+rendered room, so every character is drawn from a **detailed sheet** instead
+([decision 0022](decisions/0022-characters-are-drawn-from-detailed-sheets.md)).
+`--detail=4` cuts it beside the pixel sheet, into `assets/characters/detail/<id>.png`:
+the same pictures at four times the size, on cells exactly four times the pixel sheet's,
+with every figure on the same feet. `DetailFrames` does the cutting. It cuts the
+background and trims as the pixel frames are, then **unmattes** the figure: the pixels
+within two of its edge are a blend of the figure and the white it was generated on, and
+are split back into the figure's colour and how much of the pixel it covered. Left in,
+that blend is a pale line round the figure against a dark floor. Then it scales smoothly
+on the pixel frame's own scale and brightens over the pixel frames' range. No palette, no
+shades, no hard edge, no outline.
+
+The pixel sheet stays exactly as it was, and is still what a character is measured from:
+the hands the torch is held in, which poses are drawn (a compressed sheet cannot be read
+back) and the normal map the detailed sheet is lit through, which lines up with it at a
+quarter of the size. So a pixel sheet is never cut again without its detailed sheet, and
+`character_detail_test.gd` fails when the two stop lining up.
+
+`CharacterArt.attach` draws a detailed sheet at a quarter of its size with linear,
+mipmapped filtering. `CardView` takes each card's sampling from the node it stands for,
+so the character's card is drawn by `card_smooth.gdshader` and everything still painted
+as pixel art keeps `card.gdshader`. Both include `card_body.gdshaderinc`. The detailed
+sheets are imported VRAM compressed (BC7, `compress/high_quality=true`) with mipmaps:
+about 69 MB on the graphics card for the four characters. Set that on a new sheet's
+`.import` file before committing it; the test checks it.
 
 The eye level strips in `art_review/strips*` without `_high` are what those were
 drawn from, and are kept as the source of every pose.
@@ -847,6 +975,171 @@ creature, an item or a trap. Memory holds only cells that were lit or seen in th
 by eyes that need no light, so a dark room glimpsed through a doorway is not on it.
 The floor keeps running while the map is open. See
 [decision 0018](decisions/0018-the-map-remembers-only-what-was-seen.md).
+
+### Loot, supplies and gold
+
+**Crates and barrels are containers.** A prop whose `PropDefinition` has a
+`loot_table` is built as a `LootCrate` rather than a sprite. The same fields say:
+
+- how much of a beating it takes (`toughness`);
+- what it looks like once emptied (`spent_art`, painted by `PropPainter`);
+- what the prompt calls it (`noun`).
+
+The interact key prises it open with a creak. Blows break it, loudly, through a
+`HitBody` on the new `breakable` physics layer, which the player's swing looks at as
+well as at creatures. Either way it is the same seeded roll, so choosing between
+them is choosing who hears you. Emptied, it stops blocking and shows its broken art.
+
+**Items that are never worn** say so through `ItemDefinition.is_wearable()`. The slot
+enum is saved as a number and may only be appended to, so there is no "none" slot:
+
+- `TrophyItem` is bones and skulls, worth `value` gold to the quartermaster.
+- `DraughtItem` heals a share of health.
+- `SkeletonKeyItem` and `RopeItem` are the quartermaster's supplies.
+
+The loadout refuses all of them. `ItemFactory` rolls them always Common and never
+with an affix, and the server's `rollItem` does the same from the exported `wearable`
+flag.
+
+**Shields** (`ShieldItem`) go in the off hand and carry a `guard`: a `BlockProfile`
+that replaces the actor's own through `Combatant.use_guard` while held, and a
+`block_move_multiplier` for how fast the carrier moves with it raised. The off hand
+is where a torch goes, which is the bible's trade: with a shield in it the torch is in
+the bag, and F and G say so rather than lighting or planting it (`Player.shield`). A
+lantern straps on and burns beside a shield. `HeldShield` draws the shield on the
+player from its item icon, at the side and raised in front while guarding, because the
+character sheet has no shield frames and its guard pose raises the sword.
+
+**Every run is issued one Healing Draught**, placed in the bag's last free cell by
+`RunProvisions`. It is marked `issued`, and settlement hands issued items back rather
+than banking them or counting them lost, so a draught given out every run cannot be
+piled up in a stash. Equipment arms a player who brought nothing by asking
+`CarriedLoadout.chosen_items()`, which leaves the issued draught out. **Q** drinks
+(`Supplies.drink`): 75% of health, refused at full health, and the issued draught goes
+first.
+
+**The belt** is four slots on keys **1**-**4** (`quick_1` to `quick_4`, rebindable).
+A slot holds a kind of item rather than an item: its key uses the first of that kind in
+the pack (`Supplies.use_kind`), the lent draught first. What each slot holds is kept in
+the settings (`GameSettings.belt`, `Settings.set_belt_slot`), like a key binding, since
+nothing about it is anything the game has to trust. It starts with the draught and the
+rope, and shows on the hud with how many of each are left.
+
+**Gold** is the game's soft currency and never the token; see
+[decision 0019](decisions/0019-gold-is-a-soft-currency-beside-the-token.md). It comes
+from three places:
+
+- loose `GoldPile`s the generator lays on loot points the urns did not take;
+- each loot table's `gold_chance` and `gold_range`, rolled from the source's own
+  stream so it never moves an item roll;
+- selling to the quartermaster.
+
+A pile is labelled "Gold (N)" like any loot and goes into `CarriedLoadout.gold`.
+Gold is banked at the gate and lost with a death. The hub's `StorePanel` sells the
+`quartermaster.tres` stock and buys what is dropped on its sell box. The rules are
+in `Store`.
+
+The player's `Supplies` component uses what is in the bag: draughts, skeleton keys
+and ropes. The **skeleton key** is spent by a locked door the player lacks the key
+for. The
+**rope** (**X**) climbs out from anywhere after its `climb_seconds` standing still.
+A step or a blow brings the player down, the rope creaks on the noise bus every
+second, and reaching the top settles the run as an extraction.
+
+### Furniture that holds something
+
+Sarcophagi, tombs, weapon racks and benches, armour stands, potion shelves and bone niches
+are searched with the interact key; see
+[decision 0021](decisions/0021-loot-rows-can-start-deeper.md). Any prop becomes searchable
+by giving its `PropDefinition` a `loot_table`, a `spent_art` (a region laid out in
+`PropPainter.LAYOUT` and painted by `SpentPropPainter`), a `noun` and a `verb`. Give it a
+`toughness` as well and it breaks under blows like a crate; leave it at nought and it is
+stone, still in the way once searched.
+
+A loot row's `min_depth` is the shallowest floor it drops on. After changing a loot table,
+run `tools/export_schemas.gd` so the server rolls from the same content, and run the
+server's roll tests (`npx vitest run test/roll.test.ts` in `services/game-api`).
+
+### Candles a player can light
+
+A prop with `lightable` set, `flames` where its flames burn and a `light_radius`, is built
+as a `LightableProp`. With a burning torch or lantern the interact key lights it: its flames
+burn and a real light spreads round it that the darkness system counts, showing the room
+and the player in it alike. The interact key snuffs it again. Candelabra and the candles
+standing on the floor are lightable. A light burns as high as its `flames` are painted
+(`PropDefinition.flame_height`), in the 3D view and in the plane the darkness works in, so
+there is no height to set by hand.
+
+### Blood and bones
+
+`FloorDressing` lays stains and remains over every room from the floor's seed, as much as
+the room template's `decal_density` says and of the kind its `stains` says. It is only
+what a floor looks like: nothing in it is loot or cover. `DecalPainter` paints the stain
+shapes, which each stain is coloured as it is laid:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/art/paint_materials.gd -- --only=stains
+```
+
+Drawn in the 3D view only, by `DressingView`, and masked like the floor under them.
+
+### Health bars over creatures
+
+`CreatureBars` draws a bar over every creature that is hurt or fighting, and never over one
+the darkness hides or one that is dead. Creatures join the `creature` group for it.
+
+### Locking on
+
+The `lock_on` action (middle mouse or **T**) locks the player on to the visible creature
+best in front of them within `LockOn.REACH`, and pressing it again lets go. While locked,
+`Player.get_facing_vector` points straight at the target, so swings and the guard go where
+the player is looking, and the sprite turns to it whichever way they move. The lock lets
+go when the target dies, gets beyond `LockOn.HOLD`, or is hidden by the darkness: a lock
+that tracked something unseen would point the player at it. `LockMarker` draws brackets
+round the target on the interface layer.
+
+### The pack
+
+`InventoryScreen` is laid out like Diablo's: `PaperDoll` (a box per slot, shaped like a
+body, with a faint shape of what goes in an empty one), the bag, the belt (`BeltView`),
+and `GearSheet`'s stats on the right, which add up the gear and have no attributes. E on a
+draught or a rope in the pack uses it; the right button asks first, puts on anything
+wearable in the bag and takes off anything worn; a number key over a draught or a rope
+puts that kind on that belt slot. What using something says is shown on the pack, since
+the hud is behind it. The pack does not pause the floor.
+
+### The menu in a run
+
+Escape on the floor, with the pack and the map shut, opens `RunMenu`: resume, the settings
+(the main menu's `SettingsPanel`), or abandon the run. Nothing pauses: the floor is shared
+in PvPvE, and the player stands in the dark with their hands down while it is open.
+Abandoning asks first and is settled as `RunOutcome.ABANDONED`, which is a loss exactly as
+a death is: only extraction brings anything home, so a menu can never be a way out with
+the loot.
+
+### The main menu and settings
+
+The game starts on the main menu (`src/scenes/ui/main_menu.tscn`): Play and the stash lead
+to the camp, and Settings and Party open over the menu. Escape in the camp unpacks the bag
+back into the stash and returns to the menu, and refuses if the stash has no room.
+
+The `Settings` autoload reads `settings.json` from `SaveService.save_dir` at start, applies
+it and saves every change, so tests and tools never touch the player's settings. Keys a
+player rebinds replace the ones in `project.godot` for that action, and every prompt reads
+the input map, so a rebound key shows everywhere. Tests that change settings put the
+defaults back in `after_test`, or they change the keys for every suite after them.
+
+`GameSettings.from_dictionary` is the only way a settings file gets in, and a file edited
+by hand cannot hurt the game: a value of the wrong kind or out of range falls back to its
+default, and a binding for an action a player may not rebind is dropped.
+
+Party invitations are closed: they need multiplayer, which is Phase 11 of the roadmap.
+
+The menu and every panel are captured by `tools/capture_menu.tscn`
+(`.\scripts\capture_all.ps1 -Only menu`). The menu's crypt is drawn from the floor's own
+pieces in `MenuBackdrop`, and the panels are held to fitting their words by
+`test_every_word_on_the_panels_fits_inside_them`.
 
 ### Fire, and anything else that glows
 

@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
 
+; Three candles standing on the flagstones, painted unlit. A player carrying a burning light
+; can light them, and snuff them again; lit, they are a real light, small and low.
+
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
 
 [resource]
@@ -7,3 +10,7 @@ script = ExtResource("1_prop")
 id = &"candles"
 footprint = Rect2(0, 0, 0, 0)
 mounted = false
+noun = "candles"
+lightable = true
+flames = Array[Vector2]([Vector2(-6, -16), Vector2(1, -22), Vector2(8, -14)])
+light_radius = 160.0

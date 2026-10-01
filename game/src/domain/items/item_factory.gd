@@ -25,6 +25,16 @@ static func roll(
 	if definition == null:
 		return instance
 
+	# Something that is never worn has no rarity to speak of and no affix to carry:
+	# a Legendary skull or a Keen draught would be a stat line on a thing that has
+	# no stats. It is always common, and always plain.
+	if not definition.is_wearable():
+		instance.rarity = ItemRarity.Tier.COMMON
+		instance.condition = definition.roll_condition(rng.derive("condition"))
+		instance.provenance.found_on_depth = depth
+		instance.provenance.found_in_seed = rng.get_seed()
+		return instance
+
 	instance.rarity = rarity
 	var band: RarityBand = null if table == null else table.band_for(rarity)
 

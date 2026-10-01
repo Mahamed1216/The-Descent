@@ -85,10 +85,24 @@ func _settle() -> void:
 	await get_tree().physics_frame
 
 
-func _placements() -> Array[Dictionary]:
+## What the builder makes of [param definition], asked in the order it asks: candles a
+## player can light, furniture that holds something, or a plain prop.
+static func _kind_of(definition: PropDefinition) -> StringName:
+	if definition.lightable:
+		return &"lightable"
+	if definition.holds_loot():
+		return &"container"
+	return &"plain"
+
+
+## Every prop placement on the floor the builder makes into [param kind], and where its
+## room is. Plain dressing by default.
+func _placements(kind: StringName = &"plain") -> Array[Dictionary]:
 	var placements: Array[Dictionary] = []
 	for room in _plan.rooms:
 		for placement in room.definition.prop_points:
+			if _kind_of(placement.definition) != kind:
+				continue
 			placements.append({"placement": placement, "origin": _plan.cell_origin(room.cell)})
 	return placements
 
@@ -115,6 +129,42 @@ func test_every_placed_prop_is_built_where_its_template_puts_it() -> void:
 		assert_str(painted.resource_path).is_equal(FloorBuilder.PROP_ATLAS)
 		# Lit through its normal map, like the floor it stands on.
 		assert_bool(LitTexture.has_normals(sprite.texture)).is_true()
+
+
+func test_a_crate_or_a_barrel_is_built_as_a_container_where_its_template_puts_it() -> void:
+	# Playtesting found every crate a picture of a crate: nothing opened it and a
+	# sword went straight through it.
+	var placements: Array[Dictionary] = _placements(&"container")
+	assert_int(placements.size()).is_greater(0)
+	assert_int(_built.containers.size()).is_equal(placements.size())
+	await _settle()
+	for index in placements.size():
+		var placement: PropPlacement = placements[index]["placement"]
+		var crate: LootCrate = _built.containers[index]
+		assert_vector(crate.global_position).is_equal(
+			placements[index]["origin"] + placement.position
+		)
+		assert_object(crate.loot_table).is_same(placement.definition.loot_table)
+		assert_int(crate.source_id).is_equal(index)
+		assert_str(String(crate.drawn_art())).is_equal(String(placement.definition.id))
+		# Solid until it is opened, and struck like anything else in the way.
+		var centre: Vector2 = placements[index]["origin"] + placement.footprint().get_center()
+		assert_array(_solid_at(centre)).contains([crate.get_node("Footprint")])
+
+
+func test_candles_are_built_to_be_lit_where_their_template_puts_them() -> void:
+	# Playtesting found candelabra that were only pictures of candles nobody could light.
+	var placements: Array[Dictionary] = _placements(&"lightable")
+	assert_int(placements.size()).is_greater(0)
+	assert_int(_built.lightables.size()).is_equal(placements.size())
+	for index in placements.size():
+		var placement: PropPlacement = placements[index]["placement"]
+		var candles: LightableProp = _built.lightables[index]
+		assert_vector(candles.global_position).is_equal(
+			placements[index]["origin"] + placement.position
+		)
+		# Unlit until a player brings a flame to them.
+		assert_bool(candles.is_lit()).is_false()
 
 
 func test_a_blocking_prop_stops_bodies_and_dressing_does_not() -> void:

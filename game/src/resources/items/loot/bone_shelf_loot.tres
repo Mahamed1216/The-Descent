@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+; A niche of the dead: skulls and knucklebones, and a hulk's jawbone deep down.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_10imt"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_wk3vc"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="3_kjxn7"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/rattler_skull.tres" id="4_v1is2"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/hulk_jawbone.tres" id="5_2oivg"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="6_w8rwy"]
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="7_rd7jd"]
+
+[sub_resource type="Resource" id="Resource_0df0a"]
+script = ExtResource("2_wk3vc")
+definition = ExtResource("3_kjxn7")
+weight = 3.0
+count_max = 2
+
+[sub_resource type="Resource" id="Resource_5uayo"]
+script = ExtResource("2_wk3vc")
+definition = ExtResource("4_v1is2")
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_f582a"]
+script = ExtResource("2_wk3vc")
+definition = ExtResource("5_2oivg")
+weight = 0.5
+min_depth = 3
+
+[resource]
+script = ExtResource("7_rd7jd")
+entries = Array[ExtResource("2_wk3vc")]([SubResource("Resource_0df0a"), SubResource("Resource_5uayo"), SubResource("Resource_f582a")])
+nothing_weight = 1.5
+rolls_max = 2
+rolls_per_depth = 0.2
+rarity_table = ExtResource("6_w8rwy")
+gold_chance = 0.25
+gold_range = Vector2i(2, 10)

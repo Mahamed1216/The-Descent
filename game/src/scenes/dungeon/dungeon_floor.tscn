@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/dungeon/dungeon_floor.gd" id="1_floor"]
 [ext_resource type="PackedScene" path="res://src/scenes/player/player.tscn" id="2_player"]
@@ -11,6 +11,9 @@
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
 [ext_resource type="Script" path="res://src/scenes/ui/floor_labels.gd" id="10_floor_labels"]
 [ext_resource type="Script" path="res://src/scenes/ui/map_screen.gd" id="11_map"]
+[ext_resource type="Script" path="res://src/scenes/ui/creature_bars.gd" id="12_bars"]
+[ext_resource type="PackedScene" path="res://src/scenes/ui/run_menu.tscn" id="13_run_menu"]
+[ext_resource type="Script" path="res://src/scenes/ui/lock_marker.gd" id="14_lock_marker"]
 
 [node name="DungeonFloor" type="Node2D"]
 y_sort_enabled = true
@@ -43,6 +46,22 @@ unique_name_in_owner = true
 position_smoothing_enabled = false
 
 [node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="CreatureBars" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("12_bars")
+
+[node name="LockMarker" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("14_lock_marker")
 
 [node name="FloorLabels" type="Control" parent="Hud"]
 unique_name_in_owner = true
@@ -83,3 +102,5 @@ text = "floor"
 
 [node name="InventoryScreen" parent="." instance=ExtResource("7_inventory")]
 unique_name_in_owner = true
+
+[node name="RunMenuLayer" parent="." instance=ExtResource("13_run_menu")]

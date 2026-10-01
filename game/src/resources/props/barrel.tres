@@ -1,9 +1,17 @@
-[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+; A container as well as furniture: opened with the interact key, or broken with a
+; weapon, it gives up what is in it once and stays broken.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/barrel_loot.tres" id="2_loot"]
 
 [resource]
 script = ExtResource("1_prop")
 id = &"barrel"
 footprint = Rect2(-14, -10, 28, 10)
 mounted = false
+loot_table = ExtResource("2_loot")
+toughness = 18.0
+spent_art = &"barrel_broken"
+noun = "barrel"

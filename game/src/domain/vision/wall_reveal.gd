@@ -36,6 +36,14 @@ const NO_SPAN: Vector2 = Vector2(-1.0, -1.0)
 
 const NO_SOLID: int = -1
 
+## Side of the grid the solids near the viewer are bucketed into, in pixels. A sight
+## line's end asks only the solids in its own cell, since it has to lie on a solid to be
+## carried through it.
+const BUCKET: float = 64.0
+
+## Returned for a cell no solid reaches, so the lookup allocates nothing.
+const EMPTY_BUCKET: Array = []
+
 
 ## [param polygon] with the solids its sight lines end on added to it.
 ##
@@ -66,8 +74,10 @@ static func extend(
 	exits.resize(count)
 	var owners: PackedInt32Array = PackedInt32Array()
 	owners.resize(count)
+	var buckets: Dictionary = _bucket(nearby)
 	for index in count:
-		owners[index] = _solid_entered(origin, polygon[index], nearby)
+		var candidates: Array = buckets.get(_cell_of(polygon[index]), EMPTY_BUCKET)
+		owners[index] = _solid_entered(origin, polygon[index], nearby, candidates)
 		exits[index] = polygon[index]
 		if owners[index] != NO_SOLID:
 			exits[index] = _exit_point(origin, polygon[index], nearby[owners[index]])
@@ -122,8 +132,12 @@ static func ray_span(origin: Vector2, direction: Vector2, rect: Rect2) -> Vector
 
 
 ## Index into [param solids] of the solid the sight line to [param point] enters
-## there, or [constant NO_SOLID].
-static func _solid_entered(origin: Vector2, point: Vector2, solids: Array[Rect2]) -> int:
+## there, or [constant NO_SOLID]. Only [param candidates] are asked: the solids bucketed
+## where the point is, in the order [param solids] holds them, so a tie goes the way it
+## would have asking them all.
+static func _solid_entered(
+	origin: Vector2, point: Vector2, solids: Array[Rect2], candidates: Array
+) -> int:
 	var offset: Vector2 = point - origin
 	var distance: float = offset.length()
 	if distance <= Occlusion.ENDPOINT_EPSILON:
@@ -132,7 +146,7 @@ static func _solid_entered(origin: Vector2, point: Vector2, solids: Array[Rect2]
 	var direction: Vector2 = offset / distance
 	var best: int = NO_SOLID
 	var best_exit: float = distance
-	for index in solids.size():
+	for index: int in candidates:
 		var rect: Rect2 = solids[index]
 		# Cheap rejection first: the point must at least be on this rectangle.
 		if not rect.grow(ENTRY_TOLERANCE).has_point(point):
@@ -150,6 +164,30 @@ static func _solid_entered(origin: Vector2, point: Vector2, solids: Array[Rect2]
 			best_exit = span.y
 			best = index
 	return best
+
+
+## Which of [param solids] reach each grid cell, grown by the entry tolerance so a point
+## just outside a solid still finds it, as cell to indices in ascending order.
+static func _bucket(solids: Array[Rect2]) -> Dictionary:
+	var buckets: Dictionary = {}
+	for index in solids.size():
+		var grown: Rect2 = solids[index].grow(ENTRY_TOLERANCE)
+		var first: Vector2i = _cell_of(grown.position)
+		var last: Vector2i = _cell_of(grown.end)
+		for y in range(first.y, last.y + 1):
+			for x in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(x, y)
+				if not buckets.has(cell):
+					buckets[cell] = []
+				# An Array rather than a packed one: a packed array is a value, so appending
+				# through the dictionary would append to a copy.
+				var list: Array = buckets[cell]
+				list.append(index)
+	return buckets
+
+
+static func _cell_of(point: Vector2) -> Vector2i:
+	return Vector2i((point / BUCKET).floor())
 
 
 static func _exit_point(origin: Vector2, point: Vector2, rect: Rect2) -> Vector2:

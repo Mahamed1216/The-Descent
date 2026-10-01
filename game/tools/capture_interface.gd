@@ -48,11 +48,16 @@ func _run() -> void:
 	var plan: FloorPlan = _floor.get("_plan")
 	var built: FloorBuilder.Built = _floor.get("_built")
 
-	# The torch in the hand, from the front and from behind.
+	# The torch in the hand, from the front, from behind and side on both ways, the
+	# last two because west is east mirrored and so are the fingers round the handle.
 	player.facing = Facing.Direction.SOUTH
 	await _capture("01_torch_in_hand")
 	player.facing = Facing.Direction.NORTH
 	await _capture("02_torch_facing_away")
+	player.facing = Facing.Direction.EAST
+	await _capture("02b_torch_facing_east")
+	player.facing = Facing.Direction.WEST
+	await _capture("02c_torch_facing_west")
 	player.facing = Facing.Direction.SOUTH
 
 	# A body's worth of loot a tile apart, so the names have to stack.
@@ -102,6 +107,34 @@ func _run() -> void:
 	map.set_open(true)
 	await _capture("06_map")
 	map.set_open(false)
+
+	# Gold and a crate beside the player, then the crate broken open, then a climb.
+	player.global_position = plan.entrance_position
+	player.facing = Facing.Direction.SOUTH
+	var pile: GoldPile = load("res://src/scenes/items/gold_pile.tscn").instantiate()
+	pile.setup(34)
+	_floor.get_node("%Geometry").add_child(pile)
+	pile.global_position = player.global_position + Vector2(-44.0, 30.0)
+	var placement: PropPlacement = PropPlacement.new()
+	placement.definition = load("res://src/resources/props/crate.tres")
+	placement.position = player.global_position + Vector2(64.0, 20.0)
+	var crate: LootCrate = load("res://src/scenes/interactables/loot_crate.tscn").instantiate()
+	crate.position = placement.position
+	crate.setup(placement, LitTexture.load_from(PropPainter.ATLAS))
+	_floor.get_node("%Geometry").add_child(crate)
+	await _capture("08_gold_and_a_crate")
+	crate.take_blow(DamagePacket.new(crate.definition.toughness, DamageType.Kind.BLUNT, 0.0))
+	await _capture("09_crate_broken_open")
+
+	var rope: ItemInstance = ItemInstance.new(
+		load("res://src/resources/items/supplies/climbing_rope.tres")
+	)
+	player.get_node("Equipment").try_pick_up(rope)
+	player.get_supplies().start_climbing()
+	for _step in 150:
+		player.get_supplies().process_climb(Vector2.ZERO, 1.0 / 60.0)
+	await _capture("10_climbing_out")
+	player.get_supplies().stop_climbing("")
 
 	# An item's description in the pack.
 	var screen: InventoryScreen = _floor.get_node("%InventoryScreen")

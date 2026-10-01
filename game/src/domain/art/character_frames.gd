@@ -111,13 +111,22 @@ static func cell_of(pose: StringName, facing: StringName, frame: int) -> Vector2
 ## A sheet lit through a normal map arrives as a [CanvasTexture]. Its frames are cut
 ## from it whole, so each frame carries its normals, and what is drawn is read from the
 ## picture inside it.
-static func build(sheet: Texture2D, cell: Vector2i) -> SpriteFrames:
+##
+## Or from [param drawn_from], cut into [param drawn_cell] sized frames, when that is
+## given: a detailed sheet is compressed for the graphics card and cannot be read back,
+## and the pixel sheet it was cut beside holds exactly the same poses.
+static func build(
+	sheet: Texture2D, cell: Vector2i, drawn_from: Image = null, drawn_cell: Vector2i = Vector2i.ZERO
+) -> SpriteFrames:
 	var frames: SpriteFrames = SpriteFrames.new()
 	frames.remove_animation(&"default")
 	var painted: Texture2D = sheet
 	if sheet is CanvasTexture:
 		painted = (sheet as CanvasTexture).diffuse_texture
-	var drawn: Image = painted.get_image() if painted != null else null
+	var drawn: Image = drawn_from
+	var probe_cell: Vector2i = drawn_cell if drawn_from != null else cell
+	if drawn == null and painted != null:
+		drawn = painted.get_image()
 
 	for facing in FACINGS:
 		for pose: StringName in POSES.keys():
@@ -130,7 +139,7 @@ static func build(sheet: Texture2D, cell: Vector2i) -> SpriteFrames:
 			# borrows the idle of its own facing. Half a sheet then reads as a
 			# character who has not learnt to swing rather than one who vanishes
 			# mid-swing.
-			var source: StringName = pose if _is_drawn(drawn, pose, facing, cell) else &"idle"
+			var source: StringName = pose if _is_drawn(drawn, pose, facing, probe_cell) else &"idle"
 			for frame in frames_in(source):
 				var atlas: AtlasTexture = AtlasTexture.new()
 				atlas.atlas = sheet
@@ -157,9 +166,10 @@ static func sheet_size(cell: Vector2i) -> Vector2i:
 	return Vector2i(cell.x * COLUMNS, cell.y * rows())
 
 
-## Where a cell is drawn from, for a sprite whose origin is the character's feet.
-static func sprite_offset(cell: Vector2i) -> Vector2:
-	return Vector2(-float(cell.x) * 0.5, -float(cell.y - FOOT_MARGIN))
+## Where a cell is drawn from, for a sprite whose origin is the character's feet. A sheet
+## drawn [param detail] times the size has its margin under the feet that much larger.
+static func sprite_offset(cell: Vector2i, detail: int = 1) -> Vector2:
+	return Vector2(-float(cell.x) * 0.5, -float(cell.y - FOOT_MARGIN * detail))
 
 
 ## The cell size a sheet of [param size] is cut into.

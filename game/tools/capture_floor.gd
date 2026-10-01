@@ -34,6 +34,9 @@ func _ready() -> void:
 func _run() -> void:
 	DisplayServer.window_set_size(WINDOW_SIZE)
 	DirAccess.make_dir_recursive_absolute(_output_dir)
+	# A layout is judged from above, whole, and only the 2D camera zooms out to show it.
+	# The 3D view has captures of its own in `capture_world3d`.
+	WorldView.forced = 0
 
 	RunState.start_run(_seed)
 	_floor = load(FLOOR_SCENE).instantiate()

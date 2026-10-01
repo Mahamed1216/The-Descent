@@ -441,6 +441,26 @@ static func _place_contents(plan: FloorPlan, config: FloorConfig, rng: Determini
 	for filled in mini(config.container_count, container_slots.size()):
 		plan.rooms[container_slots[filled][0]].containers.append(container_slots[filled][1])
 
+	# Loose gold on the loot points the containers left, in the order the shuffle
+	# already put them in. Amounts come from a stream of their own, so adding gold
+	# moved nothing that was placed before it.
+	var gold_rng: DeterministicRng = rng.derive("gold")
+	var first_free: int = mini(config.container_count, container_slots.size())
+	var last_pile: int = mini(first_free + config.gold_pile_count, container_slots.size())
+	for pile in range(first_free, last_pile):
+		var room: FloorPlan.PlacedRoom = plan.rooms[container_slots[pile][0]]
+		room.gold_piles.append(container_slots[pile][1])
+		room.gold_amounts.append(_gold_amount(config, plan.depth, gold_rng))
+
+
+## How much gold one loose pile holds at [param depth].
+static func _gold_amount(config: FloorConfig, depth: int, rng: DeterministicRng) -> int:
+	var low: int = maxi(1, mini(config.gold_pile_range.x, config.gold_pile_range.y))
+	var high: int = maxi(low, maxi(config.gold_pile_range.x, config.gold_pile_range.y))
+	var base: int = rng.next_int(low, high)
+	var deeper: float = 1.0 + config.gold_pile_per_depth * float(maxi(0, depth - 1))
+	return maxi(1, roundi(float(base) * deeper))
+
 
 static func _resolve_positions(plan: FloorPlan) -> void:
 	var entrance: FloorPlan.PlacedRoom = plan.rooms[plan.entrance_index]

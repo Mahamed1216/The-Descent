@@ -29,6 +29,10 @@ var bag: InventoryGrid
 var worn: Loadout
 var safe_box: InventoryGrid
 
+## Gold picked up on this run, carried like everything else in the bag: banked at
+## the gate and gone with a death. Never the token; see decision 0019.
+var gold: int = 0
+
 
 func _init(
 	bag_width: int = 10,
@@ -51,6 +55,20 @@ func all_items() -> Array[ItemInstance]:
 	for placement in safe_box.get_placements():
 		if placement.item != null:
 			items.append(placement.item)
+	return items
+
+
+## Everything the player brought, leaving out what the run itself handed them.
+##
+## Whether a run came with a loadout of its own is asked of this rather than of
+## [method all_items]: the draught every run is issued is in the bag before anyone
+## has chosen anything, and a run carrying nothing but that has still chosen
+## nothing.
+func chosen_items() -> Array[ItemInstance]:
+	var items: Array[ItemInstance] = []
+	for item in all_items():
+		if not item.issued:
+			items.append(item)
 	return items
 
 
@@ -85,6 +103,7 @@ func clear() -> void:
 	bag.clear()
 	worn.clear()
 	safe_box.clear()
+	gold = 0
 
 
 func to_dictionary() -> Dictionary:
@@ -92,6 +111,7 @@ func to_dictionary() -> Dictionary:
 		"bag": bag.to_dictionary(),
 		"worn": worn.to_dictionary(),
 		"safe_box": safe_box.to_dictionary(),
+		"gold": gold,
 	}
 
 
@@ -105,4 +125,5 @@ static func from_dictionary(
 	carried.bag = InventoryGrid.from_dictionary(data.get("bag", {}), catalogue)
 	carried.safe_box = InventoryGrid.from_dictionary(data.get("safe_box", {}), catalogue)
 	carried.worn.from_dictionary(data.get("worn", {}), catalogue)
+	carried.gold = maxi(0, int(data.get("gold", 0)))
 	return carried

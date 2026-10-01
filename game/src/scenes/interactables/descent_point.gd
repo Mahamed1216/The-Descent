@@ -32,6 +32,12 @@ func _ready() -> void:
 	_visual.queue_redraw()
 
 
+## The floor the stairs take up, in world pixels, for stairs standing at [param at]: the
+## same rectangle as their shape, which rises north from the node.
+static func footprint(at: Vector2) -> Rect2:
+	return Rect2(at + Vector2(-SIZE.x * 0.5, -SIZE.y), SIZE)
+
+
 ## Whether these stairs have already been taken.
 func is_used() -> bool:
 	return _used

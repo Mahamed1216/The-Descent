@@ -91,12 +91,14 @@ func can_unlock() -> bool:
 ## A locked door is still offered as a target rather than skipped, so pressing the
 ## button on it answers instead of doing nothing: a door that ignores you reads as
 ## broken, and one that says it is locked reads as a lock.
-func get_prompt(_actor: Node) -> String:
+func get_prompt(actor: Node) -> String:
 	if not closed:
 		return "Close"
 	if not locked:
 		return "Open"
-	return "Unlock" if can_unlock() else "Locked"
+	if can_unlock():
+		return "Unlock"
+	return "Unlock with a skeleton key" if _carries_skeleton_key(actor) else "Locked"
 
 
 ## What the door says when it will not open, in words a player can act on.
@@ -113,6 +115,15 @@ func refusal() -> String:
 ## stays carried, so a route once opened stays open for the rest of the run.
 func _on_interact(actor: Node) -> void:
 	if closed and not can_unlock():
+		# A skeleton key bought above ground turns any lock once, and breaks in it.
+		var supplies: Supplies = _supplies_of(actor)
+		if supplies != null and supplies.spend_skeleton_key():
+			locked = false
+			closed = false
+			Log.info("Door", "%s opened with a skeleton key" % name)
+			if actor.has_method("tell"):
+				actor.call("tell", "The skeleton key turns, and snaps in the lock.")
+			return
 		Log.info("Door", "%s is locked" % name)
 		if actor != null and actor.has_method("tell"):
 			actor.call("tell", refusal())
@@ -123,6 +134,19 @@ func _on_interact(actor: Node) -> void:
 		locked = false
 		Log.info("Door", "%s unlocked with %s" % [name, key_id])
 	closed = not closed
+
+
+func _carries_skeleton_key(actor: Node) -> bool:
+	var supplies: Supplies = _supplies_of(actor)
+	return supplies != null and supplies.carries_skeleton_key()
+
+
+## What [param actor] carries to use on the way, if it carries anything: a player
+## does, and anything else that tries a door does not.
+func _supplies_of(actor: Node) -> Supplies:
+	if actor == null or not actor.has_method("get_supplies"):
+		return null
+	return actor.call("get_supplies") as Supplies
 
 
 func _build_nodes() -> void:

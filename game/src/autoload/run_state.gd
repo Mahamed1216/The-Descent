@@ -50,6 +50,7 @@ func start_run(seed_value: int, entry: CarriedLoadout = null) -> void:
 	phase = Phase.IN_RUN
 	run_id = "%d-%d" % [seed_value, Time.get_ticks_usec()]
 	carried = entry if entry != null else CarriedLoadout.new()
+	RunProvisions.issue(carried, load(RunProvisions.DRAUGHT) as ItemDefinition)
 	_keys_held.clear()
 	_rng = DeterministicRng.new(seed_value)
 	Log.info("RunState", "run started with seed %d" % seed_value)

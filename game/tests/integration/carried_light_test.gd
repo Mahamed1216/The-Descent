@@ -10,6 +10,7 @@ const PLAYER_SCENE: String = "res://src/scenes/player/player.tscn"
 const FLOOR_SCENE: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 const TORCH: StringName = &"pitch_torch"
 const LANTERN: StringName = &"bone_lantern"
+const BUCKLER: StringName = &"bone_buckler"
 
 var _floor: Node2D
 
@@ -204,6 +205,70 @@ func test_losing_every_light_leaves_the_player_in_the_dark() -> void:
 		. override_failure_message("the light kept burning with nothing equipped to burn")
 		. is_false()
 	)
+
+
+# --- The hand a shield takes ---------------------------------------------------
+
+
+func test_a_shield_in_the_off_hand_leaves_no_torch_to_light_or_put_down() -> void:
+	# Playtesting found a torch burning in the shield hand. Equipping the shield put the
+	# torch in the bag, and the light lit itself again at a keypress anyway.
+	var player: Player = await _enter_floor()
+	var torch: Torch = player.get_torch()
+	var told: Array[String] = []
+	player.told.connect(func(text: String) -> void: told.append(text))
+
+	player.get_node("Equipment").get_loadout().equip(ItemSlot.Slot.OFFHAND, _item(BUCKLER))
+	assert_object(player.shield).is_not_null()
+	assert_object(player.light_item).is_null()
+	assert_bool(torch.lit).is_false()
+	assert_bool(player.has_free_hand()).is_false()
+
+	player.toggle_torch()
+	(
+		assert_bool(torch.lit)
+		. override_failure_message("a torch lit in the hand holding a shield")
+		. is_false()
+	)
+	assert_array(told).contains(["Your off hand holds the bone buckler."])
+	# Nothing drawn in the hand: no torch, no flame.
+	assert_str(String(torch.carried_icon)).is_empty()
+	assert_array(torch.drawn_fixtures()).is_empty()
+
+	player.drop_or_take_torch()
+	assert_bool(player.is_carrying_torch()).is_true()
+	assert_int(told.size()).is_equal(2)
+
+
+func test_a_lantern_burns_beside_a_shield_and_stays_strapped_on() -> void:
+	# What the lantern is for: the shield and a light at once.
+	var player: Player = await _enter_floor()
+	var loadout: Loadout = player.get_node("Equipment").get_loadout()
+	loadout.equip(ItemSlot.Slot.OFFHAND, _item(BUCKLER))
+	loadout.equip(ItemSlot.Slot.LIGHT, _item(LANTERN))
+	assert_str(String(player.light_item.id)).is_equal(String(LANTERN))
+
+	player.toggle_torch()
+	assert_bool(player.get_torch().lit).is_true()
+	var told: Array[String] = []
+	player.told.connect(func(text: String) -> void: told.append(text))
+	player.drop_or_take_torch()
+	(
+		assert_bool(player.is_carrying_torch())
+		. override_failure_message("a lantern strapped to the body was put down")
+		. is_true()
+	)
+	assert_array(told).contains(["The bone lantern is strapped on."])
+
+
+func test_a_torch_set_down_can_be_taken_up_again_under_a_lantern() -> void:
+	# Setting a light down is what a lantern cannot do; taking one back up is not.
+	var player: Player = await _enter_floor()
+	player.drop_or_take_torch()
+	assert_bool(player.is_carrying_torch()).is_false()
+	player.get_node("Equipment").get_loadout().equip(ItemSlot.Slot.LIGHT, _item(LANTERN))
+	player.drop_or_take_torch()
+	assert_bool(player.is_carrying_torch()).is_true()
 
 
 # --- The light the game holds, not just the one on screen -----------------------

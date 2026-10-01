@@ -234,7 +234,7 @@ static func pad(source: Image, margin: int) -> Image:
 ## a dark background would lose the shield.
 static func cut_background(source: Image) -> Image:
 	var image: Image = _copy(source)
-	var background: Color = _background_colour(image)
+	var background: Color = background_of(image)
 	if background.a <= 0.0:
 		return image
 
@@ -719,8 +719,9 @@ static func harden(source: Image, threshold: float = SOLID_ALPHA) -> Image:
 	return image
 
 
-## The colour the four corners agree on, or nothing if they do not.
-static func _background_colour(image: Image) -> Color:
+## The colour a picture was generated against, which [method cut_background] clears: the
+## colour its four corners agree on, or nothing if they do not.
+static func background_of(image: Image) -> Color:
 	if image.get_width() < 2 or image.get_height() < 2:
 		return Color(0, 0, 0, 0)
 

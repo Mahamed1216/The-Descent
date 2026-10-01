@@ -12,6 +12,7 @@ import { loadCatalogue, type Catalogue } from '../src/content/catalogue.js';
 import { Rng } from '../src/content/rng.js';
 import {
   AFFIX_STAT,
+  RARITY_COMMON,
   isValidCombination,
   rollItem,
   rollLoot,
@@ -91,6 +92,20 @@ describe('the same seed mints the same item', () => {
 });
 
 describe('what a rolled item may be', () => {
+  it('is always common and plain when it is never worn', () => {
+    // A trophy or a draught has no stats for a rarity or an affix to change. The
+    // game mints them the same way, so the two agree about what a skull is.
+    for (const id of ['rattler_skull', 'hulk_jawbone', 'healing_draught']) {
+      expect(catalogue.items.get(id)?.wearable, id).toBe(false);
+      for (let seed = 1; seed <= 40; seed += 1) {
+        const item = rollItem(catalogue, id, 6, [...catalogue.affixes.keys()], new Rng(seed));
+        expect(item.rarity, `${id} seed ${seed}`).toBe(RARITY_COMMON);
+        expect(item.affixes, `${id} seed ${seed}`).toEqual([]);
+      }
+    }
+    expect(catalogue.items.get('iron_sword')?.wearable).toBe(true);
+  });
+
   it('stays inside its band and its base', () => {
     const sword = catalogue.items.get('iron_sword');
     expect(sword).toBeDefined();
@@ -226,5 +241,25 @@ describe('what a loot source yields', () => {
 
   it('refuses a table nobody exported', () => {
     expect(() => rollLoot(catalogue, 'dragon_hoard', 1, new Rng(1))).toThrow(/no such loot table/);
+  });
+
+  it('never yields a row above the floor it starts on', () => {
+    // Plate is only on armour stands from the third floor down.
+    const deepOnly = new Set(
+      (catalogue.loot.get('armour_stand_loot')?.entries ?? [])
+        .filter((entry) => entry.minDepth > 1)
+        .map((entry) => entry.definition),
+    );
+    expect(deepOnly.size).toBeGreaterThan(0);
+    let deepFound = 0;
+    for (let seed = 1; seed <= 400; seed += 1) {
+      for (const item of rollLoot(catalogue, 'armour_stand_loot', 1, new Rng(seed))) {
+        expect(deepOnly.has(item.definition)).toBe(false);
+      }
+      for (const item of rollLoot(catalogue, 'armour_stand_loot', 4, new Rng(seed))) {
+        if (deepOnly.has(item.definition)) deepFound += 1;
+      }
+    }
+    expect(deepFound).toBeGreaterThan(0);
   });
 });

@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+; An armour stand: leathers from the first floor, the grave shield from the second, and
+; plate only from the third.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_gs7yb"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="2_y4dqx"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="3_vpevw"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="4_d64if"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="5_bbdba"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="6_vedek"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="7_i3pae"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="8_hgrw2"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/assassin_hood.tres" id="9_2jeo5"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/assassin_jerkin.tres" id="10_s455f"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/assassin_leggings.tres" id="11_gy8x8"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_hood.tres" id="12_amu52"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_jerkin.tres" id="13_xg7an"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_bracers.tres" id="14_urun2"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/bone_buckler.tres" id="15_2l87p"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/grave_shield.tres" id="16_glpe0"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_helm.tres" id="17_qs4ls"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_cuirass.tres" id="18_q5btk"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_greaves.tres" id="19_h4heq"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_gauntlets.tres" id="20_sy3tw"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="21_4lxm0"]
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="22_4p7ra"]
+
+[sub_resource type="Resource" id="Resource_uo5at"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("9_2jeo5")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_x7tva"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("10_s455f")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_fhxs0"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("11_gy8x8")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_q5fns"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("12_amu52")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_0cq6f"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("13_xg7an")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_bstx3"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("14_urun2")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_6mry1"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("15_2l87p")
+
+[sub_resource type="Resource" id="Resource_afqth"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("16_glpe0")
+min_depth = 2
+
+[sub_resource type="Resource" id="Resource_7jnb8"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("17_qs4ls")
+min_depth = 3
+
+[sub_resource type="Resource" id="Resource_ocvlv"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("18_q5btk")
+min_depth = 3
+
+[sub_resource type="Resource" id="Resource_1u041"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("19_h4heq")
+min_depth = 3
+
+[sub_resource type="Resource" id="Resource_w47ud"]
+script = ExtResource("8_hgrw2")
+definition = ExtResource("20_sy3tw")
+min_depth = 3
+
+[resource]
+script = ExtResource("22_4p7ra")
+entries = Array[ExtResource("8_hgrw2")]([SubResource("Resource_uo5at"), SubResource("Resource_x7tva"), SubResource("Resource_fhxs0"), SubResource("Resource_q5fns"), SubResource("Resource_0cq6f"), SubResource("Resource_bstx3"), SubResource("Resource_6mry1"), SubResource("Resource_afqth"), SubResource("Resource_7jnb8"), SubResource("Resource_ocvlv"), SubResource("Resource_1u041"), SubResource("Resource_w47ud")])
+nothing_weight = 0.8
+rolls_per_depth = 0.2
+affix_pool = Array[ExtResource("1_gs7yb")]([ExtResource("2_y4dqx"), ExtResource("3_vpevw"), ExtResource("4_d64if"), ExtResource("5_bbdba"), ExtResource("6_vedek"), ExtResource("7_i3pae")])
+rarity_table = ExtResource("21_4lxm0")
+gold_per_depth = 0.0

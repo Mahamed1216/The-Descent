@@ -162,7 +162,7 @@ Do not wipe valuable player items each season. Seasons introduce wings, monsters
 
 ---
 
-## Build status — 25 September 2026
+## Build status — 29 September 2026
 
 What actually exists, as distinct from what is designed above. Everything in the
 rest of this document that is not listed here is still a plan.
@@ -180,9 +180,25 @@ PvPvE target above rather than for one player. **Darkness is the real system**:
 a visibility polygon with line of sight, light radius, door state and explored
 memory, and unlit rooms stay black however close you stand.
 
-Everything is drawn by code at 960x540 with 32 pixel tiles and 64 pixel
-characters — tiles, props, fixtures, item icons, the interface font, and the
-character sheets. There is no hand-drawn asset anywhere in the game.
+**The floor is drawn in 3D.** Stone walls stand up out of worn flagstones, doors swing
+on their hinges, torches, braziers and sconces are real lights that throw shadows and
+stop at walls, and flames burn and bloom, all seen from above through a tilted camera
+that never turns. The game itself is still played on its 2D plane underneath, and the
+darkness rule holds three ways: no ambient light at all, every light kept to its game
+reach, and a mask drawn from the game's own sight polygon, so a lit room behind a shut
+door is black on screen. Stone that would hide floor the player can see dissolves.
+Creatures, loot and props stand in the 3D world as lit painted cards until they get
+models of their own. See decision 0020.
+
+**The cast is drawn as rendered figures.** The delver and every skeleton are drawn from
+detailed sheets: the same rendered figures the pixel sheets were cut from, at four times
+the size, in full colour, drawn smoothly and lit by the scene. They look like part of the
+rendered room rather than sprites pasted onto it. Loot, props and the torch in a hand
+are still pixel art. See decision 0022.
+
+Everything is drawn by code: the stone's surfaces, tiles, props, fixtures, item icons,
+the interface font, and the character sheets. The interface stays pixel art at 960x540.
+There is no hand-drawn asset anywhere in the game.
 
 **Light models what it falls on.** Every piece of art in the world has a normal map
 made from it, so a torch lights the side of a stone or a body that faces it and leaves
@@ -201,8 +217,56 @@ finds nothing says so. An item lying on the floor is drawn as itself and has its
 it in its rarity's colour when it is near, or when Alt is held; a name is never written
 over anything the darkness is hiding. In the pack, the item picked up or pointed at shows
 which part of the body it is for and what it does, from the numbers the game plays by. The
-carried torch is a small torch in the hand. M opens a map that starts blank and holds only
-what the player has seen lit, with no creature, loot or trap on it; see decision 0018.
+carried torch is a small torch held in the hand the sprite shows. M opens a map that
+starts blank and holds only what the player has seen lit, with no creature, loot or trap
+on it; see decision 0018.
+
+**Loot varies, and the furniture holds some of it.** Rattlers drop bones and scraps,
+warriors their shields, weapons and armour, and a hulk always leaves its jawbone. Crates
+and barrels open with the interact key or break under blows, and hold draughts and spare
+gear. Sarcophagi, tombs, weapon racks and tables, armour stands, and potion and bone shelves
+are searched rather than broken, and are drawn emptied once searched. What any of them
+holds depends on the floor: rarer finds are likelier deeper, and some of it, such as knight's
+plate or the Pallid Seal, is never found above the floor it starts on; see decision 0021.
+Shields take the off hand, so a shield and a torch are a choice. Every run is issued a
+Healing Draught that Q drinks for three quarters of the player's health.
+
+**The floor answers the player, and looks fought over.** A creature in a fight shows its
+health over it, and only while the player can see it. Candelabra and candles stand unlit
+until a player brings a flame to them, and then light the room like any other fire. Blood
+and old bones lie on the flagstones, thickest in the rooms a template marks as bloody, and
+only where there is light and sight to see them by.
+
+**The game opens on a menu.** A candlelit crypt behind the game's name, and the way into
+everything: play, the stash and quartermaster, the party, the settings, and quit. The
+settings change the window, the frame rate, whether the floor is drawn in 3D and how well,
+the sound, and every key a player uses, and are kept as soon as they are chosen. The party
+shows its four places and says plainly that inviting a friend waits for multiplayer, which
+is Phase 11 and not built.
+
+**Escape in a run opens a menu that does not pause anything.** Resume, the settings, or
+abandon the run. The floor is shared in PvPvE, so it keeps going while the menu is open,
+and abandoning is settled exactly as a death: only extraction brings loot out.
+
+**The pack is Diablo's, without the attributes.** The gear is worn on a doll of slots, the
+bag sits beside it, and a panel adds up what the gear gives: its blows, the guard, the
+armour, what it costs and the light. There are no stats to put points into, because a
+delver is what they wear. Draughts and ropes are used straight from the pack, and a belt
+of four slots on the number keys uses them in a fight.
+
+**A shield is held, and it takes the hand a torch would.** It is drawn on the player and
+raised in front of them to guard, and while it is in the off hand there is no torch in
+hand to light; a lantern strapped on is what lets a delver have both.
+
+**The player can lock on.** A key turns the player to the creature in front of them and
+keeps them facing it, so swings and the guard go straight at it while they circle, back
+off or strafe. The lock lets go when the creature dies, gets away, or goes dark.
+
+**Gold is the game's own currency, and never the token.** It lies in piles on the floor,
+drops from bodies and containers, and comes from selling trophies and gear to the
+quartermaster in the hub. It is carried at risk and banked at the gate. The quartermaster
+sells draughts, skeleton keys that open any one locked door, and climbing ropes that get a
+player out from anywhere after six seconds standing still. See decision 0019.
 
 ### Built and proven, but the game does not use most of it yet
 
@@ -222,7 +286,7 @@ enforced by database constraints.
 is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
 chooses one provider for the session. Set `DESCENT_API_URL` and the server
 prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,226-test Godot suite runs and what `CLAUDE.md`
+offline, which is how the 1,424-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
 
 That is the *whole* of what the client sends today. `RunState` and `Profile`
@@ -251,12 +315,13 @@ re-roll, read somebody else's stash. Every one is refused.
 
 ### Known gaps, and they are the interesting ones
 
-**There is no way to earn currency.** The extraction reward was removed because
+**There is no way to earn the token.** The extraction reward was removed because
 a hard-capped supply cannot fund a faucet, and the things meant to replace it —
 contracts, bounties and the marketplace — do not exist. A new player today has
-loot and no coin, which means repair, insurance, torch upgrades and surgery are
-all unreachable. **This is the single biggest gap between the current build and
-a playable economy.**
+loot, gold and no coin. Gold buys supplies from the quartermaster, but repair,
+insurance, torch upgrades and surgery are priced in coin and are still unreachable.
+Whether any of them should take gold instead is the owner's call (decision 0019).
+**This is still the biggest gap between the current build and a playable economy.**
 
 **Re-rolling exists on the server and has no interface.** The act is written,
 priced and capped at two per item — enforced in the service *and* by a database
@@ -275,6 +340,14 @@ decided on the player's machine. The server owning outcomes means a modified
 client cannot create an item or alter a balance, but it can still claim a
 container it never walked to. That buys time, not value — the loot for a run is
 decided before the client can ask for any of it. Closing the rest is Phase 11.
+
+**The server does not know the furniture holds anything.** Its manifest of what a floor
+can pay out counts the generator's urns and creatures, and rolls every container on the
+urn table. Crates and barrels, and now the searchable furniture, are placed by the room
+templates and have tables of their own, so the manifest must learn them, with their tables
+and the depths their rows start at, before containers are claimed through the server. It
+is harmless today only because the client does not claim loot through the server yet;
+wiring that up (item 1 below) has to include it.
 
 **No wallet login yet.** Phase 10. Accounts are device-based for development,
 and an account with no wallet is currently admitted — the flag that allows it is
@@ -299,6 +372,9 @@ driven end to end over HTTP by hand. What is missing is the client half:
   `GameApi.set_session`, with the refresh token in the OS keyring;
 - `RunState` calling `/v1/runs`, `/claims`, `/descend`, `/extract`, `/die` and
   `/abandon` instead of deciding those itself;
+- the server's floor manifest taught the template-placed containers (crates,
+  barrels and the searchable furniture) and their own tables, which it does not
+  know about yet;
 - `Profile` reading `/v1/stash` and proposing placements to
   `/v1/stash/placements` instead of owning the stash;
 - `SaveService` demoted to a cache, which its docstring already claims it is.

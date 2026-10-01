@@ -34,7 +34,11 @@ const BUILD: String = "0.0.1"
 ## v5 added the re-roll count, so the two-per-item cap survives a save. A v4
 ## item has spent none, which is the only thing that can honestly be assumed
 ## about an item from before re-rolls existed.
-const SAVE_FORMAT_VERSION: int = 5
+##
+## v6 added gold, banked on the profile and carried by a run, and marked the items a
+## run is issued rather than finds. A v5 profile has no gold, because there was none
+## to earn, and none of its items was issued, because nothing was.
+const SAVE_FORMAT_VERSION: int = 6
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

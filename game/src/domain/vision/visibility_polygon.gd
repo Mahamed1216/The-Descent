@@ -14,6 +14,12 @@ extends RefCounted
 ## to the wall behind it, which is what makes a corridor open up as the viewer
 ## steps into it.
 ##
+## A ray can only hit a wall whose ends lie either side of it as the viewer sees them,
+## so the walls are first sorted into slices of the turn by the arc each spans, and
+## each ray is tested against its own slice alone. The rays and their hits are exactly
+## what they were; only the walls a ray could never have reached go untested. Against
+## every nearby wall, a pass while the player walked cost over a hundred milliseconds.
+##
 ## The result is star shaped around the origin and sorted by angle, which is what
 ## lets [method contains_in_sweep] find the wedge a point is in by binary search.
 
@@ -28,6 +34,42 @@ const DEFAULT_BOUNDARY_RAYS: int = 48
 ## Points closer together than this are merged, to keep the polygon small.
 const MERGE_DISTANCE: float = 0.1
 
+## How many slices of the turn around the viewer the walls are sorted into, so a ray
+## is only tested against the walls in its own slice; see [method compute].
+const SLICES: int = 360
+
+## How far past its ends a wall's slices reach, in radians: far more than any rounding
+## between a ray's angle and the direction it is cast in, so no ray can miss a wall it
+## would have hit.
+const SLICE_MARGIN: float = 0.002
+
+## A wall closer to the viewer than this, in pixels, spans no clean arc around them, and
+## is tested by every ray rather than sorted into slices.
+const TOUCHING: float = 0.5
+
+## How finely walls are ordered by how near they come, in pixels. Ordering by a rounded
+## distance lets one fast sort do it; a ray only gives up on the walls after one that
+## comes nearer than its hit by more than this, so the rounding can never hide a wall.
+const ORDER_STEP: float = 1.0 / 16.0
+
+## Room for a wall's index below its distance in one sort key: more walls than any floor
+## has near one point.
+const WALL_KEY: float = 65536.0
+
+
+## The walls around one viewer, sorted by the slices of the turn each one spans: slice
+## [code]k[/code]'s walls are [code]indices[starts[k]][/code] up to
+## [code]indices[starts[k + 1]][/code], as indices into the segment list, nearest first.
+## Walls touching the viewer are in [member everywhere]. [member near] holds how close
+## each wall comes to the viewer, which no hit on that wall can be closer than.
+class Slices:
+	extends RefCounted
+
+	var starts: PackedInt32Array = PackedInt32Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	var everywhere: PackedInt32Array = PackedInt32Array()
+	var near: PackedFloat32Array = PackedFloat32Array()
+
 
 ## Returns the visible region around [param origin], clipped to
 ## [param max_radius].
@@ -40,17 +82,61 @@ static func compute(
 	if max_radius <= 0.0:
 		return PackedVector2Array()
 
-	var nearby: PackedVector2Array = Occlusion.cull_to_radius(origin, segments, max_radius)
-	var angles: PackedFloat32Array = _gather_angles(origin, nearby, boundary_rays)
+	var lines: SightLines = SightLines.around(origin, segments, max_radius)
+	var walls: PackedVector2Array = lines.walls()
+	var slices: Slices = lines.slices()
+	var angles: PackedFloat32Array = _gather_angles(origin, walls, boundary_rays)
 	angles.sort()
 	angles = _without_duplicates(angles)
 
 	var hits: PackedVector2Array = PackedVector2Array()
-	for angle in angles:
+	hits.resize(angles.size())
+	var per_radian: float = float(SLICES) / TAU
+	for ray in angles.size():
+		var angle: float = angles[ray]
 		var direction: Vector2 = Vector2.RIGHT.rotated(angle)
-		var hit: float = Occlusion.ray_hit_distance(origin, direction, nearby, max_radius)
-		var distance: float = max_radius if hit < 0.0 else minf(hit, max_radius)
-		hits.append(origin + direction * distance)
+		var nearest: float = Occlusion.NO_HIT
+		if not slices.everywhere.is_empty():
+			nearest = _nearest_in(
+				origin,
+				direction,
+				walls,
+				slices.everywhere,
+				0,
+				slices.everywhere.size(),
+				max_radius,
+				nearest,
+				PackedFloat32Array()
+			)
+		# The same walk as [method nearest_hit], written out: this runs for every ray of
+		# every sweep, and calling through to it cost more than the walk itself.
+		var slice: int = clampi(floori((wrapf(angle, -PI, PI) + PI) * per_radian), 0, SLICES - 1)
+		for index in range(slices.starts[slice], slices.starts[slice + 1]):
+			var wall: int = slices.indices[index]
+			var closest: float = slices.near[wall]
+			if (
+				closest > max_radius + ORDER_STEP
+				or (nearest >= 0.0 and closest > nearest + ORDER_STEP)
+			):
+				break
+			var a: Vector2 = walls[wall * 2]
+			var edge: Vector2 = walls[wall * 2 + 1] - a
+			var denominator: float = direction.cross(edge)
+			if absf(denominator) < Occlusion.PARALLEL_EPSILON:
+				continue
+			var offset: Vector2 = a - origin
+			var along_ray: float = offset.cross(edge) / denominator
+			if (
+				along_ray < 0.0
+				or along_ray > max_radius
+				or (nearest >= 0.0 and along_ray >= nearest)
+			):
+				continue
+			var along_edge: float = offset.cross(direction) / denominator
+			if along_edge >= 0.0 and along_edge <= 1.0:
+				nearest = along_ray
+		var distance: float = max_radius if nearest < 0.0 else minf(nearest, max_radius)
+		hits[ray] = origin + direction * distance
 	hits = _sorted_by_bearing(origin, hits, angles)
 
 	var polygon: PackedVector2Array = PackedVector2Array()
@@ -155,6 +241,156 @@ static func contains_in_sweep(
 		# holds only the ray itself out to its further end.
 		return offset.length() <= maxf(inner.distance_to(origin), outer.distance_to(origin))
 	return point_side * origin_side >= 0.0
+
+
+## Which slice of the turn a ray cast at [param angle] lies in.
+static func slice_of(angle: float) -> int:
+	var turn: float = (wrapf(angle, -PI, PI) + PI) / TAU
+	return clampi(floori(turn * float(SLICES)), 0, SLICES - 1)
+
+
+## Sorts [param segments] into the slices of the turn around [param origin] that each
+## one spans, with [constant SLICE_MARGIN] either side.
+##
+## A wall seen from a point it does not touch spans less than half a turn, the shorter
+## arc between its two ends, so it goes into the slices that arc covers. Two passes: one
+## counting how many walls each slice holds, so the list can be laid out in one flat
+## array, and one filling it, nearest wall first, so a ray can stop once the walls left
+## are all further than what it has hit.
+static func sort_into_slices(origin: Vector2, segments: PackedVector2Array) -> Slices:
+	var slices: Slices = Slices.new()
+	var count: int = segments.size() / 2
+	var firsts: PackedInt32Array = PackedInt32Array()
+	var lasts: PackedInt32Array = PackedInt32Array()
+	firsts.resize(count)
+	lasts.resize(count)
+	slices.near.resize(count)
+	var sizes: PackedInt32Array = PackedInt32Array()
+	sizes.resize(SLICES)
+	var per_radian: float = float(SLICES) / TAU
+	# How near each wall comes and which wall it is, in one number a plain sort puts in
+	# order: the distance in steps of [constant ORDER_STEP], then the wall's index.
+	var order: PackedFloat64Array = PackedFloat64Array()
+
+	for wall in count:
+		var a: Vector2 = segments[wall * 2]
+		var b: Vector2 = segments[wall * 2 + 1]
+		var closest: float = origin.distance_to(
+			Geometry2D.get_closest_point_to_segment(origin, a, b)
+		)
+		slices.near[wall] = closest
+		if closest < TOUCHING:
+			slices.everywhere.append(wall)
+			firsts[wall] = 0
+			lasts[wall] = -1
+			continue
+		order.append(floorf(closest / ORDER_STEP) * WALL_KEY + float(wall))
+		var from: float = (a - origin).angle()
+		var span: float = wrapf((b - origin).angle() - from, -PI, PI)
+		if span < 0.0:
+			from += span
+			span = -span
+		firsts[wall] = floori((from - SLICE_MARGIN + PI) * per_radian)
+		lasts[wall] = floori((from + span + SLICE_MARGIN + PI) * per_radian)
+		for slice in range(firsts[wall], lasts[wall] + 1):
+			sizes[posmod(slice, SLICES)] += 1
+
+	slices.starts.resize(SLICES + 1)
+	var running: int = 0
+	for slice in SLICES:
+		slices.starts[slice] = running
+		running += sizes[slice]
+	slices.starts[SLICES] = running
+	slices.indices.resize(running)
+	var cursor: PackedInt32Array = slices.starts.duplicate()
+	order.sort()
+	for key in order:
+		var wall: int = int(fposmod(key, WALL_KEY))
+		for slice in range(firsts[wall], lasts[wall] + 1):
+			var at: int = posmod(slice, SLICES)
+			slices.indices[cursor[at]] = wall
+			cursor[at] += 1
+	return slices
+
+
+## Distance along [param direction] to the nearest wall in slice [param slice] of
+## [param slices], or to one touching the viewer, within [param max_distance]; or
+## [constant Occlusion.NO_HIT]. The same test as [method Occlusion.ray_hit_distance],
+## written out in the loop because it runs for every ray against every wall it could hit.
+static func nearest_hit(
+	origin: Vector2,
+	direction: Vector2,
+	segments: PackedVector2Array,
+	slices: Slices,
+	slice: int,
+	max_distance: float
+) -> float:
+	var nearest: float = _nearest_in(
+		origin,
+		direction,
+		segments,
+		slices.everywhere,
+		0,
+		slices.everywhere.size(),
+		max_distance,
+		Occlusion.NO_HIT,
+		PackedFloat32Array()
+	)
+	return _nearest_in(
+		origin,
+		direction,
+		segments,
+		slices.indices,
+		slices.starts[slice],
+		slices.starts[slice + 1],
+		max_distance,
+		nearest,
+		slices.near
+	)
+
+
+## The nearer of [param nearest] and the nearest hit on the walls [param walls] names from
+## [param first] up to [param end], walked in place rather than copied out.
+##
+## Given [param near], how close each wall comes, the walls are taken to be nearest first,
+## and the walk stops at the first wall that comes no nearer than the hit already found,
+## or than the furthest a hit may be: no hit on it or on any wall after it can be closer.
+static func _nearest_in(
+	origin: Vector2,
+	direction: Vector2,
+	segments: PackedVector2Array,
+	walls: PackedInt32Array,
+	first: int,
+	end: int,
+	max_distance: float,
+	nearest: float,
+	near: PackedFloat32Array
+) -> float:
+	var ordered: bool = not near.is_empty()
+	for index in range(first, end):
+		var wall: int = walls[index]
+		if ordered:
+			var closest: float = near[wall]
+			if closest > max_distance + ORDER_STEP:
+				break
+			if nearest >= 0.0 and closest > nearest + ORDER_STEP:
+				break
+		var a: Vector2 = segments[wall * 2]
+		var edge: Vector2 = segments[wall * 2 + 1] - a
+		var denominator: float = direction.cross(edge)
+		if absf(denominator) < Occlusion.PARALLEL_EPSILON:
+			continue
+		var offset: Vector2 = a - origin
+		var along_ray: float = offset.cross(edge) / denominator
+		if along_ray < 0.0 or along_ray > max_distance:
+			continue
+		if nearest >= 0.0 and along_ray >= nearest:
+			continue
+		var along_edge: float = offset.cross(direction) / denominator
+		if along_edge < 0.0 or along_edge > 1.0:
+			continue
+		nearest = along_ray
+	return nearest
 
 
 ## Approximates a circle as a polygon, used to clip and to test view distance.

@@ -98,6 +98,11 @@ var stamina_cost_multiplier: float = 1.0
 ## The light being carried, driven by [Equipment]. Null means nothing is burning.
 var light_item: LightItem = null
 
+## The shield in the off hand, driven by [Equipment]. Null when that hand holds a light or
+## nothing at all. A torch and a shield want the same hand, so while this is set there is
+## no torch in hand to light or to put down.
+var shield: ShieldItem = null
+
 ## What the held weapon's own roll does to a blow, driven by [Equipment].
 ##
 ## Quality, affixes and condition all end up here. Without it the rarity ladder
@@ -136,6 +141,8 @@ var _charge_started_at: float = -1.0
 @onready var _sensor: Area2D = %InteractionSensor
 @onready var _attack_sensor: Area2D = %AttackSensor
 @onready var _combat: Combatant = %Combatant
+@onready var _supplies: Supplies = %Supplies
+@onready var _lock_on: LockOn = %LockOn
 
 
 func _ready() -> void:
@@ -153,6 +160,16 @@ func _ready() -> void:
 
 	_combat.died.connect(_on_died)
 	_combat.staggered.connect(func() -> void: _cancel_actions())
+	# A blow pulls a climber back down: a rope is a way out, not a way out of a fight.
+	_combat.hit_taken.connect(
+		func(_outcome: DefenceOutcome, _result: DamageResult) -> void:
+			_supplies.stop_climbing("You are pulled back down.")
+	)
+	# Both hands go to the rope, so whatever they were doing stops, the lock with it; and
+	# at the top, the player is out of the floor and nothing more is theirs to steer.
+	_supplies.climb_started.connect(_cancel_actions)
+	_supplies.climb_started.connect(_lock_on.release)
+	_supplies.climbed_out.connect(func() -> void: input_enabled = false)
 
 
 func _physics_process(delta: float) -> void:
@@ -171,6 +188,11 @@ func _physics_process(delta: float) -> void:
 
 	var steering: Vector2 = _read_steering()
 	var before: float = _stamina.get_current()
+
+	if _supplies.is_climbing():
+		velocity = Vector2.ZERO
+		_supplies.process_climb(steering, delta)
+		return
 
 	if _swing != null:
 		_process_swing(steering, delta)
@@ -196,19 +218,42 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled or not _combat.can_act():
 		return
+	# Both hands are on the rope. Letting go is the only thing a climber can do.
+	if _supplies.is_climbing() and not event.is_action_pressed("climb"):
+		return
 
+	var belt: int = _belt_slot_of(event)
 	if event.is_action_pressed("interact"):
 		interact()
+	elif belt != -1:
+		_supplies.use_kind(Settings.data.belt[belt])
 	elif event.is_action_pressed("torch_toggle"):
 		toggle_torch()
 	elif event.is_action_pressed("torch_drop"):
 		drop_or_take_torch()
+	elif event.is_action_pressed("drink"):
+		_supplies.drink()
+	elif event.is_action_pressed("lock_on"):
+		_lock_on.toggle()
+	elif event.is_action_pressed("climb"):
+		if _supplies.is_climbing():
+			_supplies.stop_climbing("You let go of the rope.")
+		else:
+			_supplies.start_climbing()
 	elif event.is_action_pressed("attack"):
 		# Charging begins on press. Which swing it becomes is decided on release,
 		# so a tap is a light slash and a hold commits to a heavy one.
 		_charge_started_at = _now()
 	elif event.is_action_released("attack"):
 		_release_swing()
+
+
+## What the player carries to get through a run and out of it: draughts, keys and
+## a rope. See [Supplies].
+func get_supplies() -> Supplies:
+	if _supplies == null:
+		_supplies = %Supplies
+	return _supplies
 
 
 ## Current stamina pool, shared by sprinting, dodging and combat.
@@ -260,8 +305,14 @@ func get_interaction_target() -> Node:
 	return _interaction_target
 
 
-## Unit vector for the direction currently faced.
+## Unit vector for the direction currently faced: straight at the creature locked on to
+## while there is one, rather than the nearest of the eight facings, so a swing and a
+## guard go where the player is looking.
 func get_facing_vector() -> Vector2:
+	if _lock_on != null and _lock_on.is_locked():
+		var aim: Vector2 = _lock_on.aim()
+		if aim != Vector2.ZERO:
+			return aim
 	return Facing.to_vector(facing)
 
 
@@ -301,6 +352,10 @@ func set_light_item(item: LightItem) -> void:
 
 	if item == null:
 		_torch.lit = false
+		# Stowed: the torch went into the bag when its hand was wanted for something
+		# else, so there is nothing in the hand to draw and nothing to burn.
+		_torch.carried_icon = &""
+		_torch.carried_flame = &""
 		return
 
 	_torch.radius = item.light_radius
@@ -312,9 +367,9 @@ func set_light_item(item: LightItem) -> void:
 	_torch.carried_flame = &"sconce_flame" if item.occupies_a_hand() else &""
 
 
-## Whether the light being carried leaves the offhand free.
+## Whether the offhand is free: no shield in it, and no light that needs holding.
 func has_free_hand() -> bool:
-	return light_item == null or not light_item.occupies_a_hand()
+	return shield == null and (light_item == null or not light_item.occupies_a_hand())
 
 
 ## Whether the torch is in hand rather than left somewhere.
@@ -327,9 +382,17 @@ func is_carrying_torch() -> bool:
 ## The design bible makes this a tradeoff rather than an upgrade: a lit torch
 ## shows you the room and shows the room where you are, so killing it instantly
 ## has to be available at all times.
+##
+## Only a light that is equipped burns. A torch put in the bag to free its hand for a
+## shield lit itself again at a keypress, which made the shield and the torch no choice
+## at all; now the key says why nothing happens.
 func toggle_torch() -> void:
-	if _torch != null:
-		_torch.toggle()
+	if _torch == null:
+		return
+	if light_item == null:
+		tell(_why_no_light())
+		return
+	_torch.toggle()
 
 
 ## Puts the torch down, or picks it back up.
@@ -340,14 +403,23 @@ func toggle_torch() -> void:
 func drop_or_take_torch() -> void:
 	if _torch == null or _torch_host == null:
 		return
+	# Nothing equipped to put down or to take back up: a shield has the hand, or the
+	# torch is in the bag.
+	if light_item == null:
+		tell(_why_no_light())
+		return
 
 	if is_carrying_torch():
+		# A lantern is strapped on, which is what it costs never to have to hold it.
+		if not light_item.can_be_placed:
+			tell("The %s is strapped on." % light_item.display_name.to_lower())
+			return
 		var where: Vector2 = _torch.global_position
 		_torch.reparent(_torch_host)
 		_torch.global_position = where
 		# Planted upright where the player stood, its foot on the floor below the
 		# light, rather than hanging in the air where the hand was.
-		_torch.hand = Vector2(0.0, -TORCH_OFFSET.y)
+		_torch.stand_on(-TORCH_OFFSET.y)
 		return
 
 	_torch.reparent(self)
@@ -381,6 +453,13 @@ func _hold_torch() -> void:
 		move_child(_torch, get_child_count() - 1)
 
 
+## Why there is no light to hold: a shield has the hand, or there is simply none.
+func _why_no_light() -> String:
+	if shield != null:
+		return "Your off hand holds the %s." % shield.display_name.to_lower()
+	return "You have no light to carry."
+
+
 ## Whether the carried light is drawn behind the body, for tests.
 func is_torch_behind() -> bool:
 	var visual: Node = get_node_or_null("Visual")
@@ -405,6 +484,14 @@ func interact() -> bool:
 		return false
 	_interaction_target.call("interact", self)
 	return true
+
+
+## Which belt slot's key [param event] presses, or -1.
+static func _belt_slot_of(event: InputEvent) -> int:
+	for index in GameSettings.BELT_SIZE:
+		if event.is_action_pressed(GameSettings.BELT_KEYS[index]):
+			return index
+	return -1
 
 
 func _read_steering() -> Vector2:
@@ -536,6 +623,7 @@ func _cancel_actions() -> void:
 
 func _on_died() -> void:
 	_cancel_actions()
+	_lock_on.release()
 	input_enabled = false
 	_set_state(State.DEAD)
 	Log.info("Player", "died on floor %d" % RunState.floor_number)
@@ -567,8 +655,8 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 		_stamina.drain(_cost(stamina_profile.sprint_cost_per_second) * delta)
 
 	var throttled: Vector2 = steering
-	if guarding and weapon != null:
-		throttled = steering * weapon.block_move_multiplier
+	if guarding:
+		throttled = steering * guard_move_multiplier()
 
 	velocity = MovementSolver.solve(
 		velocity,
@@ -586,6 +674,14 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 		_set_state(State.IDLE)
 	else:
 		_set_state(State.SPRINT if sprinting else State.WALK)
+
+
+## How fast the actor moves with its guard up, as a share of its pace: behind a shield by
+## the shield's measure, since the shield is what is held up; otherwise by the weapon's.
+func guard_move_multiplier() -> float:
+	if shield != null:
+		return shield.block_move_multiplier
+	return 1.0 if weapon == null else weapon.block_move_multiplier
 
 
 func _process_dodge(delta: float) -> void:
@@ -623,6 +719,11 @@ func _wants_to_sprint(steering: Vector2) -> bool:
 
 
 func _update_facing(steering: Vector2) -> void:
+	# Locked on, the player turns to the target whichever way they move, which is what
+	# lets them circle it, back away from it or strafe past it with their guard on it.
+	if _lock_on.is_locked():
+		facing = Facing.from_vector_stable(_lock_on.aim(), facing)
+		return
 	# Facing follows steering rather than velocity, so momentum from a dodge or
 	# a shove does not spin the character around.
 	if _dodge_seconds_left > 0.0 or steering == Vector2.ZERO:

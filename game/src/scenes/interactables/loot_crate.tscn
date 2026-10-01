@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/interactables/loot_crate.gd" id="1_crate"]
+[ext_resource type="Script" path="res://src/scenes/vision/concealable.gd" id="2_concealable"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_crate"]
+radius = 36.0
+
+[node name="LootCrate" type="Area2D"]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_crate")
+prompt = "Open"
+searched_prompt = "Empty"
+loot_kind = &"crate"
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -16)
+shape = SubResource("CircleShape2D_crate")
+
+[node name="Concealable" type="Node2D" parent="."]
+position = Vector2(0, -16)
+script = ExtResource("2_concealable")
+sample_radius = 22.0
+sample_ring_points = 4

@@ -17,6 +17,9 @@ extends Control
 ## rather than one smudge, and so the stack climbs round the player's body rather
 ## than covering it.
 
+## Everything that has a name written over it: items lying on the floor, and gold.
+const GROUP: StringName = &"floor_label"
+
 ## How near the player an item has to be for its name to show without the key, in
 ## world pixels. A few steps: far enough to decide whether to walk over, near enough
 ## that a room of loot is not a wall of words.
@@ -55,54 +58,63 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## Every item being shown that gets a name: near the player, or anywhere in sight
-## while the show-names key is held. Items the darkness is hiding are never in it.
-func visible_items() -> Array[GroundItem]:
+## Everything being shown that gets a name: near the player, or anywhere in sight
+## while the show-names key is held. Anything the darkness is hiding is never in it.
+##
+## Items and gold alike: whatever joins [constant GROUP] and answers
+## [code]get_label()[/code], [code]get_label_colour()[/code] and
+## [code]label_top()[/code], the height its art reaches above its origin.
+func visible_items() -> Array[Node2D]:
 	var every: bool = (
 		InputMap.has_action(&"show_labels") and Input.is_action_pressed(&"show_labels")
 	)
-	var shown: Array[GroundItem] = []
-	for node in get_tree().get_nodes_in_group(GroundItem.GROUP):
-		var item: GroundItem = node as GroundItem
-		if item == null or item.is_queued_for_deletion() or not item.is_visible_in_tree():
+	var shown: Array[Node2D] = []
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var labelled: Node2D = node as Node2D
+		if labelled == null or labelled.is_queued_for_deletion():
 			continue
-		if item.get_label() == "":
+		if not labelled.is_visible_in_tree() or str(labelled.call("get_label")) == "":
 			continue
 		if not every and _player != null:
-			if item.global_position.distance_to(_player.global_position) > NEAR:
+			if labelled.global_position.distance_to(_player.global_position) > NEAR:
 				continue
-		shown.append(item)
+		shown.append(labelled)
 	return shown
 
 
 func _draw() -> void:
-	var items: Array[GroundItem] = visible_items()
-	if items.is_empty():
+	var shown: Array[Node2D] = visible_items()
+	if shown.is_empty():
 		return
 
-	var to_screen: Transform2D = get_viewport().get_canvas_transform()
 	var wanted: Array[Rect2] = []
-	for item in items:
+	var labels: PackedStringArray = PackedStringArray()
+	for labelled in shown:
+		var label: String = str(labelled.call("get_label"))
+		labels.append(label)
 		var text_size: Vector2 = Vector2(
-			float(PixelText.width_of(item.get_label())), float(GlyphPainter.CELL.y)
+			float(PixelText.width_of(label)), float(GlyphPainter.CELL.y)
 		)
-		var top: float = GroundItem.floor_rect(item.drawn_art()).position.y
-		var anchor: Vector2 = to_screen * (item.global_position + Vector2(0.0, top - LIFT))
+		var top: float = float(labelled.call("label_top"))
+		# Through whichever camera the floor is drawn with, 2D or 3D.
+		var anchor: Vector2 = WorldView.to_screen(
+			self, labelled.global_position, Vector2(0.0, top - LIFT)
+		)
 		var box: Vector2 = text_size + PAD * 2.0
 		wanted.append(Rect2((anchor - Vector2(box.x * 0.5, box.y)).round(), box))
 
 	var obstacles: Array[Rect2] = []
 	if _player != null:
-		var feet: Vector2 = to_screen * _player.global_position
+		var feet: Vector2 = WorldView.to_screen(self, _player.global_position)
 		obstacles.append(Rect2(feet + BODY.position, BODY.size))
 
 	var placed: Array[Rect2] = LabelStack.arrange(wanted, obstacles)
 	var target: Node = null if _player == null else _player.get_interaction_target()
-	for index in items.size():
+	for index in shown.size():
 		var box: Rect2 = placed[index]
 		draw_rect(box, PLATE, true)
-		if items[index] == target:
+		if shown[index] == target:
 			draw_rect(box.grow(1.0), FRAME, false, 2.0)
 		PixelText.draw(
-			self, items[index].get_label(), box.position + PAD, items[index].get_label_colour()
+			self, labels[index], box.position + PAD, shown[index].call("get_label_colour")
 		)

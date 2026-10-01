@@ -12,7 +12,7 @@ const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 var _plan: FloorPlan = null
 var _built: FloorBuilder.Built = null
 
-## The interact key's name, for the prompt. Read once from the input map.
+## The interact key's name, for the hud's prompt. Read once from the input map.
 var _interact_key: String = ""
 
 @onready var _player: Player = %Player
@@ -25,6 +25,8 @@ var _interact_key: String = ""
 @onready var _floor_labels: FloorLabels = %FloorLabels
 @onready var _map: MapScreen = %Map
 @onready var _hud: CanvasLayer = $Hud
+@onready var _run_menu: RunMenu = $RunMenuLayer/RunMenu
+@onready var _lock_marker: LockMarker = %LockMarker
 
 
 func _ready() -> void:
@@ -45,10 +47,14 @@ func _ready() -> void:
 	_apply_organ_vision()
 	_visibility.set_viewer(_player)
 	_player.died.connect(_on_player_died)
+	_player.get_supplies().climbed_out.connect(_on_climbed_out)
 
 	_give_torch()
-	_inventory.bind(_player.get_node("Equipment"))
+	_inventory.bind(_player.get_node("Equipment"), _player.get_supplies())
 	_inventory.toggled.connect(_on_inventory_toggled)
+	_run_menu.floor_number = _plan.depth
+	_run_menu.toggled.connect(func(_open: bool) -> void: _player.input_enabled = _may_steer())
+	_run_menu.abandon_confirmed.connect(_on_run_abandoned)
 
 	# Offering the player to a creature tells it nothing. Whether it ever knows
 	# anything depends entirely on light, line of sight, range and noise.
@@ -58,25 +64,61 @@ func _ready() -> void:
 	_run_hud.watch(_player.get_combatant(), _player.get_stamina(), _player.get_torch())
 	_interact_key = RunHud.key_label(&"interact")
 	_player.told.connect(_run_hud.show_message)
+	# The hud is hidden behind the pack, so what using something from it says is said on
+	# the pack as well.
+	_player.told.connect(_inventory.show_message)
 	_floor_labels.watch(_player)
+	_lock_marker.watch(_player.get_node("LockOn"))
 	_bind_map()
+	if WorldView.is_enabled():
+		_show_in_3d()
 
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
+
+
+## Draws the floor in 3D rather than in 2D. Only the picture changes: every rule of the
+## floor goes on running on its plane exactly as it did; see decision 0020.
+func _show_in_3d() -> void:
+	var view: WorldView = WorldView.new()
+	view.name = "WorldView"
+	add_child(view)
+	var containers: Array[Node2D] = [_geometry, self]
+	var config: FloorConfig = _load_config()
+	var shape: FloorShape = FloorBuilder.shape_of(_plan, config)
+	view.show_floor(
+		self, containers, shape, _visibility, _player, FloorDressing.lay(_plan, config, shape)
+	)
 
 
 func _process(_delta: float) -> void:
 	_camera.global_position = _player.global_position.round()
 	_run_hud.show_run(_plan.depth if _plan != null else 1, RunState.get_keys())
 	_run_hud.show_prompt(_interact_key, _prompt_for(_player.get_interaction_target()))
+	var equipment: Equipment = _player.get_node("Equipment")
+	_run_hud.show_belt(_belt_counts(equipment))
+	_run_hud.show_gold(0 if RunState.carried == null else RunState.carried.gold)
+	var supplies: Supplies = _player.get_supplies()
+	if supplies.is_climbing():
+		_run_hud.show_progress("Climbing out", supplies.climb_progress())
+	else:
+		_run_hud.show_progress("", 0.0)
 	if _readout.visible:
 		_readout.text = _describe_state()
+
+
+## How many of each belt slot's kind the pack holds, slot by slot.
+static func _belt_counts(equipment: Equipment) -> Array[int]:
+	var counts: Array[int] = []
+	for kind in Settings.data.belt:
+		counts.append(0 if kind == &"" else equipment.count_kind(kind))
+	return counts
 
 
 ## What pressing the interact key would do now, or nothing while the player cannot
 ## act: a prompt over a dead body's hands, or behind an open pack, would offer
 ## something that cannot be done.
 func _prompt_for(target: Node) -> String:
-	if target == null or not _player.input_enabled:
+	if target == null or not _player.input_enabled or _player.get_supplies().is_climbing():
 		return ""
 	if not _player.get_combatant().can_act():
 		return ""
@@ -98,6 +140,13 @@ func _bind_map() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Escape with nothing else open: the pack and the map shut themselves on it and take
+	# it, so the menu only ever opens over the floor itself.
+	if event.is_action_pressed("pause") and _may_open_menu():
+		_run_menu.open()
+		get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("debug_readout") and OS.is_debug_build():
 		# Everything the player is not allowed to know, for whoever is building
 		# the floor rather than descending it.
@@ -178,10 +227,38 @@ func _generate() -> bool:
 ## can still steer behind would make every sort a free reposition. The floor does
 ## this rather than the screen, because only the floor knows whose bag it is.
 func _on_inventory_toggled(open: bool) -> void:
-	_player.input_enabled = not open
+	_player.input_enabled = _may_steer()
 	# The readout and the control hints would otherwise show through the pack and
 	# collide with its own hint line. There is only so much room at 320x180.
 	_hud.visible = not open
+
+
+## Whether the player may be steered: alive, still on the floor, and with no screen over
+## the floor. Asked whenever a screen shuts, so shutting one never hands a dead body or a
+## player already out of the floor back its controls.
+func _may_steer() -> bool:
+	if RunState.phase != RunState.Phase.IN_RUN or _player.get_combatant().is_dead():
+		return false
+	return not _inventory.is_open() and not _run_menu.is_open()
+
+
+## Whether Escape may open the menu: during the run, while alive, with nothing else open.
+func _may_open_menu() -> bool:
+	if RunState.phase != RunState.Phase.IN_RUN or _player.get_combatant().is_dead():
+		return false
+	return not _inventory.is_open() and not _map.is_open() and not _run_menu.is_open()
+
+
+## Giving up the run from the menu. Settled exactly as a death: only walking out through
+## the gate or climbing out brings anything home, and a run that could be left from a
+## menu with its loot would make dying optional.
+func _on_run_abandoned() -> void:
+	if RunState.phase != RunState.Phase.IN_RUN:
+		return
+	RunState.end_run(false)
+	_settle(RunOutcome.Kind.ABANDONED)
+	Log.info("Floor", "the run was abandoned")
+	SceneRouter.goto_hub()
 
 
 ## Going deeper. Everything carried stays carried and goes back at risk.
@@ -199,9 +276,18 @@ func _on_extracted(_actor: Node) -> void:
 	SceneRouter.goto_hub()
 
 
+## Climbing out on a rope: as much an extraction as walking through the gate, and
+## settled the same way.
+func _on_climbed_out() -> void:
+	RunState.end_run(true)
+	_on_extracted(_player)
+
+
 ## Dying. Everything carried and worn is forfeit, minus the safe box and
 ## whatever a policy or a relic protects.
 func _on_player_died() -> void:
+	# The dungeon did not wait: a player can die standing in the menu.
+	_run_menu.close()
 	RunState.end_run(false)
 	_settle(RunOutcome.Kind.DIED)
 	Log.info("Floor", "the run ended in the dark")

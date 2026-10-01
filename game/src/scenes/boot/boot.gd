@@ -35,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed_button: bool = event is InputEventMouseButton and event.is_pressed()
 	if pressed_key or pressed_button:
 		get_viewport().set_input_as_handled()
-		SceneRouter.goto_hub()
+		SceneRouter.goto_main_menu()
 
 
 ## Reports the state of the foundation services so a broken autoload or missing

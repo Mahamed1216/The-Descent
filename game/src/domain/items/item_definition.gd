@@ -48,6 +48,16 @@ extends Resource
 @export var condition_range: Vector2 = Vector2(0.55, 1.0)
 
 
+## Whether this is worn or held at all.
+##
+## Most things are. Trophies and draughts are carried in the pack and never go on
+## the body, and [member slot] means nothing for them: the slot enum is saved as a
+## number and may only be appended to, so rather than a slot that means "none" the
+## kinds of item that are never worn say so themselves.
+func is_wearable() -> bool:
+	return true
+
+
 ## Whether this definition is sound. Subclasses add their own checks.
 func describe_problems() -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()

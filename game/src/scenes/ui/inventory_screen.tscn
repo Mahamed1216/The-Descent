@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/ui/inventory_screen.gd" id="1_screen"]
 [ext_resource type="Script" path="res://src/scenes/ui/grid_view.gd" id="2_grid"]
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="3_pixel_label"]
 [ext_resource type="Script" path="res://src/scenes/ui/item_tooltip.gd" id="4_tooltip"]
+[ext_resource type="Script" path="res://src/scenes/ui/paper_doll.gd" id="5_doll"]
+[ext_resource type="Script" path="res://src/scenes/ui/belt_view.gd" id="6_belt"]
 
 [node name="InventoryScreen" type="CanvasLayer"]
 layer = 2
@@ -23,14 +25,45 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.03, 0.03, 0.04, 0.72)
+color = Color(0.03, 0.03, 0.04, 0.8)
 
-[node name="Title" type="Control" parent="Root"]
+[node name="WornTitle" type="Control" parent="Root"]
 layout_mode = 0
-offset_left = 114.0
-offset_top = 48.0
-offset_right = 260.0
-offset_bottom = 66.0
+offset_left = 58.0
+offset_top = 40.0
+offset_right = 222.0
+offset_bottom = 58.0
+mouse_filter = 2
+script = ExtResource("3_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
+text = "WORN"
+
+[node name="Doll" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 58.0
+offset_top = 64.0
+offset_right = 222.0
+offset_bottom = 298.0
+script = ExtResource("5_doll")
+
+[node name="SlotName" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 58.0
+offset_top = 308.0
+offset_right = 250.0
+offset_bottom = 326.0
+mouse_filter = 2
+script = ExtResource("3_pixel_label")
+ink = Color(0.68, 0.66, 0.62, 1)
+
+[node name="PackTitle" type="Control" parent="Root"]
+layout_mode = 0
+offset_left = 272.0
+offset_top = 40.0
+offset_right = 493.0
+offset_bottom = 58.0
 mouse_filter = 2
 script = ExtResource("3_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
@@ -39,65 +72,116 @@ text = "PACK"
 [node name="GridView" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 114.0
-offset_top = 76.0
-offset_right = 335.0
-offset_bottom = 209.0
+offset_left = 272.0
+offset_top = 64.0
+offset_right = 493.0
+offset_bottom = 197.0
 script = ExtResource("2_grid")
 
 [node name="Weight" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 114.0
-offset_top = 224.0
-offset_right = 340.0
-offset_bottom = 242.0
+offset_left = 272.0
+offset_top = 206.0
+offset_right = 500.0
+offset_bottom = 224.0
 mouse_filter = 2
 script = ExtResource("3_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
 text = "0.0 / 0.0 kg"
 
+[node name="Gold" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 272.0
+offset_top = 226.0
+offset_right = 500.0
+offset_bottom = 244.0
+mouse_filter = 2
+script = ExtResource("3_pixel_label")
+ink = Color(0.9, 0.76, 0.35, 1)
+text = "0 gold"
+
+[node name="BeltTitle" type="Control" parent="Root"]
+layout_mode = 0
+offset_left = 272.0
+offset_top = 262.0
+offset_right = 422.0
+offset_bottom = 280.0
+mouse_filter = 2
+script = ExtResource("3_pixel_label")
+ink = Color(0.82, 0.8, 0.76, 1)
+text = "BELT"
+
+[node name="Belt" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 272.0
+offset_top = 286.0
+offset_right = 422.0
+offset_bottom = 338.0
+script = ExtResource("6_belt")
+
 [node name="Held" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 114.0
-offset_top = 248.0
-offset_right = 520.0
-offset_bottom = 266.0
+offset_left = 58.0
+offset_top = 440.0
+offset_right = 530.0
+offset_bottom = 458.0
 mouse_filter = 2
 script = ExtResource("3_pixel_label")
 ink = Color(0.68, 0.66, 0.62, 1)
 
-[node name="WornTitle" type="Control" parent="Root"]
+[node name="StatsTitle" type="Control" parent="Root"]
 layout_mode = 0
-offset_left = 407.0
-offset_top = 48.0
-offset_right = 560.0
-offset_bottom = 66.0
+offset_left = 540.0
+offset_top = 40.0
+offset_right = 920.0
+offset_bottom = 58.0
 mouse_filter = 2
 script = ExtResource("3_pixel_label")
 ink = Color(0.82, 0.8, 0.76, 1)
-text = "WORN"
+text = "STATS"
 
-[node name="Slots" type="Control" parent="Root"]
+[node name="Stats" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 407.0
-offset_top = 76.0
-offset_right = 847.0
-offset_bottom = 316.0
+offset_left = 540.0
+offset_top = 64.0
+offset_right = 920.0
+offset_bottom = 460.0
+mouse_filter = 2
+
+[node name="Message" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 58.0
+offset_top = 470.0
+offset_right = 920.0
+offset_bottom = 488.0
+mouse_filter = 2
+script = ExtResource("3_pixel_label")
+ink = Color(0.9, 0.78, 0.55, 1)
 
 [node name="Hint" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 114.0
-offset_top = 498.0
-offset_right = 847.0
-offset_bottom = 516.0
+offset_left = 58.0
+offset_top = 502.0
+offset_right = 920.0
+offset_bottom = 520.0
 mouse_filter = 2
 script = ExtResource("3_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)
-text = "LMB take and place   R turn   RMB put back   Tab close"
+
+[node name="Question" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Tooltip" type="Control" parent="Root"]
 unique_name_in_owner = true

@@ -44,6 +44,7 @@ var _shadow: ContactShadow = null
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(FloorLabels.GROUP)
 	_visual.draw.connect(_on_visual_draw)
 	_refresh()
 
@@ -77,6 +78,14 @@ func get_label() -> String:
 ## worth the noise can be read before walking over.
 func get_label_colour() -> Color:
 	return ItemRarity.colour_for(ItemRarity.Tier.COMMON if _item == null else _item.rarity)
+
+
+## How far above its origin the art reaches, so its name sits just over it.
+func label_top() -> float:
+	var art: StringName = drawn_art()
+	if art == &"drop":
+		return FixturePainter.OFFSETS.get(&"drop", Vector2.ZERO).y
+	return floor_rect(art).position.y
 
 
 ## What is drawn on the floor: the item's own icon, or the tied bundle for an item

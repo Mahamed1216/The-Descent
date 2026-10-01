@@ -7,22 +7,84 @@ extends RefCounted
 ## not there yet. A character with no sheet keeps its placeholder silhouette, and
 ## the game stays playable and reviewable throughout.
 ##
-## Nothing is cached across sheets being replaced, because the whole point of this
-## pass is looking at a character, changing it and looking again.
+## Sheets themselves are not cached, because the whole point of this pass is looking
+## at a character, changing it and looking again. Only where the hands are in each
+## frame is kept, for the length of a session; see [method light_hand].
+##
+## A character with a detailed sheet is drawn from it: the same frames in full colour at
+## [constant DETAIL] times the size, drawn smoothly at a [constant DETAIL]th of their size
+## so the character stands exactly where its pixel sheet would. The world is rendered in
+## 3D (decision 0020) and a pixel figure in it reads as a sprite pasted onto a rendered
+## room; decision 0022. The pixel sheet is still what everything is measured from: where
+## the hands are, which poses are drawn, and the normal map the detailed sheet is lit
+## through, because the detailed sheet's cells are exactly the pixel sheet's scaled up.
 
 const SHEET_DIR: String = "res://assets/characters"
+
+## Where the detailed sheets are, each named as its pixel sheet is.
+const DETAIL_DIR: String = "res://assets/characters/detail"
+
+## How many times the size of its pixel sheet a detailed sheet is.
+const DETAIL: int = 4
+
+## Hands already found, by sheet, pose, drawn facing and frame, and the pictures they
+## were found in. Finding a hand reads a few thousand pixels: nothing once, and too
+## much to do every frame. Kept for the session only, so a sheet redrawn between runs
+## has its hands found again.
+static var _hands: Dictionary = {}
+static var _pictures: Dictionary = {}
+
+
+## The hand [param id] carries a light in, in frame [param frame] of [param pose]
+## facing [param facing], in that frame's own pixels; or [code]null[/code] when the
+## frame shows no hand to put one in.
+##
+## West is east mirrored, so its hand is east's hand, and whoever draws it mirrors
+## it along with the sprite.
+static func light_hand(
+	id: StringName, pose: StringName, facing: StringName, frame: int
+) -> HandFinder.Hand:
+	var drawn: StringName = (
+		CharacterFrames.MIRRORED if CharacterFrames.is_mirrored(facing) else facing
+	)
+	var key: String = "%s/%s/%s/%d" % [id, pose, drawn, frame]
+	if _hands.has(key):
+		return _hands[key]
+
+	var hand: HandFinder.Hand = null
+	var picture: Image = _picture_of(id)
+	if picture != null:
+		var cell: Vector2i = CharacterFrames.cell_in(picture.get_size())
+		var at: Rect2i = Rect2i(CharacterFrames.cell_of(pose, drawn, frame) * cell, cell)
+		if Rect2i(Vector2i.ZERO, picture.get_size()).encloses(at):
+			hand = HandFinder.light_hand(HandFinder.hands_in(picture, at), drawn)
+	_hands[key] = hand
+	return hand
 
 
 ## The frames for [param id], or nothing if that character has no sheet yet.
 ##
 ## Cut from the sheet together with its normal map, so a torch lights the side of a
 ## body that faces it and leaves the far side dark, whichever way the body is turned.
+##
+## From the detailed sheet when there is one, lit through the pixel sheet's normal map,
+## and told which poses are drawn by the pixel sheet: a detailed sheet is compressed for
+## the graphics card and cannot be read back.
 static func frames_for(id: StringName) -> SpriteFrames:
 	var sheet: Texture2D = sheet_for(id)
 	if sheet == null:
 		return null
-	var lit: Texture2D = LitTexture.load_from(_path_of(id))
-	return CharacterFrames.build(lit, CharacterFrames.cell_in(sheet.get_size()))
+	var cell: Vector2i = CharacterFrames.cell_in(sheet.get_size())
+	var detailed: Texture2D = detail_for(id)
+	if detailed == null:
+		return CharacterFrames.build(LitTexture.load_from(_path_of(id)), cell)
+	var normal_path: String = LitTexture.normal_path_of(_path_of(id))
+	var normal: Texture2D = (
+		load(normal_path) as Texture2D if ResourceLoader.exists(normal_path) else null
+	)
+	return CharacterFrames.build(
+		LitTexture.pair(detailed, normal), cell * DETAIL, _picture_of(id), cell
+	)
 
 
 ## The sheet for [param id], or nothing.
@@ -35,15 +97,59 @@ static func sheet_for(id: StringName) -> Texture2D:
 	return load(path) as Texture2D
 
 
+## The detailed sheet for [param id], or nothing when it has none, or when the one it has
+## is not exactly [constant DETAIL] times the size of its pixel sheet: a pixel sheet cut
+## again without its detailed one would otherwise be drawn from frames that no longer
+## line up with it.
+static func detail_for(id: StringName) -> Texture2D:
+	var sheet: Texture2D = sheet_for(id)
+	var path: String = detail_path_of(id)
+	if sheet == null or not ResourceLoader.exists(path):
+		return null
+	var detailed: Texture2D = load(path) as Texture2D
+	if detailed == null or Vector2i(detailed.get_size()) != Vector2i(sheet.get_size()) * DETAIL:
+		return null
+	return detailed
+
+
+## Where the detailed sheet for [param id] is kept.
+static func detail_path_of(id: StringName) -> String:
+	return "%s/%s.png" % [DETAIL_DIR, id]
+
+
+## Whether [param sprite] is drawn from a detailed sheet, smoothly, rather than from a
+## pixel sheet pixel by pixel.
+static func is_detailed(sprite: AnimatedSprite2D) -> bool:
+	return sprite != null and sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 static func _path_of(id: StringName) -> String:
 	return "%s/%s.png" % [SHEET_DIR, id]
+
+
+## The sheet for [param id] as pixels that can be read, or nothing.
+static func _picture_of(id: StringName) -> Image:
+	if _pictures.has(id):
+		return _pictures[id]
+	var picture: Image = null
+	var sheet: Texture2D = sheet_for(id)
+	if sheet != null:
+		picture = sheet.get_image()
+	if picture != null:
+		if picture.is_compressed():
+			picture.decompress()
+		picture.convert(Image.FORMAT_RGBA8)
+	_pictures[id] = picture
+	return picture
 
 
 ## Builds the sprite for [param id] under [param parent], or nothing if that
 ## character has no sheet yet.
 ##
-## Nearest filtering and no material: a character is drawn like everything else in
-## the world, so darkness and the shadow overlay cover it.
+## No material: a character is drawn like everything else in the world, so darkness and
+## the shadow overlay cover it. A pixel sheet is drawn pixel by pixel; a detailed one
+## smoothly through its mipmaps, scaled down by [constant DETAIL] so the character is the
+## size and stands on the spot its pixel sheet gives it.
 ##
 ## A body [param body_width] pixels across stands on a [ContactShadow] that wide and a
 ## little more, drawn under the sprite. None is drawn for a width of zero.
@@ -59,8 +165,14 @@ static func attach(parent: Node2D, id: StringName, body_width: float = 0.0) -> A
 	sprite.name = "Sheet"
 	sprite.sprite_frames = frames
 	sprite.centered = false
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.offset = CharacterFrames.sprite_offset(CharacterFrames.cell_in(sheet_for(id).get_size()))
+	var cell: Vector2i = CharacterFrames.cell_in(sheet_for(id).get_size())
+	if detail_for(id) != null:
+		sprite.scale = Vector2.ONE / float(DETAIL)
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		sprite.offset = CharacterFrames.sprite_offset(cell * DETAIL, DETAIL)
+	else:
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.offset = CharacterFrames.sprite_offset(cell)
 	parent.add_child(sprite)
 	return sprite
 

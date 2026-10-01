@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=43 format=3]
+[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=51 format=3]
 
 ; Every item and affix that ships, in one place. A save stores ids rather
 ; than resolved values, so this is what turns a saved stash back into
@@ -46,8 +46,16 @@
 [ext_resource type="Resource" path="res://src/resources/items/lights/bone_lantern.tres" id="34_lantern"]
 [ext_resource type="Resource" path="res://src/resources/items/relics/pallid_seal.tres" id="35_seal"]
 [ext_resource type="Resource" path="res://src/resources/items/organs/eye_of_cthulhu.tres" id="36_eye"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/bone_buckler.tres" id="50_buckler"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/grave_shield.tres" id="51_grave_shield"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="52_knucklebones"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/rattler_skull.tres" id="53_rattler_skull"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/hulk_jawbone.tres" id="54_hulk_jawbone"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/healing_draught.tres" id="55_draught"]
+[ext_resource type="Resource" path="res://src/resources/items/supplies/skeleton_key.tres" id="56_skeleton_key"]
+[ext_resource type="Resource" path="res://src/resources/items/supplies/climbing_rope.tres" id="57_rope"]
 
 [resource]
 script = ExtResource("1_catalogue")
-definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("40_archer_hood"), ExtResource("41_archer_jerkin"), ExtResource("42_archer_bracers"), ExtResource("43_archer_leggings"), ExtResource("44_archer_boots"), ExtResource("45_archer_cloak"), ExtResource("18_pallbearers_cord"), ExtResource("33_torch"), ExtResource("34_lantern"), ExtResource("35_seal"), ExtResource("36_eye")]
+definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("40_archer_hood"), ExtResource("41_archer_jerkin"), ExtResource("42_archer_bracers"), ExtResource("43_archer_leggings"), ExtResource("44_archer_boots"), ExtResource("45_archer_cloak"), ExtResource("18_pallbearers_cord"), ExtResource("33_torch"), ExtResource("34_lantern"), ExtResource("35_seal"), ExtResource("36_eye"), ExtResource("50_buckler"), ExtResource("51_grave_shield"), ExtResource("52_knucklebones"), ExtResource("53_rattler_skull"), ExtResource("54_hulk_jawbone"), ExtResource("55_draught"), ExtResource("56_skeleton_key"), ExtResource("57_rope")]
 affixes = [ExtResource("19_keen"), ExtResource("20_honed"), ExtResource("21_heavy_head"), ExtResource("22_balanced"), ExtResource("23_wrapped"), ExtResource("24_notched"), ExtResource("25_silent_edge"), ExtResource("26_bellringer"), ExtResource("27_reinforced"), ExtResource("28_boiled"), ExtResource("29_padded"), ExtResource("30_rusted"), ExtResource("31_featherlight"), ExtResource("32_gravewalker")]

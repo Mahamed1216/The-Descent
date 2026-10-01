@@ -4,7 +4,7 @@ You are the lead engineer for The Descent. Read every document in `docs/` before
 
 ## Product goal
 
-Build a polished, dark fantasy, top down pixel art extraction RPG in Godot 4.x. A session should create a story: players descend through dangerous procedural floors, collect equipment and rare organs, decide whether to risk going deeper, and try to extract alive.
+Build a polished, dark fantasy, top down extraction RPG in Godot 4.x, with the world drawn in real time 3D and a pixel art interface. The owner chose the 3D rendered look over pixel art for the world; see `docs/decisions/0020-the-floor-is-drawn-in-3d.md`. A session should create a story: players descend through dangerous procedural floors, collect equipment and rare organs, decide whether to risk going deeper, and try to extract alive.
 
 The key identity is darkness, physical rooms and doors, equipment defined roles, extraordinarily rare rule changing organs, and extraction risk. Do not turn it into a generic stat driven action RPG.
 

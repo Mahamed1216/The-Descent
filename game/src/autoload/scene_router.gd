@@ -14,6 +14,7 @@ signal scene_changing(to_path: String)
 signal scene_changed(to_path: String)
 
 const BOOT: String = "res://src/scenes/boot/boot.tscn"
+const MAIN_MENU: String = "res://src/scenes/ui/main_menu.tscn"
 const HUB: String = "res://src/scenes/ui/hub_screen.tscn"
 const DUNGEON: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 
@@ -68,6 +69,11 @@ func goto_boot() -> bool:
 ## Returns to the hub, which is where a finished run lands.
 func goto_hub() -> bool:
 	return goto(HUB)
+
+
+## Goes to the main menu, where the game starts and a player can always go back to.
+func goto_main_menu() -> bool:
+	return goto(MAIN_MENU)
 
 
 func _emit_when_ready(path: String) -> void:

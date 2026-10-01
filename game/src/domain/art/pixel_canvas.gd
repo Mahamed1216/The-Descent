@@ -56,6 +56,10 @@ static func ellipse(canvas: Image, centre: Vector2i, radii: Vector2i, colour: Co
 
 
 static func fill(canvas: Image, rect: Rect2i, colour: Color) -> void:
+	# A rectangle with no width or height fills nothing, and asking the engine to
+	# intersect one prints an error for every such step of a narrowing shape.
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return
 	var clipped: Rect2i = rect.intersection(Rect2i(Vector2i.ZERO, canvas.get_size()))
 	if clipped.has_area():
 		canvas.fill_rect(clipped, colour)

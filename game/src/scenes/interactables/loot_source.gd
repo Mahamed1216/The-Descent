@@ -21,6 +21,7 @@ extends Interactable
 signal looted(actor: Node, dropped: Array[ItemInstance])
 
 const GROUND_ITEM_SCENE: String = "res://src/scenes/items/ground_item.tscn"
+const GOLD_SCENE: String = "res://src/scenes/items/gold_pile.tscn"
 
 ## How far dropped items are spread from the source, in pixels.
 const SCATTER_RADIUS: float = 32.0
@@ -56,10 +57,11 @@ func _on_interact(actor: Node) -> void:
 	prompt = searched_prompt
 
 	var dropped: Array[ItemInstance] = roll_loot()
-	_scatter(dropped)
+	var gold: int = roll_gold()
+	_scatter(dropped, gold)
 	# Loot shows itself by landing on the floor. Nothing does not, so it is said,
 	# or an empty search reads as a key press that did nothing.
-	if dropped.is_empty() and actor != null and actor.has_method("tell"):
+	if dropped.is_empty() and gold <= 0 and actor != null and actor.has_method("tell"):
 		actor.call("tell", "Nothing of use.")
 
 	(
@@ -78,23 +80,39 @@ func roll_loot() -> Array[ItemInstance]:
 	return LootRoller.roll_for_source(loot_table, RunState.floor_number, source_id, stream)
 
 
-## Lays [param items] out around the source.
+## How much gold this source holds. Deterministic, from a stream of its own, so the
+## coins never change what items it held.
+func roll_gold() -> int:
+	var stream: DeterministicRng = RunState.rng_for_floor("loot").derive(String(loot_kind))
+	return LootRoller.gold_for_source(loot_table, RunState.floor_number, source_id, stream)
+
+
+## Lays [param items] out around the source, and [param gold] with them when there
+## is any.
 ##
 ## A fixed ring rather than a random scatter: the arrangement carries no
 ## information and spending randomness on it would make the loot itself depend
 ## on how many pieces happened to drop.
-func _scatter(items: Array[ItemInstance]) -> void:
+func _scatter(items: Array[ItemInstance], gold: int = 0) -> void:
 	var scene: PackedScene = load(GROUND_ITEM_SCENE)
 	var host: Node = _loot_host()
 	if host == null:
 		return
 
+	var total: int = items.size() + (1 if gold > 0 else 0)
 	for index in items.size():
 		var ground: GroundItem = scene.instantiate()
 		ground.name = "%s_Drop%d" % [name, index]
 		ground.setup(items[index])
 		host.add_child(ground)
-		ground.global_position = _clear_ground(_offset(index, items.size()))
+		ground.global_position = _clear_ground(_offset(index, total))
+
+	if gold > 0:
+		var pile: GoldPile = load(GOLD_SCENE).instantiate()
+		pile.name = "%s_Gold" % name
+		pile.setup(gold)
+		host.add_child(pile)
+		pile.global_position = _clear_ground(_offset(items.size(), total))
 
 
 ## The nearest open floor to [param offset] from this source.

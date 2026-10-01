@@ -82,7 +82,7 @@ func _ready() -> void:
 func _should_arm(carried: CarriedLoadout) -> bool:
 	if _loadout.get_weapon() != null:
 		return false
-	return carried == null or carried.all_items().is_empty()
+	return carried == null or carried.chosen_items().is_empty()
 
 
 ## Points this node at the run's carried items, if a run is active.
@@ -147,6 +147,66 @@ func get_load_ratio() -> float:
 ## Tries to pick something up.
 func try_pick_up(item: ItemInstance) -> bool:
 	return _inventory.try_add(item)
+
+
+## Takes a draught out of the bag to be drunk, or returns [code]null[/code] when
+## there is none.
+##
+## The issued one first, when there is one: it goes back at the end of the run
+## anyway, so drinking it before one the player carried in costs them nothing.
+func take_draught() -> ItemInstance:
+	var grid: InventoryGrid = _inventory.get_grid()
+	var chosen: InventoryGrid.Placement = null
+	for placement in grid.get_placements():
+		if placement.item == null or not placement.item.definition is DraughtItem:
+			continue
+		if chosen == null or (placement.item.issued and not chosen.item.issued):
+			chosen = placement
+	if chosen == null:
+		return null
+	return _inventory.take(grid.index_at(chosen.origin))
+
+
+## The first thing in the bag [param matches] says yes to, or [code]null[/code].
+## [param matches] takes an [ItemDefinition].
+func find_in_bag(matches: Callable) -> ItemInstance:
+	for item in _inventory.get_items():
+		if item != null and item.definition != null and matches.call(item.definition):
+			return item
+	return null
+
+
+## Takes [param item] out of the bag. Returns whether it was there to take.
+func take_from_bag(item: ItemInstance) -> bool:
+	var grid: InventoryGrid = _inventory.get_grid()
+	for placement in grid.get_placements():
+		if placement.item == item:
+			return _inventory.take(grid.index_at(placement.origin)) != null
+	return false
+
+
+## How many draughts the bag holds.
+func count_draughts() -> int:
+	var count: int = 0
+	for item in _inventory.get_items():
+		if item != null and item.definition is DraughtItem:
+			count += 1
+	return count
+
+
+## How many items of kind [param id] the bag holds, for a belt slot to show.
+func count_kind(id: StringName) -> int:
+	var count: int = 0
+	for item in _inventory.get_items():
+		if item != null and item.definition != null and item.definition.id == id:
+			count += 1
+	return count
+
+
+## How the actor wearing this guards without a shield, or null for one that cannot.
+func own_guard() -> BlockProfile:
+	var player: Player = get_parent() as Player
+	return null if player == null else player.get_combatant().get_own_block_profile()
 
 
 ## Recomposes now.
@@ -233,6 +293,11 @@ func _apply_to_actor() -> void:
 	player.weapon_damage_scale = 1.0 if stats == null else stats.damage_scale
 	player.weapon_guard_break_scale = 1.0 if stats == null else stats.guard_break_scale
 
+	# The shield before the light: with a shield in the hand the light has nothing to be
+	# held in, and the player needs to know which to say when F is pressed.
+	var held_off: ItemInstance = _loadout.get_item(ItemSlot.Slot.OFFHAND)
+	var shield: ShieldItem = null if held_off == null else held_off.definition as ShieldItem
+	player.shield = shield
 	player.set_light_item(_loadout.get_light())
 
 	var combat: Combatant = player.get_combatant()
@@ -246,3 +311,7 @@ func _apply_to_actor() -> void:
 	if _base_resistances == null:
 		_base_resistances = combat.resistances
 	combat.set_resistances(Resistances.combine(_base_resistances, _summary.to_resistances()))
+
+	# A shield in the off hand is how the actor guards while it is held, and
+	# putting it down gives the actor its own guard back.
+	combat.use_guard(null if shield == null else shield.guard)

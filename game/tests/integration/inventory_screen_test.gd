@@ -29,11 +29,20 @@ func before_test() -> void:
 
 	_screen = auto_free(load(SCREEN_SCENE).instantiate())
 	add_child(_screen)
-	_screen.bind(_player.get_node("Equipment"))
+	_screen.bind(_player.get_node("Equipment"), _player.get_supplies())
+	# Every run is issued a draught. These tests are about what the screen does
+	# with what a player puts in the bag, so they begin with the bag empty.
+	var grid: InventoryGrid = _grid()
+	for placement in grid.get_placements():
+		if placement.item != null and placement.item.issued:
+			grid.take(grid.index_at(placement.origin))
+	_equipment().refresh()
 
 
 func after_test() -> void:
 	RunState.reset()
+	# The belt is kept in the settings; put it back for the suites after this one.
+	Settings.change(GameSettings.new())
 
 
 func _equipment() -> Equipment:
@@ -153,7 +162,7 @@ func test_wearing_a_helm_through_the_screen_changes_what_the_actor_resists() -> 
 	_grid().place(_item(HELM), Vector2i.ZERO)
 
 	_press(Vector2i.ZERO)
-	_screen.get_node("%Slots").gui_input.emit(_click_on_slot(ItemSlot.Slot.HEAD))
+	_doll()._gui_input(_click_on_slot(ItemSlot.Slot.HEAD))
 
 	(
 		assert_object(_equipment().get_loadout().get_item(ItemSlot.Slot.HEAD))
@@ -218,8 +227,12 @@ func _click_on_slot(slot: int) -> InputEventMouseButton:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = Vector2(4.0, float(slot * InventoryScreen.SLOT_ROW_HEIGHT) + 4.0)
+	event.position = _doll().slot_rect(slot).get_center()
 	return event
+
+
+func _doll() -> PaperDoll:
+	return _screen.get_node("%Doll")
 
 
 # --- Reading an item ------------------------------------------------------------

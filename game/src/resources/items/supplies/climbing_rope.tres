@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RopeItem" load_steps=2 format=3]
+
+; Sold by the quartermaster: a way out from wherever the delver stands, for six
+; seconds of standing still and every creature nearby hearing the rope creak.
+
+[ext_resource type="Script" path="res://src/domain/items/rope_item.gd" id="1_rope"]
+
+[resource]
+script = ExtResource("1_rope")
+id = &"climbing_rope"
+display_name = "Climbing Rope"
+description = "A coil of tarred rope and a grapnel. Somewhere above, there is always something to catch on."
+family = &"rope"
+tier = 1
+grid_size = Vector2i(2, 2)
+weight = 3.5
+condition_range = Vector2(1, 1)
+climb_seconds = 6.0
+climb_loudness = 300.0

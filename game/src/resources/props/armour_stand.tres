@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+; An armour stand, stripped of whatever it holds.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/armour_stand_loot.tres" id="2_loot"]
 
 [resource]
 script = ExtResource("1_prop")
 id = &"armour_stand"
 footprint = Rect2(-14, -8, 28, 8)
 mounted = false
+loot_table = ExtResource("2_loot")
+spent_art = &"armour_stand_bare"
+noun = "armour stand"
+verb = "Search"

@@ -108,7 +108,7 @@ func test_overwrite_replaces_content_and_leaves_no_temp_file() -> void:
 	var data: Dictionary = SaveService.load_slot(SLOT)["data"]
 	assert_int(int(data["generation"])).is_equal(2)
 
-	var temp_path: String = "%s/%s%s" % [SaveService.SAVE_DIR, SLOT, SaveService.TEMP_EXTENSION]
+	var temp_path: String = "%s/%s%s" % [SaveService.save_dir, SLOT, SaveService.TEMP_EXTENSION]
 	assert_bool(FileAccess.file_exists(temp_path)).is_false()
 
 
@@ -124,7 +124,7 @@ func test_a_v2_save_keeps_its_balance_and_gains_a_ledger_to_match() -> void:
 	# explain it would put fiction in an audit trail. It becomes the opening
 	# balance instead, and the ledger audits from the first real transaction.
 	var path: String = SaveService.slot_path(SLOT)
-	DirAccess.make_dir_recursive_absolute(SaveService.SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(
 		JSON.stringify({"save_version": 2, "profile": {"balance": 1240, "stash": {}}})
@@ -152,3 +152,61 @@ func test_a_v2_save_keeps_its_balance_and_gains_a_ledger_to_match() -> void:
 	await economy.spend(40, &"repair", "mend:1").settled()
 	assert_int(economy.get_balance()).is_equal(1200)
 	assert_bool(economy.is_consistent()).is_true()
+
+
+func test_a_v5_save_migrates_to_no_gold_and_nothing_issued() -> void:
+	# There was no gold to earn before v6 and nothing was ever issued, so zero and
+	# false are what a v5 file honestly holds, not a guess.
+	var path: String = SaveService.slot_path(SLOT)
+	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
+	var sword: ItemInstance = ItemInstance.new(
+		load("res://src/resources/items/weapons/iron_sword.tres")
+	)
+	var stashed: Dictionary = sword.to_dictionary()
+	stashed.erase("issued")
+	var stash: InventoryGrid = InventoryGrid.new(
+		PlayerProfile.STASH_WIDTH, PlayerProfile.STASH_HEIGHT
+	)
+	stash.place_auto(ItemInstance.from_dictionary(stashed, Profile.get_catalogue()))
+	var v5: Dictionary = {
+		"save_version": 5, "profile": {"balance": 300, "stash": stash.to_dictionary()}
+	}
+	# Rewritten without the fields v6 added, as a v5 build would have written it.
+	for entry: Variant in v5["profile"]["stash"].get("items", []):
+		(entry as Dictionary).get("item", {}).erase("issued")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(v5))
+	file.close()
+
+	var loaded: Dictionary = SaveService.load_slot(SLOT)
+	assert_int(int(loaded["status"])).is_equal(SaveService.Status.OK)
+	var profile_data: Dictionary = loaded["data"]["profile"]
+	assert_int(int(profile_data["gold"])).is_equal(0)
+
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.from_dictionary(profile_data, Profile.get_catalogue())
+	assert_int(profile.gold).is_equal(0)
+	assert_int(profile.balance).is_equal(300)
+	assert_int(profile.stash.get_count()).is_equal(1)
+	for item in profile.stash.get_placements():
+		assert_bool(item.item.issued).is_false()
+
+
+func test_gold_survives_a_save_round_trip() -> void:
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.credit_gold(345)
+	var restored: PlayerProfile = PlayerProfile.new()
+	restored.from_dictionary(profile.to_dictionary(), Profile.get_catalogue())
+	assert_int(restored.gold).is_equal(345)
+
+
+func test_the_test_runner_never_touches_a_players_saves() -> void:
+	# The suite writes, corrupts and deletes saves on purpose. Doing it in the real
+	# folder wiped the stash of whoever played the build on the same machine.
+	assert_bool(SaveService.is_test_run()).is_true()
+	assert_str(SaveService.save_dir).is_equal(SaveService.TEST_SAVE_DIR)
+	assert_str(SaveService.save_dir).is_not_equal(SaveService.SAVE_DIR)
+	(
+		assert_bool(SaveService.slot_path(Profile.SLOT).begins_with(SaveService.TEST_SAVE_DIR))
+		. is_true()
+	)

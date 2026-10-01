@@ -39,7 +39,10 @@ const EXTRACTION_SCENE: String = "res://src/scenes/interactables/extraction_poin
 const DESCENT_SCENE: String = "res://src/scenes/interactables/descent_point.tscn"
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 const SCONCE_SCENE: String = "res://src/scenes/vision/wall_sconce.tscn"
-const PROP_ATLAS: String = "res://assets/props/dungeon_props.png"
+const PROP_ATLAS: String = PropPainter.ATLAS
+const CRATE_SCENE: String = "res://src/scenes/interactables/loot_crate.tscn"
+const LIGHTABLE_SCENE: String = "res://src/scenes/interactables/lightable_prop.tscn"
+const GOLD_SCENE: String = "res://src/scenes/items/gold_pile.tscn"
 
 
 ## What was built, so the level scene can find the pieces again.
@@ -53,6 +56,12 @@ class Built:
 	var extraction: ExtractionPoint = null
 	var descent: DescentPoint = null
 	var urns: Array[LootUrn] = []
+	## Crates and barrels: props that hold something, in the order they were built,
+	## which is each one's [member LootSource.source_id].
+	var containers: Array[LootCrate] = []
+	## Candles a player can light with the flame they carry.
+	var lightables: Array[LightableProp] = []
+	var gold_piles: Array[GoldPile] = []
 	var keys: Array[DungeonKey] = []
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
 	var props: Array[Sprite2D] = []
@@ -155,17 +164,26 @@ static func _floor_rects(plan: FloorPlan, config: FloorConfig) -> Array[Rect2]:
 	return floors
 
 
-## The floor's shape for the map: the same walls, ground, pits and bridges the
-## tiles are laid over, so the map and the floor cannot disagree about where a wall
-## is.
-static func map_of(plan: FloorPlan, config: FloorConfig) -> FloorMap:
-	return FloorMap.new(
+## The floor's architecture: the same walls, ground, pits and bridges the tiles are
+## laid over and the collision is built from, for anything else that draws the floor.
+static func shape_of(plan: FloorPlan, config: FloorConfig) -> FloorShape:
+	var shape: FloorShape = FloorShape.new(
 		_wall_rects(plan, config),
 		_floor_rects(plan, config),
 		_pit_rects(plan),
 		_bridge_rects(plan),
 		config.tile_size
 	)
+	if plan.descent_index != -1:
+		shape.stairs.append(DescentPoint.footprint(plan.descent_position))
+	return shape
+
+
+## The floor's shape for the map, from [method shape_of], so the map and the floor
+## cannot disagree about where a wall is.
+static func map_of(plan: FloorPlan, config: FloorConfig) -> FloorMap:
+	var shape: FloorShape = shape_of(plan, config)
+	return FloorMap.new(shape.walls, shape.floors, shape.pits, shape.bridges, shape.tile_size)
 
 
 ## Every pit on the floor, in world pixels.
@@ -222,6 +240,25 @@ static func _build_props(plan: FloorPlan, parent: Node2D, built: Built) -> void:
 		for placement in room.definition.prop_points:
 			if atlas == null:
 				atlas = LitTexture.load_from(PROP_ATLAS)
+			if placement.definition.lightable:
+				# Candles a player can light, not a picture of unlit ones.
+				var candles: LightableProp = load(LIGHTABLE_SCENE).instantiate()
+				candles.name = "Candles%d" % built.lightables.size()
+				candles.position = origin + placement.position
+				candles.setup(placement, atlas)
+				parent.add_child(candles)
+				built.lightables.append(candles)
+				continue
+			if placement.definition.holds_loot():
+				# Furniture that holds something is a container, not a picture of one.
+				var crate: LootCrate = load(CRATE_SCENE).instantiate()
+				crate.name = "Container%d" % built.containers.size()
+				crate.source_id = built.containers.size()
+				crate.position = origin + placement.position
+				crate.setup(placement, atlas)
+				parent.add_child(crate)
+				built.containers.append(crate)
+				continue
 			var sprite: Sprite2D = make_prop_sprite(placement, atlas)
 			sprite.name = "Prop%d" % built.props.size()
 			sprite.position = origin + placement.position
@@ -387,6 +424,14 @@ static func _build_contents(
 			urn.position = position
 			parent.add_child(urn)
 			built.urns.append(urn)
+
+		for pile_index in room.gold_piles.size():
+			var pile: GoldPile = load(GOLD_SCENE).instantiate()
+			pile.name = "GoldPile%d" % built.gold_piles.size()
+			pile.setup(room.gold_amounts[pile_index])
+			pile.position = room.gold_piles[pile_index]
+			parent.add_child(pile)
+			built.gold_piles.append(pile)
 
 		built.enemy_spawns.append_array(room.enemy_spawns)
 

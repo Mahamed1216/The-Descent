@@ -40,8 +40,16 @@ const POSES: Dictionary = {
 	Player.State.DEAD: &"death",
 }
 
+## Poses in which the hand carrying the light stays where it last was. A swing is
+## the other arm's business, and a torch that followed whichever hand the frame
+## showed would leap into the sword hand at every blow.
+const HELD_STILL: Array[StringName] = [&"attack", &"block", &"hit", &"death"]
+
 var _player: Player = null
 var _sprite: AnimatedSprite2D = null
+
+## The last hand found for each facing, for the poses in [constant HELD_STILL].
+var _last_grip: Dictionary = {}
 
 
 func _ready() -> void:
@@ -59,8 +67,72 @@ func _process(_delta: float) -> void:
 	# Facing has no signal because it can change every frame while steering.
 	if _sprite != null:
 		CharacterArt.play(_sprite, _pose(), CharacterArt.facing_of(_player.get_facing_vector()))
+		_hold_light()
 		return
 	queue_redraw()
+
+
+## Puts the carried light in the hand the frame on screen shows, and the frame's own
+## fingers back over its handle.
+##
+## Frame by frame, because the arms swing as the delver walks: a light held at one
+## point beside the body is beside the hand on average and in it never. Where no
+## hand shows, as from behind, the light stays where the player put it for that
+## facing.
+func _hold_light() -> void:
+	if _player == null or not _player.is_carrying_torch():
+		return
+	var torch: Torch = _player.get_torch()
+	if _player.light_item == null:
+		# Stowed in the bag: no light in the hand for fingers to close round.
+		torch.clear_fist()
+		return
+	var pose: StringName = _pose()
+	var facing: StringName = CharacterArt.facing_of(_player.get_facing_vector())
+
+	if HELD_STILL.has(pose):
+		# The hand is where it was, but this frame's pixels there are not a hand.
+		torch.clear_fist()
+		if _last_grip.has(facing):
+			torch.hand = _last_grip[facing]
+		return
+
+	var hand: HandFinder.Hand = CharacterArt.light_hand(SHEET, pose, facing, _sprite.frame)
+	if hand == null:
+		torch.clear_fist()
+		return
+
+	# The frame is drawn from the sprite's offset, mirrored in place for west. Hands are
+	# found on the pixel sheet, so all of this is in its pixels; a detailed frame is the
+	# same frame scaled up, drawn scaled back down by the sprite's own scale.
+	var frame: Texture2D = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	var cell: Vector2 = frame.get_size() * _sprite.scale
+	var mirrored: bool = _sprite.flip_h
+	var corner: Vector2 = (
+		position + _sprite.position + _sprite.offset * _sprite.scale - torch.position
+	)
+	var grip: Vector2 = hand.grip
+	var box: Rect2 = Rect2(hand.bounds)
+	if mirrored:
+		grip.x = cell.x - grip.x
+		box.position.x = cell.x - box.end.x
+	torch.hand = corner + grip.round()
+	_last_grip[facing] = torch.hand
+
+	if _player.is_torch_behind():
+		# Behind the body, the body's own hand is already drawn over the handle.
+		torch.clear_fist()
+		return
+	var fingers: Rect2 = Rect2(
+		Vector2(hand.bounds.position) / _sprite.scale, Vector2(hand.bounds.size) / _sprite.scale
+	)
+	torch.set_fist(
+		frame,
+		fingers,
+		Rect2(corner + box.position, box.size),
+		mirrored,
+		CharacterArt.is_detailed(_sprite)
+	)
 
 
 ## What the player is doing, as a pose on the sheet.

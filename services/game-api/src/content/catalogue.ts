@@ -40,6 +40,13 @@ export interface ItemDefinition {
   readonly gridSize: readonly [number, number];
   readonly weight: number;
   readonly conditionRange: readonly [number, number];
+  /**
+   * Whether it goes on a body at all. A trophy or a draught never does, and so
+   * never rolls a rarity or an affix: it is always common and always plain.
+   */
+  readonly wearable: boolean;
+  /** What a trophy sells for, in gold. */
+  readonly value?: number;
   /** Present on lights and organs; the price of the action they allow. */
   readonly upgradeCost?: number;
   readonly upgradesTo?: string;
@@ -82,6 +89,8 @@ export interface LootEntry {
   readonly countMin: number;
   readonly countMax: number;
   readonly guaranteed: boolean;
+  /** The shallowest floor the row drops on. Deeper floors hold better things. */
+  readonly minDepth: number;
 }
 
 export interface LootTable {
@@ -164,6 +173,10 @@ function toItem(row: Json): ItemDefinition {
     gridSize: [grid[0], grid[1]],
     weight: Number(row['weight']),
     conditionRange: [condition[0], condition[1]],
+    // Absent from files written before never-worn items existed, when everything
+    // was worn.
+    wearable: row['wearable'] !== false,
+    ...(row['value'] !== undefined ? { value: Number(row['value']) } : {}),
     ...(row['upgrade_cost'] !== undefined ? { upgradeCost: Number(row['upgrade_cost']) } : {}),
     ...(row['upgrades_to'] !== undefined ? { upgradesTo: String(row['upgrades_to']) } : {}),
     ...(row['surgery_cost'] !== undefined ? { surgeryCost: Number(row['surgery_cost']) } : {}),
@@ -247,6 +260,8 @@ export async function loadCatalogue(): Promise<Catalogue> {
         countMin: Number(row['count_min']),
         countMax: Number(row['count_max']),
         guaranteed: Boolean(row['guaranteed']),
+        // Content exported before rows had a floor drops from the first.
+        minDepth: Number(row['min_depth'] ?? 1),
       });
     }
     for (const id of (table['affix_pool'] as string[]) ?? []) {

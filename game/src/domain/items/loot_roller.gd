@@ -15,12 +15,12 @@ static func roll(table: LootTable, depth: int, rng: DeterministicRng) -> Array[I
 	if table == null:
 		return dropped
 
-	for entry in table.guaranteed_entries():
+	for entry in table.guaranteed_entries(depth):
 		_add_from(dropped, entry, table, depth, rng.derive("guaranteed:%s" % entry.definition.id))
 
 	var picks: int = table.roll_count(depth, rng.derive("count"))
 	for index in picks:
-		var chosen: LootEntry = table.pick_entry(rng.derive("pick:%d" % index))
+		var chosen: LootEntry = table.pick_entry(rng.derive("pick:%d" % index), depth)
 		if chosen == null:
 			continue
 		_add_from(dropped, chosen, table, depth, rng.derive("roll:%d" % index))
@@ -37,6 +37,16 @@ static func roll_for_source(
 	table: LootTable, depth: int, source_id: int, floor_rng: DeterministicRng
 ) -> Array[ItemInstance]:
 	return roll(table, depth, floor_rng.derive("source:%d" % source_id))
+
+
+## How much gold the identified source gives up, from a stream of its own, so the
+## coins in a body never change what items it held or the other way round.
+static func gold_for_source(
+	table: LootTable, depth: int, source_id: int, floor_rng: DeterministicRng
+) -> int:
+	if table == null:
+		return 0
+	return table.roll_gold(depth, floor_rng.derive("source:%d" % source_id).derive("gold"))
 
 
 static func _add_from(

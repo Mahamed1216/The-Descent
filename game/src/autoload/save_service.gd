@@ -33,17 +33,38 @@ enum Status {
 }
 
 const SAVE_DIR: String = "user://saves"
+
+## Where the test runner keeps its saves. Tests write, corrupt and delete saves on
+## purpose, and doing that in [constant SAVE_DIR] wiped the stash of whoever had
+## been playing the build on the same machine every time the suite ran.
+const TEST_SAVE_DIR: String = "user://test_saves"
 const SLOT_EXTENSION: String = ".save.json"
 const TEMP_EXTENSION: String = ".save.tmp"
+
+## The folder saves are read from and written to: [constant SAVE_DIR], or
+## [constant TEST_SAVE_DIR] when this process is the test runner.
+var save_dir: String = TEST_SAVE_DIR if is_test_run() else SAVE_DIR
 
 
 func _ready() -> void:
 	_ensure_save_dir()
 
 
+## Whether this process is the test runner, or one of the tools under
+## [code]res://tools/[/code] that capture and measure the game, from the way it was
+## started. The capture of the hub resets the profile to show an empty stash, and
+## run as the game it did that to the real one.
+static func is_test_run() -> bool:
+	for argument in OS.get_cmdline_args():
+		var lowered: String = argument.to_lower()
+		if lowered.contains("gdunit") or lowered.begins_with("res://tools/"):
+			return true
+	return false
+
+
 ## Absolute path for a slot name.
 func slot_path(slot: String) -> String:
-	return "%s/%s%s" % [SAVE_DIR, slot, SLOT_EXTENSION]
+	return "%s/%s%s" % [save_dir, slot, SLOT_EXTENSION]
 
 
 ## Returns [code]true[/code] when the slot exists on disk.
@@ -54,7 +75,7 @@ func has_slot(slot: String) -> bool:
 ## Returns every existing slot name, sorted.
 func list_slots() -> PackedStringArray:
 	var slots: PackedStringArray = PackedStringArray()
-	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	var dir: DirAccess = DirAccess.open(save_dir)
 	if dir == null:
 		return slots
 	for file_name in dir.get_files():
@@ -74,7 +95,7 @@ func save_slot(slot: String, payload: Dictionary) -> Status:
 	document["build"] = GameVersion.BUILD
 	document["saved_at_unix"] = Time.get_unix_time_from_system()
 
-	var temp_path: String = "%s/%s%s" % [SAVE_DIR, slot, TEMP_EXTENSION]
+	var temp_path: String = "%s/%s%s" % [save_dir, slot, TEMP_EXTENSION]
 	if not _write_text(temp_path, JSON.stringify(document, "\t")):
 		return Status.WRITE_FAILED
 
@@ -106,7 +127,7 @@ func load_slot(slot: String) -> Dictionary:
 
 ## Deletes a slot. Returns [code]true[/code] when the slot no longer exists.
 func delete_slot(slot: String) -> bool:
-	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	var dir: DirAccess = DirAccess.open(save_dir)
 	if dir == null:
 		return not has_slot(slot)
 	var path: String = slot_path(slot)
@@ -189,6 +210,16 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 	if version == 4:
 		version = 5
 
+	# v5 has no gold and no issued items. There was no gold to earn and nothing was
+	# issued, so zero and false are what a v5 file honestly holds; both are applied
+	# as the profile and its items load. Written here so a v5 save that has any gold
+	# at all is the thing that looks wrong, not the other way round.
+	if version == 5:
+		var profile_v5: Dictionary = working.get("profile", {})
+		profile_v5["gold"] = 0
+		working["profile"] = profile_v5
+		version = 6
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)
@@ -208,9 +239,9 @@ func _write_text(path: String, text: String) -> bool:
 
 ## Moves a completed temporary file over the real slot.
 func _replace_slot(temp_path: String, target_path: String) -> bool:
-	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	var dir: DirAccess = DirAccess.open(save_dir)
 	if dir == null:
-		Log.error("SaveService", "cannot open %s" % SAVE_DIR)
+		Log.error("SaveService", "cannot open %s" % save_dir)
 		return false
 
 	if dir.file_exists(target_path) and dir.remove(target_path) != OK:
@@ -225,7 +256,7 @@ func _replace_slot(temp_path: String, target_path: String) -> bool:
 
 
 func _ensure_save_dir() -> void:
-	if DirAccess.dir_exists_absolute(SAVE_DIR):
+	if DirAccess.dir_exists_absolute(save_dir):
 		return
-	if DirAccess.make_dir_recursive_absolute(SAVE_DIR) != OK:
-		Log.error("SaveService", "cannot create %s" % SAVE_DIR)
+	if DirAccess.make_dir_recursive_absolute(save_dir) != OK:
+		Log.error("SaveService", "cannot create %s" % save_dir)

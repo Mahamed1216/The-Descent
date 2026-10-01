@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=40 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=47 format=3]
 
 ; A bone warrior kept its gear. Better odds, and it took longer to kill.
 
@@ -41,13 +41,44 @@
 [ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_boots.tres" id="44_e_ar_boots"]
 [ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_cloak.tres" id="45_e_ar_cloak"]
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="33_rarity"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="95_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/grave_shield.tres" id="96_grave_shield"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/bone_buckler.tres" id="97_buckler"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="98_knucklebones"]
+
+[sub_resource type="Resource" id="Entry_grave_shield"]
+script = ExtResource("95_entry")
+definition = ExtResource("96_grave_shield")
+weight = 4.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_buckler"]
+script = ExtResource("95_entry")
+definition = ExtResource("97_buckler")
+weight = 1.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_knucklebones"]
+script = ExtResource("95_entry")
+definition = ExtResource("98_knucklebones")
+weight = 3.0
+count_min = 1
+count_max = 1
+guaranteed = false
 
 [resource]
 script = ExtResource("1_table")
-entries = [ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("19_e_hammer"), ExtResource("20_e_k_helm"), ExtResource("21_e_k_cuirass"), ExtResource("22_e_k_gauntlets"), ExtResource("23_e_k_greaves"), ExtResource("24_e_k_sabatons"), ExtResource("25_e_k_mantle"), ExtResource("26_e_a_hood"), ExtResource("27_e_a_jerkin"), ExtResource("28_e_a_wraps"), ExtResource("29_e_a_leggings"), ExtResource("30_e_a_boots"), ExtResource("31_e_a_cloak"), ExtResource("40_e_ar_hood"), ExtResource("41_e_ar_jerkin"), ExtResource("42_e_ar_bracers"), ExtResource("43_e_ar_leggings"), ExtResource("44_e_ar_boots"), ExtResource("45_e_ar_cloak"), ExtResource("32_e_cord")]
+entries = [ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("19_e_hammer"), ExtResource("20_e_k_helm"), ExtResource("21_e_k_cuirass"), ExtResource("22_e_k_gauntlets"), ExtResource("23_e_k_greaves"), ExtResource("24_e_k_sabatons"), ExtResource("25_e_k_mantle"), ExtResource("26_e_a_hood"), ExtResource("27_e_a_jerkin"), ExtResource("28_e_a_wraps"), ExtResource("29_e_a_leggings"), ExtResource("30_e_a_boots"), ExtResource("31_e_a_cloak"), ExtResource("40_e_ar_hood"), ExtResource("41_e_ar_jerkin"), ExtResource("42_e_ar_bracers"), ExtResource("43_e_ar_leggings"), ExtResource("44_e_ar_boots"), ExtResource("45_e_ar_cloak"), ExtResource("32_e_cord"), SubResource("Entry_grave_shield"), SubResource("Entry_buckler"), SubResource("Entry_knucklebones")]
 nothing_weight = 6.0
 rolls_min = 1
 rolls_max = 1
 rolls_per_depth = 0.2
 affix_pool = [ExtResource("2_keen"), ExtResource("3_honed"), ExtResource("4_heavy_head"), ExtResource("5_balanced"), ExtResource("6_wrapped"), ExtResource("7_notched"), ExtResource("8_silent_edge"), ExtResource("9_bellringer"), ExtResource("10_reinforced"), ExtResource("11_boiled"), ExtResource("12_padded"), ExtResource("13_rusted"), ExtResource("14_featherlight"), ExtResource("15_gravewalker")]
 rarity_table = ExtResource("33_rarity")
+gold_chance = 0.55
+gold_range = Vector2i(5, 16)
+gold_per_depth = 0.25

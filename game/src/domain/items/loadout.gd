@@ -47,9 +47,10 @@ func get_item(slot: int) -> ItemInstance:
 ## Puts [param item] in [param slot] and returns whatever it displaced.
 ##
 ## Refuses an item whose own definition says it belongs somewhere else, so a
-## helmet can never end up in a weapon hand.
+## helmet can never end up in a weapon hand, and anything that is never worn at
+## all, so a skull cannot be held as a sword.
 func equip(slot: int, item: ItemInstance) -> ItemInstance:
-	if item != null and item.get_slot() != slot:
+	if item != null and (item.get_slot() != slot or not is_wearable(item)):
 		return item
 
 	var displaced: ItemInstance = _slots.get(slot)
@@ -65,6 +66,11 @@ func equip(slot: int, item: ItemInstance) -> ItemInstance:
 ## Empties [param slot] and returns what was in it.
 func unequip(slot: int) -> ItemInstance:
 	return equip(slot, null)
+
+
+## Whether [param item] can go on a body at all.
+static func is_wearable(item: ItemInstance) -> bool:
+	return item != null and item.definition != null and item.definition.is_wearable()
 
 
 ## Everything worn and held.

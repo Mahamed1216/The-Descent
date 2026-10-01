@@ -72,12 +72,38 @@ func test_the_bag_on_the_floor_is_the_bag_the_run_owns() -> void:
 	assert_object(equipment.get_loadout()).is_same(RunState.carried.worn)
 
 
+## What the run's bag holds that the run did not issue: the loot, in these tests.
+func _bag_loot() -> int:
+	var found: int = 0
+	for placement in RunState.carried.bag.get_placements():
+		if placement.item != null and not placement.item.issued:
+			found += 1
+	return found
+
+
 func test_loot_picked_up_on_a_floor_belongs_to_the_run() -> void:
 	await _enter_floor()
 	var equipment: Equipment = _player().get_node("Equipment")
 
 	assert_bool(equipment.try_pick_up(_item(CUIRASS))).is_true()
-	assert_int(RunState.carried.bag.get_count()).is_equal(1)
+	assert_int(_bag_loot()).is_equal(1)
+
+
+func test_every_run_is_issued_a_draught_and_hands_it_back() -> void:
+	await _enter_floor()
+	var issued: Array[ItemInstance] = []
+	for placement in RunState.carried.bag.get_placements():
+		if placement.item.issued:
+			issued.append(placement.item)
+	assert_int(issued.size()).is_equal(1)
+	assert_bool(issued[0].definition is DraughtItem).is_true()
+
+	# Extracted with it undrunk, it goes back rather than into the stash.
+	var result: RunSettlement.Result = RunSettlement.settle(
+		RunState.carried, RunOutcome.Kind.EXTRACTED
+	)
+	assert_array(result.to_stash).not_contains([issued[0]])
+	assert_array(result.handed_back).contains([issued[0]])
 
 
 func test_the_run_starts_armed_when_nothing_was_brought_in() -> void:
@@ -108,17 +134,13 @@ func test_carried_loot_survives_descending_a_floor() -> void:
 	# The reason the run owns its items at all.
 	await _enter_floor()
 	_player().get_node("Equipment").try_pick_up(_item(CUIRASS))
-	assert_int(RunState.carried.bag.get_count()).is_equal(1)
+	assert_int(_bag_loot()).is_equal(1)
 
 	var built: FloorBuilder.Built = _floor.get("_built")
 	built.descent.interact(_player())
 
 	assert_int(RunState.floor_number).is_equal(2)
-	(
-		assert_int(RunState.carried.bag.get_count())
-		. override_failure_message("going downstairs emptied the bag")
-		. is_equal(1)
-	)
+	assert_int(_bag_loot()).override_failure_message("going downstairs emptied the bag").is_equal(1)
 
 
 func test_the_stairs_only_answer_once() -> void:

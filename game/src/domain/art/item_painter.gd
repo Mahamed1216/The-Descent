@@ -35,7 +35,7 @@ const CELL: int = 22
 ## Room kept inside an icon's footprint for its outline.
 const MARGIN: int = 1
 
-const ATLAS_SIZE: Vector2i = Vector2i(264, 176)
+const ATLAS_SIZE: Vector2i = Vector2i(264, 242)
 
 ## Where each item's icon sits in the atlas.
 ##
@@ -74,6 +74,16 @@ const LAYOUT: Dictionary = {
 	&"assassin_boots": Rect2i(154, 154, 22, 22),
 	&"knight_gauntlets": Rect2i(176, 154, 44, 22),
 	&"knight_sabatons": Rect2i(220, 154, 44, 22),
+	# What the dead carry, and what every run is issued.
+	&"grave_shield": Rect2i(0, 176, 44, 66),
+	&"bone_buckler": Rect2i(44, 176, 44, 44),
+	&"hulk_jawbone": Rect2i(88, 176, 44, 22),
+	&"knucklebones": Rect2i(132, 176, 22, 22),
+	&"rattler_skull": Rect2i(154, 176, 22, 22),
+	&"healing_draught": Rect2i(176, 176, 22, 22),
+	# What the quartermaster sells.
+	&"skeleton_key": Rect2i(198, 176, 44, 22),
+	&"climbing_rope": Rect2i(88, 198, 44, 44),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -236,6 +246,22 @@ static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Diction
 			_paint_gauntlets(canvas, plate)
 		&"knight_sabatons":
 			_paint_sabatons(canvas, plate)
+		&"grave_shield":
+			_paint_grave_shield(canvas, inks)
+		&"bone_buckler":
+			_paint_buckler(canvas, inks)
+		&"hulk_jawbone":
+			_paint_jawbone(canvas, inks)
+		&"knucklebones":
+			_paint_knucklebones(canvas, inks)
+		&"rattler_skull":
+			_paint_skull(canvas, inks)
+		&"healing_draught":
+			_paint_draught(canvas, inks)
+		&"skeleton_key":
+			_paint_skeleton_key(canvas, inks)
+		&"climbing_rope":
+			_paint_rope(canvas, inks)
 
 
 static func _paint_soft(canvas: Image, piece: StringName, kit: Kit) -> void:
@@ -585,3 +611,138 @@ static func _paint_sabatons(canvas: Image, kit: Kit) -> void:
 			PixelCanvas.fill(canvas, Rect2i(x + 2 + lame * 4, 11, 1, 5), kit.dark)
 		PixelCanvas.fill(canvas, Rect2i(x + 12, 12, 4, 2), kit.dark)
 		PixelCanvas.fill(canvas, Rect2i(x, 16, 16, 2), kit.dark)
+
+
+# --- What the dead carry --------------------------------------------------------
+
+
+## The warrior's shield: tall oak on an iron rim, a boss in the middle, and a dent
+## where it last turned a blow.
+static func _paint_grave_shield(canvas: Image, inks: Inks) -> void:
+	for y in range(3, 62):
+		# Straight sides that narrow to a point below the middle.
+		var narrow: int = 0 if y < 40 else (y - 40) * 17 / 22
+		var left: int = 4 + narrow
+		var right: int = 39 - narrow
+		if right <= left:
+			continue
+		PixelCanvas.fill(canvas, Rect2i(left, y, right - left + 1, 1), inks.iron)
+		PixelCanvas.fill(canvas, Rect2i(left + 2, y, maxi(0, right - left - 3), 1), inks.wood)
+		PixelCanvas.px(canvas, left + 2, y, inks.wood_light)
+		PixelCanvas.px(canvas, right - 2, y, inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(4, 3, 36, 2), inks.iron_light)
+	# Planks, and the iron band across them.
+	for x in [14, 22, 30]:
+		PixelCanvas.fill(canvas, Rect2i(x, 6, 1, 40), inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 20, 32, 3), inks.iron_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 20, 32, 1), inks.iron)
+	PixelCanvas.ellipse(canvas, Vector2i(22, 28), Vector2i(5, 5), inks.iron_dark)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 27), Vector2i(3, 3), inks.iron_light)
+	PixelCanvas.line(canvas, Vector2i(10, 36), Vector2i(15, 41), inks.wood_dark)
+	PixelCanvas.px(canvas, 11, 36, inks.bone_shadow)
+
+
+## A round shield of ribs lashed over a hoop of thigh bone, with a knuckle of iron
+## at its centre.
+static func _paint_buckler(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.ellipse(canvas, Vector2i(22, 22), Vector2i(18, 18), inks.bone_shadow)
+	PixelCanvas.ellipse(canvas, Vector2i(22, 22), Vector2i(15, 15), inks.bone)
+	# The ribs, running top to bottom, lit on their left.
+	for x in range(10, 35, 5):
+		var reach: int = int(sqrt(maxf(0.0, 225.0 - pow(float(x - 22), 2.0))))
+		PixelCanvas.fill(canvas, Rect2i(x, 22 - reach, 1, reach * 2), inks.bone_light)
+		PixelCanvas.fill(canvas, Rect2i(x + 3, 22 - reach, 1, reach * 2), inks.bone_shadow)
+	# The lashing across them.
+	PixelCanvas.fill(canvas, Rect2i(8, 14, 28, 2), inks.cloth)
+	PixelCanvas.fill(canvas, Rect2i(8, 29, 28, 2), inks.cloth)
+	PixelCanvas.ellipse(canvas, Vector2i(22, 22), Vector2i(4, 4), inks.iron_dark)
+	PixelCanvas.ellipse(canvas, Vector2i(21, 21), Vector2i(2, 2), inks.iron_light)
+
+
+## A lower jaw too wide for any one skull, teeth still in it.
+static func _paint_jawbone(canvas: Image, inks: Inks) -> void:
+	for x in range(3, 41):
+		# A shallow U: deepest at the chin in the middle, rising to the hinges.
+		var rise: int = absi(x - 22) * 7 / 19
+		PixelCanvas.fill(canvas, Rect2i(x, 9 - rise, 1, 6), inks.bone)
+		PixelCanvas.px(canvas, x, 9 - rise, inks.bone_light)
+		PixelCanvas.px(canvas, x, 14 - rise, inks.bone_shadow)
+	for x in range(8, 37, 3):
+		var rise: int = absi(x - 22) * 7 / 19
+		PixelCanvas.fill(canvas, Rect2i(x, 6 - rise, 2, 3), inks.wax)
+	# The hinges, turned up at either end.
+	PixelCanvas.fill(canvas, Rect2i(3, 2, 3, 6), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(38, 2, 3, 6), inks.bone_shadow)
+
+
+## Four finger bones, scattered as they were thrown.
+static func _paint_knucklebones(canvas: Image, inks: Inks) -> void:
+	for spot in [Vector2i(3, 4), Vector2i(12, 3), Vector2i(4, 13), Vector2i(12, 12)]:
+		PixelCanvas.fill(canvas, Rect2i(spot + Vector2i(1, 0), Vector2i(4, 2)), inks.bone)
+		PixelCanvas.fill(canvas, Rect2i(spot + Vector2i(0, 2), Vector2i(6, 3)), inks.bone)
+		PixelCanvas.fill(canvas, Rect2i(spot + Vector2i(1, 5), Vector2i(4, 1)), inks.bone_shadow)
+		PixelCanvas.px(canvas, spot.x + 1, spot.y + 2, inks.bone_light)
+
+
+## A small skull, grinning.
+static func _paint_skull(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.ellipse(canvas, Vector2i(10, 8), Vector2i(7, 6), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(6, 12, 9, 5), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(5, 4, 3, 3), inks.bone_light)
+	# Sockets and the hole where the nose was.
+	PixelCanvas.fill(canvas, Rect2i(6, 8, 3, 3), inks.outline)
+	PixelCanvas.fill(canvas, Rect2i(12, 8, 3, 3), inks.outline)
+	PixelCanvas.px(canvas, 10, 12, inks.outline)
+	for x in range(7, 14, 2):
+		PixelCanvas.px(canvas, x, 16, inks.bone_shadow)
+	PixelCanvas.fill(canvas, Rect2i(6, 17, 9, 1), inks.bone_shadow)
+
+
+## A stoppered flask of something red.
+static func _paint_draught(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.fill(canvas, Rect2i(9, 2, 4, 2), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(9, 4, 4, 4), inks.glass)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 13), Vector2i(7, 6), inks.glass)
+	PixelCanvas.ellipse(canvas, Vector2i(11, 14), Vector2i(6, 5), inks.rust_light)
+	PixelCanvas.fill(canvas, Rect2i(6, 16, 11, 2), inks.cloth)
+	# The shine on the glass, which is what says it is glass.
+	PixelCanvas.fill(canvas, Rect2i(7, 10, 1, 3), inks.glass_light)
+	PixelCanvas.px(canvas, 8, 9, inks.glass_light)
+
+
+# --- What the quartermaster sells ------------------------------------------------
+
+
+## A long key filed from bone, with a ring bow and a toothed bit.
+static func _paint_skeleton_key(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.ellipse(canvas, Vector2i(8, 11), Vector2i(5, 5), inks.bone)
+	PixelCanvas.ellipse(canvas, Vector2i(8, 11), Vector2i(2, 2), Color(0, 0, 0, 0))
+	PixelCanvas.fill(canvas, Rect2i(12, 10, 26, 3), inks.bone)
+	PixelCanvas.fill(canvas, Rect2i(12, 10, 26, 1), inks.bone_light)
+	# The bit: three teeth, hanging down.
+	for tooth in [30, 34, 38]:
+		PixelCanvas.fill(canvas, Rect2i(tooth, 13, 2, 3 + tooth % 3), inks.bone_shadow)
+	PixelCanvas.px(canvas, 5, 8, inks.bone_light)
+
+
+## A coil of tarred rope with an iron grapnel tied to it.
+static func _paint_rope(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.ellipse(canvas, Vector2i(18, 26), Vector2i(14, 12), inks.wood)
+	PixelCanvas.ellipse(canvas, Vector2i(18, 26), Vector2i(9, 7), inks.wood_dark)
+	PixelCanvas.ellipse(canvas, Vector2i(18, 26), Vector2i(5, 3), Color(0, 0, 0, 0))
+	# The turns of the coil, light on their upper edge.
+	for turn in [12, 10, 7]:
+		PixelCanvas.curve(
+			canvas,
+			Vector2i(18 - turn, 26),
+			Vector2i(18 + turn, 26),
+			Vector2(0, -turn),
+			inks.wood_light
+		)
+	# The grapnel, off to one side, and the tail of rope that ties it on.
+	PixelCanvas.line(canvas, Vector2i(30, 20), Vector2i(36, 10), inks.wood_light)
+	PixelCanvas.fill(canvas, Rect2i(35, 4, 2, 10), inks.iron_light)
+	PixelCanvas.line(canvas, Vector2i(31, 6), Vector2i(35, 10), inks.iron)
+	PixelCanvas.line(canvas, Vector2i(40, 6), Vector2i(36, 10), inks.iron)
+	PixelCanvas.px(canvas, 31, 5, inks.iron_light)
+	PixelCanvas.px(canvas, 40, 5, inks.iron_light)

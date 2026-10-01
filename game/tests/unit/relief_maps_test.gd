@@ -41,7 +41,7 @@ func _cell(coords: Vector2i) -> Rect2i:
 func test_the_world_s_art_all_has_normal_maps() -> void:
 	var sources: PackedStringArray = ReliefMaps.sources()
 	assert_bool(sources.has(FloorTiles.TILESET)).is_true()
-	assert_bool(sources.has(FloorBuilder.PROP_ATLAS)).is_true()
+	assert_bool(sources.has(PropPainter.ATLAS)).is_true()
 	assert_bool(sources.has(FixtureArt.ATLAS)).is_true()
 	# Every character that has a sheet.
 	for id in [&"player", &"skeleton_rattler", &"skeleton_warrior", &"bone_hulk"]:
@@ -72,9 +72,9 @@ func test_every_checked_in_normal_map_matches_its_art() -> void:
 
 
 func test_making_a_normal_map_twice_makes_the_same_one() -> void:
-	var albedo: Image = _read(FloorBuilder.PROP_ATLAS)
-	var again: Image = ReliefMaps.make(FloorBuilder.PROP_ATLAS, albedo)
-	assert_bool(again.get_data() == (_made[FloorBuilder.PROP_ATLAS] as Image).get_data()).is_true()
+	var albedo: Image = _read(PropPainter.ATLAS)
+	var again: Image = ReliefMaps.make(PropPainter.ATLAS, albedo)
+	assert_bool(again.get_data() == (_made[PropPainter.ATLAS] as Image).get_data()).is_true()
 
 
 func test_a_floor_slab_lies_flat_with_its_edges_bevelled() -> void:
@@ -161,7 +161,7 @@ func test_the_art_drawn_in_the_world_carries_its_normal_map() -> void:
 	var tiles: TileSetAtlasSource = FloorTiles.make_tile_set().get_source(0) as TileSetAtlasSource
 	assert_bool(LitTexture.has_normals(tiles.texture)).is_true()
 	assert_bool(LitTexture.has_normals(FixtureArt.texture())).is_true()
-	assert_bool(LitTexture.has_normals(LitTexture.load_from(FloorBuilder.PROP_ATLAS))).is_true()
+	assert_bool(LitTexture.has_normals(LitTexture.load_from(PropPainter.ATLAS))).is_true()
 
 	var frames: SpriteFrames = CharacterArt.frames_for(&"player")
 	var frame: AtlasTexture = frames.get_frame_texture(&"walk_east", 0) as AtlasTexture

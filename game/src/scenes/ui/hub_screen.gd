@@ -30,6 +30,9 @@ const COLOUR_TEXT: Color = Color(0.82, 0.80, 0.76, 1.0)
 const COLOUR_FAINT: Color = Color(0.52, 0.50, 0.48, 1.0)
 const COLOUR_WARNING: Color = Color(0.88, 0.52, 0.30, 1.0)
 
+## What the quartermaster sells, for gold.
+const STOCK: String = "res://src/resources/store/quartermaster.tres"
+
 ## What the next run is taking in. Built here and handed to [RunState] on
 ## descending, so the run owns it from the moment it begins.
 var _entry: CarriedLoadout = null
@@ -45,6 +48,10 @@ var _economy: EconomyProvider = null
 ## and four messages on screen is not what anybody asked for.
 var _busy: bool = false
 
+## One of each offer, made once, so the description box can describe what the
+## quartermaster sells before anybody buys it.
+var _offer_samples: Dictionary = {}
+
 @onready var _stash_view: GridView = %StashView
 @onready var _bag_view: GridView = %BagView
 @onready var _safe_view: GridView = %SafeView
@@ -52,6 +59,8 @@ var _busy: bool = false
 @onready var _weight: PixelLabel = %Weight
 @onready var _held: PixelLabel = %Held
 @onready var _message: PixelLabel = %Message
+@onready var _store: StorePanel = %Store
+@onready var _tooltip: ItemTooltip = %Tooltip
 
 
 func _ready() -> void:
@@ -76,7 +85,89 @@ func _ready() -> void:
 	for view: GridView in [_stash_view, _bag_view, _safe_view]:
 		view.hovered_cell_changed.connect(func(_cell: Vector2i) -> void: _redraw())
 
+	_store.stock = load(STOCK) as StoreStock
+	_store.buy_requested.connect(buy)
+	_store.sell_requested.connect(sell_held)
+
 	refresh()
+
+
+func _process(_delta: float) -> void:
+	_update_tooltip()
+
+
+## Buys one of [param offer] into the stash, for gold.
+func buy(offer: StoreOffer) -> Store.Outcome:
+	var outcome: Store.Outcome = Store.buy(Profile.data, offer)
+	match outcome:
+		Store.Outcome.BOUGHT:
+			_say("Bought a %s." % offer.definition.display_name.to_lower())
+		Store.Outcome.TOO_POOR:
+			_say("Not enough gold: it costs %d." % offer.price)
+		Store.Outcome.NO_ROOM:
+			_say("The stash is full.")
+		_:
+			_say("That is not for sale.")
+	refresh()
+	return outcome
+
+
+## Sells whatever is in hand to the quartermaster. Returns the gold paid, or zero.
+##
+## The item is only let go of once he has agreed to a price, so a refusal leaves it
+## in hand rather than losing it.
+func sell_held() -> int:
+	var held: ItemInstance = _cursor.get_item()
+	if held == null:
+		_say("Pick something up, then drop it here to sell it.")
+		return 0
+	var price: int = Store.sell_price(held, _store.stock)
+	if price <= 0:
+		_say("The quartermaster will not buy that.")
+		return 0
+	_cursor.take_out_of_hand()
+	Store.sell(Profile.data, held, _store.stock)
+	_say("Sold for %d gold." % price)
+	refresh()
+	return price
+
+
+## Describes the item in hand, or whatever the pointer is over: in a grid, or on
+## the quartermaster's shelf.
+func _update_tooltip() -> void:
+	if _tooltip == null:
+		return
+	var pointer: Vector2 = get_local_mouse_position()
+	if _cursor.is_holding():
+		_tooltip.show_item(_cursor.get_item(), Rect2(pointer, Vector2.ONE * 8.0))
+		return
+	var views: Array[GridView] = [_stash_view, _bag_view, _safe_view]
+	var grids: Array[InventoryGrid] = [Profile.data.stash, _entry.bag, _entry.safe_box]
+	for index in views.size():
+		var cell: Vector2i = views[index].get_hovered_cell()
+		var placement: InventoryGrid.Placement = grids[index].placement_at(cell)
+		if placement != null:
+			var cells: Rect2 = Rect2(
+				Vector2(placement.origin * GridView.CELL_SIZE),
+				Vector2(placement.footprint() * GridView.CELL_SIZE)
+			)
+			_tooltip.show_item(
+				placement.item, Rect2(views[index].position + cells.position, cells.size)
+			)
+			return
+	var offer: StoreOffer = _store.hovered_offer()
+	if offer != null and offer.definition != null:
+		if not _offer_samples.has(offer):
+			var sample: ItemInstance = ItemInstance.new(offer.definition)
+			sample.set_condition(1.0)
+			_offer_samples[offer] = sample
+		var row: Rect2 = _store.offer_rect(_store.stock.offers.find(offer))
+		# To the left of the shelf, which runs to the edge of the screen.
+		_tooltip.show_item(
+			_offer_samples[offer], Rect2(_store.position + row.position, Vector2(1.0, row.size.y))
+		)
+		return
+	_tooltip.clear()
 
 
 ## Chooses what this screen spends through, before it enters the tree.
@@ -129,6 +220,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		descend()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause"):
+		leave_to_menu()
 		get_viewport().set_input_as_handled()
 	elif _is_right_click(event):
 		_return_held()
@@ -332,6 +426,51 @@ func _on_cell_pressed(cell: Vector2i, grid: InventoryGrid) -> void:
 	refresh()
 
 
+## Unpacks and goes back to the main menu. False, staying here, if the stash has no room
+## for everything that was packed.
+##
+## The bag and the safe box exist only on this screen until a run takes them, so leaving
+## with them packed would lose whatever was in them. Everything goes back into the stash
+## first, and nothing moves at all unless all of it fits.
+func leave_to_menu() -> bool:
+	_return_held()
+	if not unpack():
+		_message.text = "The stash is too full to unpack into"
+		_message.ink = COLOUR_WARNING
+		return false
+	Profile.save_profile()
+	SceneRouter.goto_main_menu()
+	return true
+
+
+## Moves everything packed back into the stash. False, moving nothing, if it would not all
+## fit.
+func unpack() -> bool:
+	var packed: Array[ItemInstance] = []
+	for grid in [_entry.bag, _entry.safe_box]:
+		for placement in (grid as InventoryGrid).get_placements():
+			packed.append(placement.item)
+	if packed.is_empty():
+		return true
+	# Tried on a copy first, so a stash that fills halfway through changes nothing. The
+	# copy only records where things would go, so it can hold the same items.
+	var stash: InventoryGrid = Profile.data.stash
+	var trial: InventoryGrid = InventoryGrid.new(stash.get_size().x, stash.get_size().y)
+	for placement in stash.get_placements():
+		trial.place(placement.item, placement.origin, placement.rotated)
+	for item in packed:
+		if trial.place_auto(item) == InventoryGrid.NONE:
+			return false
+	for grid in [_entry.bag, _entry.safe_box]:
+		var bag: InventoryGrid = grid
+		for placement in bag.get_placements():
+			# Taken by the id of whatever sits at its corner: ids count up with every
+			# placing and are never reused, so the first is not necessarily nought.
+			stash.place_auto(bag.take(bag.index_at(placement.origin)))
+	refresh()
+	return true
+
+
 func _return_held() -> void:
 	if _cursor.is_holding():
 		# Back to the stash rather than where it came from. The stash is the one
@@ -356,6 +495,7 @@ func refresh() -> void:
 
 	var item: ItemInstance = _cursor.get_item()
 	_held.text = "" if item == null else "holding %s" % item.get_display_name()
+	_store.show_state(Profile.data.gold, item)
 
 	_redraw()
 

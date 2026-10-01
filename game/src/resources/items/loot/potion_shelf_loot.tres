@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+; A shelf of flasks: most long dry, the odd draught still good.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_at7lm"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_k5rv3"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/healing_draught.tres" id="3_kbwgc"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="4_ouabs"]
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="5_f1rii"]
+
+[sub_resource type="Resource" id="Resource_4vb8n"]
+script = ExtResource("2_k5rv3")
+definition = ExtResource("3_kbwgc")
+weight = 4.0
+count_max = 2
+
+[resource]
+script = ExtResource("5_f1rii")
+entries = Array[ExtResource("2_k5rv3")]([SubResource("Resource_4vb8n")])
+nothing_weight = 2.0
+rolls_max = 2
+rolls_per_depth = 0.15
+rarity_table = ExtResource("4_ouabs")
+gold_chance = 0.2
+gold_range = Vector2i(2, 8)

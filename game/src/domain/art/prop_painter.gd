@@ -14,6 +14,10 @@ extends RefCounted
 ## Each prop stands on an anchor at the bottom centre of its region, where it
 ## meets the floor, so placing a prop is placing that point.
 
+## Where the painted atlas is kept. Here rather than on the floor builder, so the
+## tools that read the atlas do not have to load everything a floor is built from.
+const ATLAS: String = "res://assets/props/dungeon_props.png"
+
 const ATLAS_SIZE: Vector2i = Vector2i(512, 480)
 
 ## Where each prop sits in the atlas. The anchor is the bottom centre of the region.
@@ -52,6 +56,17 @@ const LAYOUT: Dictionary = {
 	&"weapon_table": Rect2i(0, 260, 94, 53),
 	&"barricade": Rect2i(96, 260, 126, 58),
 	&"runner": Rect2i(224, 260, 62, 190),
+	# Containers once they have given up what was in them.
+	&"crate_broken": Rect2i(288, 260, 50, 30),
+	&"barrel_broken": Rect2i(340, 260, 40, 26),
+	# Furniture once searched, each the size of what it was so it swaps in place.
+	&"sarcophagus_open": Rect2i(0, 320, 94, 66),
+	&"tomb_open": Rect2i(96, 320, 110, 90),
+	&"weapon_rack_empty": Rect2i(288, 292, 66, 49),
+	&"armour_stand_bare": Rect2i(356, 292, 38, 77),
+	&"weapon_table_empty": Rect2i(396, 292, 94, 53),
+	&"potion_shelf_empty": Rect2i(288, 372, 94, 78),
+	&"bone_shelf_empty": Rect2i(384, 372, 66, 74),
 }
 
 
@@ -161,6 +176,8 @@ static func anchor_of(kind: StringName) -> Vector2i:
 
 
 static func _paint_prop(canvas: Image, kind: StringName, inks: Inks, rng: DeterministicRng) -> void:
+	if SpentPropPainter.paint(canvas, kind, inks):
+		return
 	match kind:
 		&"sarcophagus":
 			_sarcophagus(canvas, inks)
@@ -198,6 +215,10 @@ static func _paint_prop(canvas: Image, kind: StringName, inks: Inks, rng: Determ
 			_crate(canvas, inks)
 		&"barrel":
 			_barrel(canvas, inks)
+		&"crate_broken":
+			_crate_broken(canvas, inks)
+		&"barrel_broken":
+			_barrel_broken(canvas, inks)
 		&"barricade":
 			_barricade(canvas, inks)
 		&"runner":
@@ -303,7 +324,7 @@ static func _rubble(canvas: Image, inks: Inks, rng: DeterministicRng) -> void:
 
 ## A skull six pixels wide: a rounded crown, two sockets, a nose and a narrower
 ## jaw, lit from the upper left.
-static func _skull(canvas: Image, at: Vector2i, inks: Inks) -> void:
+static func skull(canvas: Image, at: Vector2i, inks: Inks) -> void:
 	var rows: Array[String] = [
 		".llbb.",
 		"lbbbbs",
@@ -333,11 +354,11 @@ static func _skull(canvas: Image, at: Vector2i, inks: Inks) -> void:
 
 
 static func _skull_pile(canvas: Image, inks: Inks) -> void:
-	_skull(canvas, Vector2i(2, 14), inks)
-	_skull(canvas, Vector2i(14, 14), inks)
-	_skull(canvas, Vector2i(26, 14), inks)
-	_skull(canvas, Vector2i(8, 4), inks)
-	_skull(canvas, Vector2i(20, 4), inks)
+	skull(canvas, Vector2i(2, 14), inks)
+	skull(canvas, Vector2i(14, 14), inks)
+	skull(canvas, Vector2i(26, 14), inks)
+	skull(canvas, Vector2i(8, 4), inks)
+	skull(canvas, Vector2i(20, 4), inks)
 
 
 static func _bones(canvas: Image, inks: Inks, rng: DeterministicRng) -> void:
@@ -349,7 +370,7 @@ static func _bones(canvas: Image, inks: Inks, rng: DeterministicRng) -> void:
 		)
 	for end in [Vector2i(2, 4), Vector2i(26, 12), Vector2i(2, 14), Vector2i(26, 6)]:
 		PixelCanvas.fill(canvas, Rect2i(end.x, end.y, 4, 4), inks.bone)
-	_skull(canvas, Vector2i(26, 8), inks)
+	skull(canvas, Vector2i(26, 8), inks)
 	PixelCanvas.px(canvas, rng.next_int(8, 18), 18, inks.bone_shadow)
 
 
@@ -475,8 +496,8 @@ static func _bone_shelf(canvas: Image, inks: Inks) -> void:
 		PixelCanvas.fill(canvas, Rect2i(6, shelf, 56, 2), inks.stone_light)
 	# Skulls on the upper shelves, long bones stacked on the lowest.
 	for column in [8, 22, 36, 50]:
-		_skull(canvas, Vector2i(column, 14), inks)
-		_skull(canvas, Vector2i(column, 36), inks)
+		skull(canvas, Vector2i(column, 14), inks)
+		skull(canvas, Vector2i(column, 36), inks)
 	for row in [56, 62]:
 		PixelCanvas.fill(canvas, Rect2i(8, row, 52, 4), inks.bone)
 		for knob in range(8, 60, 12):
@@ -505,7 +526,7 @@ static func _candelabra(canvas: Image, inks: Inks) -> void:
 
 ## What is left of somebody, lying where they fell.
 static func _skeleton(canvas: Image, inks: Inks) -> void:
-	_skull(canvas, Vector2i(4, 10), inks)
+	skull(canvas, Vector2i(4, 10), inks)
 	# Spine and ribs.
 	PixelCanvas.fill(canvas, Rect2i(18, 18, 24, 2), inks.bone)
 	for rib in range(20, 42, 6):
@@ -610,6 +631,58 @@ static func _barrel(canvas: Image, inks: Inks) -> void:
 	# Lid, seen from a little above.
 	PixelCanvas.fill(canvas, Rect2i(6, 4, 20, 4), inks.wood_light)
 	PixelCanvas.fill(canvas, Rect2i(8, 4, 16, 2), inks.bone_shadow)
+
+
+## A crate that has been broken open: the bottom of the box still standing, its
+## sides snapped off low, and planks thrown across it and onto the floor.
+static func _crate_broken(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.box(canvas, Rect2i(6, 18, 36, 12), inks.wood_light, inks.wood, inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(6, 23, 36, 2), inks.wood_dark)
+	# Where the sides broke, jagged.
+	for x in range(6, 42, 4):
+		PixelCanvas.fill(canvas, Rect2i(x, 15 + x % 3, 3, 4), inks.wood)
+		PixelCanvas.px(canvas, x, 15 + x % 3, inks.wood_light)
+	# Two planks thrown down across it, three pixels thick.
+	for step in 3:
+		PixelCanvas.line(
+			canvas,
+			Vector2i(2, 27 + step),
+			Vector2i(20, 9 + step),
+			inks.wood if step < 2 else inks.wood_dark
+		)
+		PixelCanvas.line(
+			canvas,
+			Vector2i(27, 8 + step),
+			Vector2i(47, 24 + step),
+			inks.wood if step < 2 else inks.wood_dark
+		)
+	PixelCanvas.line(canvas, Vector2i(2, 27), Vector2i(20, 9), inks.wood_light)
+	PixelCanvas.line(canvas, Vector2i(27, 8), Vector2i(47, 24), inks.wood_light)
+	# Splinters on the stone.
+	for spot in [Vector2i(10, 29), Vector2i(24, 29), Vector2i(45, 29), Vector2i(3, 20)]:
+		PixelCanvas.fill(canvas, Rect2i(spot, Vector2i(2, 1)), inks.wood_light)
+
+
+## A barrel that has been broken open: its hoop fallen flat and its staves splayed
+## out round it like the petals of something that died.
+static func _barrel_broken(canvas: Image, inks: Inks) -> void:
+	# The staves, lying out from where the barrel stood.
+	var staves: Array[Vector2i] = [
+		Vector2i(4, 14), Vector2i(10, 6), Vector2i(20, 3), Vector2i(30, 6), Vector2i(36, 14)
+	]
+	for end in staves:
+		for thick in 3:
+			PixelCanvas.line(
+				canvas,
+				Vector2i(20 + thick - 1, 20),
+				end + Vector2i(thick - 1, 0),
+				inks.wood_light if thick == 0 else inks.wood if thick == 1 else inks.wood_dark
+			)
+	# The hoop, fallen flat round the foot, and what was in it soaked into the floor.
+	PixelCanvas.ellipse(canvas, Vector2i(20, 21), Vector2i(14, 4), inks.iron)
+	PixelCanvas.ellipse(canvas, Vector2i(20, 21), Vector2i(11, 2), inks.wood_dark)
+	PixelCanvas.fill(canvas, Rect2i(8, 19, 24, 1), inks.iron_light)
+	PixelCanvas.fill(canvas, Rect2i(14, 24, 12, 2), inks.wood)
 
 
 ## A spiked barricade: a beam on crossed legs, stakes pointing outwards.
@@ -742,7 +815,7 @@ static func _cage(canvas: Image, inks: Inks) -> void:
 	for bar in [8, 16, 24, 30]:
 		PixelCanvas.fill(canvas, Rect2i(bar, 12, 2, 44), inks.iron)
 	PixelCanvas.fill(canvas, Rect2i(8, 12, 2, 44), inks.iron_light)
-	_skull(canvas, Vector2i(12, 36), inks)
+	skull(canvas, Vector2i(12, 36), inks)
 	PixelCanvas.fill(canvas, Rect2i(12, 48, 16, 2), inks.bone_shadow)
 
 

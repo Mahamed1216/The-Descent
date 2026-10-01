@@ -139,7 +139,7 @@ func test_an_interrupted_save_leaves_the_previous_profile_intact() -> void:
 	Profile.settle_run("run-1", _extracted([_item(SWORD)]))
 
 	var partial: FileAccess = FileAccess.open(
-		"%s/%s%s" % [SaveService.SAVE_DIR, Profile.SLOT, SaveService.TEMP_EXTENSION],
+		"%s/%s%s" % [SaveService.save_dir, Profile.SLOT, SaveService.TEMP_EXTENSION],
 		FileAccess.WRITE
 	)
 	partial.store_string('{"profile": {"balance": 99999')

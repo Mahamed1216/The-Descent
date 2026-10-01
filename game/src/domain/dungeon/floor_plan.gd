@@ -41,6 +41,10 @@ class PlacedRoom:
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
 	## Searchable container positions in world pixels.
 	var containers: PackedVector2Array = PackedVector2Array()
+	## Loose gold on the floor: where each pile lies in world pixels, and how much
+	## is in it, in the same order.
+	var gold_piles: PackedVector2Array = PackedVector2Array()
+	var gold_amounts: PackedInt32Array = PackedInt32Array()
 	## Burning wall sconce positions in world pixels.
 	var sconces: PackedVector2Array = PackedVector2Array()
 	## How lit this room is, as a [enum FloorPlan.Lighting] value.

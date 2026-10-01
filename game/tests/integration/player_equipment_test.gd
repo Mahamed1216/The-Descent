@@ -139,7 +139,9 @@ func test_a_loaded_bag_really_slows_the_player() -> void:
 	runner.simulate_key_press(KEY_D)
 	await runner.simulate_frames(45)
 	var empty_handed: float = player.velocity.length()
-	assert_float(player.carried_load_ratio).is_equal_approx(0.0, 0.001)
+	# Near nothing rather than nothing: every run is issued a draught, and a flask
+	# weighs a little.
+	assert_float(player.carried_load_ratio).is_less(0.05)
 
 	var inventory: Inventory = _equipment(player).get_inventory()
 	for path in [CUIRASS, GREAVES, HELM]:

@@ -43,6 +43,16 @@ func _open() -> HubScreen:
 	return _hub
 
 
+## What [param bag] holds that the player packed, leaving out the draught every
+## run is issued at the door.
+func _packed(bag: InventoryGrid) -> int:
+	var count: int = 0
+	for placement in bag.get_placements():
+		if placement.item != null and not placement.item.issued:
+			count += 1
+	return count
+
+
 func _stash_click(cell: Vector2i) -> void:
 	_hub.get_node("%StashView").cell_pressed.emit(cell)
 
@@ -190,7 +200,7 @@ func test_descending_while_holding_something_puts_it_back_first() -> void:
 
 	_hub.descend()
 
-	var survived: int = RunState.carried.bag.get_count() + Profile.data.stash.get_count()
+	var survived: int = _packed(RunState.carried.bag) + Profile.data.stash.get_count()
 	(
 		assert_int(survived)
 		. override_failure_message("descending while holding an item destroyed it")
@@ -218,7 +228,7 @@ func test_descending_starts_a_run_carrying_exactly_what_was_packed() -> void:
 		. override_failure_message("the run did not take the bag the hub packed")
 		. is_same(packed)
 	)
-	assert_int(RunState.carried.bag.get_count()).is_equal(1)
+	assert_int(_packed(RunState.carried.bag)).is_equal(1)
 
 
 func test_what_was_left_behind_stays_in_the_stash() -> void:

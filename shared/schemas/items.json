@@ -244,6 +244,7 @@
       "set_id": "",
       "slot": 0,
       "tier": 1,
+      "wearable": true,
       "weight": 3.0
     },
     {
@@ -262,6 +263,7 @@
       "set_id": "",
       "slot": 0,
       "tier": 1,
+      "wearable": true,
       "weight": 1.1
     },
     {
@@ -280,6 +282,7 @@
       "set_id": "",
       "slot": 0,
       "tier": 1,
+      "wearable": true,
       "weight": 4.6
     },
     {
@@ -298,6 +301,7 @@
       "set_id": "",
       "slot": 0,
       "tier": 1,
+      "wearable": true,
       "weight": 5.4
     },
     {
@@ -316,6 +320,7 @@
       "set_id": "knight",
       "slot": 2,
       "tier": 1,
+      "wearable": true,
       "weight": 3.2
     },
     {
@@ -334,6 +339,7 @@
       "set_id": "knight",
       "slot": 3,
       "tier": 1,
+      "wearable": true,
       "weight": 9.5
     },
     {
@@ -352,6 +358,7 @@
       "set_id": "knight",
       "slot": 4,
       "tier": 1,
+      "wearable": true,
       "weight": 2.4
     },
     {
@@ -370,6 +377,7 @@
       "set_id": "knight",
       "slot": 5,
       "tier": 1,
+      "wearable": true,
       "weight": 5.6
     },
     {
@@ -388,6 +396,7 @@
       "set_id": "knight",
       "slot": 6,
       "tier": 1,
+      "wearable": true,
       "weight": 3.1
     },
     {
@@ -406,6 +415,7 @@
       "set_id": "knight",
       "slot": 7,
       "tier": 1,
+      "wearable": true,
       "weight": 2.8
     },
     {
@@ -424,6 +434,7 @@
       "set_id": "assassin",
       "slot": 2,
       "tier": 1,
+      "wearable": true,
       "weight": 0.5
     },
     {
@@ -442,6 +453,7 @@
       "set_id": "assassin",
       "slot": 3,
       "tier": 1,
+      "wearable": true,
       "weight": 2.1
     },
     {
@@ -460,6 +472,7 @@
       "set_id": "assassin",
       "slot": 4,
       "tier": 1,
+      "wearable": true,
       "weight": 0.4
     },
     {
@@ -478,6 +491,7 @@
       "set_id": "assassin",
       "slot": 5,
       "tier": 1,
+      "wearable": true,
       "weight": 1.4
     },
     {
@@ -496,6 +510,7 @@
       "set_id": "assassin",
       "slot": 6,
       "tier": 1,
+      "wearable": true,
       "weight": 0.7
     },
     {
@@ -514,6 +529,7 @@
       "set_id": "assassin",
       "slot": 7,
       "tier": 1,
+      "wearable": true,
       "weight": 0.9
     },
     {
@@ -532,6 +548,7 @@
       "set_id": "archer",
       "slot": 2,
       "tier": 1,
+      "wearable": true,
       "weight": 0.8
     },
     {
@@ -550,6 +567,7 @@
       "set_id": "archer",
       "slot": 3,
       "tier": 1,
+      "wearable": true,
       "weight": 3.4
     },
     {
@@ -568,6 +586,7 @@
       "set_id": "archer",
       "slot": 4,
       "tier": 1,
+      "wearable": true,
       "weight": 0.7
     },
     {
@@ -586,6 +605,7 @@
       "set_id": "archer",
       "slot": 5,
       "tier": 1,
+      "wearable": true,
       "weight": 2.2
     },
     {
@@ -604,6 +624,7 @@
       "set_id": "archer",
       "slot": 6,
       "tier": 1,
+      "wearable": true,
       "weight": 1.0
     },
     {
@@ -622,6 +643,7 @@
       "set_id": "archer",
       "slot": 7,
       "tier": 1,
+      "wearable": true,
       "weight": 1.1
     },
     {
@@ -640,6 +662,7 @@
       "set_id": "",
       "slot": 8,
       "tier": 1,
+      "wearable": true,
       "weight": 0.6
     },
     {
@@ -660,6 +683,7 @@
       "tier": 1,
       "upgrade_cost": 180,
       "upgrades_to": "bone_lantern",
+      "wearable": true,
       "weight": 0.8
     },
     {
@@ -680,6 +704,7 @@
       "tier": 2,
       "upgrade_cost": 0,
       "upgrades_to": "",
+      "wearable": true,
       "weight": 1.6
     },
     {
@@ -700,6 +725,7 @@
       "set_id": "",
       "slot": 8,
       "tier": 3,
+      "wearable": true,
       "weight": 0.3
     },
     {
@@ -720,7 +746,165 @@
       "slot": 8,
       "surgery_cost": 400,
       "tier": 4,
+      "wearable": true,
       "weight": 1.2
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Bone Buckler",
+      "family": "shield",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "bone_buckler",
+      "kind": "shield",
+      "set_id": "",
+      "slot": 1,
+      "tier": 1,
+      "wearable": true,
+      "weight": 2.2
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Grave Shield",
+      "family": "shield",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "grave_shield",
+      "kind": "shield",
+      "set_id": "",
+      "slot": 1,
+      "tier": 2,
+      "wearable": true,
+      "weight": 6.0
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Knucklebones",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "knucklebones",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "value": 4,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Rattler Skull",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "rattler_skull",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "value": 9,
+      "wearable": false,
+      "weight": 0.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Hulk Jawbone",
+      "family": "trophy",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "hulk_jawbone",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "value": 35,
+      "wearable": false,
+      "weight": 2.4
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Healing Draught",
+      "family": "draught",
+      "grid_size": [
+        1,
+        1
+      ],
+      "heal_ratio": 0.75,
+      "id": "healing_draught",
+      "kind": "draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "wearable": false,
+      "weight": 0.3
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Skeleton Key",
+      "family": "key",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "skeleton_key",
+      "kind": "skeleton_key",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "climb_seconds": 6.0,
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Climbing Rope",
+      "family": "rope",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "climbing_rope",
+      "kind": "rope",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "wearable": false,
+      "weight": 3.5
     }
   ],
   "schema_version": 1

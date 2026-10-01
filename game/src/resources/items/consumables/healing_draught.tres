@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DraughtItem" load_steps=2 format=3]
+
+; The draught every run is issued, and the only way down there to close a wound.
+; Three quarters of a body back: enough to walk out of a fight that went wrong,
+; not enough to treat one as free.
+
+[ext_resource type="Script" path="res://src/domain/items/draught_item.gd" id="1_draught"]
+
+[resource]
+script = ExtResource("1_draught")
+id = &"healing_draught"
+display_name = "Healing Draught"
+description = "Bitter, thick and warm going down. Wounds close faster than they ought to."
+family = &"draught"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.3
+condition_range = Vector2(1, 1)
+heal_ratio = 0.75

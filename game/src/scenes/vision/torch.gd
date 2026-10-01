@@ -31,6 +31,10 @@ const CARRIED_FLAME_SIZE: Vector2 = Vector2(10.0, 14.0)
 ## pitch rather than floating above it.
 const CARRIED_FLAME_SINK: float = 4.0
 
+## Where a hand closes round a carried light, as a fraction of its height up from
+## the bottom: on the handle, with the butt showing below the fist.
+const GRIP_HEIGHT: float = 0.3
+
 ## How far the light reaches, in pixels.
 @export_range(8.0, 800.0, 1.0) var radius: float = 312.0:
 	set(value):
@@ -96,8 +100,8 @@ var carried_icon: StringName = &"pitch_torch":
 		if _visual != null:
 			_visual.queue_redraw()
 
-## Where the hand holding this is, relative to the torch node: the bottom of the
-## carried icon, where a fist closes round it. Set by the carrier as they turn.
+## Where the hand holding this is, relative to the torch node: the point on the
+## handle a fist closes round. Set by the carrier as they move.
 var hand: Vector2 = Vector2(14.0, 2.0):
 	set(value):
 		if hand == value:
@@ -105,6 +109,15 @@ var hand: Vector2 = Vector2(14.0, 2.0):
 		hand = value
 		if _visual != null:
 			_visual.queue_redraw()
+
+## The carrier's own fingers, drawn back over the handle so the light is held rather
+## than stood beside the hand: part of a frame of the carrier's sprite, where it goes
+## relative to the torch node, and whether that frame is drawn mirrored.
+var _fist_texture: Texture2D = null
+var _fist_source: Rect2 = Rect2()
+var _fist_place: Rect2 = Rect2()
+var _fist_mirrored: bool = false
+var _fist_smooth: bool = false
 
 var _source: LightSource = LightSource.new()
 var _controller: VisibilityController = null
@@ -170,14 +183,62 @@ func drawn_fixtures() -> Array[StringName]:
 
 
 ## Where the carried icon is drawn, relative to the torch node: fitted into
-## [constant CARRIED_BOX], kept to its own proportions, and stood on the hand.
+## [constant CARRIED_BOX], kept to its own proportions, and gripped by the hand at
+## [constant GRIP_HEIGHT] up its handle.
 func carried_rect() -> Rect2:
 	var icon: Vector2 = Vector2(ItemPainter.region_of(carried_icon).size)
 	if icon.x <= 0.0 or icon.y <= 0.0:
 		return Rect2(hand, Vector2.ZERO)
 	var fit: float = minf(CARRIED_BOX.x / icon.x, CARRIED_BOX.y / icon.y)
 	var drawn: Vector2 = (icon * fit).round()
-	return Rect2(hand - Vector2(floorf(drawn.x * 0.5), drawn.y), drawn)
+	var above: float = drawn.y - roundf(drawn.y * GRIP_HEIGHT)
+	return Rect2(hand - Vector2(floorf(drawn.x * 0.5), above), drawn)
+
+
+## Stands the light upright on the floor at [param floor_y], relative to the torch
+## node, for a torch that has been set down: its butt on the stone, not a hand's
+## height above it.
+func stand_on(floor_y: float) -> void:
+	clear_fist()
+	var held: Rect2 = carried_rect()
+	hand = Vector2(0.0, floor_y - (held.end.y - hand.y))
+
+
+## Draws [param source] of [param texture] at [param place] over the handle, mirrored
+## when [param mirrored]: the carrier's fingers, closing round it. [param smooth] when they
+## come from a detailed sheet, which is drawn smoothly rather than pixel by pixel.
+func set_fist(
+	texture: Texture2D, source: Rect2, place: Rect2, mirrored: bool, smooth: bool = false
+) -> void:
+	if (
+		texture == _fist_texture
+		and source == _fist_source
+		and place == _fist_place
+		and mirrored == _fist_mirrored
+		and smooth == _fist_smooth
+	):
+		return
+	_fist_texture = texture
+	_fist_source = source
+	_fist_place = place
+	_fist_mirrored = mirrored
+	_fist_smooth = smooth
+	if _visual != null:
+		_visual.queue_redraw()
+
+
+## Stops drawing fingers over the handle.
+func clear_fist() -> void:
+	if _fist_texture == null:
+		return
+	_fist_texture = null
+	if _visual != null:
+		_visual.queue_redraw()
+
+
+## Whether fingers are drawn over the handle, for tests.
+func has_fist() -> bool:
+	return _fist_texture != null
 
 
 ## Where the flame of a carried torch burns, relative to the torch node: on the
@@ -198,6 +259,14 @@ func _on_visual_draw() -> void:
 		ItemArt.draw(_visual, carried_icon, carried_rect())
 		for kind in drawn_fixtures():
 			FixtureArt.draw_in(_visual, kind, carried_flame_rect())
+		if _fist_texture != null:
+			# A rect of negative width is drawn mirrored in place, which is how the
+			# sprite it came from is drawn when it faces west.
+			var place: Rect2 = _fist_place
+			if _fist_mirrored:
+				place = Rect2(place.position, Vector2(-place.size.x, place.size.y))
+			_visual.draw_texture_rect_region(_fist_texture, place, _fist_source)
+			CardRecord.note(_visual, _fist_texture, place, _fist_source, Color.WHITE, _fist_smooth)
 		return
 
 	for kind in drawn_fixtures():
@@ -215,18 +284,24 @@ func _process(delta: float) -> void:
 	if flicker and lit and fixture == &"" and _visual != null:
 		# The small flame on a torch in the hand moves with the flicker.
 		_visual.queue_redraw()
-	if flicker and lit and _light != null:
+	if flicker and lit:
 		_flicker_phase += delta
-		_light.energy = LightFalloff.energy_for(
-			(
-				energy
-				* (
-					1.0
-					+ sin(_flicker_phase * 7.3) * flicker_depth * 0.6
-					+ sin(_flicker_phase * 13.1) * flicker_depth * 0.4
-				)
-			)
-		)
+		if _light != null:
+			_light.energy = LightFalloff.energy_for(energy * get_brightness())
+
+
+## How brightly the fire is burning this frame, as a multiple of [member energy]: one for a
+## steady light, and a little above or below it as a flame flickers.
+##
+## Asked by the 3D view, whose lights flicker with the torches they stand for.
+func get_brightness() -> float:
+	if not flicker or not lit:
+		return 1.0
+	return (
+		1.0
+		+ sin(_flicker_phase * 7.3) * flicker_depth * 0.6
+		+ sin(_flicker_phase * 13.1) * flicker_depth * 0.4
+	)
 
 
 ## Puts the torch out, or lights it again.

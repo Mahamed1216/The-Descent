@@ -76,6 +76,12 @@ var charges_remaining: int = -1
 ## requirements forbid exactly that.
 var reroll_count: int = 0
 
+## Handed to the delver for one run rather than found or bought, like the draught
+## every run starts with. Settlement hands an issued item back instead of banking
+## it, so a supply given out every run cannot be piled up in a stash by not using
+## it; see [RunProvisions].
+var issued: bool = false
+
 var _stats: ItemStats = null
 
 
@@ -190,6 +196,7 @@ func to_dictionary() -> Dictionary:
 		"provenance": provenance.to_dictionary(),
 		"charges_remaining": charges_remaining,
 		"reroll_count": reroll_count,
+		"issued": issued,
 	}
 
 
@@ -224,6 +231,9 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 	# Clamped up as well as down. A file claiming fewer re-rolls than were spent
 	# is a file asking for more of them, which is the whole thing the cap is for.
 	instance.reroll_count = clampi(int(data.get("reroll_count", 0)), 0, Reroll.MAX_REROLLS)
+	# Absent from every save written before issued supplies existed, and those
+	# items were all found or bought, so absent is not issued.
+	instance.issued = bool(data.get("issued", false))
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 

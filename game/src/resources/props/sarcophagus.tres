@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+; Searched for grave goods with the interact key; stone, so no blow breaks it.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/tomb_loot.tres" id="2_loot"]
 
 [resource]
 script = ExtResource("1_prop")
 id = &"sarcophagus"
 footprint = Rect2(-46, -40, 92, 40)
 mounted = false
+loot_table = ExtResource("2_loot")
+spent_art = &"sarcophagus_open"
+noun = "sarcophagus"
+verb = "Search"

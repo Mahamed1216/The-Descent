@@ -8,7 +8,8 @@ extends Node
 ##
 ## Run windowed, because a headless process renders nothing:
 ##   tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game \
-##       res://tools/measure_render_cost.tscn -- --seed=1234 --frames=300
+##       res://tools/measure_render_cost.tscn -- --seed=1234 --frames=300 [--view=2d] [--walk]
+##       [--quality=low|medium|high]
 ##
 ## Compare two builds on the same machine, one straight after the other. The numbers
 ## mean nothing across machines.
@@ -19,6 +20,11 @@ const SETTLE_FRAMES: int = 30
 
 var _seed: int = 1234
 var _frames: int = 300
+## Whether the floor is drawn in 3D, as the project chooses, or forced to 2D with `--view=2d`.
+var _view: String = ""
+## Whether the player paces back and forth while the frames are timed, with `--walk`, so the
+## sight sweep that runs on every step is paid for as it is in play.
+var _walk: bool = false
 
 
 func _ready() -> void:
@@ -27,6 +33,15 @@ func _ready() -> void:
 			_seed = argument.trim_prefix("--seed=").to_int()
 		elif argument.begins_with("--frames="):
 			_frames = argument.trim_prefix("--frames=").to_int()
+		elif argument.begins_with("--view="):
+			_view = argument.trim_prefix("--view=")
+		elif argument == "--walk":
+			_walk = true
+		elif argument.begins_with("--quality="):
+			var named: String = argument.trim_prefix("--quality=").capitalize()
+			var index: int = GameSettings.QUALITY_NAMES.find(named)
+			if index != -1:
+				WorldView.quality = index as GameSettings.Quality
 	_run()
 
 
@@ -35,6 +50,8 @@ func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 
+	if _view == "2d":
+		ProjectSettings.set_setting(WorldView.SETTING, false)
 	RunState.start_run(_seed)
 	var level: Node = load(FLOOR_SCENE).instantiate()
 	add_child(level)
@@ -58,6 +75,11 @@ func _run() -> void:
 		var times: PackedFloat64Array = PackedFloat64Array()
 		var last: int = Time.get_ticks_usec()
 		for i in _frames:
+			if _walk:
+				# Three pixels a frame, about a walking pace, back and forth across two tiles.
+				player.global_position = (
+					places[label] + Vector2(pingpong(float(i) * 3.0, 64.0), 0.0)
+				)
 			await get_tree().process_frame
 			var now: int = Time.get_ticks_usec()
 			times.append(float(now - last) / 1000.0)

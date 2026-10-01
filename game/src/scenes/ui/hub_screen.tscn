@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/ui/hub_screen.gd" id="1_hub"]
 [ext_resource type="Script" path="res://src/scenes/ui/grid_view.gd" id="2_grid"]
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
+[ext_resource type="Script" path="res://src/scenes/ui/store_panel.gd" id="10_store"]
+[ext_resource type="Script" path="res://src/scenes/ui/item_tooltip.gd" id="11_tooltip"]
 
 [node name="HubScreen" type="Control"]
 layout_mode = 3
@@ -134,5 +136,23 @@ offset_bottom = 506.0
 mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)
-text = "LMB take and place   R turn   RMB back to stash
+text = "LMB take and place   R turn   RMB back to stash   buy and sell on the right
 Q insure  C mend  U upgrade  O surgery  E descend"
+
+[node name="Store" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 620.0
+offset_top = 30.0
+offset_right = 930.0
+offset_bottom = 290.0
+script = ExtResource("10_store")
+
+[node name="Tooltip" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("11_tooltip")

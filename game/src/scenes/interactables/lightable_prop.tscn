@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/interactables/lightable_prop.gd" id="1_light"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_candles"]
+radius = 30.0
+
+[node name="LightableProp" type="Area2D"]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_light")
+prompt = "Light"
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("CircleShape2D_candles")

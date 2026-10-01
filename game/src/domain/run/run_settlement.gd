@@ -15,6 +15,7 @@ extends RefCounted
 ## container happened to be read first:
 ##
 ## [codeblock]
+## 0. whatever was issued for the run goes back, whatever happened
 ## 1. the safe box comes home, whatever happened
 ## 2. a relic with charges left protects the rest, and spends exactly one
 ## 3. otherwise a loss forfeits everything carried and worn
@@ -43,6 +44,16 @@ class Result:
 	## Relic charges spent protecting the run.
 	var charges_spent: int = 0
 
+	## What was issued for this run and is handed back rather than banked or lost:
+	## the draught every run starts with, drunk or not.
+	var handed_back: Array[ItemInstance] = []
+
+	## Gold the run carried that reaches the stash, and gold gone with it. Gold is
+	## carried like loot, not insured like it: it comes home through the gate or
+	## under a relic, and a death takes it.
+	var gold_to_stash: int = 0
+	var gold_lost: int = 0
+
 	## Whether a relic stopped this run costing its gear.
 	var protected_by_relic: bool = false
 
@@ -57,9 +68,9 @@ class Result:
 ##
 ## [param policies] are the policies in force.
 ##
-## Nothing here pays currency. A run pays out in loot: decision 0013 took the
+## Nothing here pays the token. A run pays out in loot: decision 0013 took the
 ## faucet out of play entirely, because a hard capped supply cannot fund one.
-## Currency reaches a player through a contract, a bounty or another player.
+## Gold is not the token and is carried like loot; see decision 0019.
 static func settle(
 	carried: CarriedLoadout, outcome: int, policies: Array[InsurancePolicy] = []
 ) -> Result:
@@ -67,14 +78,18 @@ static func settle(
 	if carried == null:
 		return result
 
-	# 1. The safe box is the one promise that does not depend on anything.
-	result.to_stash.append_array(carried.banked_items())
+	# 0. Issued supplies were lent for the run. Handed back, they cannot be banked
+	# into a pile by never drinking them, and lost, they cost nobody anything.
+	var banked: Array[ItemInstance] = _keep_back_issued(carried.banked_items(), result)
+	var at_risk: Array[ItemInstance] = _keep_back_issued(carried.items_at_risk(), result)
 
-	var at_risk: Array[ItemInstance] = carried.items_at_risk()
+	# 1. The safe box is the one promise that does not depend on anything.
+	result.to_stash.append_array(banked)
 
 	if not RunOutcome.is_loss(outcome):
 		# 5. Extraction. Everything comes home.
 		result.to_stash.append_array(at_risk)
+		result.gold_to_stash = carried.gold
 		return result
 
 	# 2. A relic spends one charge to save the lot.
@@ -84,7 +99,11 @@ static func settle(
 		result.charges_spent = 1
 		result.protected_by_relic = true
 		result.to_stash.append_array(at_risk)
+		result.gold_to_stash = carried.gold
 		return result
+
+	# 3. Gold is forfeit with everything else, and no policy covers it.
+	result.gold_lost = carried.gold
 
 	# 3 and 4. Everything at risk is forfeit, then insurance buys some of it back.
 	for item in at_risk:
@@ -101,6 +120,18 @@ static func settle(
 			result.lost.append(item)
 
 	return result
+
+
+## [param items] without the ones issued for the run, which are put on
+## [param result]'s list of things handed back.
+static func _keep_back_issued(items: Array[ItemInstance], result: Result) -> Array[ItemInstance]:
+	var kept: Array[ItemInstance] = []
+	for item in items:
+		if item != null and item.issued:
+			result.handed_back.append(item)
+		else:
+			kept.append(item)
+	return kept
 
 
 ## The first carried relic that can still protect this run.

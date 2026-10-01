@@ -75,6 +75,16 @@ extends Resource
 ## number of authored points so two runs of the same layout differ.
 @export_range(0, 80, 1) var container_count: int = 4
 
+## Loose piles of gold on the floor, laid on loot points the containers did not
+## take. Fewer than the urns: gold lying in the open is a find, not a carpet.
+@export_range(0, 80, 1) var gold_pile_count: int = 0
+
+## How much gold a loose pile holds on the first floor: fewest and most.
+@export var gold_pile_range: Vector2i = Vector2i(8, 30)
+
+## How much more a pile holds each floor deeper, as a share of the first floor's.
+@export_range(0.0, 2.0, 0.05) var gold_pile_per_depth: float = 0.25
+
 ## Chance a room is fully lit, with every brazier in it burning.
 ##
 ## Lighting is decided per room rather than as a floor wide count, because a

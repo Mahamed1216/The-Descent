@@ -18,6 +18,15 @@ extends Resource
 ## for the thing a creature is defined by carrying.
 @export var guaranteed: bool = false
 
+## The shallowest floor this row drops on. Deeper floors hold better things as well as
+## better rolls of the same things: a knight's helm is not lying in the first crypt.
+@export_range(1, 99, 1) var min_depth: int = 1
+
+
+## Whether this row can drop at [param depth].
+func drops_at(depth: int) -> bool:
+	return depth >= min_depth
+
 
 ## How many of this row to drop.
 func roll_count(rng: DeterministicRng) -> int:
@@ -32,4 +41,6 @@ func describe_problems() -> PackedStringArray:
 		problems.append("count_min exceeds count_max")
 	if weight <= 0.0 and not guaranteed:
 		problems.append("a zero weight row that is not guaranteed can never drop")
+	if min_depth < 1:
+		problems.append("min_depth is below the first floor")
 	return problems

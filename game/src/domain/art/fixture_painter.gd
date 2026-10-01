@@ -36,6 +36,7 @@ const LAYOUT: Dictionary = {
 	&"lock": Rect2i(156, 272, 20, 24),
 	&"drop": Rect2i(176, 272, 28, 24),
 	&"portal_veil": Rect2i(204, 272, 72, 96),
+	&"gold": Rect2i(276, 272, 32, 20),
 }
 
 ## Where each fixture is drawn, relative to the node that owns it.
@@ -63,6 +64,7 @@ const OFFSETS: Dictionary = {
 	&"key": Vector2(-16, -10),
 	&"lock": Vector2(-10, -12),
 	&"drop": Vector2(-14, -24),
+	&"gold": Vector2(-16, -18),
 }
 
 ## The fire each fixture that holds one burns. A fixture with no entry here never
@@ -197,6 +199,8 @@ static func _paint_fixture(canvas: Image, kind: StringName, inks: Inks) -> void:
 			_key(canvas, inks)
 		&"drop":
 			_drop(canvas, inks)
+		&"gold":
+			_gold(canvas, inks)
 		&"portal":
 			_portal(canvas, inks)
 		&"portal_veil":
@@ -403,6 +407,19 @@ static func _drop(canvas: Image, inks: Inks) -> void:
 	PixelCanvas.fill(canvas, Rect2i(10, 2, 8, 6), inks.bone)
 	PixelCanvas.fill(canvas, Rect2i(8, 6, 12, 4), inks.cloth)
 	PixelCanvas.px(canvas, 12, 4, inks.veil_light)
+
+
+## A heap of coins tipped out on the floor, a few spilled off it, catching the light.
+static func _gold(canvas: Image, inks: Inks) -> void:
+	PixelCanvas.ellipse(canvas, Vector2i(16, 13), Vector2i(12, 5), inks.gold)
+	PixelCanvas.ellipse(canvas, Vector2i(15, 11), Vector2i(9, 4), inks.flame)
+	PixelCanvas.ellipse(canvas, Vector2i(14, 8), Vector2i(5, 3), inks.flame)
+	# Coins spilled off the heap: a lit face over a shaded edge.
+	for spot in [Vector2i(3, 15), Vector2i(25, 14), Vector2i(22, 5)]:
+		PixelCanvas.fill(canvas, Rect2i(spot, Vector2i(4, 2)), inks.flame)
+		PixelCanvas.fill(canvas, Rect2i(spot + Vector2i(0, 2), Vector2i(4, 1)), inks.gold)
+	for glint in [Vector2i(10, 9), Vector2i(17, 7), Vector2i(20, 11), Vector2i(13, 12)]:
+		PixelCanvas.px(canvas, glint.x, glint.y, inks.flame_core)
 
 
 # --- The way out, and the way down -----------------------------------------------

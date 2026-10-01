@@ -31,6 +31,9 @@ import type { Rng } from '../content/rng.js';
 export const AFFIX_STAT = 0;
 export const AFFIX_TRAIT = 2;
 
+/** Matching `ItemRarity.Tier.COMMON` in the game. */
+export const RARITY_COMMON = 1;
+
 export interface RolledItem {
   readonly definition: string;
   readonly rarity: number;
@@ -212,6 +215,23 @@ export function rollItem(
   const definition = catalogue.items.get(definitionId);
   if (definition === undefined) throw new Error(`no such item ${definitionId}`);
 
+  // Something never worn - a trophy, a draught - has no rarity to speak of and no
+  // affix to carry. The game's ItemFactory mints it the same way, and the two have
+  // to agree about what a skull is.
+  if (!definition.wearable) {
+    const condition = rng
+      .derive('condition')
+      .range(definition.conditionRange[0], definition.conditionRange[1]);
+    return {
+      definition: definitionId,
+      rarity: RARITY_COMMON,
+      quality: 0.5,
+      condition: Math.min(1, Math.max(0, condition)),
+      affixes: [],
+      charges: definition.charges ?? -1,
+    };
+  }
+
   const rarity = rollRarity(catalogue, depth, rng.derive('rarity'));
   const band = bandFor(catalogue, rarity);
 
@@ -251,7 +271,7 @@ export function rollLoot(
   let index = 0;
 
   for (const entry of table.entries) {
-    if (!entry.guaranteed) continue;
+    if (!entry.guaranteed || entry.minDepth > depth) continue;
     const count = rng.derive(`guaranteed:${index}`).int(entry.countMin, entry.countMax);
     for (let made = 0; made < count; made += 1) {
       rolled.push(
@@ -267,7 +287,9 @@ export function rollLoot(
     index += 1;
   }
 
-  const optional = table.entries.filter((entry) => !entry.guaranteed);
+  // A row for a deeper floor is left out altogether rather than weighted to nothing, so
+  // the chance of nothing stays what the table says it is. The game does the same.
+  const optional = table.entries.filter((entry) => !entry.guaranteed && entry.minDepth <= depth);
   const rolls = Math.max(
     0,
     rng.derive('rolls').int(table.rollsMin, table.rollsMax) +

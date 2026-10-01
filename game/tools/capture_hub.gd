@@ -78,6 +78,16 @@ func _run() -> void:
 	_hub.insure_held()
 	await _capture("06_cannot_afford_it")
 
+	# The quartermaster, with gold to spend and a trophy in hand over the sell box.
+	_hub._return_held()
+	Profile.data.credit_gold(345)
+	Profile.data.stash.clear()
+	Profile.data.stash.place_auto(_rolled("rattler_skull", ItemRarity.Tier.COMMON))
+	_hub.buy((load(HubScreen.STOCK) as StoreStock).offers[0])
+	_hub.get_node("%StashView").cell_pressed.emit(Vector2i.ZERO)
+	_hub.refresh()
+	await _capture("07_quartermaster")
+
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
 

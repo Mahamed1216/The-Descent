@@ -124,22 +124,53 @@ func test_the_torch_is_drawn_as_a_torch_small_enough_to_hold() -> void:
 	assert_float(torch.carried_flame_rect().size.y).is_less(28.0)
 
 
+## Lets the player settle into [param facing] and draws a frame, so the hand the
+## sprite shows has been found and the torch put in it.
+func _face(facing: Facing.Direction) -> void:
+	_player().facing = facing
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_the_torch_is_held_in_the_hand_the_sprite_shows() -> void:
+	# It used to stand at one fixed point beside the body, which is next to the
+	# hand on average and in it never: the arms swing as the delver walks.
+	var player: Player = _player()
+	var torch: Torch = player.get_torch()
+	await _face(Facing.Direction.SOUTH)
+
+	var hand: HandFinder.Hand = CharacterArt.light_hand(&"player", &"idle", &"south", 0)
+	var hand_one: HandFinder.Hand = CharacterArt.light_hand(&"player", &"idle", &"south", 1)
+	assert_object(hand).is_not_null()
+	# Facing the viewer, the character's left hand is on the right of the screen.
+	assert_float(torch.hand.x).is_greater(0.0)
+	var sprite: AnimatedSprite2D = player.get_node("Visual/Sheet")
+	# Where the frame is drawn from: a detailed sheet is drawn scaled down to the pixel
+	# sheet's size, which is what the hands are found in.
+	var corner: Vector2 = sprite.offset * sprite.scale - torch.position
+	var grips: Array[Vector2] = [corner + hand.grip.round(), corner + hand_one.grip.round()]
+	assert_array(grips).contains([torch.hand])
+	# And the fingers are drawn back over the handle.
+	assert_bool(torch.has_fist()).is_true()
+
+
 func test_the_torch_turns_with_the_player_and_its_light_stays_put() -> void:
 	var player: Player = _player()
 	var torch: Torch = player.get_torch()
 
-	player.facing = Facing.Direction.EAST
-	await get_tree().physics_frame
-	assert_float(torch.hand.x).is_greater(0.0)
+	await _face(Facing.Direction.EAST)
+	var east: Vector2 = torch.hand
 	assert_bool(player.is_torch_behind()).is_false()
 
-	player.facing = Facing.Direction.WEST
-	await get_tree().physics_frame
-	assert_float(torch.hand.x).is_less(0.0)
+	await _face(Facing.Direction.WEST)
+	# West is east mirrored, and so is the hand holding the light.
+	assert_float(torch.hand.x).is_equal_approx(-east.x, 1.0)
+	assert_float(torch.hand.y).is_equal_approx(east.y, 0.5)
 
-	player.facing = Facing.Direction.NORTH
-	await get_tree().physics_frame
+	await _face(Facing.Direction.NORTH)
 	assert_bool(player.is_torch_behind()).is_true()
+	assert_bool(torch.has_fist()).is_false()
 
 	# Only the drawing moves: what the light reveals does not depend on the hand.
 	assert_vector(torch.position).is_equal(Player.TORCH_OFFSET)
@@ -149,6 +180,8 @@ func test_a_torch_set_down_stands_on_the_floor() -> void:
 	var player: Player = _player()
 	var torch: Torch = player.get_torch()
 	player.drop_or_take_torch()
-	assert_vector(torch.hand).is_equal(Vector2(0.0, -Player.TORCH_OFFSET.y))
+	# Its butt on the stone the player stood on, with nobody's fingers round it.
+	assert_float(torch.carried_rect().end.y).is_equal(-Player.TORCH_OFFSET.y)
+	assert_bool(torch.has_fist()).is_false()
 	player.drop_or_take_torch()
-	assert_vector(torch.hand).is_equal(Player.TORCH_HANDS[int(player.facing)])
+	assert_float(torch.carried_rect().end.y).is_less(-Player.TORCH_OFFSET.y)

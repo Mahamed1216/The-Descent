@@ -136,6 +136,36 @@ func test_a_closed_door_hides_a_lit_room_and_opening_reveals_it() -> void:
 	)
 
 
+func test_a_door_opened_standing_still_shows_the_room_though_a_creature_asked_first() -> void:
+	# Creatures ask for the walls and lights every tick. Asking used to clear the flag
+	# that tells the field to sweep again, so a door opened by a player who did not then
+	# move showed nothing through it. Found by the 3D view's own capture.
+	var wall: PackedVector2Array = Occlusion.rect_to_segments(Rect2(60.0, -120.0, 16.0, 88.0))
+	wall.append_array(Occlusion.rect_to_segments(Rect2(60.0, 32.0, 16.0, 88.0)))
+	_controller.set_blocker(self, wall)
+	var door: Door = auto_free(load(DOOR_SCENE).instantiate())
+	door.panel = Rect2(-8.0, -32.0, 16.0, 64.0)
+	add_child(door)
+	door.global_position = Vector2(68.0, 0.0)
+	door.closed = true
+	var subject: Dictionary = _add_entity(Vector2(160.0, 0.0))
+	_add_torch(Vector2(160.0, 0.0), 90.0)
+	await _settle()
+	assert_bool(subject["entity"].visible).is_false()
+
+	door.closed = false
+	_controller.get_segments()
+	_controller.get_lights()
+	await _settle()
+
+	(
+		assert_bool(subject["entity"].visible)
+		. override_failure_message("a door opened by a viewer standing still must show the room")
+		. is_true()
+	)
+	assert_bool(_controller.get_field().has_line_of_sight_to(Vector2(160.0, 0.0))).is_true()
+
+
 func test_an_entity_beyond_the_torch_radius_stays_hidden() -> void:
 	var near: Dictionary = _add_entity(Vector2(80.0, 0.0))
 	var far: Dictionary = _add_entity(Vector2(400.0, 0.0))
@@ -191,6 +221,30 @@ func test_the_field_survives_a_blocker_being_removed() -> void:
 	_controller.clear_blocker(self)
 	await _settle()
 	assert_bool(subject["entity"].visible).is_true()
+
+
+func test_walls_still_hide_after_one_is_freed_without_clearing_itself() -> void:
+	# Wall bodies never clear their blockers. One freed while the floor lives on must be
+	# let go of, not stop the rebuild halfway and take every wall after it out of sight.
+	var gone: Node = Node.new()
+	_controller.set_blocker(gone, Occlusion.rect_to_segments(Rect2(-200.0, -120.0, 16.0, 240.0)))
+	var wall: PackedVector2Array = Occlusion.rect_to_segments(Rect2(60.0, -120.0, 16.0, 240.0))
+	_controller.set_blocker(self, wall)
+	var subject: Dictionary = _add_entity(Vector2(160.0, 0.0))
+	_add_torch(Vector2(160.0, 0.0), 90.0)
+	await _settle()
+	assert_bool(subject["entity"].visible).is_false()
+
+	gone.free()
+	# Anything that changes the walls rebuilds them, the freed owner and all.
+	_controller.set_blocker(self, wall)
+	await _settle()
+	(
+		assert_bool(subject["entity"].visible)
+		. override_failure_message("the wall behind a freed one stopped hiding")
+		. is_false()
+	)
+	assert_int(_controller.get_segments().size()).is_equal(wall.size())
 
 
 func test_torch_keeps_its_light_source_in_step_with_its_position() -> void:

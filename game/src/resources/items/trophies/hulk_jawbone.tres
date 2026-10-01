@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A trophy: carried home and sold, never worn. Its worth is weighed against the
+; room it takes and the weight it adds on the way out.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"hulk_jawbone"
+display_name = "Hulk Jawbone"
+description = "Too wide for any one skull it came from. Someone above ground will want it."
+family = &"trophy"
+tier = 2
+grid_size = Vector2i(2, 1)
+weight = 2.4
+condition_range = Vector2(1, 1)
+value = 35

@@ -27,21 +27,46 @@ extends Resource
 ## Which rarities this table can produce.
 @export var rarity_table: RarityTable
 
+## The chance this gives up any gold at all, from 0 to 1. Gold is decided apart
+## from the rows, so a body can hold a sword and a few coins, or only the coins.
+@export_range(0.0, 1.0, 0.01) var gold_chance: float = 0.0
 
-## Rows that always drop.
-func guaranteed_entries() -> Array[LootEntry]:
+## How much gold, when there is any, on the first floor: fewest and most.
+@export var gold_range: Vector2i = Vector2i.ZERO
+
+## How much more gold each floor deeper holds, as a share of the first floor's.
+@export_range(0.0, 2.0, 0.05) var gold_per_depth: float = 0.25
+
+
+## How much gold this gives up at [param depth], drawn from [param rng]. Zero when
+## the chance says none.
+func roll_gold(depth: int, rng: DeterministicRng) -> int:
+	if gold_chance <= 0.0 or gold_range.y <= 0:
+		return 0
+	if not rng.derive("chance").chance(gold_chance):
+		return 0
+	var low: int = maxi(0, mini(gold_range.x, gold_range.y))
+	var high: int = maxi(gold_range.x, gold_range.y)
+	var base: int = rng.derive("amount").next_int(low, high)
+	return maxi(1, roundi(float(base) * (1.0 + gold_per_depth * float(maxi(0, depth - 1)))))
+
+
+## Rows that always drop at [param depth].
+func guaranteed_entries(depth: int = 1) -> Array[LootEntry]:
 	var rows: Array[LootEntry] = []
 	for entry in entries:
-		if entry != null and entry.guaranteed:
+		if entry != null and entry.guaranteed and entry.drops_at(depth):
 			rows.append(entry)
 	return rows
 
 
-## Rows that are picked by weight.
-func weighted_entries() -> Array[LootEntry]:
+## Rows that are picked by weight at [param depth]. A row for a deeper floor is left out
+## altogether rather than weighted to nothing, so the chance of nothing stays what the
+## table says it is.
+func weighted_entries(depth: int = 1) -> Array[LootEntry]:
 	var rows: Array[LootEntry] = []
 	for entry in entries:
-		if entry != null and not entry.guaranteed and entry.weight > 0.0:
+		if entry != null and not entry.guaranteed and entry.weight > 0.0 and entry.drops_at(depth):
 			rows.append(entry)
 	return rows
 
@@ -54,9 +79,10 @@ func roll_count(depth: int, rng: DeterministicRng) -> int:
 	return rng.next_int(low, high) + extra
 
 
-## Picks one row by weight, or [code]null[/code] for the chance of nothing.
-func pick_entry(rng: DeterministicRng) -> LootEntry:
-	var rows: Array[LootEntry] = weighted_entries()
+## Picks one row by weight at [param depth], or [code]null[/code] for the chance of
+## nothing.
+func pick_entry(rng: DeterministicRng, depth: int = 1) -> LootEntry:
+	var rows: Array[LootEntry] = weighted_entries(depth)
 	if rows.is_empty():
 		return null
 

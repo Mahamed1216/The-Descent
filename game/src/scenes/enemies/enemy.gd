@@ -27,6 +27,10 @@ enum State { IDLE, INVESTIGATE, CHASE, ATTACK, STAGGERED, DEAD }
 ## changes meaningfully inside a sixtieth of a second.
 const SENSE_HZ: float = 10.0
 
+## Every creature on a floor joins this group, for anything that shows something about
+## them, such as their health bars.
+const GROUP: StringName = &"creature"
+
 ## How close counts as having reached a last known position.
 const ARRIVAL_DISTANCE: float = 32.0
 
@@ -94,6 +98,7 @@ func _ready() -> void:
 		definition = EnemyDefinition.new()
 		Log.warn("Enemy", "no EnemyDefinition assigned, using defaults")
 
+	add_to_group(GROUP)
 	_apply_definition()
 	_corpse.loot_table = definition.loot_table
 	_corpse.source_id = loot_source_id

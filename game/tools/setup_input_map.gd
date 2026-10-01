@@ -41,6 +41,11 @@ func _initialize() -> void:
 		"map": [KEY_M],
 		# Held to write the name over every item in sight, not only the near ones.
 		"show_labels": [KEY_ALT],
+		# Drinks a draught from the bag. The same key insures an item in the hub,
+		# where there is nothing to drink, and a floor has nothing to insure.
+		"drink": [KEY_Q],
+		# Throws a rope up and climbs out, if one is carried; again to let go.
+		"climb": [KEY_X],
 		"pause": [KEY_ESCAPE],
 		# Developer tools, used in debug builds only.
 		"debug_visibility": [KEY_F3],

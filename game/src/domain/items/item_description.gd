@@ -54,29 +54,43 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	var base: ItemDefinition = item.definition
 	var stats: ItemStats = item.get_stats()
 	lines.append(Line.new(item.get_display_name(), Tone.NAME))
-	lines.append(Line.new("%s %s" % [ItemRarity.to_name(item.rarity), kind_of(base)], Tone.KIND))
+	# Rarity only where it means something. A thing never worn is always common, and
+	# saying so of a skull is noise.
+	var kind: String = kind_of(base)
+	if base.is_wearable():
+		lines.append(Line.new("%s %s" % [ItemRarity.to_name(item.rarity), kind], Tone.KIND))
+	else:
+		lines.append(Line.new(kind.capitalize(), Tone.KIND))
 	lines.append(Line.new(where_it_goes(base), Tone.KIND))
 
 	_describe_weapon(base as WeaponItem, stats, lines)
 	_describe_armour(base as ArmourItem, stats, lines)
+	_describe_shield(base as ShieldItem, lines)
 	_describe_light(base as LightItem, lines)
 	_describe_relic(base as RelicItem, item, lines)
 	_describe_organ(base as OrganItem, lines)
+	_describe_trophy(base as TrophyItem, lines)
+	_describe_draught(base as DraughtItem, lines)
+	_describe_supply(base, lines)
 
 	for affix in item.affixes:
 		if affix != null:
 			lines.append(Line.new(affix.display_name, Tone.GOOD))
 
 	lines.append(Line.new("Weight %.1f kg" % stats.weight, Tone.STAT))
-	if item.is_broken():
-		lines.append(Line.new("Broken", Tone.BAD))
-	else:
-		lines.append(
-			Line.new(
-				"Condition %d%%" % roundi(item.condition * 100.0),
-				Tone.BAD if item.condition < 0.5 else Tone.STAT
+	# Wear is a fact about things that are used. A skull and a flask do not wear.
+	if base.is_wearable():
+		if item.is_broken():
+			lines.append(Line.new("Broken", Tone.BAD))
+		else:
+			lines.append(
+				Line.new(
+					"Condition %d%%" % roundi(item.condition * 100.0),
+					Tone.BAD if item.condition < 0.5 else Tone.STAT
+				)
 			)
-		)
+	if item.issued:
+		lines.append(Line.new("Issued for this run, and handed back at its end", Tone.FLAVOUR))
 
 	var set_name: String = _set_name(base.set_id, sets)
 	if set_name != "":
@@ -93,6 +107,16 @@ static func kind_of(base: ItemDefinition) -> String:
 		return "organ"
 	if base is RelicItem:
 		return "relic"
+	if base is ShieldItem:
+		return "shield"
+	if base is TrophyItem:
+		return "trophy"
+	if base is DraughtItem:
+		return "draught"
+	if base is SkeletonKeyItem:
+		return "key"
+	if base is RopeItem:
+		return "rope"
 	if base is LightItem:
 		return "light"
 	if base is WeaponItem:
@@ -108,6 +132,10 @@ static func kind_of(base: ItemDefinition) -> String:
 static func where_it_goes(base: ItemDefinition) -> String:
 	if base is OrganItem:
 		return "Installed by surgery"
+	if base is DraughtItem:
+		return "Carried in the pack, and drunk"
+	if not base.is_wearable():
+		return "Carried in the pack, never worn"
 	match base.slot:
 		ItemSlot.Slot.WEAPON:
 			return "Held in the main hand"
@@ -187,6 +215,48 @@ static func _describe_cost(
 	lines.append(
 		Line.new("%s %s" % [label, percent_change(multiplier)], Tone.GOOD if helps else Tone.BAD)
 	)
+
+
+## A shield, as the guard it gives: how much of a blow it stops, how wide it is,
+## and how long a parry has.
+static func _describe_shield(shield: ShieldItem, lines: Array[Line]) -> void:
+	if shield == null or shield.guard == null:
+		return
+	var guard: BlockProfile = shield.guard
+	lines.append(Line.new("Stops %d%% of a blocked blow" % roundi(guard.damage_reduction * 100.0)))
+	lines.append(Line.new("Guards %d degrees round you" % roundi(guard.arc_degrees)))
+	lines.append(Line.new("Parry window %.2fs" % guard.parry_window))
+	lines.append(Line.new("Takes the off hand, where a torch goes", Tone.BAD))
+
+
+static func _describe_trophy(trophy: TrophyItem, lines: Array[Line]) -> void:
+	if trophy == null:
+		return
+	lines.append(Line.new("Sells for %d gold" % trophy.value, Tone.GOOD))
+
+
+static func _describe_draught(draught: DraughtItem, lines: Array[Line]) -> void:
+	if draught == null:
+		return
+	lines.append(
+		Line.new("Restores %d%% of your health" % roundi(draught.heal_ratio * 100.0), Tone.GOOD)
+	)
+	lines.append(Line.new("Gone once drunk", Tone.STAT))
+
+
+## What a key or a rope is for, since neither has a number worth printing.
+static func _describe_supply(base: ItemDefinition, lines: Array[Line]) -> void:
+	if base is SkeletonKeyItem:
+		lines.append(Line.new("Opens any one locked door, then breaks", Tone.GOOD))
+	var rope: RopeItem = base as RopeItem
+	if rope != null:
+		lines.append(
+			Line.new(
+				"Climb out from anywhere in %d seconds" % roundi(rope.climb_seconds), Tone.GOOD
+			)
+		)
+		lines.append(Line.new("A step or a blow brings you back down", Tone.BAD))
+		lines.append(Line.new("Heard while you climb", Tone.BAD))
 
 
 static func _describe_light(light: LightItem, lines: Array[Line]) -> void:

@@ -31,7 +31,7 @@ const CHARACTER_DETAIL: float = 3.0
 ## fixtures and then every character sheet there is.
 static func sources() -> PackedStringArray:
 	var paths: PackedStringArray = PackedStringArray(
-		[FloorTiles.TILESET, FloorBuilder.PROP_ATLAS, FixtureArt.ATLAS]
+		[FloorTiles.TILESET, PropPainter.ATLAS, FixtureArt.ATLAS]
 	)
 	paths.append_array(character_sheets())
 	return paths
@@ -58,7 +58,7 @@ static func make(path: String, albedo: Image) -> Image:
 	art.convert(Image.FORMAT_RGBA8)
 	if path == FloorTiles.TILESET:
 		return TileRelief.paint(art)
-	if path == FloorBuilder.PROP_ATLAS:
+	if path == PropPainter.ATLAS:
 		return Relief.object_map(art, PROP_ROUNDNESS, PROP_DETAIL)
 	if path == FixtureArt.ATLAS:
 		return Relief.object_map(art, FIXTURE_ROUNDNESS, FIXTURE_DETAIL)

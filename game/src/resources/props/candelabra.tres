@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
 
+; An iron candelabrum, painted unlit. A player carrying a burning light can light its three
+; candles, and snuff them again; lit, it is a real light, small and warm.
+
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
 
 [resource]
@@ -7,3 +10,7 @@ script = ExtResource("1_prop")
 id = &"candelabra"
 footprint = Rect2(-8, -6, 16, 6)
 mounted = false
+noun = "candles"
+lightable = true
+flames = Array[Vector2]([Vector2(-10, -59), Vector2(0, -65), Vector2(10, -59)])
+light_radius = 200.0

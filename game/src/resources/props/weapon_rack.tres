@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="PropDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+; A rack of arms, searched with the interact key and left empty.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_definition.gd" id="1_prop"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/weapon_rack_loot.tres" id="2_loot"]
 
 [resource]
 script = ExtResource("1_prop")
 id = &"weapon_rack"
 footprint = Rect2(-32, -12, 64, 12)
 mounted = false
+loot_table = ExtResource("2_loot")
+spent_art = &"weapon_rack_empty"
+noun = "weapon rack"
+verb = "Search"

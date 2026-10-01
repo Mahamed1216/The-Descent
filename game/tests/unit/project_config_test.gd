@@ -82,8 +82,10 @@ func test_textures_use_nearest_neighbour_filtering() -> void:
 
 
 func test_window_uses_integer_scaling() -> void:
+	# Canvas items rather than one viewport, so the 3D floor is drawn at the display's own
+	# resolution while the interface keeps its grid and whole number scaling; decision 0020.
 	assert_str(str(ProjectSettings.get_setting("display/window/stretch/mode", ""))).is_equal(
-		"viewport"
+		"canvas_items"
 	)
 	assert_str(str(ProjectSettings.get_setting("display/window/stretch/scale_mode", ""))).is_equal(
 		"integer"

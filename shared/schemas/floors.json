@@ -3,18 +3,36 @@
     "forgotten_catacombs": {
       "container_count": 20,
       "enemy_count": 36,
+      "gold_pile_count": 8,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        8,
+        30
+      ],
       "locked_door_count": 4,
       "room_count": 48
     },
     "plague_warrens": {
       "container_count": 20,
       "enemy_count": 36,
+      "gold_pile_count": 8,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        8,
+        30
+      ],
       "locked_door_count": 4,
       "room_count": 48
     },
     "spider_abyss": {
       "container_count": 20,
       "enemy_count": 36,
+      "gold_pile_count": 8,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        8,
+        30
+      ],
       "locked_door_count": 4,
       "room_count": 48
     }

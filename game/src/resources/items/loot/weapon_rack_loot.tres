@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+; A rack or a bench of arms: old blades and a bone buckler on the first floor, good steel
+; from the second, and the grave shield from the third.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_1jqq0"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="2_o5fo5"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="3_2oibn"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="4_5lmex"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="5_18tvc"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/wrapped.tres" id="6_mhhyd"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="7_e6350"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/silent_edge.tres" id="8_yi5q1"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bellringer.tres" id="9_7nsli"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="10_4x2ll"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/bone_dagger.tres" id="11_pdr2r"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/rusted_axe.tres" id="12_0dgsd"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/bone_buckler.tres" id="13_b4ksl"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/iron_sword.tres" id="14_h1epl"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/iron_hammer.tres" id="15_n7feu"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/grave_shield.tres" id="16_0wawv"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="17_gt4cu"]
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="18_50qpe"]
+
+[sub_resource type="Resource" id="Resource_mmmpy"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("11_pdr2r")
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_80yuo"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("12_0dgsd")
+weight = 3.0
+
+[sub_resource type="Resource" id="Resource_it2qk"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("13_b4ksl")
+weight = 1.5
+
+[sub_resource type="Resource" id="Resource_uv7ul"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("14_h1epl")
+weight = 2.0
+min_depth = 2
+
+[sub_resource type="Resource" id="Resource_4iumx"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("15_n7feu")
+weight = 1.5
+min_depth = 2
+
+[sub_resource type="Resource" id="Resource_poybh"]
+script = ExtResource("10_4x2ll")
+definition = ExtResource("16_0wawv")
+min_depth = 3
+
+[resource]
+script = ExtResource("18_50qpe")
+entries = Array[ExtResource("10_4x2ll")]([SubResource("Resource_mmmpy"), SubResource("Resource_80yuo"), SubResource("Resource_it2qk"), SubResource("Resource_uv7ul"), SubResource("Resource_4iumx"), SubResource("Resource_poybh")])
+rolls_per_depth = 0.2
+affix_pool = Array[ExtResource("1_1jqq0")]([ExtResource("2_o5fo5"), ExtResource("3_2oibn"), ExtResource("4_5lmex"), ExtResource("5_18tvc"), ExtResource("6_mhhyd"), ExtResource("7_e6350"), ExtResource("8_yi5q1"), ExtResource("9_7nsli")])
+rarity_table = ExtResource("17_gt4cu")
+gold_per_depth = 0.0

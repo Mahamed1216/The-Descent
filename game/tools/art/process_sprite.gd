@@ -20,13 +20,19 @@ extends SceneTree
 ## Run from the repository root:
 ##   tools/godot/Godot_v4.7.1-stable_win64_console.exe --headless --path game \
 ##       --script res://tools/art/process_sprite.gd -- \
-##       --input=<folder of pictures> --id=<character id> --height=<pixels>
+##       --input=<folder of pictures> --id=<character id> --height=<pixels> [--detail=4]
 ##
 ## The height is the character's own height in the world, as its definition gives
 ## it: a rattler is 26 pixels tall and a bone hulk 44.
+##
+## With `--detail`, a second sheet is cut from the same pictures for the world to be drawn
+## from: in full colour, that many times the size, into `assets/characters/detail`. Its
+## cells are exactly that many times the pixel sheet's and every figure stands on the same
+## spot in them, so the pixel sheet still says where the hands and the feet are.
 
 const PALETTE: String = "res://assets/palette/descent.tres"
 const OUTPUT_DIR: String = "res://assets/characters"
+const DETAIL_DIR: String = "res://assets/characters/detail"
 
 ## Room around the character in its cell, from the same contract the scenes read
 ## it back with.
@@ -61,6 +67,15 @@ const SPLIT_FILLS: Array[float] = [0.005, 0.01, 0.02, 0.04, 0.08, 0.12, 0.16, 0.
 ## rattler's amber has to be amber lit as well as unlit.
 var _keep: PackedColorArray = PackedColorArray()
 
+## How many times the pixel sheet's size the detailed sheet is cut at, or nought for none.
+var _detail: int = 0
+
+## Every strip with the height its frames were scaled to on the pixel sheet, and the range
+## of light and dark the character was measured in, kept so the detailed sheet is cut on
+## exactly the same scale.
+var _scaled: Array[Array] = []
+var _values: Vector2 = SpritePipeline.MEASURED
+
 
 ## One picture: which poses it holds, for which facing, and the frames cut from it.
 class Strip:
@@ -69,6 +84,9 @@ class Strip:
 	var poses: Array[StringName] = []
 	var facing: StringName = &""
 	var figures: Array[Image] = []
+	## The colour the picture was generated against, which the detailed frames take back
+	## out of the edges of its figures.
+	var background: Color = Color(0, 0, 0, 0)
 
 	## How many figures this picture should hold for the poses it names.
 	func wanted() -> int:
@@ -95,6 +113,8 @@ func _initialize() -> void:
 		elif argument.begins_with("--keep="):
 			for colour in argument.trim_prefix("--keep=").split(",", false):
 				_keep.append(Color.from_string(colour, Color.MAGENTA))
+		elif argument.begins_with("--detail="):
+			_detail = argument.trim_prefix("--detail=").to_int()
 
 	if input == "" or id == "":
 		push_error("usage: --input=<folder> --id=<character> [--height=32] [--keep=#rrggbb]")
@@ -161,6 +181,7 @@ func _read_strip(path: String) -> Strip:
 		print("  skipped %s: could not be read" % path.get_file())
 		return null
 
+	strip.background = SpritePipeline.background_of(source)
 	strip.figures = _split(source, strip.wanted())
 	if strip.figures.size() != strip.wanted():
 		print(
@@ -269,7 +290,50 @@ func _write_sheet(strips: Array[Strip], id: String, height: int, palette: Palett
 
 	print("%s: %d frames, cell %s, sheet %s" % [id, cleaned.size(), cell, sheet_path])
 	_report_undrawn(cleaned)
+	if _detail > 1:
+		_write_detail_sheet(id, cell)
 	print("  rescan with --import, then the character shows in game")
+
+
+## The detailed sheet: every frame again in full colour at [member _detail] times the
+## size, in cells that many times [param cell], stood on the same spot.
+##
+## A pixel frame carries a clear pixel of outline room round its figure, so its feet stand
+## one pixel above the cell's margin; the detailed figure stands that same pixel up, at
+## the detailed size.
+func _write_detail_sheet(id: String, cell: Vector2i) -> void:
+	var detail_cell: Vector2i = cell * _detail
+	var size: Vector2i = CharacterFrames.sheet_size(detail_cell)
+	var sheet: Image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	sheet.fill(Color(0, 0, 0, 0))
+	var feet: int = (MARGIN.y + 1) * _detail
+
+	for pair in _scaled:
+		var strip: Strip = pair[0]
+		var frames: Array[Image] = DetailFrames.frames(
+			strip.figures, int(pair[1]) * _detail, _values, strip.background
+		)
+		var taken: int = 0
+		for pose in strip.poses:
+			for frame in CharacterFrames.frames_in(pose):
+				if taken >= frames.size():
+					break
+				var at: Vector2i = CharacterFrames.cell_of(pose, strip.facing, frame)
+				var art: Image = frames[taken]
+				var origin: Vector2i = Vector2i(
+					at.x * detail_cell.x + (detail_cell.x - art.get_width()) / 2,
+					at.y * detail_cell.y + detail_cell.y - feet - art.get_height()
+				)
+				sheet.blit_rect(art, Rect2i(Vector2i.ZERO, art.get_size()), origin)
+				taken += 1
+
+	DirAccess.make_dir_recursive_absolute(DETAIL_DIR)
+	var path: String = "%s/%s.png" % [DETAIL_DIR, id]
+	var saved: Error = sheet.save_png(path)
+	if saved != OK:
+		push_error("could not save %s: %d" % [path, saved])
+		return
+	print("%s: detailed sheet, cell %s, %s" % [id, detail_cell, path])
 
 
 ## Every strip cleaned onto one scale, keyed by the cell each frame belongs in.
@@ -302,9 +366,9 @@ func _clean(strips: Array[Strip], height: int, palette: Palette) -> Dictionary:
 		var own: float = SpritePipeline.figure_measure(strip.figures)
 		var matched: float = scale * (measure / maxf(own, 0.001))
 		var tallest: int = SpritePipeline.group_height(strip.figures)
-		var resampled: Array[Image] = SpritePipeline.resample_frames(
-			strip.figures, maxi(1, int(round(float(tallest) * matched)))
-		)
+		var scaled_to: int = maxi(1, int(round(float(tallest) * matched)))
+		_scaled.append([strip, scaled_to])
+		var resampled: Array[Image] = SpritePipeline.resample_frames(strip.figures, scaled_to)
 
 		var taken: int = 0
 		for pose in strip.poses:
@@ -316,6 +380,7 @@ func _clean(strips: Array[Strip], height: int, palette: Palette) -> Dictionary:
 				taken += 1
 
 	var values: Vector2 = SpritePipeline.value_range(everything)
+	_values = values
 	print(
 		(
 			"painted between %.2f and %.2f, lit and cut to %d shades as one character"
