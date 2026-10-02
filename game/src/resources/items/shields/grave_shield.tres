@@ -31,3 +31,4 @@ weight = 6.0
 condition_range = Vector2(0.4, 1)
 guard = SubResource("Guard_grave")
 block_move_multiplier = 0.5
+guarded_strike_share = 0.45

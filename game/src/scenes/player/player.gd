@@ -143,6 +143,9 @@ var _footstep_timer: float = 0.0
 var _swing: AttackDefinition = null
 var _swing_elapsed: float = 0.0
 var _swing_landed: bool = false
+
+## Whether the swing in progress is struck from behind a raised shield, guard still up.
+var _swing_guarded: bool = false
 var _charge_started_at: float = -1.0
 
 @onready var _sensor: Area2D = %InteractionSensor
@@ -309,6 +312,10 @@ func is_dodging() -> bool:
 
 ## The interactable currently highlighted, or [code]null[/code].
 func get_interaction_target() -> Node:
+	# Never something freed since it was chosen: an item taken from the floor between one
+	# physics step and the next would otherwise be handed on as a dead reference.
+	if not is_instance_valid(_interaction_target):
+		return null
 	return _interaction_target
 
 
@@ -531,16 +538,20 @@ func _release_swing() -> void:
 	var held: float = _now() - _charge_started_at
 	_charge_started_at = -1.0
 
-	var attack: AttackDefinition = weapon.swing_for(held)
+	# Behind a raised shield the blade strikes with the guard still up: always the light
+	# swing, for the shield's share of it.
+	var guarded: bool = shield != null and is_guarding()
+	var attack: AttackDefinition = weapon.swing_for(0.0 if guarded else held)
 	if attack == null or not _stamina.try_spend(_cost(attack.stamina_cost)):
 		return
 
-	# Swinging drops the guard. A weapon cannot be in two places at once.
+	# Otherwise swinging drops the guard. A weapon cannot be in two places at once.
 	var guard: GuardState = _combat.get_guard()
-	if guard != null:
+	if guard != null and not guarded:
 		guard.lower_guard()
 
 	_swing = attack
+	_swing_guarded = guarded
 	_swing_elapsed = 0.0
 	_swing_landed = false
 	_set_state(State.ATTACK)
@@ -571,6 +582,7 @@ func _process_swing(steering: Vector2, delta: float) -> void:
 
 	if _swing.phase_at(_swing_elapsed) == AttackDefinition.Phase.DONE:
 		_swing = null
+		_swing_guarded = false
 		_set_state(State.IDLE)
 
 
@@ -597,6 +609,10 @@ func _land_swing() -> void:
 	# same sword_light is swung by every iron sword ever rolled.
 	packet.amount *= maxf(0.0, weapon_damage_scale)
 	packet.guard_break = maxf(0.0, weapon_guard_break_scale)
+	if _swing_guarded and shield != null:
+		# Struck from behind a raised shield: a share of the blow, and of its weight.
+		packet.amount *= shield.guarded_strike_share
+		packet.stagger *= shield.guarded_strike_share
 
 	var outcome: DefenceOutcome = candidates[index].call("receive_attack", packet)
 
@@ -621,6 +637,7 @@ func _process_staggered(delta: float) -> void:
 ## Drops everything in progress. Used on stagger and death.
 func _cancel_actions() -> void:
 	_swing = null
+	_swing_guarded = false
 	_charge_started_at = -1.0
 	_dodge_seconds_left = 0.0
 	var guard: GuardState = _combat.get_guard()

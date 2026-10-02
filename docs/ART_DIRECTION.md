@@ -34,7 +34,7 @@ Weapons must remain recognizable at gameplay scale. Use shape, length, head prof
 
 Rooms should communicate gameplay purpose through shape: choke point, arena, ambush, shrine, treasure room, trap room, vertical crossing, flooded route, secret passage, extraction chamber, and boss space.
 
-Furniture in the world is solid: modelled in code from the same stone, wood, iron, clay and wax the floor is painted in, at the size of the real thing, lit by the fires and never casting a shadow, since a prop blocks no light in the game. See [decision 0023](decisions/0023-furniture-is-modelled-in-code.md).
+Furniture in the world is solid: modelled in code from the same stone, wood, iron, clay and wax the floor is painted in, at the size of the real thing, lit by the fires and never casting a shadow, since a prop blocks no light in the game. See [decision 0023](decisions/0023-furniture-is-modelled-in-code.md). So is what lies on the floor: remains, clutter, loot, gold, keys, trap plates and the extraction gate; a trap reads by its shape, teeth up while armed. See [decision 0025](decisions/0025-what-lies-on-the-floor-is-modelled.md).
 
 ## Monsters
 

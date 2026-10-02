@@ -79,6 +79,13 @@ var _held: Dictionary = {}
 ## set against.
 var _relaxed: Dictionary = {}
 
+## The shield arm as the guard holds it up, each bone's turn by bone: laid over an attack
+## struck from behind a raised shield, so the shield stays up while the blade strikes.
+var _guard_arm: Dictionary = {}
+
+## Whether the shield is up this frame: in a guard, or struck from behind.
+var _shield_up: bool = false
+
 var _pose: StringName = &""
 var _yaw: float = 0.0
 var _turned: bool = false
@@ -123,6 +130,7 @@ func show_as(id: StringName) -> bool:
 			_relaxed[hand] = [_frame_of(hand), _frame_of(_skeleton.get_bone_parent(hand))]
 	for hand: StringName in CharacterModels.carried_by(id):
 		_hold(hand, CharacterModels.carried_by(id)[hand])
+	_guard_arm = _raised_arm()
 	return true
 
 
@@ -148,7 +156,14 @@ func update(
 	var holdings: Dictionary = holdings_of(actor, _id)
 	for place: StringName in [RIGHT, LEFT, HIP]:
 		_hold(place, holdings.get(place, &""))
-	_animate(delta, _clip_for(pose, holdings), actor)
+	var clip: StringName = _clip_for(pose, holdings)
+	_animate(delta, clip, actor)
+	var guarded: bool = clip == &"attack" and _is_shielded(holdings) and _guards(actor)
+	_shield_up = clip == &"guard" or guarded
+	if guarded:
+		# Struck from behind the shield: the blade swings, the shield arm stays up.
+		for bone: int in _guard_arm:
+			_skeleton.set_bone_pose_rotation(bone, _guard_arm[bone])
 	_body.set_instance_shader_parameter(
 		&"anchor", Vector4(feet.x, feet.y, feet.z, 1.0 if masked else 0.0)
 	)
@@ -211,11 +226,40 @@ static func holdings_of(actor: Node, id: StringName) -> Dictionary:
 ## The clip [param pose] is played as: the guard behind a shield for a block with one up,
 ## and the idle for any pose this model was not animated in.
 func _clip_for(pose: StringName, holdings: Dictionary) -> StringName:
-	if pose == &"block" and _has_clip(&"guard"):
-		var left: StringName = holdings.get(LEFT, &"")
-		if left != &"" and PropModels.model_of(left).carry == HeldModels.Carry.STRAPPED:
-			return &"guard"
+	if pose == &"block" and _has_clip(&"guard") and _is_shielded(holdings):
+		return &"guard"
 	return pose if _has_clip(pose) else &"idle"
+
+
+## Whether [param holdings] put a shield on the left arm.
+static func _is_shielded(holdings: Dictionary) -> bool:
+	var left: StringName = holdings.get(LEFT, &"")
+	return left != &"" and PropModels.model_of(left).carry == HeldModels.Carry.STRAPPED
+
+
+## Whether [param actor] has its guard up.
+static func _guards(actor: Node) -> bool:
+	return actor != null and actor.has_method(&"is_guarding") and bool(actor.call(&"is_guarding"))
+
+
+## The shield arm's bones as the guard clip holds them at its fullest, or nothing for a
+## model with no guard.
+func _raised_arm() -> Dictionary:
+	var raised: Dictionary = {}
+	if not _has_clip(&"guard"):
+		return raised
+	var guard: Animation = _player.get_animation(_name_of(&"guard"))
+	var hold: float = float(guard.get_meta(CharacterModels.HOLD_TIME, 0.0))
+	var root: Node = _player.get_node(_player.root_node)
+	var skeleton: String = String(root.get_path_to(_skeleton))
+	for name in ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand"]:
+		var bone: int = _skeleton.find_bone(name)
+		var track: int = guard.find_track(
+			NodePath("%s:%s" % [skeleton, name]), Animation.TYPE_ROTATION_3D
+		)
+		if bone >= 0 and track >= 0:
+			raised[bone] = guard.rotation_track_interpolate(track, hold)
+	return raised
 
 
 func _has_clip(pose: StringName) -> bool:
@@ -367,11 +411,17 @@ func _strapped(place: StringName, model: PropModels.PropModel) -> Transform3D:
 		var flat: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
 		var centre: Vector3 = Vector3(0.0, model.height * 0.5, model.depth * 0.5)
 		return Transform3D(flat, Vector3(strap.x, 0.0, strap.z) - flat * centre)
-	var chest: Vector3 = _frame_of(_bones.get("Spine", -1)).origin
-	var out: Vector3 = Vector3(strap.x - chest.x, 0.0, strap.z - chest.z)
-	out = out.normalized() if out.length() > 0.02 else Vector3.BACK
+	# Up in a guard, it faces the way the body faces, whatever a blow struck from behind it
+	# does to the shoulders; otherwise it faces out from the chest.
+	var out: Vector3 = Vector3.BACK
+	if not _shield_up:
+		var chest: Vector3 = _frame_of(_bones.get("Spine", -1)).origin
+		out = Vector3(strap.x - chest.x, 0.0, strap.z - chest.z)
+		out = out.normalized() if out.length() > 0.02 else Vector3.BACK
 	var basis: Basis = Basis(Vector3.UP.cross(out), Vector3.UP, out)
-	return Transform3D(basis, strap + out * ARM_THICKNESS - basis * model.grip)
+	# Raised, the fist that holds it is in front of the forearm: the shield is held clear of it.
+	var clear: float = ARM_THICKNESS + (PALM_REACH if _shield_up else 0.0)
+	return Transform3D(basis, strap + out * clear - basis * model.grip)
 
 
 ## A lantern hung by its ring: from the fist of [param place]'s hand, or from the belt.

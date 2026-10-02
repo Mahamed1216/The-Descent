@@ -20,6 +20,11 @@ extends ItemDefinition
 ## arm; a grave shield is a door to carry.
 @export_range(0.0, 1.0, 0.05) var block_move_multiplier: float = 0.6
 
+## How much of a blow lands when it is struck from behind this shield, as a share of the
+## weapon's light swing: attacking with the guard still up. Always less than a swing made
+## with the guard down, and less behind a big shield, which leaves the blade little room.
+@export_range(0.0, 1.0, 0.05) var guarded_strike_share: float = 0.5
+
 
 func describe_problems() -> PackedStringArray:
 	var problems: PackedStringArray = super.describe_problems()

@@ -48,7 +48,7 @@ script = ExtResource("16_shield")
 [node name="Combatant" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("5_combatant")
-health_capacity = 100.0
+health_capacity = 130.0
 resistances = ExtResource("11_resist")
 block_profile = ExtResource("6_block")
 stagger_threshold = 60.0

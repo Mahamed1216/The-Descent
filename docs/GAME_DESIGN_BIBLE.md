@@ -187,8 +187,8 @@ that never turns. The game itself is still played on its 2D plane underneath, an
 darkness rule holds three ways: no ambient light at all, every light kept to its game
 reach, and a mask drawn from the game's own sight polygon, so a lit room behind a shut
 door is black on screen. Stone that would hide floor the player can see dissolves.
-Loot and the bones lying on the floor stand in the 3D world as lit painted cards; the
-furniture and the cast have models of their own. See decision 0020.
+The furniture, the cast and everything lying on the floor have models of their own; only
+webs stand in the 3D world as lit painted cards. See decision 0020.
 
 **The cast is drawn as rendered figures.** The delver and every skeleton have detailed
 sheets: the same rendered figures the pixel sheets were cut from, at four times the size,
@@ -202,8 +202,14 @@ the torches, it is smashed or opened or emptied exactly when the game says, with
 burning in bowls and on candles and coals glowing while they burn. Banners, chains, shields,
 cages and sconces hang on the faces of the walls, and the torch, the lantern and the shields
 a delver carries are models in their hand. Nothing modelled throws a shadow, because a prop
-blocks no light in the game. Only the bones, webs and loot lying on the floor are still
-painted. See decision 0023.
+blocks no light in the game. See decision 0023.
+
+**So is everything lying on the floor.** The bones, skulls and skeletons of the dead,
+rubble, drain grates, runners of carpet, spider eggs and cocoons; every item dropped as loot,
+lying as what it is, a sword on its back or a helm on its brim; heaps of gold and the keys to
+locked doors; the plates of the spike traps, their teeth up while armed and snapped shut once
+sprung; and the extraction gate, a stone arch whose veil burns blue while it stands open.
+Only webs, thin and seen through, are still painted. See decision 0025.
 
 **The cast are solid too.** The delver and the dead are rigged, animated 3D models generated
 from their approved concept art. They turn as they move, walk as fast as they cross the
@@ -273,7 +279,13 @@ of four slots on the number keys uses them in a fight.
 
 **A shield is held, and it takes the hand a torch would.** It is drawn on the player and
 raised in front of them to guard, and while it is in the off hand there is no torch in
-hand to light; a lantern strapped on is what lets a delver have both.
+hand to light; a lantern strapped on is what lets a delver have both. Attacking with the
+guard held strikes from behind the shield: the weapon's light swing, with the shield still
+up to turn a blow, for a share of the damage set by the shield, under half behind the grave
+shield and more behind the light buckler.
+
+**A delver can take a third more punishment than at first:** 130 health, raised from 100
+after the owner's playtest.
 
 **The player can lock on.** A key turns the player to the creature in front of them and
 keeps them facing it, so swings and the guard go straight at it while they circle, back
@@ -303,7 +315,7 @@ enforced by database constraints.
 is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
 chooses one provider for the session. Set `DESCENT_API_URL` and the server
 prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,479-test Godot suite runs and what `CLAUDE.md`
+offline, which is how the 1,496-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
 
 That is the *whole* of what the client sends today. `RunState` and `Profile`

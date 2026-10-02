@@ -261,10 +261,11 @@ func test_an_unguarded_player_takes_full_damage() -> void:
 	var packet: DamagePacket = DamagePacket.new(20.0, DamageType.Kind.SLASH, 5.0)
 	packet.origin = player.global_position + Vector2(0.0, 40.0)
 
+	var health: HealthPool = player.get_combatant().get_health()
 	var outcome: DefenceOutcome = player.receive_attack(packet)
 
 	assert_int(outcome.kind).is_equal(DefenceOutcome.Kind.HIT)
-	assert_float(player.get_combatant().get_health().get_current()).is_equal_approx(80.0, 0.01)
+	assert_float(health.get_current()).is_equal_approx(health.get_capacity() - 20.0, 0.01)
 
 
 func test_dying_takes_control_away_and_reports_it() -> void:

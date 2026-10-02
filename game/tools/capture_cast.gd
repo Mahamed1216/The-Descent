@@ -11,13 +11,14 @@ extends Node
 ##       res://tools/capture_cast.tscn -- --output-dir=<folder> [--id=<character>]
 
 ## What each pose is drawn at: how far through the swing for an attack, and otherwise how
-## many seconds into it.
+## many seconds into it. A guarded attack is the attack struck from behind a raised shield.
 const MOMENTS: Array = [
 	[&"idle", 0.5],
 	[&"walk", 0.2],
 	[&"attack", 0.12],
 	[&"attack", 0.25],
 	[&"block", 1.0],
+	[&"guarded", 0.25],
 	[&"hit", 0.35],
 	[&"death", 4.0],
 ]
@@ -37,12 +38,16 @@ class StandIn:
 	var shield: ItemDefinition = null
 	var light_item: LightItem = null
 	var facing: Vector2 = Vector2.DOWN
+	var guarding: bool = false
 
 	func get_facing_vector() -> Vector2:
 		return facing
 
 	func is_carrying_torch() -> bool:
 		return light_item != null
+
+	func is_guarding() -> bool:
+		return guarding
 
 
 var _output_dir: String = "user://cast_captures"
@@ -147,10 +152,15 @@ func _equip(stand_in: StandIn, id: StringName) -> void:
 
 
 ## Plays [param view] into [param pose] at [param moment], a frame at a time as the game
-## would. A block is drawn behind the grave shield, which takes the torch's hand.
+## would. A block and a guarded attack are drawn behind the grave shield, which takes the
+## torch's hand.
 func _pose(view: CharacterView, stand_in: StandIn, pose: StringName, moment: float) -> void:
-	var shielded: bool = pose == &"block" and view.get_id() == &"player"
+	var guarded: bool = pose == &"guarded"
+	var shielded: bool = (pose == &"block" or guarded) and view.get_id() == &"player"
 	stand_in.shield = _item("shields/grave_shield") if shielded else null
+	stand_in.guarding = shielded
+	if guarded:
+		pose = &"attack"
 	stand_in.velocity = Vector2(0.0, 116.0) if pose == &"walk" else Vector2.ZERO
 	var step: float = 1.0 / 60.0
 	if pose == &"attack":

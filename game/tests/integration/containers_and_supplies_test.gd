@@ -253,7 +253,7 @@ func test_nothing_is_drunk_at_full_health_or_from_an_empty_bag() -> void:
 	var health: HealthPool = player.get_combatant().get_health()
 	# Hurt past what one draught restores, so the second finds the bag empty
 	# rather than the player whole.
-	health.apply(DamagePacket.new(90.0, DamageType.Kind.BLUNT, 0.0))
+	health.apply(DamagePacket.new(health.get_capacity() * 0.9, DamageType.Kind.BLUNT, 0.0))
 	player.get_supplies().drink()
 	assert_bool(player.get_supplies().drink()).is_false()
 	assert_array(told).contains(["You are not hurt.", "You have nothing to drink."])

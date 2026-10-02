@@ -1,7 +1,8 @@
 class_name DressingView
 extends Node3D
 ## A floor's [FloorDressing] in the 3D picture: every stain drawn in one batch, and the
-## remains lying flat on the stone as painted cards.
+## remains lying on the stone as models ([RemainsModels]), or as painted cards for any kind
+## without one.
 ##
 ## Stains read the vision mask fragment by fragment, and so do the remains, so neither
 ## shows anything in a room the player cannot see.
@@ -85,6 +86,9 @@ func _build_remains(bodies: Array[FloorDressing.Remains]) -> void:
 		var size: Vector2 = Vector2(region.size) / WorldSpace.PIXELS_PER_METRE
 		# Its anchor is its bottom centre, where it meets the floor, laid flat northwards.
 		var centre: Vector2 = body.position - Vector2(0.0, float(region.size.y) * 0.5)
+		if PropModels.has_model(body.kind):
+			_remains.append(_lay_model(body, centre))
+			continue
 		var lying: MeshInstance3D = MeshInstance3D.new()
 		lying.name = "Remains%d" % _remains.size()
 		lying.mesh = quad
@@ -112,3 +116,24 @@ func _build_remains(bodies: Array[FloorDressing.Remains]) -> void:
 			&"flags", Vector4(1.0 if body.flip else 0.0, 2.0, 0.0, 0.0)
 		)
 		_remains.append(lying)
+
+
+## The model of [param body] lying on the middle of the floor its picture covered,
+## [param centre], mirrored as it was and turned a little by where it lies, so the dead of a
+## floor do not all lie the same way. Blacked out wherever the player cannot see, like the
+## stone, and throwing no shadow.
+func _lay_model(body: FloorDressing.Remains, centre: Vector2) -> MeshInstance3D:
+	var model: PropModels.PropModel = PropModels.model_of(body.kind)
+	var lying: MeshInstance3D = MeshInstance3D.new()
+	lying.name = "Remains%d" % _remains.size()
+	lying.mesh = model.mesh
+	lying.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for surface in model.finishes.size():
+		lying.set_surface_override_material(
+			surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface])
+		)
+	var turn: float = fposmod(centre.x * 0.37 + centre.y * 0.61, TAU) * 0.15 - 0.47
+	var mirror: Basis = Basis.from_scale(Vector3(-1.0 if body.flip else 1.0, 1.0, 1.0))
+	lying.transform = Transform3D(Basis(Vector3.UP, turn) * mirror, WorldSpace.to_view(centre))
+	add_child(lying)
+	return lying

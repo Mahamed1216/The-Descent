@@ -174,8 +174,9 @@ func test_a_model_is_built_once_and_shared_and_only_for_its_kinds() -> void:
 	assert_object(PropModels.model_of(&"web_corner")).is_null()
 	assert_bool(PropModels.has_model(&"statue")).is_true()
 	assert_bool(PropModels.has_model(&"banner")).is_true()
-	# Remains and webs lie on the floor as they were painted.
-	assert_bool(PropModels.has_model(&"bones")).is_false()
+	# Remains lie on the floor as models; webs, thin and seen through, as they were painted.
+	assert_bool(PropModels.has_model(&"bones")).is_true()
+	assert_bool(PropModels.has_model(&"web_strand")).is_false()
 
 
 func test_what_hangs_on_a_wall_hangs_in_front_of_it_off_the_floor() -> void:
@@ -269,3 +270,53 @@ func test_a_profile_faces_the_side_it_is_drawn_on() -> void:
 			assert_float(normals[index].dot(radial)).is_greater(0.9)
 		else:
 			assert_float(normals[index].dot(radial)).is_less(-0.9)
+
+
+func test_what_lies_on_the_floor_lies_on_it_centred_on_its_anchor() -> void:
+	# Its picture lies flat, so the model lies on the middle of the floor the picture covers.
+	var lying: Array[StringName] = RemainsModels.KINDS.duplicate()
+	lying.append_array(LootModels.kinds())
+	for id in lying:
+		var model: PropModels.PropModel = PropModels.model_of(id)
+		assert_bool(model.lying).override_failure_message("%s does not lie" % id).is_true()
+		var bounds: AABB = _bounds(model)
+		(
+			assert_float(bounds.position.y)
+			. override_failure_message("%s sinks %.3f into the floor" % [id, bounds.position.y])
+			. is_greater(-0.03)
+		)
+		var middle: Vector3 = bounds.get_center()
+		(
+			assert_float(Vector2(middle.x, middle.z).length())
+			. override_failure_message("%s lies %s off its anchor" % [id, middle])
+			. is_less(maxf(bounds.size.x, bounds.size.z) * 0.25)
+		)
+		# Low on the floor: the dead and the dust, not furniture.
+		assert_float(bounds.end.y).override_failure_message("%s stands up" % id).is_less(0.6)
+	for id in [&"crate", &"statue", &"sconce"]:
+		assert_bool(PropModels.model_of(id).lying).is_false()
+
+
+func test_a_trap_reads_by_its_shape_armed_or_sprung() -> void:
+	# Armed, its teeth stand up out of the plate; sprung, everything is low and flat.
+	var armed: PropModels.PropModel = PropModels.model_of(&"trap_armed")
+	var sprung: PropModels.PropModel = PropModels.model_of(&"trap_spent")
+	assert_bool(armed.lying).is_true()
+	assert_bool(sprung.lying).is_true()
+	assert_float(_bounds(armed).end.y).is_greater(FixtureModels.TOOTH_HEIGHT)
+	assert_float(_bounds(sprung).end.y).is_less(0.12)
+	assert_float(_bounds(armed).position.y).is_greater(-0.001)
+
+
+func test_the_gate_stands_on_its_step_with_a_veil_that_burns_blue() -> void:
+	var gate: PropModels.PropModel = PropModels.model_of(&"portal")
+	assert_bool(gate.lying).is_false()
+	var bounds: AABB = _bounds(gate)
+	assert_float(bounds.position.y).is_equal_approx(0.0, 0.001)
+	assert_float(bounds.end.y).is_greater(3.0)
+	# Its veil is the one surface that glows, and it glows the blue of the runes.
+	assert_int(gate.embers.size()).is_equal(1)
+	assert_object(gate.glow).is_equal(FixtureModels.VEIL_GLOW)
+	assert_object(gate.tints[gate.embers[0]]).is_equal(FixtureModels.VEIL)
+	# The coals of a brazier still glow their own colour.
+	assert_object(PropModels.model_of(&"brazier").glow).is_equal(PropModels.EMBER_GLOW)

@@ -106,6 +106,13 @@ class PropModel:
 	## the strap holds it, in metres from its foot.
 	var carry: int = 0
 	var grip: Vector3 = Vector3.ZERO
+	## Whether it lies on the floor, built centred on its anchor: the middle of the floor its
+	## picture covers. See [RemainsModels].
+	var lying: bool = false
+	## The colour and brightness its glowing surfaces burn with: a brazier's coals, or the
+	## veil in the extraction gate.
+	var glow: Color = PropModels.EMBER_GLOW
+	var glow_energy: float = PropModels.EMBER_ENERGY
 	## How tall it stands from its foot, in metres, which a held model is scaled from.
 	var height: float = 0.0
 	## How thick it is front to back, in metres.
@@ -119,16 +126,22 @@ static func has_model(kind: StringName) -> bool:
 		or FurnitureModels.KINDS.has(kind)
 		or HungModels.KINDS.has(kind)
 		or HeldModels.builds(kind)
+		or RemainsModels.KINDS.has(kind)
+		or LootModels.builds(kind)
+		or FixtureModels.KINDS.has(kind)
 	)
 
 
-## Every kind that has a model, built here or by [FurnitureModels], [HungModels] or
-## [HeldModels].
+## Every kind that has a model, built here or by [FurnitureModels], [HungModels],
+## [HeldModels], [RemainsModels], [LootModels] or [FixtureModels].
 static func all_kinds() -> Array[StringName]:
 	var kinds: Array[StringName] = KINDS.duplicate()
 	kinds.append_array(FurnitureModels.KINDS)
 	kinds.append_array(HungModels.KINDS)
 	kinds.append_array(HeldModels.all_kinds())
+	kinds.append_array(RemainsModels.KINDS)
+	kinds.append_array(LootModels.kinds())
+	kinds.append_array(FixtureModels.KINDS)
 	return kinds
 
 
@@ -190,11 +203,19 @@ static func _build(kind: StringName) -> PropModel:
 				HungModels.build(kind, builder, made)
 			elif HeldModels.builds(kind):
 				HeldModels.build(kind, builder, made)
+			elif RemainsModels.KINDS.has(kind):
+				RemainsModels.build(kind, builder)
+				made.lying = true
+			elif LootModels.builds(kind):
+				LootModels.build(kind, builder)
+				made.lying = true
+			elif FixtureModels.KINDS.has(kind):
+				FixtureModels.build(kind, builder, made)
 	made.mesh = builder.commit()
 	made.finishes = builder.finishes()
 	made.tints = builder.tints()
 	for surface in made.tints.size():
-		if made.tints[surface] in [EMBERS, HeldModels.LANTERN_GLASS]:
+		if made.tints[surface] in [EMBERS, HeldModels.LANTERN_GLASS, FixtureModels.VEIL]:
 			made.embers.append(surface)
 	made.depth = made.mesh.get_aabb().size.z
 	return made

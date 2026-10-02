@@ -388,8 +388,11 @@ To model another kind:
    for the first set, `FurnitureModels` for furniture, `HungModels` for what hangs on a
    wall (built with its back at z nought, facing south; the view hangs it on the nearest
    wall face, `WallFaces`), `HeldModels` for what is held (built standing on its foot,
-   with its `height`; the view stands it in the hand the card shows). Add it to that
-   class's `KINDS`. Use the finishes `WorldMaterials.FINISH` lists; a new one is painted by
+   with its `height`, `grip` and `carry`; the view stands it in the hand the card shows,
+   or puts it in the hand of a model), `RemainsModels` for what lies on the floor and
+   `LootModels` for loot, gold and keys (both built lying, centred on the anchor; an item
+   is named by its id), and `FixtureModels` for the trap plates and the gate. Add it to
+   that class's kinds. Use the finishes `WorldMaterials.FINISH` lists; a new one is painted by
    `MaterialPainter` and written by `tools/art/paint_materials.gd`, and its `.import`
    files need `mipmaps/generate=true`.
 2. Model every state its picture can change to: a prop's `spent_art` is a kind too.

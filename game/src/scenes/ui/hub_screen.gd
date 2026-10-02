@@ -219,11 +219,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		operate()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
+		# Taken first: descending leaves the hub, and the tree with it.
+		get_viewport().set_input_as_handled()
 		descend()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
-		leave_to_menu()
 		get_viewport().set_input_as_handled()
+		leave_to_menu()
 	elif _is_right_click(event):
 		_return_held()
 		get_viewport().set_input_as_handled()

@@ -15,12 +15,16 @@ class StandIn:
 	var shield: ItemDefinition = null
 	var light_item: LightItem = null
 	var facing: Vector2 = Vector2.DOWN
+	var guarding: bool = false
 
 	func get_facing_vector() -> Vector2:
 		return facing
 
 	func is_carrying_torch() -> bool:
 		return light_item != null
+
+	func is_guarding() -> bool:
+		return guarding
 
 
 func _item(path: String) -> ItemDefinition:
@@ -230,3 +234,33 @@ func test_it_keeps_the_darkness_as_a_card_would_and_casts_no_shadow() -> void:
 	# Drawn whole while the thing hides itself as a whole.
 	view.update(STEP, _actor(), &"idle", feet, Color.WHITE, false)
 	assert_float((body.get_instance_shader_parameter(&"anchor") as Vector4).w).is_equal(0.0)
+
+
+func test_a_strike_from_behind_a_raised_shield_keeps_the_shield_arm_up() -> void:
+	var view: CharacterView = _view()
+	var actor: StandIn = _actor()
+	actor.weapon = _item("weapons/iron_sword")
+	actor.shield = _item("shields/grave_shield")
+	var skeleton: Skeleton3D = view.find_child("Skeleton3D", true, false)
+	var forearm: int = skeleton.find_bone("LeftForeArm")
+	var player: AnimationPlayer = view.find_child("AnimationPlayer", true, false)
+	var guard: Animation = player.get_animation(&"moves/guard")
+	var track: int = guard.find_track(
+		NodePath("Armature/Skeleton3D:LeftForeArm"), Animation.TYPE_ROTATION_3D
+	)
+	var raised: Quaternion = guard.rotation_track_interpolate(
+		track, guard.get_meta(CharacterModels.HOLD_TIME)
+	)
+
+	actor.guarding = true
+	actor.swing_timing = Vector3(0.25, 0.3, 0.4)
+	view.update(STEP, actor, &"attack", Vector3.ZERO, Color.WHITE, false)
+	assert_str(view.get_pose()).is_equal("attack")
+	var held: Quaternion = skeleton.get_bone_pose_rotation(forearm)
+	assert_float(held.angle_to(raised)).is_less(0.005)
+
+	# Struck with the guard down, the shield arm swings with the attack.
+	actor.guarding = false
+	for step in 10:
+		view.update(STEP, actor, &"attack", Vector3.ZERO, Color.WHITE, false)
+	assert_float(skeleton.get_bone_pose_rotation(forearm).angle_to(raised)).is_greater(0.01)

@@ -113,6 +113,9 @@ var _hung_on: Array = []
 var _character: CharacterView = null
 var _sheet: AnimatedSprite2D = null
 
+## Whether the light in the extraction gate's arch is drawn this sync: the gate stands open.
+var _veiled: bool = false
+
 
 ## Stands [param actor] up as cards, leaning back [param pitch] radians with the camera,
 ## or flat on the floor when [param lying].
@@ -196,6 +199,7 @@ func sync() -> void:
 	_seats.clear()
 	_next_seat = 0
 	_glowing.clear()
+	_veiled = false
 	_body_index = _body_layer()
 	var modelled: bool = _draw_character(feet)
 	for canvas in _canvases:
@@ -221,9 +225,11 @@ func sync() -> void:
 		_hide_model(index)
 	# Coals glow while a flame burns over them, which is while the thing draws one; a
 	# lantern's glass while the light it carries burns.
+	# The gate's veil while the 2D world draws the light in its arch.
 	for glowing in _glowing:
 		var light: Torch = glowing[2]
-		_glow(glowing[0], glowing[1], light.lit if light != null else _next_seat > 0)
+		var burning: bool = _next_seat > 0 or _veiled
+		_glow(glowing[0], glowing[1], light.lit if light != null else burning)
 	_show_shadow(shadow_width)
 
 
@@ -346,9 +352,15 @@ func _show(
 	if source.is_empty():
 		return
 	var kind: StringName = painted_kind(layer)
-	# A torch or a shield lying on the floor as loot stays the picture of one.
-	if PropModels.has_model(kind) and not (_lying and PropModels.model_of(kind).held):
+	if PropModels.has_model(kind):
 		_show_model(index, kind, layer, place)
+		return
+	if kind == &"portal_veil" and PropModels.has_model(&"portal"):
+		# The light in the gate's arch is the gate model's own veil, burning while drawn.
+		_veiled = true
+		_hide_model(index)
+		_quad_at(index).visible = false
+		_given[index] = []
 		return
 	_hide_model(index)
 	var quad: MeshInstance3D = _quad_at(index)
@@ -442,8 +454,20 @@ func _show_model(index: int, kind: StringName, layer: CardRecord.Layer, place: T
 		stands = Transform3D(
 			turn * mirror, WorldSpace.to_view(face[0], float(ground.call(face[0])))
 		)
+	elif model.held and _lying:
+		# Dropped as loot: lying on its back, face up, on the middle of the floor its picture
+		# covers, its foot to the south.
+		var dropped: Vector2 = _actor.global_position + (from + to) * 0.5
+		var flat: Basis = Basis(Vector3.RIGHT, -PI * 0.5) * mirror
+		var bounds: AABB = model.mesh.get_aabb()
+		var rest: Vector3 = Vector3(0.0, -bounds.position.z, model.height * 0.5)
+		stands = Transform3D(flat, WorldSpace.to_view(dropped, float(ground.call(dropped))) + rest)
 	elif model.held:
 		stands = _held_at(model, from, to, index)
+	elif model.lying:
+		# Its picture lies flat over the floor it covers, and the model lies on the middle of it.
+		var middle: Vector2 = _actor.global_position + (from + to) * 0.5
+		stands = Transform3D(mirror, WorldSpace.to_view(middle, float(ground.call(middle))))
 	else:
 		var foot: Vector2 = _actor.global_position + Vector2((from.x + to.x) * 0.5, 0.0)
 		var lift: float = WorldSpace.metres(maxf(0.0, -maxf(from.y, to.y)))
@@ -527,8 +551,8 @@ func _glow(node: MeshInstance3D, model: PropModels.PropModel, burning: bool) -> 
 			WorldMaterials.prop(
 				model.finishes[surface],
 				model.tints[surface],
-				PropModels.EMBER_GLOW if burning else Color.BLACK,
-				PropModels.EMBER_ENERGY if burning else 0.0
+				model.glow if burning else Color.BLACK,
+				model.glow_energy if burning else 0.0
 			)
 		)
 
@@ -571,8 +595,10 @@ static func painted_kind(layer: CardRecord.Layer) -> StringName:
 			_painted[_painted_key(PropPainter.ATLAS, Rect2(PropPainter.LAYOUT[kind]))] = kind
 		for kind: StringName in FixturePainter.LAYOUT.keys():
 			_painted[_painted_key(FixtureArt.ATLAS, Rect2(FixturePainter.LAYOUT[kind]))] = kind
-		for kind: StringName in HeldModels.KINDS:
-			_painted[_painted_key(ItemArt.ATLAS, Rect2(ItemPainter.region_of(kind)))] = kind
+		# Every item whose icon has a model: what is held, and loot lying on the floor.
+		for kind: StringName in ItemPainter.LAYOUT.keys():
+			if PropModels.has_model(kind):
+				_painted[_painted_key(ItemArt.ATLAS, Rect2(ItemPainter.region_of(kind)))] = kind
 	var path: String = (source[0] as Texture2D).resource_path
 	var start: Vector2 = source[3]
 	return _painted.get(

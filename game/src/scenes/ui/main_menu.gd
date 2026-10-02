@@ -93,7 +93,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _pressed(event, [&"ui_down", &"move_down"]):
 		_selected = wrapi(_selected + 1, 0, ENTRIES.size())
 	elif _pressed(event, [&"ui_accept", &"interact"]):
+		# Taken before choosing: a choice can leave the menu, and the tree with it, and a
+		# node out of the tree has no viewport to take it with.
+		get_viewport().set_input_as_handled()
 		choose(_selected)
+		return
 	else:
 		return
 	get_viewport().set_input_as_handled()
