@@ -40,6 +40,8 @@ Furniture in the world is solid: modelled in code from the same stone, wood, iro
 
 Enemies need readable silhouettes and anticipation frames. Darkness may hide identity until the creature crosses into light, but players should be able to learn sound cues, eye reflections, movement patterns, and environmental signs.
 
+The cast in the world are rigged, animated 3D models generated from their approved concept views, at their real height among the furniture, holding their gear in their hands. An attack is played so its blow lands when the game's can, which keeps the anticipation readable on the model. See [decision 0024](decisions/0024-the-cast-are-rigged-models.md).
+
 ## Reference images
 
 The separate art package contains the approved direction for characters, weapons, armor sets, monsters, rooms, first person mood exploration, and top down pixel art. Use it for mood and system intent, then create original production assets with consistent scale and animation requirements. For the look of the world, the owner's 3D reference (an isometric dungeon of lit stone, blue and lava red) takes precedence over the pixel art references.

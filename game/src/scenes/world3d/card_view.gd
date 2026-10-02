@@ -108,6 +108,11 @@ var _light: Torch = null
 ## looks, and the spot it was found for.
 var _hung_on: Array = []
 
+## The thing's body drawn as its model, when its sheet has one, and the sheet it stands in
+## for this sync; see [CharacterView].
+var _character: CharacterView = null
+var _sheet: AnimatedSprite2D = null
+
 
 ## Stands [param actor] up as cards, leaning back [param pitch] radians with the camera,
 ## or flat on the floor when [param lying].
@@ -192,11 +197,14 @@ func sync() -> void:
 	_next_seat = 0
 	_glowing.clear()
 	_body_index = _body_layer()
+	var modelled: bool = _draw_character(feet)
 	for canvas in _canvases:
 		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree():
 			continue
 		if canvas is ContactShadow:
 			shadow_width = (canvas as ContactShadow).width
+			continue
+		if modelled and canvas == _sheet:
 			continue
 		var place: Transform2D = to_actor * canvas.get_global_transform()
 		var tint: Color = _tint_of(canvas)
@@ -204,6 +212,8 @@ func sync() -> void:
 		_push = 0.0
 		_light = canvas.get_parent() as Torch
 		for layer: CardRecord.Layer in _layers_of(canvas):
+			if modelled and _held_by_model(layer):
+				continue
 			_show(used, layer, place, tint, feet, smooth or layer.smooth)
 			used += 1
 	for index in range(used, _quads.size()):
@@ -215,6 +225,54 @@ func sync() -> void:
 		var light: Torch = glowing[2]
 		_glow(glowing[0], glowing[1], light.lit if light != null else _next_seat > 0)
 	_show_shadow(shadow_width)
+
+
+## Draws the thing's body as its model when its sheet has one, standing at [param feet], and
+## notes the fires of what the model holds for the flames the 2D world draws to burn in.
+## Whether it is drawn as a model.
+func _draw_character(feet: Vector3) -> bool:
+	_sheet = null
+	for canvas in _canvases:
+		if is_instance_valid(canvas) and canvas is AnimatedSprite2D and canvas.is_visible_in_tree():
+			_sheet = canvas as AnimatedSprite2D
+			break
+	var id: StringName = &"" if _sheet == null else _sheet.get_meta(CharacterArt.CHARACTER, &"")
+	if not CharacterModels.has_model(id):
+		if _character != null:
+			_character.visible = false
+		return false
+	if _character == null or _character.get_id() != id:
+		if _character != null:
+			_character.queue_free()
+		_character = CharacterView.new()
+		add_child(_character)
+		if not _character.show_as(id):
+			_character.queue_free()
+			_character = null
+			return false
+	_character.update(
+		get_process_delta_time(),
+		_actor,
+		_sheet.get_meta(CharacterArt.POSE, &"idle"),
+		feet,
+		_tint_of(_sheet),
+		_masking == Masking.AT_ANCHOR
+	)
+	_seats.append_array(_character.fires())
+	return true
+
+
+## Whether [param layer] is something a model draws for itself: what its hands hold, and the
+## fingers the 2D world draws back over a torch's handle, cut from the sheet.
+func _held_by_model(layer: CardRecord.Layer) -> bool:
+	if HeldModels.KINDS.has(painted_kind(layer)):
+		return true
+	var frame: Texture2D = null
+	if _sheet.sprite_frames != null and _sheet.sprite_frames.has_animation(_sheet.animation):
+		frame = _sheet.sprite_frames.get_frame_texture(_sheet.animation, _sheet.frame)
+	var source: Array = resolve(layer.texture)
+	var sheet: Array = resolve(frame)
+	return not source.is_empty() and not sheet.is_empty() and source[0] == sheet[0]
 
 
 ## The layer the thing's body will be drawn at this sync, counting the pictures drawn before

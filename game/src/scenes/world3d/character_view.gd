@@ -1,0 +1,411 @@
+class_name CharacterView
+extends Node3D
+## One of the cast drawn as its model: rigged, animated, lit by the floor's fires and kept as
+## dark as the cards were.
+##
+## Made by [CardView] for a thing whose sheet has a model ([CharacterModels]), in place of
+## the card of that sheet. Everything it shows is read from the 2D world every frame, as the
+## cards are: which pose the sheet plays, which way the thing faces, how fast it moves, how
+## far through its swing it is and what it holds. Nothing the game decides is decided here.
+##
+## Poses blend into each other. A walk plays as fast as the thing really moves, so its feet
+## keep to the floor; an attack is played to the swing, so the blow comes down in the moment
+## it can land; a guard rises and holds; a hit plays once; a death plays once and stays down.
+##
+## What is held is held in the hands: the weapon in the right, a torch in the left, a shield
+## strapped along the left forearm, and a lantern worn in the light slot hung at the left hip.
+## A creature's gear is held the same way; see [constant CharacterModels.CARRIED].
+##
+## Nothing of it throws a shadow, as nothing of a card did: a body blocks no light in the
+## game, and a torch held at the hip would black out the floor the game says it lights.
+
+## Where things are held: the two hands, and the belt.
+const RIGHT: StringName = CharacterModels.RIGHT
+const LEFT: StringName = CharacterModels.LEFT
+const HIP: StringName = &"hip"
+
+## How far each pose takes to blend into from whatever was playing, in seconds.
+const BLENDS: Dictionary = {
+	&"idle": 0.2,
+	&"walk": 0.2,
+	&"attack": 0.08,
+	&"block": 0.12,
+	&"guard": 0.12,
+	&"hit": 0.06,
+	&"death": 0.15,
+}
+
+## How fast a hit plays: a flinch is over before the stagger is.
+const HIT_RATE: float = 1.4
+
+## The fastest and slowest a walk is played to keep its feet on the floor. Past these it
+## slides a little rather than scurrying or wading.
+const WALK_RATES: Vector2 = Vector2(0.5, 1.8)
+
+## How fast the body turns to face where the thing faces, in radians a second: quick enough
+## to keep up with the game, slow enough that eight facings read as one turning body.
+const TURN_RATE: float = 14.0
+
+## How far past the wrist a fist closes, and how far out from the forearm a shield is
+## strapped, in metres.
+const PALM_REACH: float = 0.07
+const ARM_THICKNESS: float = 0.06
+
+## How far above straight ahead a gripped thing points out of a fist at rest: a blade level
+## and a torch held up.
+const TILTS: Dictionary = {&"pitch_torch": 0.95}
+const BLADE_TILT: float = -0.25
+
+## Where a lantern worn at the belt hangs from, from the hips, in metres: out to the left, a
+## little forward.
+const HIP_HANG: Vector3 = Vector3(0.2, -0.05, 0.08)
+
+var _id: StringName = &""
+var _model: Node3D = null
+var _skeleton: Skeleton3D = null
+var _player: AnimationPlayer = null
+var _body: MeshInstance3D = null
+
+## The skeleton's own space, centimetres and all, to the model's, in metres.
+var _to_model: Transform3D = Transform3D.IDENTITY
+
+## The bones held things hang from, by name.
+var _bones: Dictionary = {}
+
+## What is held where: the kind, its node, and for a gripped thing where it sits in the hand.
+var _held: Dictionary = {}
+
+## Each hand's pose in the idle's first frame, and its forearm's, by bone: what grips are
+## set against.
+var _relaxed: Dictionary = {}
+
+var _pose: StringName = &""
+var _yaw: float = 0.0
+var _turned: bool = false
+var _swing_at: float = -1.0
+
+
+## Builds [param id]'s model, or returns false when it has none.
+func show_as(id: StringName) -> bool:
+	if _id == id and _model != null:
+		return true
+	if not CharacterModels.has_model(id):
+		return false
+	var scene: PackedScene = load(CharacterModels.scene_path(id)) as PackedScene
+	if scene == null:
+		return false
+	_id = id
+	name = "Character_%s" % id
+	top_level = true
+	_model = scene.instantiate() as Node3D
+	add_child(_model)
+	_skeleton = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		_body = node as MeshInstance3D
+	if _skeleton == null or _player == null or _body == null:
+		return false
+	_body.material_override = WorldMaterials.character(id)
+	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Played by hand, a frame at a time, so a swing can be followed exactly and what is held
+	# is placed by the pose of the frame it is drawn in.
+	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_to_model = _local_to(_skeleton, _model)
+	for bone in ["Hips", "Spine", "LeftForeArm", "LeftHand", "RightForeArm", "RightHand"]:
+		_bones[bone] = _skeleton.find_bone(bone)
+	# Grips are set in the idle's first frame: the pose the body is most often in, and one
+	# with the hands relaxed as they would be round a handle.
+	_start(&"idle")
+	_player.advance(0.0)
+	for bone: String in ["LeftHand", "RightHand"]:
+		var hand: int = _bones[bone]
+		if hand >= 0:
+			_relaxed[hand] = [_frame_of(hand), _frame_of(_skeleton.get_bone_parent(hand))]
+	for hand: StringName in CharacterModels.carried_by(id):
+		_hold(hand, CharacterModels.carried_by(id)[hand])
+	return true
+
+
+## The character this draws, or nothing yet.
+func get_id() -> StringName:
+	return _id
+
+
+## Draws the character standing at [param feet], doing what [param actor] does in the pose
+## its sheet plays, [param delta] seconds on: tinted [param tint], and masked at the spot it
+## stands on when [param masked], as a card would be.
+func update(
+	delta: float, actor: Node2D, pose: StringName, feet: Vector3, tint: Color, masked: bool
+) -> void:
+	if _model == null:
+		return
+	visible = true
+	if actor != null and actor.has_method(&"get_facing_vector"):
+		_turn(actor.call(&"get_facing_vector"), delta)
+	global_transform = Transform3D(
+		Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * CharacterModels.SCALE), feet
+	)
+	var holdings: Dictionary = holdings_of(actor, _id)
+	for place: StringName in [RIGHT, LEFT, HIP]:
+		_hold(place, holdings.get(place, &""))
+	_animate(delta, _clip_for(pose, holdings), actor)
+	_body.set_instance_shader_parameter(
+		&"anchor", Vector4(feet.x, feet.y, feet.z, 1.0 if masked else 0.0)
+	)
+	_body.set_instance_shader_parameter(&"tint", tint)
+	_place_held()
+
+
+## The fires burning on what the character holds, each where it burns in the world and how
+## wide it is drawn, for the flames the 2D world draws to burn there.
+func fires() -> Array[Array]:
+	var found: Array[Array] = []
+	for place: StringName in _held:
+		var held: Array = _held[place]
+		var model: PropModels.PropModel = PropModels.model_of(held[0])
+		var node: MeshInstance3D = held[1]
+		for flame in model.flames:
+			found.append([node.global_transform * flame, model.flame_width * CharacterModels.SCALE])
+	return found
+
+
+## What is held at [param place], or nothing.
+func held_at(place: StringName) -> StringName:
+	return _held[place][0] if _held.has(place) else &""
+
+
+## The pose being played, as the clip it plays.
+func get_pose() -> StringName:
+	return _pose
+
+
+## Which way the body faces, in radians turned from facing south.
+func get_yaw() -> float:
+	return _yaw
+
+
+## What [param actor], drawn as [param id], holds where, as [HeldModels] kinds: a creature
+## its gear, and a delver what is equipped. The weapon is in the right hand; a shield has the
+## left; a light needing a hand is in the left when no shield is, and one worn in the light
+## slot hangs at the hip.
+static func holdings_of(actor: Node, id: StringName) -> Dictionary:
+	var found: Dictionary = CharacterModels.carried_by(id).duplicate()
+	if actor == null:
+		return found
+	var weapon: ItemDefinition = actor.get(&"weapon") as ItemDefinition
+	if weapon != null and HeldModels.builds(weapon.id):
+		found[RIGHT] = weapon.id
+	var shield: ItemDefinition = actor.get(&"shield") as ItemDefinition
+	if shield != null and HeldModels.builds(shield.id):
+		found[LEFT] = shield.id
+	var light: LightItem = actor.get(&"light_item") as LightItem
+	var carrying: bool = actor.has_method(&"is_carrying_torch") and actor.call(&"is_carrying_torch")
+	if light != null and carrying and HeldModels.builds(light.id):
+		if not light.occupies_a_hand():
+			found[HIP] = light.id
+		elif not found.has(LEFT):
+			found[LEFT] = light.id
+	return found
+
+
+## The clip [param pose] is played as: the guard behind a shield for a block with one up,
+## and the idle for any pose this model was not animated in.
+func _clip_for(pose: StringName, holdings: Dictionary) -> StringName:
+	if pose == &"block" and _has_clip(&"guard"):
+		var left: StringName = holdings.get(LEFT, &"")
+		if left != &"" and PropModels.model_of(left).carry == HeldModels.Carry.STRAPPED:
+			return &"guard"
+	return pose if _has_clip(pose) else &"idle"
+
+
+func _has_clip(pose: StringName) -> bool:
+	return _player.has_animation(_name_of(pose))
+
+
+static func _name_of(pose: StringName) -> StringName:
+	return StringName("%s/%s" % [CharacterModels.LIBRARY, pose])
+
+
+func _start(pose: StringName) -> void:
+	_pose = pose
+	_swing_at = -1.0
+	_player.play(_name_of(pose), BLENDS.get(pose, 0.15))
+
+
+## Moves the clip on by as much as the game has moved on.
+func _animate(delta: float, pose: StringName, actor: Node2D) -> void:
+	if pose != _pose:
+		_start(pose)
+	var clip: Animation = _player.get_animation(_name_of(pose))
+	var at: float = _player.current_animation_position
+	var step: float = delta
+	match pose:
+		&"walk":
+			var ground: float = float(clip.get_meta(CharacterModels.GROUND_SPEED, 0.0))
+			ground *= CharacterModels.SCALE
+			if ground > 0.01:
+				var rate: float = _speed_of(actor) / ground
+				step = delta * clampf(rate, WALK_RATES.x, WALK_RATES.y)
+		&"attack":
+			var timing: Variant = null if actor == null else actor.get(&"swing_timing")
+			var swing: Vector3 = timing if timing is Vector3 else SwingTiming.of(null, 0.0)
+			if not SwingTiming.is_swinging(swing):
+				step = 0.0
+			else:
+				if swing.x < _swing_at - 0.3:
+					# A new swing begun before the last one's pose was left.
+					_player.seek(0.0, true)
+					at = 0.0
+				_swing_at = swing.x
+				var strike: float = float(clip.get_meta(CharacterModels.STRIKE_TIME, 0.0))
+				step = maxf(0.0, SwingTiming.clip_time(swing, strike, clip.length) - at)
+		&"block", &"guard":
+			var hold: float = float(clip.get_meta(CharacterModels.HOLD_TIME, clip.length))
+			step = clampf(hold - at, 0.0, delta)
+		&"hit":
+			step = clampf(clip.length - 0.001 - at, 0.0, delta * HIT_RATE)
+		&"death":
+			step = clampf(clip.length - 0.001 - at, 0.0, delta)
+	_player.advance(step)
+
+
+## How fast [param actor] crosses the floor, in metres a second.
+static func _speed_of(actor: Node2D) -> float:
+	if actor == null:
+		return 0.0
+	var velocity: Variant = actor.get(&"velocity")
+	if velocity is Vector2:
+		return WorldSpace.metres((velocity as Vector2).length())
+	return 0.0
+
+
+## Turns the body towards [param facing], a direction on the plane, at [constant TURN_RATE].
+func _turn(facing: Vector2, delta: float) -> void:
+	if facing.is_zero_approx():
+		return
+	var wanted: float = atan2(facing.x, facing.y)
+	if not _turned:
+		_yaw = wanted
+		_turned = true
+		return
+	var gap: float = wrapf(wanted - _yaw, -PI, PI)
+	_yaw = wrapf(_yaw + clampf(gap, -TURN_RATE * delta, TURN_RATE * delta), -PI, PI)
+
+
+## Holds [param kind] at [param place], or nothing there for no kind.
+func _hold(place: StringName, kind: StringName) -> void:
+	if held_at(place) == kind:
+		return
+	if _held.has(place):
+		(_held[place][1] as Node).queue_free()
+		_held.erase(place)
+	if kind == &"" or not HeldModels.builds(kind):
+		return
+	var model: PropModels.PropModel = PropModels.model_of(kind)
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.name = "Held_%s" % place
+	node.top_level = true
+	node.mesh = model.mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for surface in model.finishes.size():
+		node.set_surface_override_material(
+			surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface])
+		)
+	add_child(node)
+	var grip: Transform3D = Transform3D.IDENTITY
+	if model.carry == HeldModels.Carry.GRIPPED:
+		grip = _grip_in(_hand_of(place), model, TILTS.get(kind, BLADE_TILT))
+	_held[place] = [kind, node, grip]
+
+
+## Stands everything held where this frame's pose puts it.
+func _place_held() -> void:
+	for place: StringName in _held:
+		var held: Array = _held[place]
+		var model: PropModels.PropModel = PropModels.model_of(held[0])
+		var node: MeshInstance3D = held[1]
+		var in_model: Transform3D
+		match model.carry:
+			HeldModels.Carry.STRAPPED:
+				in_model = _strapped(place, model)
+			HeldModels.Carry.HUNG:
+				in_model = _hung(place, model)
+			_:
+				in_model = _frame_of(_hand_of(place)) * held[2]
+		node.global_transform = global_transform * in_model
+
+
+## Where a gripped thing sits in the fist of [param hand], worked out once from the idle's
+## relaxed hands: the fist closed round its grip just past the wrist, pointing [param tilt]
+## radians above straight ahead, its flat facing out from the body. It turns with the hand
+## after, so a blade swings as the arm does.
+func _grip_in(hand: int, model: PropModels.PropModel, tilt: float) -> Transform3D:
+	if not _relaxed.has(hand):
+		return Transform3D.IDENTITY
+	var frame: Transform3D = _relaxed[hand][0]
+	var wrist: Vector3 = frame.origin
+	var along: Vector3 = (wrist - (_relaxed[hand][1] as Transform3D).origin).normalized()
+	var pointing: Vector3 = Vector3(0.0, sin(tilt), cos(tilt))
+	var out: Vector3 = Vector3(signf(wrist.x) if wrist.x != 0.0 else 1.0, 0.0, 0.0)
+	var basis: Basis = Basis(pointing.cross(out), pointing, out)
+	var held: Transform3D = Transform3D(basis, wrist + along * PALM_REACH - basis * model.grip)
+	return frame.affine_inverse() * held
+
+
+## A shield strapped along the forearm on the side of [param place]: upright, its back on
+## the forearm and its face turned out from the chest, so it hangs at the side with the arm
+## down and covers the body with the arm raised before it.
+func _strapped(place: StringName, model: PropModels.PropModel) -> Transform3D:
+	var hand: int = _hand_of(place)
+	if hand < 0:
+		return Transform3D.IDENTITY
+	var wrist: Vector3 = _frame_of(hand).origin
+	var elbow: Vector3 = _frame_of(_skeleton.get_bone_parent(hand)).origin
+	var strap: Vector3 = elbow.lerp(wrist, 0.6)
+	if _pose == &"death":
+		# Let go of as the body falls: lying flat on the floor beside the arm, face up.
+		var flat: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
+		var centre: Vector3 = Vector3(0.0, model.height * 0.5, model.depth * 0.5)
+		return Transform3D(flat, Vector3(strap.x, 0.0, strap.z) - flat * centre)
+	var chest: Vector3 = _frame_of(_bones.get("Spine", -1)).origin
+	var out: Vector3 = Vector3(strap.x - chest.x, 0.0, strap.z - chest.z)
+	out = out.normalized() if out.length() > 0.02 else Vector3.BACK
+	var basis: Basis = Basis(Vector3.UP.cross(out), Vector3.UP, out)
+	return Transform3D(basis, strap + out * ARM_THICKNESS - basis * model.grip)
+
+
+## A lantern hung by its ring: from the fist of [param place]'s hand, or from the belt.
+func _hung(place: StringName, model: PropModels.PropModel) -> Transform3D:
+	var from: Vector3
+	if place == HIP:
+		from = _frame_of(_bones.get("Hips", -1)).origin + HIP_HANG
+	else:
+		var hand: int = _hand_of(place)
+		var wrist: Vector3 = _frame_of(hand).origin
+		var elbow: Vector3 = _frame_of(_skeleton.get_bone_parent(hand)).origin
+		from = wrist + (wrist - elbow).normalized() * PALM_REACH
+	return Transform3D(Basis.IDENTITY, from - model.grip)
+
+
+## [param bone]'s pose this frame in the model's space, in metres and unscaled.
+func _frame_of(bone: int) -> Transform3D:
+	if bone < 0:
+		return Transform3D.IDENTITY
+	var pose: Transform3D = _to_model * _skeleton.get_bone_global_pose(bone)
+	return Transform3D(pose.basis.orthonormalized(), pose.origin)
+
+
+func _hand_of(place: StringName) -> int:
+	return _bones.get("RightHand" if place == RIGHT else "LeftHand", -1)
+
+
+## [param node]'s transform relative to [param ancestor], from the transforms in between.
+static func _local_to(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var found: Transform3D = Transform3D.IDENTITY
+	var at: Node = node
+	while at != null and at != ancestor:
+		var spatial: Node3D = at as Node3D
+		if spatial != null:
+			found = spatial.transform * found
+		at = at.get_parent()
+	return found

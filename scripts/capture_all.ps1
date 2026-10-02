@@ -6,10 +6,10 @@
 .DESCRIPTION
     The art pass is judged in captures rather than in atlases: a tile is painted
     fully lit and only the lighting system says what it looks like in a room.
-    Eleven scenes cover the main menu and its panels, the floors, the darkness
-    rules, the themed chambers, combat, the characters, the items and the pack,
-    the hub, the organ bench, what the interface tells the player on the floor,
-    and the floor drawn in 3D.
+    Twelve scenes cover the main menu and its panels, the floors, the darkness
+    rules, the themed chambers, combat, the characters and their models in every
+    pose, the items and the pack, the hub, the organ bench, what the interface
+    tells the player on the floor, and the floor drawn in 3D.
 
     Every one of them must run windowed. A headless Godot renders nothing, so a
     headless capture writes black PNGs and says it succeeded.
@@ -22,7 +22,7 @@
 
 .PARAMETER Only
     Capture just one scene, by name: menu, floor, darkness, chambers, combat,
-    characters, items, hub, organ, interface, world3d.
+    characters, cast, items, hub, organ, interface, world3d.
 #>
 param(
     [string]$OutputDir,
@@ -49,6 +49,7 @@ $scenes = [ordered]@{
     chambers   = "res://tools/capture_chambers.tscn"
     combat     = "res://tools/capture_combat.tscn"
     characters = "res://tools/capture_characters.tscn"
+    cast       = "res://tools/capture_cast.tscn"
     items      = "res://tools/capture_items.tscn"
     hub        = "res://tools/capture_hub.tscn"
     organ      = "res://tools/capture_organ.tscn"

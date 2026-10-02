@@ -44,7 +44,9 @@ func marker_rect() -> Rect2:
 	var height: float = ORDINARY_HEIGHT
 	var creature: Enemy = target as Enemy
 	if creature != null and creature.definition != null:
-		height = creature.definition.silhouette_height
+		height = WorldView.drawn_height(
+			self, creature.definition.id, creature.definition.silhouette_height
+		)
 	var feet: Vector2 = WorldView.to_screen(self, target.global_position)
 	var head: Vector2 = WorldView.to_screen(self, target.global_position, Vector2(0.0, -height))
 	var tall: float = maxf(8.0, feet.y - head.y)

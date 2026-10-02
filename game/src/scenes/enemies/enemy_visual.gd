@@ -96,8 +96,8 @@ func _process(_delta: float) -> void:
 	if _glint == null or not is_instance_valid(_glint):
 		return
 	# Screen space, because the glint lives on its own canvas layer, and through whichever
-	# camera the floor is drawn with.
-	_glint.position = WorldView.to_screen(self, global_position)
+	# camera the floor is drawn with: at the eyes, as high as the creature is drawn.
+	_glint.position = WorldView.to_screen(self, global_position, Vector2(0.0, -_eye_height()))
 	_glint.visible = _should_glint()
 	if _glint.visible:
 		_glint.queue_redraw()
@@ -150,7 +150,8 @@ func _draw_health(size: Vector2) -> void:
 	var ratio: float = _enemy.get_combatant().get_health().get_ratio()
 	if ratio >= 1.0 or ratio <= 0.0:
 		return
-	var top: float = -size.y - 20.0
+	# Over its head as it is drawn: a model stands lower on screen than its card did.
+	var top: float = -WorldView.drawn_height(self, _enemy.definition.id, size.y) - 20.0
 	LitTexture.draw_flat_rect(self, Rect2(-24.0, top, 48.0, 8.0), COLOUR_OUTLINE)
 	LitTexture.draw_flat_rect(self, Rect2(-24.0, top, 48.0 * ratio, 8.0), Color(0.78, 0.32, 0.30))
 
@@ -190,6 +191,15 @@ func _on_glint_draw() -> void:
 		return
 	var colour: Color = _enemy.definition.eye_colour
 	colour.a = 0.75
-	var eye_y: float = -_enemy.definition.silhouette_height + 6.0
-	_glint.draw_rect(Rect2(-5.0, eye_y, 4.0, 4.0), colour, true)
-	_glint.draw_rect(Rect2(1.0, eye_y, 4.0, 4.0), colour, true)
+	_glint.draw_rect(Rect2(-5.0, -2.0, 4.0, 4.0), colour, true)
+	_glint.draw_rect(Rect2(1.0, -2.0, 4.0, 4.0), colour, true)
+
+
+## How high the creature's eyes are as it is drawn now, in the plane's pixels: as far down
+## from the top of its head as the silhouette's eyes are from the top of the silhouette.
+func _eye_height() -> float:
+	if _enemy == null or _enemy.definition == null:
+		return 0.0
+	var tall: float = _enemy.definition.silhouette_height
+	var drawn: float = WorldView.drawn_height(self, _enemy.definition.id, tall)
+	return drawn * (1.0 - 6.0 / maxf(tall, 6.0))

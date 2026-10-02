@@ -183,9 +183,14 @@ func test_characters_are_drawn_smoothly_and_everything_else_pixel_by_pixel() -> 
 			var shader: Shader = (quad.material_override as ShaderMaterial).shader
 			if shader.resource_path == WorldMaterials.SMOOTH_CARD_SHADER:
 				smooth.append(card)
-	# The delver is a rendered figure in a rendered room; the torch in their hand, the
-	# doors and the urns are still pixel art and are still drawn as pixels.
-	assert_bool(smooth.has(_view().card_of(player))).is_true()
+	# The delver is a rendered figure in a rendered room: its model, or its detailed sheet
+	# drawn smoothly without one. The doors and the urns are still pixel art and are still
+	# drawn as pixels.
+	var delver: CardView = _view().card_of(player)
+	var modelled: bool = delver.get_children().any(
+		func(child: Node) -> bool: return child is CharacterView
+	)
+	assert_bool(smooth.has(delver) or modelled).is_true()
 	for card in smooth:
 		var actor: Node2D = card.get_actor()
 		(

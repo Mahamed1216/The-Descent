@@ -61,6 +61,14 @@ const GIVE_GROUND: float = 0.45
 ## so what a body holds depends on which body it is rather than on when it died.
 var loot_source_id: int = 0
 
+## Where the creature is in a swing, for the 3D view to play the swing to match; see
+## [SwingTiming].
+var swing_timing: Vector3:
+	get:
+		if not _swinging or definition == null:
+			return SwingTiming.of(null, 0.0)
+		return SwingTiming.of(definition.attack, _swing_elapsed)
+
 var state: State = State.IDLE
 
 var _perception: EnemyPerception = EnemyPerception.new()

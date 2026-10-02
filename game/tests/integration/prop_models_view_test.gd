@@ -121,9 +121,12 @@ func test_every_corridor_sconce_hangs_on_a_wall_as_far_off_it_as_its_model_holds
 	assert_int(hung).is_greater(0)
 
 
-func test_the_torch_in_hand_is_a_model_burning_at_its_tip_in_front_of_the_body() -> void:
+func test_a_card_s_torch_in_hand_is_a_model_burning_at_its_tip_in_front_of_the_body() -> void:
 	await _settle()
 	var player: Player = _player()
+	# Drawn as a card, as a character without a model is: the delver's model holds its own
+	# torch (`character_models_view_test.gd`).
+	player.find_child("Sheet", true, false).remove_meta(CharacterArt.CHARACTER)
 	player.facing = Facing.Direction.SOUTH
 	await _settle()
 	var torch: PropModels.PropModel = PropModels.model_of(&"pitch_torch")

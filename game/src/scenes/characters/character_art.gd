@@ -27,6 +27,11 @@ const DETAIL_DIR: String = "res://assets/characters/detail"
 ## How many times the size of its pixel sheet a detailed sheet is.
 const DETAIL: int = 4
 
+## The metadata a sheet carries: which character it draws, and the pose it was last told to
+## play.
+const CHARACTER: StringName = &"character"
+const POSE: StringName = &"pose"
+
 ## Hands already found, by sheet, pose, drawn facing and frame, and the pictures they
 ## were found in. Finding a hand reads a few thousand pixels: nothing once, and too
 ## much to do every frame. Kept for the session only, so a sheet redrawn between runs
@@ -165,6 +170,8 @@ static func attach(parent: Node2D, id: StringName, body_width: float = 0.0) -> A
 	sprite.name = "Sheet"
 	sprite.sprite_frames = frames
 	sprite.centered = false
+	# Which character this is, for the 3D view to draw its model in place of the sheet.
+	sprite.set_meta(CHARACTER, id)
 	var cell: Vector2i = CharacterFrames.cell_in(sheet_for(id).get_size())
 	if detail_for(id) != null:
 		sprite.scale = Vector2.ONE / float(DETAIL)
@@ -186,6 +193,8 @@ static func play(
 ) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
+	# The pose asked for, whether or not the sheet draws it: a model may be animated in it.
+	sprite.set_meta(POSE, pose)
 
 	var animation: StringName = CharacterFrames.name_of(pose, facing)
 	if not sprite.sprite_frames.has_animation(animation):

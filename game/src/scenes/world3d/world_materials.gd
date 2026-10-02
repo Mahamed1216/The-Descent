@@ -14,6 +14,7 @@ const SMOOTH_CARD_SHADER: String = "res://assets/shaders/world/card_smooth.gdsha
 const BLOB_SHADER: String = "res://assets/shaders/world/blob_shadow.gdshader"
 const FLAME_SHADER: String = "res://assets/shaders/world/flame.gdshader"
 const STAIN_SHADER: String = "res://assets/shaders/world/stain.gdshader"
+const CHARACTER_SHADER: String = "res://assets/shaders/world/character.gdshader"
 const TEXTURE_DIR: String = "res://assets/materials"
 
 ## How each surface is finished beyond its textures: a tint, how strongly its relief is
@@ -34,6 +35,7 @@ const FINISH: Dictionary = {
 static var _surfaces: Dictionary = {}
 static var _props: Dictionary = {}
 static var _cards: Dictionary = {}
+static var _characters: Dictionary = {}
 static var _blob: ShaderMaterial = null
 static var _flame: ShaderMaterial = null
 static var _stain: ShaderMaterial = null
@@ -117,6 +119,31 @@ static func card(albedo: Texture2D, normal: Texture2D, smooth: bool = false) -> 
 	material.set_shader_parameter("normal_map", normal if normal != null else _flat())
 	_cards[key] = material
 	return material
+
+
+## The material [param id]'s model is drawn with: its own painted colour, relief and
+## roughness, lit as the furniture is and kept dark as the cards were; see
+## `character.gdshader`. One per character, shared by every one of them on the floor; where
+## each stands and how it is tinted are its own, set on each model.
+static func character(id: StringName) -> ShaderMaterial:
+	if _characters.has(id):
+		return _characters[id]
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(CHARACTER_SHADER) as Shader
+	material.set_shader_parameter("albedo_map", _model_texture(id, "albedo"))
+	var normal: Texture2D = _model_texture(id, "normal")
+	material.set_shader_parameter("normal_map", normal)
+	material.set_shader_parameter("has_normal_map", normal != null)
+	var packed: Texture2D = _model_texture(id, "metal_rough")
+	material.set_shader_parameter("metal_rough_map", packed)
+	material.set_shader_parameter("has_metal_rough_map", packed != null)
+	_characters[id] = material
+	return material
+
+
+static func _model_texture(id: StringName, map: String) -> Texture2D:
+	var path: String = CharacterModels.texture_path(id, map)
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## The soft dark patch under a body's feet.

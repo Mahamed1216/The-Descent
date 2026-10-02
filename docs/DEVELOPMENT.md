@@ -257,7 +257,7 @@ fails; it just stops failing at random.
 
 ## Looking at all of it at once
 
-Eleven capture scenes cover the game between them. Running them one at a time is
+Twelve capture scenes cover the game between them. Running them one at a time is
 how a detail gets checked; running them together is how an inconsistency gets
 found, because a thing that looks right in its own capture can still be the only
 thing on the screen drawn in a different material.
@@ -268,9 +268,9 @@ thing on the screen drawn in a different material.
 .\scripts\capture_all.ps1 -Seed 4242         # a different floor
 ```
 
-A hundred and seven images on the default seed, in the order the game is: the menu it opens on and each of its
+A hundred and eleven images on the default seed, in the order the game is: the menu it opens on and each of its
 panels, the floor you stand on, what hides it, the rooms it is made of, what lives
-there, the characters, what you carry, the hub and its quartermaster, the organ bench,
+there, the characters and their models in every pose, what you carry, the hub and its quartermaster, the organ bench,
 what the interface tells the player on the floor (the torch in the hand from four
 sides, names over loot, the prompt, a locked door answering, the map, an item's
 description, gold and a crate, the crate broken open, and a climb up a rope), and the
@@ -415,6 +415,48 @@ What models do and do not do:
 - **Held models are placed to match the card, not the room**: where the camera sees the
   hand on the leaning card, on the upright plane the card is depth tested at, scaled to
   the card. A loose torch or shield lying on the floor stays a picture.
+
+**The cast are rigged models** ([decision 0024](decisions/0024-the-cast-are-rigged-models.md)).
+`CardView` draws an actor whose sheet has a model as a `CharacterView` instead of its card,
+reading the pose, facing, speed, swing and equipment from the 2D world. To bring in a
+character, or a new clip for one:
+
+1. Generate it with Higgsfield from its approved views: `multi_image_to_3d` with texturing,
+   PBR, rigging, the A-pose and `rigging_height_meters` at its height in the game (its
+   silhouette at 32 pixels to the metre). Each further clip is `3d_rigging` of the base
+   model's GLB link (not its job id) with that clip's `animation_action_id`. Choose clips by
+   their previews, not their names, and put the files in
+   `art_review/_fullres/models/<id>/` named for the pose: `idle.glb` (the base), `walk`,
+   `attack`, `block`, `guard`, `hit`, `death`. That folder is not committed.
+2. Build and import it:
+
+   ```powershell
+   .\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+       --script res://tools/art/build_character.gd -- --id=<id> `
+       --source="<repo>/art_review/_fullres/models/<id>"
+   .\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game --import
+   ```
+
+   It reports, for every clip, how far its rigging's skeleton rests from the model's (it
+   retargets whatever it finds), its ground speed, when its blow lands and when its guard
+   holds. A walk's ground speed should be near the character's speed in the game; a walk
+   played much faster than its own pace scurries.
+3. Add its height to `CharacterModels.HEIGHTS`, and to `CharacterModels.CARRIED` anything it
+   carries that the generator dropped: an A-pose loses what the views had in hand. Gear is
+   built in `HeldModels` with a `grip` and a `carry`.
+4. Look at every pose, windowed (`.\scripts\capture_all.ps1 -Only cast` does the same):
+
+   ```powershell
+   .\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+       res://tools/capture_cast.tscn -- --output-dir=<folder> [--id=<id>]
+   ```
+
+   and in the floor with `capture_world3d.tscn`.
+
+What models do and do not do: they throw no shadow, they are made through
+`WorldMaterials.character`, they hide with the actor that hides itself and are masked where
+they stand otherwise, and they stand at their real size. Anything placed over a creature's
+head goes through `WorldView.drawn_height`, which knows a model reads shorter than its card.
 
 Rules for anything added to the 3D view:
 

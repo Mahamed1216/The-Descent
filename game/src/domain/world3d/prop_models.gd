@@ -102,6 +102,10 @@ class PropModel:
 	## Whether it is held in a hand, and so stood where the camera sees the hand on a
 	## character's card; see [HeldModels].
 	var held: bool = false
+	## How a held thing is carried, as [enum HeldModels.Carry], and where on it the hand or
+	## the strap holds it, in metres from its foot.
+	var carry: int = 0
+	var grip: Vector3 = Vector3.ZERO
 	## How tall it stands from its foot, in metres, which a held model is scaled from.
 	var height: float = 0.0
 	## How thick it is front to back, in metres.
@@ -114,7 +118,7 @@ static func has_model(kind: StringName) -> bool:
 		KINDS.has(kind)
 		or FurnitureModels.KINDS.has(kind)
 		or HungModels.KINDS.has(kind)
-		or HeldModels.KINDS.has(kind)
+		or HeldModels.builds(kind)
 	)
 
 
@@ -124,7 +128,7 @@ static func all_kinds() -> Array[StringName]:
 	var kinds: Array[StringName] = KINDS.duplicate()
 	kinds.append_array(FurnitureModels.KINDS)
 	kinds.append_array(HungModels.KINDS)
-	kinds.append_array(HeldModels.KINDS)
+	kinds.append_array(HeldModels.all_kinds())
 	return kinds
 
 
@@ -184,7 +188,7 @@ static func _build(kind: StringName) -> PropModel:
 				FurnitureModels.build(kind, builder)
 			elif HungModels.KINDS.has(kind):
 				HungModels.build(kind, builder, made)
-			elif HeldModels.KINDS.has(kind):
+			elif HeldModels.builds(kind):
 				HeldModels.build(kind, builder, made)
 	made.mesh = builder.commit()
 	made.finishes = builder.finishes()

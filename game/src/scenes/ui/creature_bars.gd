@@ -94,7 +94,10 @@ func _draw() -> void:
 		var width: float = bar_width(creature)
 		var height: float = ORDINARY_HEIGHT
 		if creature.definition != null:
-			height = creature.definition.silhouette_height
+			# Over its head as it is drawn: a model stands lower on screen than its card did.
+			height = WorldView.drawn_height(
+				self, creature.definition.id, creature.definition.silhouette_height
+			)
 		var over: Vector2 = WorldView.to_screen(
 			self, creature.global_position, Vector2(0.0, -(height + LIFT))
 		)

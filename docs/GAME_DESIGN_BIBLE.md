@@ -187,13 +187,13 @@ that never turns. The game itself is still played on its 2D plane underneath, an
 darkness rule holds three ways: no ambient light at all, every light kept to its game
 reach, and a mask drawn from the game's own sight polygon, so a lit room behind a shut
 door is black on screen. Stone that would hide floor the player can see dissolves.
-Creatures, loot and props stand in the 3D world as lit painted cards until they get
-models of their own. See decision 0020.
+Loot and the bones lying on the floor stand in the 3D world as lit painted cards; the
+furniture and the cast have models of their own. See decision 0020.
 
-**The cast is drawn as rendered figures.** The delver and every skeleton are drawn from
-detailed sheets: the same rendered figures the pixel sheets were cut from, at four times
-the size, in full colour, drawn smoothly and lit by the scene. They look like part of the
-rendered room rather than sprites pasted onto it. See decision 0022.
+**The cast is drawn as rendered figures.** The delver and every skeleton have detailed
+sheets: the same rendered figures the pixel sheets were cut from, at four times the size,
+in full colour. The 2D view draws them, and in 3D they are what a character without a model
+is drawn from. See decision 0022.
 
 **The furniture is solid.** Every piece of furniture is a real 3D model built in code:
 statues, crates, barrels, urns, coffins and tombs, braziers, candelabra and candles, weapon
@@ -205,8 +205,16 @@ a delver carries are models in their hand. Nothing modelled throws a shadow, bec
 blocks no light in the game. Only the bones, webs and loot lying on the floor are still
 painted. See decision 0023.
 
-Everything is drawn by code: the stone's surfaces, tiles, props, fixtures, item icons,
-the interface font, and the character sheets. The interface stays pixel art at 960x540.
+**The cast are solid too.** The delver and the dead are rigged, animated 3D models generated
+from their approved concept art. They turn as they move, walk as fast as they cross the
+floor, swing so the blow comes down in the moment it can land, raise a shield to guard,
+flinch and fall. The delver holds what is equipped, the weapon in the right hand and a torch
+or a shield in the left, and the warrior its cleaver and round shield. They stand at their
+real size among the furniture, throw no shadow, and are hidden by the dark exactly as before.
+See decision 0024.
+
+Everything else is drawn by code: the stone's surfaces, tiles, props, fixtures, item icons,
+the interface font, and the character sheets the 2D view draws. The interface stays pixel art at 960x540.
 There is no hand-drawn asset anywhere in the game.
 
 **Light models what it falls on.** Every piece of art in the world has a normal map
@@ -295,7 +303,7 @@ enforced by database constraints.
 is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
 chooses one provider for the session. Set `DESCENT_API_URL` and the server
 prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,450-test Godot suite runs and what `CLAUDE.md`
+offline, which is how the 1,479-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
 
 That is the *whole* of what the client sends today. `RunState` and `Profile`

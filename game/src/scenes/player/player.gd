@@ -116,6 +116,13 @@ var weapon_guard_break_scale: float = 1.0
 var facing: Facing.Direction = Facing.Direction.SOUTH
 var state: State = State.IDLE
 
+## Where the player is in a swing, for the 3D view to play the swing to match: in x how far
+## through it, from nought to one, or less than nought when not swinging; in y and z where
+## the window the blow can land in opens and closes, as shares of the whole swing.
+var swing_timing: Vector3:
+	get:
+		return SwingTiming.of(_swing, _swing_elapsed)
+
 var _stamina: StaminaPool
 var _dodge_seconds_left: float = 0.0
 var _dodge_cooldown_left: float = 0.0

@@ -99,6 +99,17 @@ static func find(node: Node) -> WorldView:
 	return node.get_tree().get_first_node_in_group(GROUP) as WorldView
 
 
+## How tall a character [param id], [param silhouette] pixels tall on the plane, is drawn
+## now, in the plane's pixels as [method to_screen] lifts them: in 3D, a character drawn as
+## its model stands upright, and the camera looking down sees it as tall as a leaning card a
+## little over half its height. Anything else is drawn as tall as its silhouette.
+static func drawn_height(context: Node, id: StringName, silhouette: float) -> float:
+	var height: float = CharacterModels.height_of(id)
+	if height <= 0.0 or find(context) == null:
+		return silhouette
+	return height * cos(ViewCamera.pitch()) * WorldSpace.PIXELS_PER_METRE
+
+
 ## Where [param point] on the game's plane shows on screen, in the interface's pixels,
 ## with [param offset] added the way the 2D world draws it: across, and up for a negative
 ## y. Through the 3D camera when there is one, and through the 2D canvas when there is not.
