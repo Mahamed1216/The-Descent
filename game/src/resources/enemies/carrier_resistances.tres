@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Swollen flesh that a blade sinks into, a hammer bounces off and a point bursts. Already
+; as sick as anything can be.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.85
+pierce = 1.25
+blunt = 0.7
+stagger = 0.6
+poison = 0.0

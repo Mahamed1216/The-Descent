@@ -297,6 +297,8 @@ func _apply_base(stats: ItemStats) -> void:
 	stats.reduction_pierce = armour.reduction_pierce * protection
 	stats.reduction_blunt = armour.reduction_blunt * protection
 	stats.reduction_stagger = armour.reduction_stagger * protection
+	stats.reduction_poison = armour.reduction_poison * protection
+	stats.reduction_fire = armour.reduction_fire * protection
 	stats.noise_multiplier = armour.noise_multiplier
 	stats.move_multiplier = armour.move_multiplier
 	stats.stamina_multiplier = armour.stamina_multiplier
@@ -317,6 +319,8 @@ func _apply_affixes(stats: ItemStats) -> void:
 		stats.reduction_pierce *= affix.protection_scale
 		stats.reduction_blunt *= affix.protection_scale
 		stats.reduction_stagger *= affix.protection_scale
+		stats.reduction_poison *= affix.protection_scale
+		stats.reduction_fire *= affix.protection_scale
 
 
 ## Condition, applied last, and only to what an item does rather than what it is.
@@ -328,6 +332,8 @@ func _apply_condition(stats: ItemStats) -> void:
 	stats.reduction_pierce *= wear
 	stats.reduction_blunt *= wear
 	stats.reduction_stagger *= wear
+	stats.reduction_poison *= wear
+	stats.reduction_fire *= wear
 	# A frayed rope holds less. Capacity is something the item does rather than
 	# something it is, so wear takes its share of it too.
 	stats.carry_capacity_bonus *= wear

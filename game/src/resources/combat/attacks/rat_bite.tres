@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A plague rat's bite. Barely a scratch, quick and low, and it festers: most of the harm
+; comes after, in the blood.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"rat_bite"
+display_name = "Bite"
+damage = 3.0
+kind = 0
+stagger = 4.0
+knockback = 40.0
+windup = 0.2
+active = 0.08
+recovery = 0.32
+reach = 60.0
+arc_degrees = 80.0
+stamina_cost = 4.0
+parryable = true
+blockable = true
+poison = 5.0

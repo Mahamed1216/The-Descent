@@ -15,6 +15,7 @@
 [resource]
 script = ExtResource("1_enemy")
 id = &"skeleton_rattler"
+voice = &"skeleton"
 display_name = "Rattler"
 health = 26.0
 resistances = ExtResource("2_resist")

@@ -6,11 +6,24 @@ extends Node2D
 ## starting a run with the same number, which is the whole reason nothing in
 ## generation is allowed to touch an unseeded random source.
 
-const CONFIG_PATH: String = "res://src/resources/dungeon/forgotten_catacombs.tres"
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
+const GROUND_ITEM_SCENE: String = "res://src/scenes/items/ground_item.tscn"
+
+## Where something dropped out of the pack lands, from the delver's feet, and how loud it is
+## set down.
+const DROP_OFFSET: Vector2 = Vector2(0.0, 14.0)
+const DROP_LOUDNESS: float = 140.0
+
+## The biome this floor is, found on the [BiomeLadder] by the floor the run is on.
+var config: FloorConfig:
+	get:
+		if _config == null:
+			_config = BiomeLadder.load_default().config_for(RunState.floor_number)
+		return _config
 
 var _plan: FloorPlan = null
 var _built: FloorBuilder.Built = null
+var _config: FloorConfig = null
 
 ## The interact key's name, for the hud's prompt. Read once from the input map.
 var _interact_key: String = ""
@@ -38,6 +51,12 @@ func _ready() -> void:
 	if not _generate():
 		return
 
+	# Where every step, swing and alarm is announced, for the creatures that hear by it and
+	# the floor's sound alike. Made before anything that listens to it is built.
+	var bus: NoiseBus = NoiseBus.new()
+	bus.name = "NoiseBus"
+	add_child(bus)
+
 	_built = FloorBuilder.build(_plan, _load_config(), _geometry, _visibility)
 	_built.extraction.extracted.connect(_on_extracted)
 	if _built.descent != null:
@@ -52,6 +71,7 @@ func _ready() -> void:
 	_give_torch()
 	_inventory.bind(_player.get_node("Equipment"), _player.get_supplies())
 	_inventory.toggled.connect(_on_inventory_toggled)
+	_inventory.item_dropped.connect(_on_item_dropped)
 	_run_menu.floor_number = _plan.depth
 	_run_menu.toggled.connect(func(_open: bool) -> void: _player.input_enabled = _may_steer())
 	_run_menu.abandon_confirmed.connect(_on_run_abandoned)
@@ -70,8 +90,17 @@ func _ready() -> void:
 	_floor_labels.watch(_player)
 	_lock_marker.watch(_player.get_node("LockOn"))
 	_bind_map()
+	# Where the run has got to: named on the hud, and across the screen on arriving.
+	_run_hud.biome_name = config.biome_name
+	_run_hud.announce(config.biome_name, "floor %d" % _plan.depth)
 	if WorldView.is_enabled():
+		WorldMaterials.tint_stone(config.stone_tint)
 		_show_in_3d()
+
+	var sound: FloorAudio = FloorAudio.new()
+	sound.name = "FloorAudio"
+	add_child(sound)
+	sound.start(_player, _visibility, config.ambience)
 
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
 
@@ -194,12 +223,18 @@ func _apply_organ_vision() -> void:
 		organ = Profile.data.installed_organ.definition as OrganItem
 
 	_visibility.apply_vision_profile(OrganEffects.compose(_visibility.vision_profile, organ))
+	OrganEffects.apply_to_body(_player, organ)
 	if organ != null:
 		Log.info("Floor", "descending with %s installed" % organ.display_name)
 
 
+func _exit_tree() -> void:
+	# The menu and the hub are not in any biome.
+	WorldMaterials.tint_stone(Color.WHITE)
+
+
 func _load_config() -> FloorConfig:
-	return load(CONFIG_PATH) as FloorConfig
+	return config
 
 
 func _generate() -> bool:
@@ -226,7 +261,18 @@ func _generate() -> bool:
 ## Packing is not something to do while walking, and an open screen the player
 ## can still steer behind would make every sort a free reposition. The floor does
 ## this rather than the screen, because only the floor knows whose bag it is.
+## Lays what was dropped out of the pack on the floor at the delver's feet, where it lies like
+## any loot and can be picked up again; set down, it makes a little noise.
+func _on_item_dropped(item: ItemInstance) -> void:
+	var ground: GroundItem = (load(GROUND_ITEM_SCENE) as PackedScene).instantiate()
+	ground.setup(item)
+	_geometry.add_child(ground)
+	ground.global_position = _player.global_position + DROP_OFFSET
+	NoiseBus.announce(_player, ground.global_position, DROP_LOUDNESS, &"drop")
+
+
 func _on_inventory_toggled(open: bool) -> void:
+	AudioService.play(&"ui_open" if open else &"ui_close")
 	_player.input_enabled = _may_steer()
 	# The readout and the control hints would otherwise show through the pack and
 	# collide with its own hint line. There is only so much room at 320x180.
@@ -267,11 +313,13 @@ func _on_run_abandoned() -> void:
 ## because they live in [RunState] rather than in the scene being torn down.
 func _on_descended(_actor: Node, floor_number: int) -> void:
 	Log.info("Floor", "descending to floor %d" % floor_number)
+	AudioService.play(&"descend")
 	SceneRouter.goto(scene_file_path)
 
 
 ## Getting out alive. The run is settled and what it carried reaches the stash.
 func _on_extracted(_actor: Node) -> void:
+	AudioService.play(&"extract")
 	_settle(RunOutcome.Kind.EXTRACTED)
 	SceneRouter.goto_hub()
 

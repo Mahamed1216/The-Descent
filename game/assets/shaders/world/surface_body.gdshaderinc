@@ -28,6 +28,10 @@ uniform float glow_energy = 0.0;
 // Whether this surface is cut away where it hides floor the player can see: walls and
 // doors are, the ground and furniture never are.
 uniform bool cut_away = true;
+#ifdef SEE_THROUGH
+// How much of what is behind it is hidden, for a surface drawn see-through.
+uniform float opacity = 1.0;
+#endif
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -53,4 +57,7 @@ void fragment() {
 	NORMAL_MAP = texture(normal_map, uv).rgb;
 	NORMAL_MAP_DEPTH = normal_depth;
 	EMISSION = glow.rgb * glow_energy * seen;
+#ifdef SEE_THROUGH
+	ALPHA = opacity;
+#endif
 }

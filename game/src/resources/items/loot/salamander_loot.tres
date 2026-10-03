@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=12 format=3]
+
+; A salamander has little worth taking but the gold of whoever it burned, and now and then a
+; drake's scale it had been sleeping on.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/dragon_scale.tres" id="10_dragon_scale"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_dagger.tres" id="11_e_dagger"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_boots.tres" id="12_e_ar_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="13_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="14_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="15_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="16_featherlight"]
+
+[sub_resource type="Resource" id="Entry_dragon_scale"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_dragon_scale")
+weight = 2.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_dragon_scale"), ExtResource("11_e_dagger"), ExtResource("12_e_ar_boots")]
+nothing_weight = 6.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("13_keen"), ExtResource("14_honed"), ExtResource("15_padded"), ExtResource("16_featherlight")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.7
+gold_range = Vector2i(14, 34)
+gold_per_depth = 0.25

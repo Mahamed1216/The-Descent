@@ -1,24 +1,28 @@
-[gd_resource type="Resource" script_class="FloorConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=16 format=3]
 
-; Floors 10 to 12 of the design bible: webs, vertical paths, poison and strange
-; organs. The nest is the biome's own room; the rest are the catacombs' until the
-; abyss has rooms of its own.
-;
-; Nothing in the game loads this yet. It exists so the spider nest is generated,
-; validated and captured like any other room, and it will be wired to floors 10 to
-; 12 when there are spiders to put in it.
+; Floors 10 to 12 of the design bible: webs, vertical paths, poison, climbing and strange
+; organs. Its own rooms are its web stair, the nest over the chasm, the cocoon hall and the web
+; chasm; the catacombs lend it their extraction chamber, hall and flooded gallery. Darker
+; than anything above it: few rooms are lit, and what lives here sees without light. See
+; decision 0027.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
-[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/abyss_entrance.tres" id="2_entrance"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/abyss_spider_nest.tres" id="3_nest"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="4_hall"]
-[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/abyss_web_chasm.tres" id="5_chasm"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/abyss_cocoon_hall.tres" id="7_larder"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
+[ext_resource type="Resource" path="res://src/resources/enemies/cave_spider.tres" id="9_spider"]
+[ext_resource type="Resource" path="res://src/resources/enemies/web_weaver.tres" id="10_weaver"]
+[ext_resource type="Resource" path="res://src/resources/enemies/abyss_lurker.tres" id="11_lurker"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/web_snare.tscn" id="12_web"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/trap.tscn" id="13_spikes"]
 
 [resource]
 script = ExtResource("1_config")
-room_templates = [ExtResource("2_entrance"), ExtResource("3_nest"), ExtResource("4_hall"), ExtResource("5_choke"), ExtResource("8_gallery"), ExtResource("6_extraction")]
+room_templates = [ExtResource("2_entrance"), ExtResource("3_nest"), ExtResource("7_larder"), ExtResource("4_hall"), ExtResource("5_chasm"), ExtResource("8_gallery"), ExtResource("6_extraction")]
 cell_size = Vector2i(768, 576)
 tile_size = 32
 wall_thickness = 64
@@ -28,16 +32,27 @@ branch_chance = 0.28
 extra_connections = 12
 min_route_length = 8
 locked_door_count = 4
-trap_count = 8
-enemy_count = 36
+trap_count = 12
+enemy_count = 24
 container_count = 20
 gold_pile_count = 8
 gold_pile_range = Vector2i(8, 30)
 gold_pile_per_depth = 0.25
-lit_room_chance = 0.25
-sparse_room_chance = 0.3
-corridor_sconce_chance = 0.45
+lit_room_chance = 0.12
+sparse_room_chance = 0.25
+corridor_sconce_chance = 0.3
 light_radius = 328.0
 sconce_radius = 232.0
 min_dark_patch_area = 4096.0
 max_attempts = 24
+biome_name = "Spider Abyss"
+ambience = &"ambience_cavern"
+first_floor = 10
+creatures = [ExtResource("9_spider"), ExtResource("10_weaver"), ExtResource("11_lurker")]
+creature_weights = Array[float]([3.0, 2.0, 0.8])
+creature_health_scale = 2.4
+creature_damage_scale = 2.0
+hardening_per_floor = 0.1
+stone_tint = Color(0.6, 0.62, 0.8, 1)
+traps = [ExtResource("12_web"), ExtResource("13_spikes")]
+trap_weights = Array[float]([3.0, 1.0])

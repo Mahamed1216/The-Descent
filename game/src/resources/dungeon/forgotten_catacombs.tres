@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FloorConfig" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=12 format=3]
 
 ; Floors 1 to 3 of the design bible: iron, leather, bones, undead, basic
 ; secrets. Later biomes are new resources of this shape, not new code.
@@ -11,6 +11,9 @@
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
+[ext_resource type="Resource" path="res://src/resources/enemies/skeleton_rattler.tres" id="9_rattler"]
+[ext_resource type="Resource" path="res://src/resources/enemies/skeleton_warrior.tres" id="10_warrior"]
+[ext_resource type="Resource" path="res://src/resources/enemies/bone_hulk.tres" id="11_hulk"]
 
 [resource]
 script = ExtResource("1_config")
@@ -36,3 +39,12 @@ light_radius = 328.0
 sconce_radius = 232.0
 min_dark_patch_area = 4096.0
 max_attempts = 24
+biome_name = "Forgotten Catacombs"
+ambience = &"ambience_dungeon"
+first_floor = 1
+creatures = [ExtResource("9_rattler"), ExtResource("10_warrior"), ExtResource("11_hulk")]
+creature_weights = Array[float]([4.0, 3.0, 0.6])
+creature_health_scale = 1.0
+creature_damage_scale = 1.0
+hardening_per_floor = 0.1
+stone_tint = Color(1, 1, 1, 1)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Young scales: they turn an edge a little, and fire not at all.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.8
+pierce = 0.8
+blunt = 1.0
+stagger = 1.0
+poison = 1.0
+fire = 0.1

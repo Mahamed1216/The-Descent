@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=11 format=3]
+
+; A sewer running north to south under the warrens: one channel between two banks of
+; brick, slime down the middle of it and the vent the foul air comes up through. Allows
+; only north and south with exactly two doors, so it is only ever a passage.
+;
+; The warrens' own corridor, in place of the catacombs' collapsed passage: somewhere a
+; pack of rats comes at you down a channel with nowhere to step aside.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="3_barrel"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="4_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="5_crate"]
+[ext_resource type="Resource" path="res://src/resources/props/grate.tres" id="6_grate"]
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barrel")
+position = Vector2(128, 144)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_bones")
+position = Vector2(640, 120)
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_crate")
+position = Vector2(640, 488)
+flip = true
+
+[sub_resource type="Resource" id="Prop_grate"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_grate")
+position = Vector2(128, 464)
+
+[resource]
+script = ExtResource("1_room")
+id = &"warren_sewer"
+display_name = "Sewer"
+purpose = 1
+allowed_doors = 5
+min_doors = 2
+max_doors = 2
+weight = 2.5
+interior_walls = [Rect2(64, 192, 192, 192), Rect2(512, 192, 192, 192)]
+enemy_spawns = [Vector2(384, 224), Vector2(384, 384)]
+hazard_points = [Vector2(384, 288)]
+loot_points = [Vector2(224, 112), Vector2(544, 112), Vector2(224, 480), Vector2(544, 480)]
+light_points = []
+sconce_points = [Vector2(272, 240), Vector2(496, 336)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_barrel"), SubResource("Prop_bones"), SubResource("Prop_crate"), SubResource("Prop_grate")]
+decal_density = 0.18
+stains = 1

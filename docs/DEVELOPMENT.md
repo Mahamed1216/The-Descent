@@ -1303,14 +1303,77 @@ template lights burning, and the real darkness over it. Both are built through
 `FloorBuilder.build_structure`, so a chamber is captured exactly as a floor builds
 it.
 
-The Plague Warrens and the Spider Abyss have configs of their own
-(`src/resources/dungeon/`), and nothing in the game loads them yet: they exist so
-the alchemy lab and the spider nest are generated, validated and captured like any
-other room. They get wired to floors 4 to 6 and 10 to 12 when those biomes have
-creatures.
+### Biomes
+
+Which biome a floor is comes from `src/resources/dungeon/biome_ladder.tres`: floors 1
+to 3 are the Forgotten Catacombs, 4 to 6 the Plague Warrens (decision 0026), 7 to 9 the
+Black Fortress (decision 0028), 10 to 12 the Spider Abyss (decision 0027), 13 to 15 the
+Dragon Crypt (decision 0029), 16 to 18 the Void (decision 0031) and 19 onwards the Ancient
+City (decision 0032). A biome is a `FloorConfig` with its own creatures, traps, stone tint
+and how much harder its creatures are; adding one is a new resource and a line in the
+ladder.
+
+The Ancient City's inscriptions draw their text from `src/resources/lore/ancient_city.tres`
+(`LoreBook`). A piece of history read on a run is kept in the profile's chronicle only if
+the run extracts. A new entry needs only a new line in that book.
+
+The deeper biomes' creatures are built in code (`CreatureModels`, drawn by
+`CreatureView`). To look at a biome's creatures standing, walking and dead, its trap
+before and after it fires, and its loot, in 3D (`--floor` picks the biome):
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    res://tools/capture_biome.tscn -- --output-dir=<folder> --floor=10 --seed=1234
+```
+
+To play a deep biome without descending to it, run a debug build with
+`-- --start-floor=N` (decision 0030); a release build ignores it:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game -- --start-floor=13
+```
+
+After adding an item or a loot table, re-export the schemas the service reads
+(`tools/export_schemas.gd`); `schema_export_test` fails until you do.
+
+### Audio
+
+Every sound is a cue in `src/resources/audio/sound_bank.tres` (decision 0033). The game asks
+for cues by id and never names a file. The recordings are CC0, credited in
+`game/assets/audio/CREDITS.md`. Creatures speak through `EnemyDefinition.voice`, and a biome's
+ambience is `FloorConfig.ambience`. To change what something sounds like or how loud it is,
+edit its cue. A new voice needs `<voice>_alert`, `_attack`, `_hurt` and `_death` cues, or
+`audio_test` fails.
+
+The fire crackle, rift hum and gas hiss are made in code. Re-run the tool after changing
+`SoundSynth`:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    --script res://tools/audio/synth_sounds.gd
+```
+
+A looping track needs its loop set in its `.import` file: `loop=true` for an OGG, or
+`edit/loop_mode=2` for a WAV.
 
 ## Secrets
 
 `.env` is git ignored. `.env.example` is the committed template and must never
 hold a real value. No private key, deployer key, treasury key or seed phrase
 belongs in this repository, in the Godot client, or in a prompt.
+
+### Trailer
+
+`tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,
+played by the game itself, with captions, cinema bars and music. Godot's movie maker records
+it frame by frame, and ffmpeg (not part of the project) encodes the MP4:
+
+```powershell
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game `
+    --write-movie trailer.avi --fixed-fps 30 res://tools/trailer/trailer.tscn
+ffmpeg -i trailer.avi -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p `
+    -c:a aac -b:a 192k -movflags +faststart the_descent_trailer.mp4
+```
+
+The trailer frames fights closer than play does through `ViewCamera.view_width`, which the
+game itself never changes.

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Swarm. Two to a nest of bones, quick, and their bite sets a delver alight. Roll out of the
+; burning before the second one arrives.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/drakeling_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/crypt_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/drakeling_bite.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/drakeling_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/drakeling_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"crypt_drakeling"
+voice = &"drake"
+display_name = "Crypt Drakeling"
+health = 44.0
+stagger_threshold = 30.0
+stagger_decay = 20.0
+stagger_duration = 0.55
+attack_cooldown = 1.3
+engage_ratio = 0.85
+body_radius = 18.0
+silhouette_height = 34.0
+silhouette_width = 48.0
+body_colour = Color(0.55, 0.2, 0.13, 1)
+eye_colour = Color(1, 0.6, 0.2, 1)
+footstep_loudness = 160.0
+pack_size = 2
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

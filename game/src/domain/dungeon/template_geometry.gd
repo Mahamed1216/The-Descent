@@ -256,6 +256,15 @@ static func doorway_gaps(template: RoomDefinition, config: FloorConfig) -> Array
 	return gaps
 
 
+## Both ends of every climb in [param template]: each must be somewhere a body can stand.
+static func _climb_ends(template: RoomDefinition) -> Array[Vector2]:
+	var ends: Array[Vector2] = []
+	for climb in template.climbs:
+		ends.append(Vector2(climb.x, climb.y))
+		ends.append(Vector2(climb.z, climb.w))
+	return ends
+
+
 static func _point_problems(template: RoomDefinition, config: FloorConfig) -> PackedStringArray:
 	var problems: PackedStringArray = PackedStringArray()
 	var named: Dictionary = {
@@ -263,6 +272,9 @@ static func _point_problems(template: RoomDefinition, config: FloorConfig) -> Pa
 		"hazard point": template.hazard_points,
 		"loot point": template.loot_points,
 		"focal point": [template.resolve_focal_point(config.cell_size)],
+		"climb end": _climb_ends(template),
+		"rift": template.rifts,
+		"inscription": template.inscriptions,
 	}
 	for kind: String in named.keys():
 		for point: Vector2 in named[kind]:

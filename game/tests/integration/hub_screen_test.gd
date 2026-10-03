@@ -315,3 +315,28 @@ func test_an_overpacked_bag_is_flagged_in_the_readout() -> void:
 		)
 		. is_not_equal(normal)
 	)
+
+
+# --- Throwing away ----------------------------------------------------------------
+
+
+func test_throwing_away_asks_once_and_then_it_is_gone_for_good() -> void:
+	Profile.data.stash.place(_item(SWORD), Vector2i(0, 0))
+	await _open()
+	_stash_click(Vector2i(0, 0))
+	assert_bool(_hub.is_holding_item()).is_true()
+	var before: int = _total_items()
+	# The first press only says what it would do.
+	assert_bool(_hub.throw_away()).is_false()
+	assert_int(_total_items()).is_equal(before)
+	assert_bool(_hub.throw_away()).is_true()
+	assert_int(_total_items()).is_equal(before - 1)
+	assert_bool(_hub.is_holding_item()).is_false()
+
+
+func test_throwing_away_with_nothing_chosen_does_nothing() -> void:
+	await _open()
+	var before: int = _total_items()
+	assert_bool(_hub.throw_away()).is_false()
+	assert_bool(_hub.throw_away()).is_false()
+	assert_int(_total_items()).is_equal(before)

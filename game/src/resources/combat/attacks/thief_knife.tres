@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A warren thief's knife. Quick and shallow: it is reaching for the purse, not the throat.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"thief_knife"
+display_name = "Knife"
+damage = 6.0
+kind = 1
+stagger = 8.0
+knockback = 60.0
+windup = 0.24
+active = 0.08
+recovery = 0.28
+reach = 76.0
+arc_degrees = 70.0
+stamina_cost = 6.0
+parryable = true
+blockable = true

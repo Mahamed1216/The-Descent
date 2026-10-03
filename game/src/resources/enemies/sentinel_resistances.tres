@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Worked stone: blades and points glance off it, a hammer cracks it, and nothing living in
+; it to poison or burn.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.5
+pierce = 0.4
+blunt = 1.25
+stagger = 0.4
+poison = 0.0
+fire = 0.3

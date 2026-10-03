@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=10 format=3]
+
+; The city's archive: stacks of tablets in two rows, and inscriptions cut into its floor that
+; tell what the city was and what became of it. Worth the reading, if there is time.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/potion_shelf.tres" id="3_potion_shelf"]
+[ext_resource type="Resource" path="res://src/resources/props/candelabra.tres" id="4_candelabra"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="5_rubble"]
+
+[sub_resource type="Resource" id="Prop_shelf_nw"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_potion_shelf")
+position = Vector2(128, 144)
+
+[sub_resource type="Resource" id="Prop_shelf_ne"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_potion_shelf")
+position = Vector2(640, 144)
+flip = true
+
+[sub_resource type="Resource" id="Prop_candelabra"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_candelabra")
+position = Vector2(128, 464)
+
+[sub_resource type="Resource" id="Prop_rubble"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_rubble")
+position = Vector2(640, 464)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"city_archive"
+display_name = "Archive"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 2.5
+interior_walls = [Rect2(192, 160, 128, 64), Rect2(448, 160, 128, 64), Rect2(192, 352, 128, 64), Rect2(448, 352, 128, 64)]
+enemy_spawns = [Vector2(384, 128), Vector2(256, 288), Vector2(512, 288)]
+hazard_points = [Vector2(384, 416)]
+loot_points = [Vector2(128, 288), Vector2(640, 288), Vector2(256, 464)]
+light_points = [Vector2(384, 128)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_shelf_nw"), SubResource("Prop_shelf_ne"), SubResource("Prop_candelabra"), SubResource("Prop_rubble")]
+decal_density = 0.03
+inscriptions = Array[Vector2]([Vector2(384, 288), Vector2(512, 464)])

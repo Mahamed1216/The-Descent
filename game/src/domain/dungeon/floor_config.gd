@@ -133,6 +133,46 @@ extends Resource
 ## derived stream, so retrying stays reproducible.
 @export_range(1, 64, 1) var max_attempts: int = 24
 
+@export_group("Biome")
+
+## What the player is told these floors are, on arriving.
+@export var biome_name: String = ""
+
+## The ambience bed its floors play under everything else, by cue id; see [SoundBank].
+@export var ambience: StringName = &"ambience_dungeon"
+
+## The first floor the biome is found on. It holds every floor down to the first floor of
+## the next biome on the [BiomeLadder].
+@export_range(1, 99, 1) var first_floor: int = 1
+
+## Who lives here, and how often each is chosen, weight for weight.
+@export var creatures: Array[EnemyDefinition] = []
+@export var creature_weights: Array[float] = []
+
+## How much more health its creatures have, and how much harder they hit, than the same
+## creatures in the catacombs, on its first floor.
+@export_range(0.1, 10.0, 0.05) var creature_health_scale: float = 1.0
+@export_range(0.1, 10.0, 0.05) var creature_damage_scale: float = 1.0
+
+## How much harder again its creatures are on each floor below its first, as a share of
+## what they are on its first: deeper is worse, even before the biome changes.
+@export_range(0.0, 1.0, 0.01) var hardening_per_floor: float = 0.1
+
+## The colour the biome's stone is tinted in 3D, so it reads as somewhere else.
+@export var stone_tint: Color = Color.WHITE
+
+## The traps its hazard points are filled with, and how often each, weight for weight. A
+## biome naming none is trapped with the catacombs' spike plates.
+@export var traps: Array[PackedScene] = []
+@export var trap_weights: Array[float] = []
+
+
+## How much the health and the blows of this biome's creatures are scaled on floor
+## [param depth]: x is health, y is damage.
+func creature_scale(depth: int) -> Vector2:
+	var deeper: float = 1.0 + hardening_per_floor * float(maxi(0, depth - first_floor))
+	return Vector2(creature_health_scale, creature_damage_scale) * deeper
+
 
 ## Templates whose purpose is [param purpose].
 func templates_for(purpose: RoomDefinition.Purpose) -> Array[RoomDefinition]:
@@ -181,5 +221,15 @@ func describe_problems() -> PackedStringArray:
 		)
 	if door_width >= cell_size.x - wall_thickness * 2:
 		problems.append("door_width %d does not fit the cell" % door_width)
+
+	if creature_weights.size() != creatures.size():
+		problems.append(
+			"%d creature weights for %d creatures" % [creature_weights.size(), creatures.size()]
+		)
+	for creature in creatures:
+		if creature == null:
+			problems.append("null entry in creatures")
+	if trap_weights.size() != traps.size():
+		problems.append("%d trap weights for %d traps" % [trap_weights.size(), traps.size()])
 
 	return problems

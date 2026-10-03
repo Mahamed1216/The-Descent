@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=21 format=3]
+
+; A drakeling is worth its scales, and whatever it had dragged back to the crypt to gnaw.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/dragon_scale.tres" id="10_dragon_scale"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_gauntlets.tres" id="11_dragonscale_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_helm.tres" id="12_e_k_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_greaves.tres" id="13_e_k_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_axe.tres" id="14_e_axe"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="15_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="16_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="17_heavy_head"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="18_balanced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="19_notched"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="20_reinforced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="21_boiled"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="22_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="23_rusted"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="24_gravewalker"]
+
+[sub_resource type="Resource" id="Entry_dragon_scale"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_dragon_scale")
+weight = 5.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_dragonscale_gauntlets"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_dragonscale_gauntlets")
+weight = 0.3
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_dragon_scale"), SubResource("Entry_dragonscale_gauntlets"), ExtResource("12_e_k_helm"), ExtResource("13_e_k_greaves"), ExtResource("14_e_axe")]
+nothing_weight = 5.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("15_keen"), ExtResource("16_honed"), ExtResource("17_heavy_head"), ExtResource("18_balanced"), ExtResource("19_notched"), ExtResource("20_reinforced"), ExtResource("21_boiled"), ExtResource("22_padded"), ExtResource("23_rusted"), ExtResource("24_gravewalker")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.5
+gold_range = Vector2i(12, 30)
+gold_per_depth = 0.25

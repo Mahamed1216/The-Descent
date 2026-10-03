@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=15 format=3]
+
+; A barracks of the Black Fortress: the kingdom's banners on the north wall between its
+; niches, racks of spears down the sides, a table of arms in the middle, and a brazier
+; kept burning, because the soldiers who live here see poorly without one.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="3_banner"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_rack.tres" id="4_weapon_rack"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_table.tres" id="5_weapon_table"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="6_crate"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="7_barrel"]
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(256, 128)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_banner")
+position = Vector2(512, 128)
+flip = true
+
+[sub_resource type="Resource" id="Prop_rack_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_weapon_rack")
+position = Vector2(120, 240)
+
+[sub_resource type="Resource" id="Prop_rack_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_weapon_rack")
+position = Vector2(648, 240)
+flip = true
+
+[sub_resource type="Resource" id="Prop_table"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_weapon_table")
+position = Vector2(384, 352)
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_crate")
+position = Vector2(640, 488)
+flip = true
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_barrel")
+position = Vector2(128, 488)
+
+[resource]
+script = ExtResource("1_room")
+id = &"fortress_barracks"
+display_name = "Barracks"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = [Rect2(64, 64, 64, 64), Rect2(192, 64, 128, 64), Rect2(448, 64, 128, 64), Rect2(640, 64, 64, 64)]
+enemy_spawns = [Vector2(288, 272), Vector2(480, 272), Vector2(384, 448)]
+hazard_points = [Vector2(224, 432)]
+loot_points = [Vector2(256, 448), Vector2(544, 448), Vector2(160, 176)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_banner_west"), SubResource("Prop_banner_east"), SubResource("Prop_rack_west"), SubResource("Prop_rack_east"), SubResource("Prop_table"), SubResource("Prop_crate"), SubResource("Prop_barrel")]
+decal_density = 0.1

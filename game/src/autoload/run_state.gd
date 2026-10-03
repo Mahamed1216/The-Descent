@@ -53,8 +53,25 @@ func start_run(seed_value: int, entry: CarriedLoadout = null) -> void:
 	RunProvisions.issue(carried, load(RunProvisions.DRAUGHT) as ItemDefinition)
 	_keys_held.clear()
 	_rng = DeterministicRng.new(seed_value)
+	floor_number = debug_start_floor(OS.get_cmdline_user_args(), OS.is_debug_build())
 	Log.info("RunState", "run started with seed %d" % seed_value)
 	run_started.emit(seed_value)
+
+
+## The floor a run starts on: the first, unless this is a debug build started with
+## `-- --start-floor=N`, which drops straight to floor N to test a deep biome without
+## playing down to it. A release build ignores the argument: where a run starts decides
+## what it can find, and that is never the client's to choose for a real run.
+static func debug_start_floor(arguments: PackedStringArray, debug_build: bool) -> int:
+	if not debug_build:
+		return 1
+	for argument in arguments:
+		if argument.begins_with("--start-floor="):
+			var chosen: int = clampi(argument.trim_prefix("--start-floor=").to_int(), 1, 99)
+			if chosen > 1:
+				Log.warn("RunState", "debug build: starting the run on floor %d" % chosen)
+			return chosen
+	return 1
 
 
 ## Begins a run from a typed seed phrase. An empty phrase picks a fresh seed.

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=11 format=3]
+
+; The gate of the Ancient City, sunk under the rock that fell on it: the statues of its
+; kings, a lamp-stand gone cold, and the first of its inscriptions cut in the floor. Never
+; trapped, never locked behind.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="3_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/candles.tres" id="4_candles"]
+[ext_resource type="Resource" path="res://src/resources/props/candelabra.tres" id="5_candelabra"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="6_rubble"]
+
+[sub_resource type="Resource" id="Prop_statue_w"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(512, 112)
+
+[sub_resource type="Resource" id="Prop_candles"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_candles")
+position = Vector2(304, 184)
+
+[sub_resource type="Resource" id="Prop_candelabra"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_candelabra")
+position = Vector2(600, 240)
+flip = true
+
+[sub_resource type="Resource" id="Prop_rubble"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_rubble")
+position = Vector2(112, 440)
+
+[resource]
+script = ExtResource("1_room")
+id = &"city_entrance"
+display_name = "Sunken Gate"
+purpose = 4
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 1.0
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = []
+hazard_points = []
+loot_points = [Vector2(120, 208), Vector2(648, 384)]
+light_points = [Vector2(384, 176)]
+focal_point = Vector2(384, 312)
+prop_points = [SubResource("Prop_statue_w"), SubResource("Prop_candles"), SubResource("Prop_candelabra"), SubResource("Prop_rubble")]
+decal_density = 0.02
+inscriptions = Array[Vector2]([Vector2(384, 400)])

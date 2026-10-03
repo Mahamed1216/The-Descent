@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=9 format=3]
+
+; The large monster. A crypt drake the size of a cart: slow, almost impossible to stagger,
+; and its breath washes a wide arc in fire after a long breath drawn. Get behind it, or roll.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/drake_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/crypt_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/drake_breath.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/drake_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/drake_loot.tres" id="7_loot"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/drake_tail.tres" id="8_tail"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"crypt_drake"
+voice = &"drake"
+display_name = "Crypt Drake"
+health = 220.0
+stagger_threshold = 160.0
+stagger_decay = 34.0
+stagger_duration = 0.8
+attack_cooldown = 2.6
+engage_ratio = 0.8
+body_radius = 44.0
+silhouette_height = 96.0
+silhouette_width = 120.0
+body_colour = Color(0.3, 0.15, 0.13, 1)
+eye_colour = Color(1, 0.7, 0.25, 1)
+footstep_loudness = 520.0
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")
+close_attack = ExtResource("8_tail")

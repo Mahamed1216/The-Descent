@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=12 format=3]
+
+; A plaza of the Ancient City: an open square ringed with the statues of its kings, and a
+; lamp-stand in the middle. Not every statue is a statue; and the floor is warded.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="3_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/candelabra.tres" id="4_candelabra"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="5_rubble"]
+
+[sub_resource type="Resource" id="Prop_statue_nw"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(128, 144)
+
+[sub_resource type="Resource" id="Prop_statue_ne"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(640, 144)
+flip = true
+
+[sub_resource type="Resource" id="Prop_statue_sw"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(128, 464)
+
+[sub_resource type="Resource" id="Prop_statue_se"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(640, 464)
+flip = true
+
+[sub_resource type="Resource" id="Prop_candelabra"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_candelabra")
+position = Vector2(512, 128)
+
+[sub_resource type="Resource" id="Prop_rubble"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_rubble")
+position = Vector2(256, 480)
+
+[resource]
+script = ExtResource("1_room")
+id = &"city_plaza"
+display_name = "Plaza of Kings"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = []
+enemy_spawns = [Vector2(384, 240), Vector2(240, 400), Vector2(528, 400)]
+hazard_points = [Vector2(384, 400), Vector2(256, 240)]
+loot_points = [Vector2(160, 288), Vector2(608, 288), Vector2(512, 208)]
+light_points = [Vector2(384, 128)]
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_statue_nw"), SubResource("Prop_statue_ne"), SubResource("Prop_statue_sw"), SubResource("Prop_statue_se"), SubResource("Prop_candelabra"), SubResource("Prop_rubble")]
+decal_density = 0.03
+inscriptions = Array[Vector2]([Vector2(384, 176)])

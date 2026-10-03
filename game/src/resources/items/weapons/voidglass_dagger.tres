@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=4 format=3]
+
+; A void assassin's own blade: a dagger of void-glass, light and quick, and made for backs.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_weapon"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/voidglass_light.tres" id="2_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/voidglass_heavy.tres" id="3_heavy"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"voidglass_dagger"
+display_name = "Voidglass Dagger"
+description = "Black glass with a violet edge. It is lighter than it should be."
+slot = 0
+family = &"dagger"
+tier = 5
+grid_size = Vector2i(1, 2)
+weight = 0.8
+condition_range = Vector2(0.55, 1)
+light = ExtResource("2_light")
+heavy = ExtResource("3_heavy")
+heavy_hold_time = 0.24
+attack_move_multiplier = 0.45
+block_move_multiplier = 0.6
+damage_scale_range = Vector2(0.9, 1.25)
+guard_break_range = Vector2(0.9, 1.0)

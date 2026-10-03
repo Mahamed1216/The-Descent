@@ -82,12 +82,14 @@ static func _describe_guard(
 ##
 ## Two kinds to a line, so the four fit in two.
 static func _describe_armour(stats: ItemStats, lines: Array[ItemDescription.Line]) -> void:
-	var kinds: Array[String] = ["slash", "pierce", "blunt", "stagger"]
+	var kinds: Array[String] = ["slash", "pierce", "blunt", "stagger", "poison", "fire"]
 	var amounts: Array[float] = [
 		stats.reduction_slash,
 		stats.reduction_pierce,
 		stats.reduction_blunt,
-		stats.reduction_stagger
+		stats.reduction_stagger,
+		stats.reduction_poison,
+		stats.reduction_fire
 	]
 	var parts: PackedStringArray = PackedStringArray()
 	for index in kinds.size():

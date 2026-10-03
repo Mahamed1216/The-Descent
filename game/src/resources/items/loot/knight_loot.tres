@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=26 format=3]
+
+; A blacksteel knight wears what the fortress is named for. Cut it out of its plate and
+; the plate is yours: helm, cuirass, gauntlets, and now and then the longsword itself.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_helm.tres" id="10_blacksteel_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_cuirass.tres" id="11_blacksteel_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_gauntlets.tres" id="12_blacksteel_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/blacksteel_longsword.tres" id="13_blacksteel_longsword"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/royal_insignia.tres" id="14_royal_insignia"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_cuirass.tres" id="15_e_k_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_hammer.tres" id="16_e_hammer"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="17_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="18_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="19_heavy_head"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="20_balanced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="21_notched"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="22_reinforced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="23_boiled"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="24_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="25_rusted"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="26_gravewalker"]
+
+[sub_resource type="Resource" id="Entry_blacksteel_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_blacksteel_helm")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_blacksteel_cuirass"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_blacksteel_cuirass")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_blacksteel_gauntlets"]
+script = ExtResource("2_entry")
+definition = ExtResource("12_blacksteel_gauntlets")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_blacksteel_longsword"]
+script = ExtResource("2_entry")
+definition = ExtResource("13_blacksteel_longsword")
+weight = 1.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_royal_insignia"]
+script = ExtResource("2_entry")
+definition = ExtResource("14_royal_insignia")
+weight = 3.0
+count_min = 1
+count_max = 2
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_blacksteel_helm"), SubResource("Entry_blacksteel_cuirass"), SubResource("Entry_blacksteel_gauntlets"), SubResource("Entry_blacksteel_longsword"), SubResource("Entry_royal_insignia"), ExtResource("15_e_k_cuirass"), ExtResource("16_e_hammer")]
+nothing_weight = 1.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("17_keen"), ExtResource("18_honed"), ExtResource("19_heavy_head"), ExtResource("20_balanced"), ExtResource("21_notched"), ExtResource("22_reinforced"), ExtResource("23_boiled"), ExtResource("24_padded"), ExtResource("25_rusted"), ExtResource("26_gravewalker")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.8
+gold_range = Vector2i(25, 60)
+gold_per_depth = 0.25

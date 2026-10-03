@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A void assassin's two blades of void-glass. Quick and shallow from the front; at a back
+; turned to it, they go in deep.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"assassin_knives"
+display_name = "Void-glass Blades"
+damage = 12.0
+kind = 1
+stagger = 12.0
+knockback = 80.0
+windup = 0.18
+active = 0.08
+recovery = 0.3
+reach = 76.0
+arc_degrees = 70.0
+stamina_cost = 8.0
+parryable = true
+blockable = true
+backstab = 2.5

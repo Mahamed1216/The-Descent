@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The drakefang blade's cut: quick, and the edge is hot enough to catch.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"drakefang_light"
+display_name = "Searing Cut"
+damage = 15.0
+kind = 0
+stagger = 15.0
+knockback = 180.0
+windup = 0.16
+active = 0.09
+recovery = 0.24
+reach = 108.0
+arc_degrees = 100.0
+stamina_cost = 12.0
+parryable = true
+blockable = true
+burn = 5.0

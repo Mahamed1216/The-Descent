@@ -35,6 +35,30 @@ var blockable: bool = true
 ## axe family its identity: the design bible has axes break armour and shields.
 var guard_break: float = 1.0
 
+## A dose of poison the blow lays in whatever it lands on, scaled by how much of it got
+## through the guard; see [PoisonMeter].
+var poison: float = 0.0
+
+## How long a blow that lands holds its victim in a web, and how much of its speed the victim
+## keeps meanwhile: a web weaver's bite. Nought seconds for a blow that webs nothing.
+var snare_seconds: float = 0.0
+var snare_keeps: float = 1.0
+
+## How much burning a blow that lands leaves behind, scaled by what got through and by the
+## body's fire resistance: a drake's breath. Nought for a blow that sets nothing alight.
+var burn: float = 0.0
+
+## How long the fire it leaves on the floor burns, in seconds, nought for none.
+var leaves_fire: float = 0.0
+
+## How long a curse it lays on what it lands on lasts, in seconds, nought for none; see
+## [Curse].
+var curse_seconds: float = 0.0
+
+## How much harder it lands from behind, struck at a back turned to it: one for a blow that
+## cares nothing where it lands. A void assassin's knife.
+var backstab: float = 1.0
+
 
 func _init(
 	damage_amount: float = 0.0,
@@ -54,4 +78,11 @@ func duplicate_packet() -> DamagePacket:
 	copy.parryable = parryable
 	copy.blockable = blockable
 	copy.guard_break = guard_break
+	copy.poison = poison
+	copy.snare_seconds = snare_seconds
+	copy.snare_keeps = snare_keeps
+	copy.burn = burn
+	copy.leaves_fire = leaves_fire
+	copy.curse_seconds = curse_seconds
+	copy.backstab = backstab
 	return copy

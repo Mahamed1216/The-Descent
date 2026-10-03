@@ -24,6 +24,9 @@ extends CanvasLayer
 ## Emitted when the screen opens or closes, so audio and the HUD can react.
 signal toggled(open: bool)
 
+## Emitted when something is let go of out of the pack, onto the floor at the delver's feet.
+signal item_dropped(item: ItemInstance)
+
 ## How long something the pack has to say stays on screen, in seconds.
 const MESSAGE_SECONDS: float = 4.0
 
@@ -166,6 +169,29 @@ func act_on_hovered(ask: bool) -> void:
 		Settings.set_belt_slot(index, &"")
 
 
+## Lets go of the item in hand, or the one the pointer is over in the pack, onto the floor:
+## it lies there like any loot, and can be picked up again. Returns it, or null for nothing.
+func drop_item() -> ItemInstance:
+	if _equipment == null:
+		return null
+	var item: ItemInstance = null
+	if _cursor.is_holding():
+		item = _cursor.take_out_of_hand()
+	else:
+		var placement: InventoryGrid.Placement = _hovered_placement()
+		if placement == null or placement.item == null:
+			show_message("Point at something in the pack to drop it.")
+			return null
+		var grid: InventoryGrid = _equipment.get_inventory().get_grid()
+		item = grid.take(grid.index_at(placement.origin))
+	if item == null:
+		return null
+	_notify_equipment()
+	show_message("You drop the %s." % item.get_display_name().to_lower())
+	item_dropped.emit(item)
+	return item
+
+
 ## Puts the kind of draught or rope the pointer is over on belt slot [param index]. False
 ## when the pointer is over nothing that goes on a belt.
 func assign_hovered_to_belt(index: int) -> bool:
@@ -197,6 +223,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_open(false)
 	elif event.is_action_pressed("interact"):
 		act_on_hovered(false)
+	elif event.is_action_pressed("drop_item"):
+		drop_item()
 	elif _is_right_click(event):
 		if _cursor.is_holding():
 			_return_held()
@@ -395,12 +423,13 @@ static func _hint_text() -> String:
 	var first: String = RunHud.key_label(GameSettings.BELT_KEYS[0])
 	var last: String = RunHud.key_label(GameSettings.BELT_KEYS[GameSettings.BELT_SIZE - 1])
 	return (
-		"LMB move   RMB use or wear   %s use   %s-%s belt   %s turn   %s close"
+		"LMB move  RMB use/wear  %s use  %s-%s belt  %s turn  %s drop  %s close"
 		% [
 			RunHud.key_label(&"interact"),
 			first,
 			last,
 			RunHud.key_label(&"rotate_item"),
+			RunHud.key_label(&"drop_item"),
 			RunHud.key_label(&"inventory"),
 		]
 	)

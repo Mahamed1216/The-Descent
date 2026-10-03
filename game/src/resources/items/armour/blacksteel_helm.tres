@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; Blacksteel, from the Black Fortress: better than a knight's plate in every way but the
+; weight and the noise, which are worse.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"blacksteel_helm"
+display_name = "Blacksteel Helm"
+slot = 2
+family = &"blacksteel"
+tier = 3
+grid_size = Vector2i(2, 2)
+weight = 3.6
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.44
+reduction_pierce = 0.4
+reduction_blunt = 0.26
+reduction_stagger = 0.12
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 1.2
+move_multiplier = 0.985
+stamina_multiplier = 1.04

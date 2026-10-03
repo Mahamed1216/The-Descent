@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A spider's venom sac, cut out whole. Poisoners and apothecaries pay alike, and the
+; burst ones are worth nothing.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"venom_sac"
+display_name = "Venom Sac"
+description = "Swollen, purple, and it should not be squeezed."
+family = &"trophy"
+tier = 3
+grid_size = Vector2i(1, 1)
+weight = 0.3
+condition_range = Vector2(1, 1)
+value = 24

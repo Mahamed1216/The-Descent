@@ -47,6 +47,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_settings.closed.connect(queue_redraw)
 	_party.closed.connect(queue_redraw)
+	AudioService.play_ambience(&"")
+	AudioService.play_music(&"music_menu")
 
 
 ## The entry the keys would choose now.
@@ -56,6 +58,7 @@ func get_selected() -> int:
 
 ## Does what [param entry] says: goes to the camp, opens a panel, or quits.
 func choose(entry: int) -> void:
+	AudioService.play(&"ui_back" if entry == Entry.QUIT else &"ui_accept")
 	match entry:
 		Entry.PLAY, Entry.STASH:
 			SceneRouter.goto_hub()
@@ -90,8 +93,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _pressed(event, [&"ui_up", &"move_up"]):
 		_selected = wrapi(_selected - 1, 0, ENTRIES.size())
+		AudioService.play(&"ui_move")
 	elif _pressed(event, [&"ui_down", &"move_down"]):
 		_selected = wrapi(_selected + 1, 0, ENTRIES.size())
+		AudioService.play(&"ui_move")
 	elif _pressed(event, [&"ui_accept", &"interact"]):
 		# Taken before choosing: a choice can leave the menu, and the tree with it, and a
 		# node out of the tree has no viewport to take it with.
@@ -112,6 +117,7 @@ func _gui_input(event: InputEvent) -> void:
 		var over: int = _entry_at(motion.position)
 		if over != -1 and over != _selected:
 			_selected = over
+			AudioService.play(&"ui_move")
 			queue_redraw()
 		return
 	var click: InputEventMouseButton = event as InputEventMouseButton

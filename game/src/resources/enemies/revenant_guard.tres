@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=9 format=3]
+
+; Elite. A guard of the Ancient City in its gilt plate, still at its post: a halberd that
+; reaches further than a sword and bites a guard, and when a delver steps inside it, the
+; haft swung round to throw them back out.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/revenant_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/city_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/revenant_halberd.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/revenant_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/revenant_loot.tres" id="7_loot"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/revenant_sweep.tres" id="8_close"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"revenant_guard"
+voice = &"revenant"
+display_name = "Revenant Guard"
+health = 110.0
+stagger_threshold = 70.0
+stagger_decay = 22.0
+stagger_duration = 0.6
+attack_cooldown = 1.9
+engage_ratio = 0.85
+body_radius = 18.0
+silhouette_height = 64.0
+silhouette_width = 32.0
+body_colour = Color(0.82, 0.68, 0.4, 1)
+eye_colour = Color(1, 0.9, 0.6, 1)
+footstep_loudness = 170.0
+close_attack = ExtResource("8_close")
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

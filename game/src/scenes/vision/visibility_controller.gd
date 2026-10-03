@@ -157,6 +157,27 @@ func set_adapted_dark_sight(radius: float) -> void:
 
 
 ## How far the viewer's adjusted eyes currently see in darkness.
+## Where the viewer sees from, standing at [param at]: there, unless that is inside stone, as
+## it is for a delver climbing a ladder over a wall. Eyes cannot see out of the middle of a
+## wall, and every line from inside one is blocked, which would black out the whole floor; so
+## they see from where they last were outside it until they come out the other side.
+func sight_origin(at: Vector2) -> Vector2:
+	_rebuild_segments()
+	for solid in _solid_list:
+		if solid.has_point(at):
+			return _last_origin if _last_origin.is_finite() else at
+	return at
+
+
+## Whether [param point] is inside a wall or a shut door.
+func is_inside_stone(point: Vector2) -> bool:
+	_rebuild_segments()
+	for solid in _solid_list:
+		if solid.has_point(point):
+			return true
+	return false
+
+
 func get_adapted_dark_sight() -> float:
 	return _adapted_dark_sight
 
@@ -165,7 +186,7 @@ func _process(_delta: float) -> void:
 	if _viewer == null:
 		return
 
-	var origin: Vector2 = _viewer.global_position
+	var origin: Vector2 = sight_origin(_viewer.global_position)
 	_move_personal_glow(origin)
 	var moved: bool = origin.distance_to(_last_origin) >= RECOMPUTE_DISTANCE
 	if not (moved or _field_dirty):

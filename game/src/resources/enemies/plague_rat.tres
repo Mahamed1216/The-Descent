@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Swarm. Never alone: three to a nest, each barely worth a swing and each bite festering.
+; A delver who stands and trades with a pack is poisoned faster than a draught clears it.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/rat_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/warren_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/rat_bite.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/rat_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/rat_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"plague_rat"
+voice = &"rat"
+display_name = "Plague Rat"
+health = 12.0
+stagger_threshold = 10.0
+stagger_decay = 14.0
+stagger_duration = 0.5
+attack_cooldown = 1.1
+engage_ratio = 0.85
+body_radius = 11.0
+silhouette_height = 22.0
+silhouette_width = 34.0
+body_colour = Color(0.36, 0.3, 0.26, 1)
+eye_colour = Color(0.85, 0.25, 0.2, 1)
+footstep_loudness = 90.0
+pack_size = 3
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

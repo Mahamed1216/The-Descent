@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Flesh, fur and nothing else. It lives in the sickness and takes none of it.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 1.0
+pierce = 1.0
+blunt = 1.0
+stagger = 1.2
+poison = 0.0

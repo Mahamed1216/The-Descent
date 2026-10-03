@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A hank of abyss silk, stronger than rope. Weavers above pay for it by the hank.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"spider_silk"
+display_name = "Spider Silk"
+description = "Pale, fine, and it will not cut."
+family = &"trophy"
+tier = 3
+grid_size = Vector2i(1, 1)
+weight = 0.1
+condition_range = Vector2(1, 1)
+value = 9

@@ -42,7 +42,25 @@ const DARK_SIGHT_ENERGY: float = 0.7
 const DARK_SIGHT_HEIGHT: float = 2.4
 
 ## Things that lie flat on the floor rather than standing up from it.
-const LYING: Array[String] = ["GroundItem", "GoldPile", "Trap", "DungeonKey"]
+const LYING: Array[String] = [
+	"GroundItem",
+	"GoldPile",
+	"Trap",
+	"DungeonKey",
+	"GasVent",
+	"PoisonCloud",
+	"WebSnare",
+	"Bolt",
+	"Caltrops",
+	"FlameJet",
+	"FirePatch",
+	"ClimbEnd",
+	"Rift",
+	"Gloom",
+	"CurseSigil",
+	"Inscription",
+	"AlarmGlyph"
+]
 
 ## The global shader values the cutaway reads. Declared in `project.godot`.
 const CAMERA_PARAMETER: StringName = &"view_camera_position"
@@ -105,6 +123,8 @@ static func find(node: Node) -> WorldView:
 ## little over half its height. Anything else is drawn as tall as its silhouette.
 static func drawn_height(context: Node, id: StringName, silhouette: float) -> float:
 	var height: float = CharacterModels.height_of(id)
+	if height <= 0.0:
+		height = CreatureModels.height_of(id)
 	if height <= 0.0 or find(context) == null:
 		return silhouette
 	return height * cos(ViewCamera.pitch()) * WorldSpace.PIXELS_PER_METRE

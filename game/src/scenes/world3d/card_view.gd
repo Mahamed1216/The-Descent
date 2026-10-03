@@ -113,6 +113,9 @@ var _hung_on: Array = []
 var _character: CharacterView = null
 var _sheet: AnimatedSprite2D = null
 
+## The thing's body drawn as a creature built in code, when it is one; see [CreatureView].
+var _creature: CreatureView = null
+
 ## Whether the light in the extraction gate's arch is drawn this sync: the gate stands open.
 var _veiled: bool = false
 
@@ -246,7 +249,7 @@ func _draw_character(feet: Vector3) -> bool:
 	if not CharacterModels.has_model(id):
 		if _character != null:
 			_character.visible = false
-		return false
+		return _draw_creature(feet)
 	if _character == null or _character.get_id() != id:
 		if _character != null:
 			_character.queue_free()
@@ -268,11 +271,50 @@ func _draw_character(feet: Vector3) -> bool:
 	return true
 
 
+## Draws the thing's body as a creature built in code when one of its pictures names one
+## ([CreatureModels]), standing at [param feet]. Whether it is drawn as one.
+##
+## The picture names it, and leaves its body undrawn, only while the 3D view is drawing the
+## floor; see `enemy_visual.gd`. What else it draws, a health bar, is still drawn as a card.
+func _draw_creature(feet: Vector3) -> bool:
+	var drawn: CanvasItem = null
+	for canvas in _canvases:
+		if (
+			is_instance_valid(canvas)
+			and canvas.is_visible_in_tree()
+			and CreatureModels.has_model(canvas.get_meta(CharacterArt.CHARACTER, &""))
+		):
+			drawn = canvas
+			break
+	if drawn == null:
+		if _creature != null:
+			_creature.visible = false
+		return false
+	var id: StringName = drawn.get_meta(CharacterArt.CHARACTER)
+	if _creature == null or _creature.get_id() != id:
+		if _creature != null:
+			_creature.queue_free()
+		_creature = CreatureView.new()
+		add_child(_creature)
+		_creature.show_as(id)
+	_creature.update(
+		get_process_delta_time(),
+		_actor,
+		drawn.get_meta(CharacterArt.POSE, &"idle"),
+		feet,
+		_tint_of(drawn),
+		_masking == Masking.AT_ANCHOR
+	)
+	return true
+
+
 ## Whether [param layer] is something a model draws for itself: what its hands hold, and the
 ## fingers the 2D world draws back over a torch's handle, cut from the sheet.
 func _held_by_model(layer: CardRecord.Layer) -> bool:
 	if HeldModels.KINDS.has(painted_kind(layer)):
 		return true
+	if _sheet == null:
+		return false
 	var frame: Texture2D = null
 	if _sheet.sprite_frames != null and _sheet.sprite_frames.has_animation(_sheet.animation):
 		frame = _sheet.sprite_frames.get_frame_texture(_sheet.animation, _sheet.frame)
@@ -435,8 +477,15 @@ func _show_model(index: int, kind: StringName, layer: CardRecord.Layer, place: T
 		node.mesh = model.mesh
 		node.remove_meta(&"burning")
 		for surface in model.finishes.size():
+			var finish: StringName = model.finishes[surface]
+			var tinted: Color = model.tints[surface]
 			node.set_surface_override_material(
-				surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface])
+				surface,
+				(
+					WorldMaterials.see_through(finish, tinted, model.opacity)
+					if model.opacity < 1.0
+					else WorldMaterials.prop(finish, tinted)
+				)
 			)
 	node.visible = true
 	if not model.embers.is_empty():
@@ -467,7 +516,11 @@ func _show_model(index: int, kind: StringName, layer: CardRecord.Layer, place: T
 	elif model.lying:
 		# Its picture lies flat over the floor it covers, and the model lies on the middle of it.
 		var middle: Vector2 = _actor.global_position + (from + to) * 0.5
-		stands = Transform3D(mirror, WorldSpace.to_view(middle, float(ground.call(middle))))
+		var spread: Basis = mirror
+		if model.fits > 0.0:
+			# As wide as the picture: a cloud or a fire drawn as far as it spreads.
+			spread = mirror.scaled(Vector3.ONE * absf(to.x - from.x) / model.fits)
+		stands = Transform3D(spread, WorldSpace.to_view(middle, float(ground.call(middle))))
 	else:
 		var foot: Vector2 = _actor.global_position + Vector2((from.x + to.x) * 0.5, 0.0)
 		var lift: float = WorldSpace.metres(maxf(0.0, -maxf(from.y, to.y)))
@@ -703,7 +756,7 @@ static func is_fire(layer: CardRecord.Layer) -> bool:
 	if layer.texture != FixtureArt.texture():
 		return false
 	if _fire.is_empty():
-		for kind: StringName in [&"brazier_flame", &"sconce_flame"]:
+		for kind: StringName in [&"brazier_flame", &"sconce_flame", &"jet_flame"]:
 			_fire.append(Rect2(FixturePainter.region_of(kind)))
 	return _fire.has(layer.region)
 

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The Ancient City's keepers see well in their own light and little in the dark, and hear
+; very well: their halls were built to carry a sound, and their wards ring through them.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 560.0
+fov_degrees = 130.0
+dark_sight_range = 130.0
+hearing_sensitivity = 1.4
+hearing_wall_penalty = 280.0
+awareness_gain = 3.4
+awareness_decay = 0.5
+hearing_awareness = 0.6
+memory_seconds = 8.0

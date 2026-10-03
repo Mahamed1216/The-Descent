@@ -33,6 +33,11 @@ extends ItemDefinition
 ## bible has them breaking armour, shields and doors.
 @export var guard_break_range: Vector2 = Vector2(1.0, 1.0)
 
+## How far the light it gives off reaches while it is held, in pixels: a blade of the Ancient
+## City that burns with its own light. Nought for a weapon that gives none. Light that is held
+## cannot be put out: it lights the way, and it shows the bearer to everything.
+@export_range(0.0, 600.0, 1.0) var gives_light: float = 0.0
+
 
 ## The swing earned by holding the button for [param held_seconds].
 func swing_for(held_seconds: float) -> AttackDefinition:

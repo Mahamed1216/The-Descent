@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The blacksteel longsword's cut: heavier than an iron sword's and a touch slower, and
+; it bites deeper.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"blacksteel_light"
+display_name = "Cut"
+damage = 17.0
+kind = 0
+stagger = 18.0
+knockback = 200.0
+windup = 0.2
+active = 0.1
+recovery = 0.26
+reach = 120.0
+arc_degrees = 100.0
+stamina_cost = 15.0
+parryable = true
+blockable = true

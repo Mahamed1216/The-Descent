@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Opportunist. It does not want you dead, it wants your purse: every blow that lands cuts
+; gold from it, and then it runs. Chase it down and it drops everything it took.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/thief_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/warren_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/thief_knife.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/thief_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/thief_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"warren_thief"
+voice = &"human"
+display_name = "Warren Thief"
+health = 34.0
+stagger_threshold = 28.0
+stagger_decay = 20.0
+stagger_duration = 0.55
+attack_cooldown = 1.2
+engage_ratio = 0.8
+body_radius = 16.0
+silhouette_height = 50.0
+silhouette_width = 28.0
+body_colour = Color(0.34, 0.32, 0.26, 1)
+eye_colour = Color(0.9, 0.8, 0.45, 1)
+footstep_loudness = 140.0
+steals_gold = 15
+flee_seconds = 4.0
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

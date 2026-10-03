@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=12 format=3]
+
+; A rampart across a hall of the fortress: a line of barricades from wall to wall with two
+; gaps in it, crossbowmen behind and a brazier lit to shoot by. A barricade stops a body
+; and not a bolt, so the line shoots over itself: this is the fortress's arrow slit. Get
+; through a gap, round the end through the dark, or put out the light.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/barricade.tres" id="3_barricade"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="4_banner"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="5_crate"]
+
+[sub_resource type="Resource" id="Prop_line_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barricade")
+position = Vector2(160, 416)
+
+[sub_resource type="Resource" id="Prop_line_middle"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barricade")
+position = Vector2(384, 416)
+
+[sub_resource type="Resource" id="Prop_line_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barricade")
+position = Vector2(608, 416)
+flip = true
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(256, 128)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(512, 128)
+flip = true
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_crate")
+position = Vector2(640, 488)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"fortress_rampart"
+display_name = "Rampart"
+purpose = 2
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 2.5
+interior_walls = [Rect2(64, 64, 64, 64), Rect2(192, 64, 128, 64), Rect2(448, 64, 128, 64), Rect2(640, 64, 64, 64)]
+enemy_spawns = [Vector2(256, 224), Vector2(512, 224), Vector2(384, 480)]
+hazard_points = [Vector2(272, 400)]
+loot_points = [Vector2(160, 192), Vector2(608, 192), Vector2(160, 448)]
+light_points = [Vector2(384, 192)]
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_line_west"), SubResource("Prop_line_middle"), SubResource("Prop_line_east"), SubResource("Prop_banner_west"), SubResource("Prop_banner_east"), SubResource("Prop_crate")]
+decal_density = 0.08

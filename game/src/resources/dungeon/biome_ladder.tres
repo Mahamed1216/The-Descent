@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BiomeLadder" load_steps=9 format=3]
+
+; The bands of floors the design bible gives the descent, shallowest first. A biome
+; goes on below its last floor until a deeper one is added here.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/biome_ladder.gd" id="1_ladder"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/forgotten_catacombs.tres" id="2_catacombs"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/plague_warrens.tres" id="3_warrens"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/black_fortress.tres" id="5_fortress"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/spider_abyss.tres" id="4_abyss"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/dragon_crypt.tres" id="6_crypt"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/the_void.tres" id="7_void"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/ancient_city.tres" id="8_city"]
+
+[resource]
+script = ExtResource("1_ladder")
+biomes = [ExtResource("2_catacombs"), ExtResource("3_warrens"), ExtResource("5_fortress"), ExtResource("4_abyss"), ExtResource("6_crypt"), ExtResource("7_void"), ExtResource("8_city")]

@@ -58,6 +58,10 @@ var policies: Array[InsurancePolicy] = []
 ## strange game where it did.
 var installed_organ: ItemInstance = null
 
+## Everything ever learned and brought out alive: the inscriptions of the Ancient City, by id.
+## The chronicle of the world beneath; see [LoreBook].
+var discoveries: Array[StringName] = []
+
 ## Run ids already settled. A second settlement of the same run is refused, so
 ## a duplicate extraction cannot duplicate items however it is triggered.
 var _settled_runs: Dictionary = {}
@@ -84,6 +88,9 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)
 	gold += maxi(0, result.gold_to_stash)
+	for discovery in result.discoveries:
+		if not discoveries.has(discovery):
+			discoveries.append(discovery)
 
 	# A settled run moves no currency. Extraction used to pay out here, and
 	# decision 0013 took that away: the token is hard capped, and at a thousand
@@ -182,6 +189,7 @@ func to_dictionary() -> Dictionary:
 		"policies": saved_policies,
 		"settled_runs": _settled_runs.keys(),
 		"installed_organ": {} if installed_organ == null else installed_organ.to_dictionary(),
+		"discoveries": discoveries.map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -208,6 +216,13 @@ func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 	# removal is a content change rather than a player action.
 	var organ: Dictionary = data.get("installed_organ", {})
 	installed_organ = null if organ.is_empty() else ItemInstance.from_dictionary(organ, catalogue)
+
+	# Absent from every save written before the Ancient City, when nothing had been learned.
+	discoveries = []
+	for discovery: Variant in data.get("discoveries", []):
+		var id: StringName = StringName(str(discovery))
+		if not discoveries.has(id):
+			discoveries.append(id)
 
 	changed.emit()
 

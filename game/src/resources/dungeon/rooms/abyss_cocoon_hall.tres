@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=15 format=3]
+
+; A hall the spiders have made a larder of: two pillars of the old stone still standing,
+; webs thick in the corners, and the cocoons of whatever they caught laid along the walls
+; to keep. Unlit. Something always comes back to a larder.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/web_strand.tres" id="3_web_strand"]
+[ext_resource type="Resource" path="res://src/resources/props/web_corner.tres" id="4_web_corner"]
+[ext_resource type="Resource" path="res://src/resources/props/cocoon.tres" id="5_cocoon"]
+[ext_resource type="Resource" path="res://src/resources/props/egg_cluster.tres" id="6_egg_cluster"]
+
+[sub_resource type="Resource" id="Prop_strand_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_web_strand")
+position = Vector2(160, 64)
+
+[sub_resource type="Resource" id="Prop_strand_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_web_strand")
+position = Vector2(608, 64)
+
+[sub_resource type="Resource" id="Prop_web_nw"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_web_corner")
+position = Vector2(112, 112)
+
+[sub_resource type="Resource" id="Prop_web_ne"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_web_corner")
+position = Vector2(656, 112)
+flip = true
+
+[sub_resource type="Resource" id="Prop_cocoon_w"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_cocoon")
+position = Vector2(112, 288)
+
+[sub_resource type="Resource" id="Prop_cocoon_e"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_cocoon")
+position = Vector2(656, 288)
+flip = true
+
+[sub_resource type="Resource" id="Prop_cocoon_s"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_cocoon")
+position = Vector2(256, 480)
+
+[sub_resource type="Resource" id="Prop_eggs"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_egg_cluster")
+position = Vector2(512, 480)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"abyss_cocoon_hall"
+display_name = "Cocoon Hall"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = [Rect2(224, 224, 64, 128), Rect2(480, 224, 64, 128)]
+enemy_spawns = [Vector2(384, 176), Vector2(384, 400), Vector2(160, 400)]
+hazard_points = [Vector2(384, 288), Vector2(608, 400)]
+loot_points = [Vector2(656, 448), Vector2(112, 448), Vector2(384, 112)]
+light_points = []
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_strand_west"), SubResource("Prop_strand_east"), SubResource("Prop_web_nw"), SubResource("Prop_web_ne"), SubResource("Prop_cocoon_w"), SubResource("Prop_cocoon_e"), SubResource("Prop_cocoon_s"), SubResource("Prop_eggs")]
+decal_density = 0.06

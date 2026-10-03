@@ -9,8 +9,8 @@
 ; anything else. The floor runs with slime rather than blood, and the slime runs
 ; towards the drains.
 ;
-; Registered to the Plague Warrens, which no floor uses yet: those floors need
-; their own creatures first. See `plague_warrens.tres`.
+; One of the Plague Warrens' own rooms, with the rat nest and the sewer. See
+; `plague_warrens.tres`.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]

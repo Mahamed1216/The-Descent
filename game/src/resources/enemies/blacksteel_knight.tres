@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Brute. Slow, armoured in blacksteel that blades barely mark, with a maul that breaks a
+; guard. Bring a hammer, or do not bring yourself.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/knight_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/fortress_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/knight_maul.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/knight_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/knight_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"blacksteel_knight"
+voice = &"soldier"
+display_name = "Blacksteel Knight"
+health = 150.0
+stagger_threshold = 95.0
+stagger_decay = 30.0
+stagger_duration = 0.7
+attack_cooldown = 2.2
+engage_ratio = 0.8
+body_radius = 24.0
+silhouette_height = 72.0
+silhouette_width = 44.0
+body_colour = Color(0.3, 0.31, 0.37, 1)
+eye_colour = Color(0.95, 0.4, 0.2, 1)
+footstep_loudness = 420.0
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

@@ -9,6 +9,9 @@ extends ItemDefinition
 ## How much of the drinker's whole health one draught restores, from 0 to 1.
 @export_range(0.0, 1.0, 0.01) var heal_ratio: float = 0.75
 
+## Whether it lifts a curse as well: blessed water does, and no healing draught.
+@export var lifts_curse: bool = false
+
 
 func is_wearable() -> bool:
 	return false

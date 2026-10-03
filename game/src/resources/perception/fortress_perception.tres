@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The living, and soldiers: they watch a long way in good light and keep a fortress's
+; braziers burning because they see poorly without them.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 640.0
+fov_degrees = 140.0
+dark_sight_range = 110.0
+hearing_sensitivity = 1.0
+hearing_wall_penalty = 360.0
+awareness_gain = 3.2
+awareness_decay = 0.5
+hearing_awareness = 0.45
+memory_seconds = 8.0

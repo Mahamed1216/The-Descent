@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; Dragonscale, from the Dragon Crypt: elite armour, nearly as protective as blacksteel at
+; a fraction of the weight, and fire hardly touches it.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"dragonscale_greaves"
+display_name = "Dragonscale Greaves"
+slot = 5
+family = &"dragonscale"
+set_id = &"dragonscale"
+tier = 4
+grid_size = Vector2i(2, 2)
+weight = 3.4
+condition_range = Vector2(0.5, 1)
+reduction_slash = 0.36
+reduction_pierce = 0.32
+reduction_blunt = 0.26
+reduction_stagger = 0.12
+reduction_fire = 0.7
+protection_scale_range = Vector2(0.85, 1.2)
+noise_multiplier = 1.08
+move_multiplier = 0.985
+stamina_multiplier = 1.03

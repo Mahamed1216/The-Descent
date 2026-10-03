@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The voidglass dagger's quick cut: little from the front, and much at a back.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"voidglass_light"
+display_name = "Cut"
+damage = 11.0
+kind = 1
+stagger = 10.0
+knockback = 120.0
+windup = 0.1
+active = 0.08
+recovery = 0.2
+reach = 92.0
+arc_degrees = 90.0
+stamina_cost = 9.0
+parryable = true
+blockable = true
+backstab = 2.5

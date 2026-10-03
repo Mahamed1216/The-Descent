@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/interactables/rift.gd" id="1_rift"]
+[ext_resource type="Script" path="res://src/scenes/vision/concealable.gd" id="2_concealable"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_rift"]
+radius = 24.0
+
+[node name="Rift" type="Area2D"]
+z_index = -9
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_rift")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_rift")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Concealable" type="Node2D" parent="."]
+script = ExtResource("2_concealable")
+sample_radius = 24.0
+sample_ring_points = 4

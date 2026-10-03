@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=9 format=3]
+
+; A gatehouse passage, north to south: two blocks of masonry pinch it to a killing ground
+; between them, barricades stand across the ends, and caltrops are strewn where a body has
+; to step. Allows only north and south with exactly two doors, so it is only ever a
+; passage. A crossbowman at the far end of it has the whole length of it to shoot down.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/barricade.tres" id="3_barricade"]
+[ext_resource type="Resource" path="res://src/resources/props/banner.tres" id="4_banner"]
+
+[sub_resource type="Resource" id="Prop_barricade_north"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barricade")
+position = Vector2(176, 152)
+
+[sub_resource type="Resource" id="Prop_barricade_south"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_barricade")
+position = Vector2(592, 472)
+flip = true
+
+[sub_resource type="Resource" id="Prop_banner_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(176, 384)
+
+[sub_resource type="Resource" id="Prop_banner_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_banner")
+position = Vector2(592, 384)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"fortress_gatehouse"
+display_name = "Gatehouse"
+purpose = 1
+allowed_doors = 5
+min_doors = 2
+max_doors = 2
+weight = 2.5
+interior_walls = [Rect2(64, 192, 224, 192), Rect2(480, 192, 224, 192)]
+enemy_spawns = [Vector2(384, 128), Vector2(384, 448)]
+hazard_points = [Vector2(384, 288)]
+loot_points = [Vector2(608, 112), Vector2(160, 448)]
+light_points = []
+sconce_points = [Vector2(304, 240), Vector2(464, 336)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_barricade_north"), SubResource("Prop_barricade_south"), SubResource("Prop_banner_west"), SubResource("Prop_banner_east")]
+decal_density = 0.12
+climbs = Array[Vector4]([Vector4(272, 128, 272, 440)])
+climb_kind = &"ladder"

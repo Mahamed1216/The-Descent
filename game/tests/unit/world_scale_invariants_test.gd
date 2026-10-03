@@ -36,10 +36,15 @@ func _player_body_radius() -> float:
 	return _radius(_player, "Body")
 
 
+## Every creature a floor can be peopled with: the catacombs' roster and every biome's.
 func _enemy_definitions() -> Array[EnemyDefinition]:
 	var definitions: Array[EnemyDefinition] = []
 	for path in FloorBuilder.ENEMY_ROSTER:
 		definitions.append(load(path) as EnemyDefinition)
+	for biome in BiomeLadder.load_default().biomes:
+		for creature in biome.creatures:
+			if not definitions.has(creature):
+				definitions.append(creature)
 	return definitions
 
 
@@ -82,7 +87,16 @@ func test_the_players_attack_sensor_reaches_every_weapon() -> void:
 func test_a_creatures_attack_sensor_reaches_its_attack() -> void:
 	var sensor: float = _radius(_enemy, "AttackSensor/AttackShape")
 	for definition in _enemy_definitions():
-		assert_float(sensor).is_greater_equal(definition.attack.reach + HitResolver.BODY_RADIUS)
+		# A loosed attack lands where its bolt does, not on what the sensor holds.
+		if definition.attack.is_loosed():
+			continue
+		# A creature whose blow reaches further is given a wider sensor as it is made.
+		var given: float = maxf(sensor, Enemy.sensor_reach(definition))
+		(
+			assert_float(given)
+			. override_failure_message("%s reaches past its sensor" % definition.id)
+			. is_greater_equal(definition.attack.reach + HitResolver.BODY_RADIUS)
+		)
 
 
 # --- Light and sight ------------------------------------------------------------

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; A named unique of the Ancient City: the crown its last king wore, found on a revenant who had
+; guarded it since. One of a kind, always whole, never with a random affix. Little protection,
+; and very light: a crown is not a helm. The city's guards still know it: they hear its wearer
+; less. See decision 0032.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"crown_of_the_last_king"
+display_name = "Crown of the Last King"
+description = "Gold gone dark, set with one red stone. It fits as if it had been waiting."
+slot = 2
+family = &"crown"
+tier = 6
+grid_size = Vector2i(2, 2)
+weight = 0.8
+condition_range = Vector2(1, 1)
+unique = true
+reduction_slash = 0.18
+reduction_pierce = 0.16
+reduction_blunt = 0.12
+reduction_stagger = 0.06
+protection_scale_range = Vector2(1, 1)
+noise_multiplier = 0.82
+move_multiplier = 1.0
+stamina_multiplier = 0.94

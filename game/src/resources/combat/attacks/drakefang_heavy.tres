@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Both hands on the drakefang: an overhead that leaves what it lands on burning.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"drakefang_heavy"
+display_name = "Immolate"
+damage = 30.0
+kind = 0
+stagger = 44.0
+knockback = 440.0
+windup = 0.4
+active = 0.12
+recovery = 0.42
+reach = 128.0
+arc_degrees = 85.0
+stamina_cost = 26.0
+parryable = true
+blockable = true
+burn = 12.0

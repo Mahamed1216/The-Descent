@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Shooter. It keeps its distance and shoots from it; a long aim is the warning. Close with
+; it through the dark, or put a wall or a shut door between you.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/crossbowman_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/fortress_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/crossbow_bolt.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/crossbowman_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/crossbowman_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"fortress_crossbowman"
+voice = &"soldier"
+display_name = "Fortress Crossbowman"
+health = 34.0
+stagger_threshold = 26.0
+stagger_decay = 20.0
+stagger_duration = 0.55
+attack_cooldown = 2.6
+engage_ratio = 0.95
+body_radius = 17.0
+silhouette_height = 58.0
+silhouette_width = 30.0
+body_colour = Color(0.5, 0.42, 0.34, 1)
+eye_colour = Color(0.9, 0.8, 0.5, 1)
+footstep_loudness = 220.0
+keep_distance = 220.0
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

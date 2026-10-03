@@ -150,6 +150,10 @@ func update(
 	visible = true
 	if actor != null and actor.has_method(&"get_facing_vector"):
 		_turn(actor.call(&"get_facing_vector"), delta)
+	# Up a ladder, over the wall it crosses.
+	var raised: Variant = null if actor == null else actor.get(&"climb_height")
+	if raised is float and raised > 0.0:
+		feet += Vector3(0.0, raised, 0.0)
 	global_transform = Transform3D(
 		Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * CharacterModels.SCALE), feet
 	)

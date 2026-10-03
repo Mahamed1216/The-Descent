@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="OrganItem" load_steps=2 format=3]
+
+; The design bible's own example, and an ancient organ of the Void: a brain that hears the
+; minds round it. With it installed, the eyes of every creature nearby are sensed through walls
+; and the dark, noticing or not. But a mind open to everything is open to harm: every blow
+; lands harder.
+
+[ext_resource type="Script" path="res://src/domain/organs/organ_item.gd" id="1_organ"]
+
+[resource]
+script = ExtResource("1_organ")
+id = &"oracle_brain"
+display_name = "Oracle Brain"
+description = "Grey, folded, and faintly warm. It seems to listen."
+slot = 8
+family = &"organ"
+tier = 5
+grid_size = Vector2i(2, 2)
+weight = 1.0
+condition_range = Vector2(1, 1)
+senses_creatures = 320.0
+damage_taken = 1.25
+surgery_cost = 500
+removal_cost = 160
+tradeoff = "Senses the eyes of creatures through walls. Every blow lands harder."

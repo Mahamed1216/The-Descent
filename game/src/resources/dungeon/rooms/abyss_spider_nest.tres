@@ -11,8 +11,8 @@
 ; room this open would have nowhere dark left to stand if it did: every part of it
 ; a body can stand on is within one brazier's reach of the middle.
 ;
-; Registered to the Spider Abyss, which no floor uses yet: those floors need their
-; own creatures first. See `spider_abyss.tres`.
+; One of the Spider Abyss's own rooms, with the cocoon hall and the web chasm. See
+; `spider_abyss.tres`.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
 [ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
@@ -89,3 +89,5 @@ light_points = []
 focal_point = Vector2(384, 288)
 prop_points = [SubResource("Prop_eggs_platform"), SubResource("Prop_eggs_north"), SubResource("Prop_cocoon_west"), SubResource("Prop_cocoon_east"), SubResource("Prop_web_north_west"), SubResource("Prop_web_north_east"), SubResource("Prop_strand_west"), SubResource("Prop_strand_east"), SubResource("Prop_chain")]
 decal_density = 0.05
+climbs = Array[Vector4]([Vector4(384, 120, 640, 288)])
+climb_kind = &"web"

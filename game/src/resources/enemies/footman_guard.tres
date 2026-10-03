@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BlockProfile" load_steps=2 format=3]
+
+; A tower shield. It takes most of a blow and most of a breath of stamina with it; the way
+; through is round it, or to break it.
+
+[ext_resource type="Script" path="res://src/domain/combat/block_profile.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+parry_window = 0.0
+parry_recovery = 0.0
+parry_cooldown = 0.0
+arc_degrees = 120.0
+damage_reduction = 0.72
+stamina_per_damage = 1.0
+parry_stagger = 0.0
+guard_break_stagger = 60.0

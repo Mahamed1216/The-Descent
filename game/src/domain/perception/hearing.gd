@@ -25,5 +25,9 @@ static func is_audible(
 ) -> bool:
 	if event.loudness <= 0.0:
 		return false
+	# Out of reach even through open air: no wall can make it louder, so the walls are never
+	# looked at. A floor of creatures each hearing every step made this the costly part.
+	if listener.distance_to(event.position) > event.loudness * profile.hearing_sensitivity:
+		return false
 	var reach: float = effective_loudness(listener, event, profile, segments)
 	return listener.distance_to(event.position) <= reach

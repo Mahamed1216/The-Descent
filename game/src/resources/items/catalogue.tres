@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=51 format=3]
+[gd_resource type="Resource" script_class="ItemCatalogue" load_steps=77 format=3]
 
 ; Every item and affix that ships, in one place. A save stores ids rather
 ; than resolved values, so this is what turns a saved stash back into
@@ -6,6 +6,32 @@
 
 [ext_resource type="Script" path="res://src/domain/items/item_catalogue.gd" id="1_catalogue"]
 [ext_resource type="Resource" path="res://src/resources/items/weapons/iron_sword.tres" id="2_iron_sword"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/antidote.tres" id="60_antidote"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/plague_mask.tres" id="61_plague_mask"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/rat_tail.tres" id="62_rat_tail"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/carrier_bile.tres" id="63_carrier_bile"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/spider_silk.tres" id="64_spider_silk"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/venom_sac.tres" id="65_venom_sac"]
+[ext_resource type="Resource" path="res://src/resources/items/organs/spider_spine.tres" id="66_spider_spine"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_helm.tres" id="67_bs_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_cuirass.tres" id="68_bs_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_gauntlets.tres" id="69_bs_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/blacksteel_longsword.tres" id="70_bs_longsword"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/royal_insignia.tres" id="71_insignia"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_helm.tres" id="72_ds_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_cuirass.tres" id="73_ds_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_gauntlets.tres" id="74_ds_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_greaves.tres" id="75_ds_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/drakefang_blade.tres" id="76_drakefang"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/dragon_scale.tres" id="77_dragon_scale"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/blessed_water.tres" id="78_blessed_water"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/void_shard.tres" id="79_void_shard"]
+[ext_resource type="Resource" path="res://src/resources/items/organs/oracle_brain.tres" id="80_oracle_brain"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/voidglass_dagger.tres" id="81_voidglass"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/gilded_idol.tres" id="82_gilded_idol"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/crown_of_the_last_king.tres" id="83_crown"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/sunblade.tres" id="84_sunblade"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/lamp_of_the_ancients.tres" id="85_lamp"]
 [ext_resource type="Resource" path="res://src/resources/items/weapons/bone_dagger.tres" id="3_bone_dagger"]
 [ext_resource type="Resource" path="res://src/resources/items/weapons/rusted_axe.tres" id="4_rusted_axe"]
 [ext_resource type="Resource" path="res://src/resources/items/weapons/iron_hammer.tres" id="5_iron_hammer"]
@@ -57,5 +83,5 @@
 
 [resource]
 script = ExtResource("1_catalogue")
-definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("40_archer_hood"), ExtResource("41_archer_jerkin"), ExtResource("42_archer_bracers"), ExtResource("43_archer_leggings"), ExtResource("44_archer_boots"), ExtResource("45_archer_cloak"), ExtResource("18_pallbearers_cord"), ExtResource("33_torch"), ExtResource("34_lantern"), ExtResource("35_seal"), ExtResource("36_eye"), ExtResource("50_buckler"), ExtResource("51_grave_shield"), ExtResource("52_knucklebones"), ExtResource("53_rattler_skull"), ExtResource("54_hulk_jawbone"), ExtResource("55_draught"), ExtResource("56_skeleton_key"), ExtResource("57_rope")]
+definitions = [ExtResource("2_iron_sword"), ExtResource("3_bone_dagger"), ExtResource("4_rusted_axe"), ExtResource("5_iron_hammer"), ExtResource("6_knight_helm"), ExtResource("7_knight_cuirass"), ExtResource("8_knight_gauntlets"), ExtResource("9_knight_greaves"), ExtResource("10_knight_sabatons"), ExtResource("11_knight_mantle"), ExtResource("12_assassin_hood"), ExtResource("13_assassin_jerkin"), ExtResource("14_assassin_wraps"), ExtResource("15_assassin_leggings"), ExtResource("16_assassin_boots"), ExtResource("17_assassin_cloak"), ExtResource("40_archer_hood"), ExtResource("41_archer_jerkin"), ExtResource("42_archer_bracers"), ExtResource("43_archer_leggings"), ExtResource("44_archer_boots"), ExtResource("45_archer_cloak"), ExtResource("18_pallbearers_cord"), ExtResource("33_torch"), ExtResource("34_lantern"), ExtResource("35_seal"), ExtResource("36_eye"), ExtResource("50_buckler"), ExtResource("51_grave_shield"), ExtResource("52_knucklebones"), ExtResource("53_rattler_skull"), ExtResource("54_hulk_jawbone"), ExtResource("55_draught"), ExtResource("56_skeleton_key"), ExtResource("57_rope"), ExtResource("60_antidote"), ExtResource("61_plague_mask"), ExtResource("62_rat_tail"), ExtResource("63_carrier_bile"), ExtResource("64_spider_silk"), ExtResource("65_venom_sac"), ExtResource("66_spider_spine"), ExtResource("67_bs_helm"), ExtResource("68_bs_cuirass"), ExtResource("69_bs_gauntlets"), ExtResource("70_bs_longsword"), ExtResource("71_insignia"), ExtResource("72_ds_helm"), ExtResource("73_ds_cuirass"), ExtResource("74_ds_gauntlets"), ExtResource("75_ds_greaves"), ExtResource("76_drakefang"), ExtResource("77_dragon_scale"), ExtResource("78_blessed_water"), ExtResource("79_void_shard"), ExtResource("80_oracle_brain"), ExtResource("81_voidglass"), ExtResource("82_gilded_idol"), ExtResource("83_crown"), ExtResource("84_sunblade"), ExtResource("85_lamp")]
 affixes = [ExtResource("19_keen"), ExtResource("20_honed"), ExtResource("21_heavy_head"), ExtResource("22_balanced"), ExtResource("23_wrapped"), ExtResource("24_notched"), ExtResource("25_silent_edge"), ExtResource("26_bellringer"), ExtResource("27_reinforced"), ExtResource("28_boiled"), ExtResource("29_padded"), ExtResource("30_rusted"), ExtResource("31_featherlight"), ExtResource("32_gravewalker")]

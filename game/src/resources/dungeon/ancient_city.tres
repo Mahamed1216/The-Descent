@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=16 format=3]
+
+; Floor 19 onwards, the design bible's Ancient City: unique items, hidden history and ancient
+; guardians. Its own rooms are its sunken gate, the archive, the plaza of kings and the
+; colonnade; the catacombs lend it their extraction chamber, hall and flooded gallery. More of
+; it is lit than anywhere since the catacombs, by its keepers' lamps; the rest is as dark as
+; anywhere. Its floors are warded, its statues are not all statues, and its inscriptions tell
+; how it ended. See decision 0032.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/city_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/city_archive.tres" id="3_archive"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="4_hall"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/city_colonnade.tres" id="5_colonnade"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/city_plaza.tres" id="7_plaza"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
+[ext_resource type="Resource" path="res://src/resources/enemies/ancient_sentinel.tres" id="9_sentinel"]
+[ext_resource type="Resource" path="res://src/resources/enemies/lamplighter.tres" id="10_lamplighter"]
+[ext_resource type="Resource" path="res://src/resources/enemies/revenant_guard.tres" id="11_revenant"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/alarm_glyph.tscn" id="12_glyph"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/trap.tscn" id="13_spikes"]
+
+[resource]
+script = ExtResource("1_config")
+room_templates = [ExtResource("2_entrance"), ExtResource("3_archive"), ExtResource("7_plaza"), ExtResource("4_hall"), ExtResource("5_colonnade"), ExtResource("8_gallery"), ExtResource("6_extraction")]
+cell_size = Vector2i(768, 576)
+tile_size = 32
+wall_thickness = 64
+door_width = 128
+room_count = 48
+branch_chance = 0.28
+extra_connections = 12
+min_route_length = 8
+locked_door_count = 5
+trap_count = 14
+enemy_count = 32
+container_count = 24
+gold_pile_count = 14
+gold_pile_range = Vector2i(24, 64)
+gold_pile_per_depth = 0.25
+lit_room_chance = 0.3
+sparse_room_chance = 0.2
+corridor_sconce_chance = 0.35
+light_radius = 328.0
+sconce_radius = 232.0
+min_dark_patch_area = 4096.0
+max_attempts = 24
+biome_name = "The Ancient City"
+ambience = &"ambience_city"
+first_floor = 19
+creatures = [ExtResource("9_sentinel"), ExtResource("10_lamplighter"), ExtResource("11_revenant")]
+creature_weights = Array[float]([1.0, 2.5, 2.5])
+creature_health_scale = 3.8
+creature_damage_scale = 3.0
+hardening_per_floor = 0.1
+stone_tint = Color(0.9, 0.82, 0.65, 1)
+traps = [ExtResource("12_glyph"), ExtResource("13_spikes")]
+trap_weights = Array[float]([3.0, 1.0])

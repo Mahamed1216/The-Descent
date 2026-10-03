@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Ambusher. It hangs from the ceiling, unseen and out of reach, until something it can
+; see passes beneath; then it drops. Look up when the torch finds a web overhead.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/lurker_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/lurker_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/lurker_fangs.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/lurker_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/lurker_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"abyss_lurker"
+voice = &"spider"
+display_name = "Abyss Lurker"
+health = 140.0
+stagger_threshold = 80.0
+stagger_decay = 28.0
+stagger_duration = 0.7
+attack_cooldown = 1.8
+engage_ratio = 0.8
+body_radius = 30.0
+silhouette_height = 54.0
+silhouette_width = 90.0
+body_colour = Color(0.16, 0.17, 0.22, 1)
+eye_colour = Color(0.6, 0.95, 0.5, 1)
+footstep_loudness = 200.0
+ambush_reach = 96.0
+drop_seconds = 0.45
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

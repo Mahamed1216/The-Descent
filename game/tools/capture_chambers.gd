@@ -22,6 +22,8 @@ const CONFIGS: Array[String] = [
 	"res://src/resources/dungeon/forgotten_catacombs.tres",
 	"res://src/resources/dungeon/plague_warrens.tres",
 	"res://src/resources/dungeon/spider_abyss.tres",
+	"res://src/resources/dungeon/black_fortress.tres",
+	"res://src/resources/dungeon/dragon_crypt.tres",
 ]
 
 const PROFILE: String = "res://src/resources/vision/default_vision_profile.tres"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A revenant guard's halberd, cut down from the full length of its haft: it reaches further
+; than a sword and bites into a guard.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"revenant_halberd"
+display_name = "Halberd"
+damage = 20.0
+kind = 0
+stagger = 34.0
+knockback = 240.0
+windup = 0.5
+active = 0.14
+recovery = 0.5
+reach = 130.0
+arc_degrees = 70.0
+stamina_cost = 14.0
+parryable = true
+blockable = true
+guard_break = 1.2

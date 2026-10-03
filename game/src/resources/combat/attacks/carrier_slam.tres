@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A plague carrier's swollen fist. Slow enough to see coming across a room, heavy enough
+; to put a delver down, and it leaves its sickness in the bruise.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"carrier_slam"
+display_name = "Slam"
+damage = 15.0
+kind = 2
+stagger = 34.0
+knockback = 180.0
+windup = 0.65
+active = 0.12
+recovery = 0.6
+reach = 96.0
+arc_degrees = 110.0
+stamina_cost = 14.0
+parryable = true
+blockable = true
+poison = 8.0

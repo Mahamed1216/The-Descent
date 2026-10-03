@@ -44,7 +44,16 @@ const PROMPT_PAD: Vector2 = Vector2(8.0, 4.0)
 const BELT_BOX: Vector2 = Vector2(26.0, 26.0)
 const BELT_GAP: float = 6.0
 
+## How long the name of a floor just arrived on stays across the screen, in seconds.
+const BANNER_SECONDS: float = 4.0
+
+## The biome the floor is, written after its number.
+var biome_name: String = ""
+
 var _combatant: Combatant = null
+## The banner's lines, and how long it has left.
+var _banner: Array[String] = []
+var _banner_left: float = 0.0
 var _stamina: StaminaPool = null
 var _torch: Torch = null
 var _depth: int = 1
@@ -61,6 +70,10 @@ var _ink_frame: Color = Color.BLACK
 var _ink_empty: Color = Color.BLACK
 var _ink_health: Color = Color.BLACK
 var _ink_health_low: Color = Color.BLACK
+## The health bar while poison is in the blood, and while burning.
+var _ink_poisoned: Color = Color.BLACK
+var _ink_burning: Color = Color.BLACK
+var _ink_cursed: Color = Color.BLACK
 var _ink_stamina: Color = Color.BLACK
 var _ink_text: Color = Color.BLACK
 var _ink_faint: Color = Color.BLACK
@@ -73,6 +86,9 @@ func _ready() -> void:
 	_ink_empty = palette.nearest(Color("#25252f"))
 	_ink_health = palette.nearest(Color("#ad522a"))
 	_ink_health_low = palette.nearest(Color("#cb7e41"))
+	_ink_poisoned = palette.nearest(Color("#6b8e23"))
+	_ink_burning = palette.nearest(Color("#e1a752"))
+	_ink_cursed = palette.nearest(Color("#426b98"))
 	_ink_stamina = palette.nearest(Color("#96834d"))
 	_ink_text = palette.nearest(Color("#cfac8f"))
 	_ink_faint = palette.nearest(Color("#5b565b"))
@@ -151,6 +167,13 @@ func show_message(text: String) -> void:
 	_messages.push(text)
 
 
+## Names the floor just arrived on across the top of the screen for a few seconds:
+## [param title] is the biome, [param subtitle] the floor.
+func announce(title: String, subtitle: String) -> void:
+	_banner = [title, subtitle]
+	_banner_left = BANNER_SECONDS
+
+
 ## The lines being shown, oldest first, for tests.
 func get_messages() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
@@ -179,15 +202,24 @@ static func key_label(action: StringName) -> String:
 
 func _process(delta: float) -> void:
 	_messages.tick(delta)
+	_banner_left = maxf(0.0, _banner_left - delta)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var bottom: float = size.y - MARGIN.y
+	var health_ink: Color = _ink_health_low if _ratio_of_health() <= 0.34 else _ink_health
+	# Green while poison is in the blood, so the slow loss is read for what it is.
+	if _combatant != null and _combatant.get_poison().is_poisoned():
+		health_ink = _ink_poisoned
+	# Cold blue while cursed, so a body taking harder blows knows why.
+	if _combatant != null and _combatant.curse.is_cursed():
+		health_ink = _ink_cursed
+	# Orange while burning, over poison: it is the one to roll out of now.
+	if _combatant != null and _combatant.get_burning().is_poisoned():
+		health_ink = _ink_burning
 	_draw_meter(
-		Vector2(MARGIN.x, bottom - float(METER_HEIGHT) * 2.0 - 4.0),
-		_ratio_of_health(),
-		_ink_health_low if _ratio_of_health() <= 0.34 else _ink_health
+		Vector2(MARGIN.x, bottom - float(METER_HEIGHT) * 2.0 - 4.0), _ratio_of_health(), health_ink
 	)
 	_draw_meter(Vector2(MARGIN.x, bottom - float(METER_HEIGHT)), _ratio_of_stamina(), _ink_stamina)
 	# Stood on the same line the meters end on, so the corner reads as one group.
@@ -198,6 +230,22 @@ func _draw() -> void:
 	_draw_progress(prompt_top + float(GlyphPainter.LINE_HEIGHT) + PROMPT_PAD.y * 4.0)
 	_draw_prompt(prompt_top)
 	_draw_messages(prompt_top - float(GlyphPainter.LINE_HEIGHT) - PROMPT_PAD.y * 4.0)
+	_draw_banner()
+
+
+## The biome just arrived in, centred near the top, fading out over its last second.
+func _draw_banner() -> void:
+	if _banner_left <= 0.0 or _banner.is_empty():
+		return
+	var fade: float = clampf(_banner_left, 0.0, 1.0)
+	var line: float = float(GlyphPainter.LINE_HEIGHT)
+	var top: float = size.y * 0.2
+	for index in _banner.size():
+		var text: String = _banner[index]
+		var ink: Color = _ink_text if index == 0 else GoldPile.LABEL_COLOUR
+		ink.a *= fade
+		var left: float = (size.x - float(PixelText.width_of(text))) * 0.5
+		PixelText.draw(self, text, Vector2(left, top + line * 1.5 * float(index)).round(), ink)
 
 
 ## What the player is in the middle of, and a bar for how far through it they are.
@@ -318,7 +366,10 @@ func _draw_belt(at: Vector2) -> void:
 
 
 func _draw_depth_and_keys(at: Vector2) -> void:
-	var end: Vector2 = PixelText.draw(self, "floor %d" % _depth, at, _ink_text)
+	var depth: String = "floor %d" % _depth
+	if biome_name != "":
+		depth += "  %s" % biome_name.to_lower()
+	var end: Vector2 = PixelText.draw(self, depth, at, _ink_text)
 	# The purse on the same line: how much a death would take, in the gold's own
 	# colour so it is found at a glance.
 	PixelText.draw(self, "%d gold" % _gold, end + Vector2(24.0, 0.0), GoldPile.LABEL_COLOUR)

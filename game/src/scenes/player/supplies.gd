@@ -19,6 +19,10 @@ signal climbed_out
 ## How often the rope creaks on the way up, in seconds.
 const CREAK_INTERVAL: float = 1.0
 
+## How much of what a draught heals is healed: below one for a body an organ has changed;
+## see [OrganItem].
+var healing_taken: float = 1.0
+
 var _player: Player = null
 
 ## Seconds left of a climb, or below zero when not climbing.
@@ -42,8 +46,10 @@ func drink(item: ItemInstance = null) -> bool:
 	if _player == null:
 		return false
 	var health: HealthPool = _player.get_combatant().get_health()
+	var poison: PoisonMeter = _player.get_combatant().get_poison()
 	var missing: float = health.get_capacity() - health.get_current()
-	if missing <= 0.0:
+	var curse: Curse = _player.get_combatant().curse
+	if missing <= 0.0 and not poison.is_poisoned() and not curse.is_cursed():
 		_player.tell("You are not hurt.")
 		return false
 
@@ -58,7 +64,11 @@ func drink(item: ItemInstance = null) -> bool:
 		return false
 
 	var kind: DraughtItem = draught.definition as DraughtItem
-	health.heal(kind.heal_for(health.get_capacity(), missing))
+	health.heal(kind.heal_for(health.get_capacity(), missing) * maxf(0.0, healing_taken))
+	# A draught clears the blood as it heals; only blessed water lifts a curse.
+	poison.cure()
+	if kind.lifts_curse:
+		curse.lift()
 	_player.tell("You drink a %s." % draught.get_display_name().to_lower())
 	return true
 

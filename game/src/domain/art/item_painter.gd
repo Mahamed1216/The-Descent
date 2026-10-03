@@ -35,7 +35,7 @@ const CELL: int = 22
 ## Room kept inside an icon's footprint for its outline.
 const MARGIN: int = 1
 
-const ATLAS_SIZE: Vector2i = Vector2i(264, 242)
+const ATLAS_SIZE: Vector2i = Vector2i(264, 374)
 
 ## Where each item's icon sits in the atlas.
 ##
@@ -84,6 +84,38 @@ const LAYOUT: Dictionary = {
 	# What the quartermaster sells.
 	&"skeleton_key": Rect2i(198, 176, 44, 22),
 	&"climbing_rope": Rect2i(88, 198, 44, 44),
+	# What the Plague Warrens give up.
+	&"antidote": Rect2i(132, 198, 22, 22),
+	&"plague_mask": Rect2i(154, 198, 22, 22),
+	&"rat_tail": Rect2i(176, 198, 22, 22),
+	&"carrier_bile": Rect2i(198, 198, 22, 22),
+	# What the Spider Abyss gives up.
+	&"spider_silk": Rect2i(132, 220, 22, 22),
+	&"venom_sac": Rect2i(154, 220, 22, 22),
+	&"spider_spine": Rect2i(242, 198, 22, 44),
+	# What the Black Fortress gives up.
+	&"blacksteel_longsword": Rect2i(154, 0, 22, 66),
+	&"blacksteel_cuirass": Rect2i(176, 0, 44, 66),
+	&"blacksteel_helm": Rect2i(220, 0, 44, 44),
+	&"blacksteel_gauntlets": Rect2i(220, 44, 44, 22),
+	&"royal_insignia": Rect2i(176, 220, 22, 22),
+	# What the Dragon Crypt gives up, in the band below the rest.
+	&"drakefang_blade": Rect2i(0, 242, 22, 66),
+	&"dragonscale_cuirass": Rect2i(22, 242, 44, 66),
+	&"dragonscale_helm": Rect2i(66, 242, 44, 44),
+	&"dragonscale_greaves": Rect2i(110, 242, 44, 44),
+	&"dragonscale_gauntlets": Rect2i(66, 286, 44, 22),
+	&"dragon_scale": Rect2i(110, 286, 22, 22),
+	# What the Void gives up.
+	&"voidglass_dagger": Rect2i(154, 242, 22, 44),
+	&"blessed_water": Rect2i(176, 242, 22, 22),
+	&"void_shard": Rect2i(198, 242, 22, 22),
+	&"oracle_brain": Rect2i(220, 242, 44, 44),
+	# What the Ancient City gives up.
+	&"crown_of_the_last_king": Rect2i(176, 264, 44, 44),
+	&"gilded_idol": Rect2i(132, 286, 22, 22),
+	&"sunblade": Rect2i(0, 308, 22, 66),
+	&"lamp_of_the_ancients": Rect2i(22, 308, 44, 44),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -142,6 +174,10 @@ class Inks:
 	var glass: Color
 	var glass_light: Color
 	var wax: Color
+	var slime_dark: Color
+	var slime: Color
+	var slime_light: Color
+	var flesh: Color
 
 	func _init(palette: Palette) -> void:
 		outline = palette.darkest()
@@ -162,6 +198,10 @@ class Inks:
 		glass = palette.nearest(Color("#426b98"))
 		glass_light = palette.nearest(Color("#7aa9d3"))
 		wax = palette.nearest(Color("#e6e6db"))
+		slime_dark = palette.nearest(Color("#2f3a12"))
+		slime = palette.nearest(Color("#5a7a1e"))
+		slime_light = palette.nearest(Color("#9cbf3c"))
+		flesh = palette.nearest(Color("#b07a6a"))
 
 
 ## Paints the whole atlas.
@@ -174,6 +214,10 @@ static func paint(palette: Palette) -> Image:
 		Kit.new(palette, PackedStringArray(["#151512", "#3b3430", "#5b565b", "#878586"])),
 		&"knight":
 		Kit.new(palette, PackedStringArray(["#333843", "#5b565b", "#878586", "#96834d"])),
+		&"blacksteel":
+		Kit.new(palette, PackedStringArray(["#25252f", "#333843", "#5b565b", "#96834d"])),
+		&"dragonscale":
+		Kit.new(palette, PackedStringArray(["#59281c", "#8b5337", "#ad522a", "#e1a752"])),
 	}
 
 	var atlas: Image = Image.create(ATLAS_SIZE.x, ATLAS_SIZE.y, false, Image.FORMAT_RGBA8)
@@ -215,6 +259,8 @@ static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Diction
 		return
 
 	var plate: Kit = kits[&"knight"]
+	var blacksteel: Kit = kits[&"blacksteel"]
+	var dragonscale: Kit = kits[&"dragonscale"]
 	match id:
 		&"iron_sword":
 			_paint_sword(canvas, inks)
@@ -258,10 +304,27 @@ static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Diction
 			_paint_skull(canvas, inks)
 		&"healing_draught":
 			_paint_draught(canvas, inks)
+		&"blacksteel_helm":
+			_paint_helm(canvas, blacksteel)
+		&"blacksteel_cuirass":
+			_paint_cuirass(canvas, blacksteel)
+		&"blacksteel_gauntlets":
+			_paint_gauntlets(canvas, blacksteel)
+		&"dragonscale_helm":
+			_paint_helm(canvas, dragonscale)
+		&"dragonscale_cuirass":
+			_paint_cuirass(canvas, dragonscale)
+		&"dragonscale_gauntlets":
+			_paint_gauntlets(canvas, dragonscale)
+		&"dragonscale_greaves":
+			_paint_greaves(canvas, dragonscale)
 		&"skeleton_key":
 			_paint_skeleton_key(canvas, inks)
 		&"climbing_rope":
 			_paint_rope(canvas, inks)
+		_:
+			# The deeper biomes' items are painted by their own hand.
+			DeepItemPainter.paint(canvas, id, inks)
 
 
 static func _paint_soft(canvas: Image, piece: StringName, kit: Kit) -> void:

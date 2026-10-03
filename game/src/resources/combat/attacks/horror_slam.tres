@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A rift horror's arms brought down together: slow, wide and heavy enough to break a guard.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"horror_slam"
+display_name = "Slam"
+damage = 22.0
+kind = 2
+stagger = 50.0
+knockback = 360.0
+windup = 0.6
+active = 0.14
+recovery = 0.6
+reach = 120.0
+arc_degrees = 140.0
+stamina_cost = 16.0
+parryable = true
+blockable = true
+guard_break = 1.6

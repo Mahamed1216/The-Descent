@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The voidglass dagger driven in: made for a back that has not turned round.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"voidglass_heavy"
+display_name = "Drive"
+damage = 22.0
+kind = 1
+stagger = 22.0
+knockback = 200.0
+windup = 0.3
+active = 0.1
+recovery = 0.34
+reach = 100.0
+arc_degrees = 60.0
+stamina_cost = 18.0
+parryable = true
+blockable = true
+backstab = 3.0

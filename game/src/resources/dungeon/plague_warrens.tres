@@ -1,24 +1,27 @@
-[gd_resource type="Resource" script_class="FloorConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=16 format=3]
 
-; Floors 4 to 6 of the design bible: poison, disease, rats, thieves and
-; contaminated loot. The lab is the biome's own room; the rest are the catacombs'
-; until the warrens have rooms of their own.
-;
-; Nothing in the game loads this yet. It exists so the alchemy lab is generated,
-; validated and captured like any other room, and it will be wired to floors 4 to
-; 6 when there are rats and thieves to put in it.
+; Floors 4 to 6 of the design bible: poison, disease, rats, thieves and contaminated loot.
+; Its own rooms are its sump stair, the alchemy lab, the rat nest and the sewer; the catacombs
+; lend it their extraction chamber, hall and flooded gallery. Its creatures are the living, not
+; the dead, and most of what they do to a delver is done in the blood: see decision 0026.
 
 [ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
-[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/warren_entrance.tres" id="2_entrance"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/plague_alchemy_lab.tres" id="3_lab"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="4_hall"]
-[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/collapsed_choke.tres" id="5_choke"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/warren_sewer.tres" id="5_sewer"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/warren_rat_nest.tres" id="7_nest"]
 [ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
+[ext_resource type="Resource" path="res://src/resources/enemies/plague_rat.tres" id="9_rat"]
+[ext_resource type="Resource" path="res://src/resources/enemies/warren_thief.tres" id="10_thief"]
+[ext_resource type="Resource" path="res://src/resources/enemies/plague_carrier.tres" id="11_carrier"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/gas_vent.tscn" id="12_vent"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/trap.tscn" id="13_spikes"]
 
 [resource]
 script = ExtResource("1_config")
-room_templates = [ExtResource("2_entrance"), ExtResource("3_lab"), ExtResource("4_hall"), ExtResource("5_choke"), ExtResource("8_gallery"), ExtResource("6_extraction")]
+room_templates = [ExtResource("2_entrance"), ExtResource("3_lab"), ExtResource("7_nest"), ExtResource("4_hall"), ExtResource("5_sewer"), ExtResource("8_gallery"), ExtResource("6_extraction")]
 cell_size = Vector2i(768, 576)
 tile_size = 32
 wall_thickness = 64
@@ -28,16 +31,27 @@ branch_chance = 0.28
 extra_connections = 12
 min_route_length = 8
 locked_door_count = 4
-trap_count = 8
-enemy_count = 36
+trap_count = 10
+enemy_count = 18
 container_count = 20
 gold_pile_count = 8
 gold_pile_range = Vector2i(8, 30)
 gold_pile_per_depth = 0.25
-lit_room_chance = 0.25
+lit_room_chance = 0.2
 sparse_room_chance = 0.3
-corridor_sconce_chance = 0.45
+corridor_sconce_chance = 0.4
 light_radius = 328.0
 sconce_radius = 232.0
 min_dark_patch_area = 4096.0
 max_attempts = 24
+biome_name = "Plague Warrens"
+ambience = &"ambience_dungeon"
+first_floor = 4
+creatures = [ExtResource("9_rat"), ExtResource("10_thief"), ExtResource("11_carrier")]
+creature_weights = Array[float]([3.0, 2.0, 0.8])
+creature_health_scale = 1.5
+creature_damage_scale = 1.3
+hardening_per_floor = 0.1
+stone_tint = Color(0.62, 0.76, 0.56, 1)
+traps = [ExtResource("12_vent"), ExtResource("13_spikes")]
+trap_weights = Array[float]([3.0, 1.0])

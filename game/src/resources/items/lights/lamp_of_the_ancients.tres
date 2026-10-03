@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LightItem" load_steps=2 format=3]
+
+; An artifact of the Ancient City and a named unique: the lamp its keepers carried, which burns
+; further than any light made above and never needs a hand. One of a kind, and the brightest
+; thing a delver can carry: what it lights, it lights for everything else as well.
+
+[ext_resource type="Script" path="res://src/domain/items/light_item.gd" id="1_light"]
+
+[resource]
+script = ExtResource("1_light")
+id = &"lamp_of_the_ancients"
+display_name = "Lamp of the Ancients"
+description = "A dome of glass on a gilt foot, burning white-gold. Nobody above knows what it burns."
+slot = 9
+family = &"lantern"
+tier = 6
+grid_size = Vector2i(2, 2)
+weight = 1.2
+condition_range = Vector2(1, 1)
+unique = true
+light_radius = 400.0
+light_colour = Color(1, 0.9, 0.66, 1)
+light_energy = 1.2
+can_be_placed = false

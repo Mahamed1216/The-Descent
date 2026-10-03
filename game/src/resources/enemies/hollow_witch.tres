@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=8 format=3]
+
+; Curser. She keeps her distance and throws hexes, and what a hex touches is cursed: every
+; blow lands harder until blessed water lifts it. Each hex lights its way, which shows where
+; she stands.
+
+[ext_resource type="Script" path="res://src/domain/enemies/enemy_definition.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://src/resources/enemies/witch_resistances.tres" id="2_resist"]
+[ext_resource type="Resource" path="res://src/resources/perception/void_perception.tres" id="3_perception"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/witch_hex.tres" id="4_attack"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+[ext_resource type="Resource" path="res://src/resources/enemies/witch_movement.tres" id="6_movement"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/witch_loot.tres" id="7_loot"]
+
+[resource]
+script = ExtResource("1_enemy")
+id = &"hollow_witch"
+voice = &"witch"
+display_name = "Hollow Witch"
+health = 46.0
+stagger_threshold = 26.0
+stagger_decay = 18.0
+stagger_duration = 0.55
+attack_cooldown = 3.0
+engage_ratio = 0.95
+body_radius = 16.0
+silhouette_height = 54.0
+silhouette_width = 30.0
+body_colour = Color(0.24, 0.19, 0.28, 1)
+eye_colour = Color(0.8, 0.5, 1, 1)
+footstep_loudness = 120.0
+keep_distance = 230.0
+resistances = ExtResource("2_resist")
+movement_profile = ExtResource("6_movement")
+stamina_profile = ExtResource("5_stamina")
+perception_profile = ExtResource("3_perception")
+attack = ExtResource("4_attack")
+loot_table = ExtResource("7_loot")

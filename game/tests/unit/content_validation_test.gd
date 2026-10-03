@@ -72,17 +72,19 @@ func test_four_weapon_families_ship() -> void:
 		)
 
 
-func test_three_six_piece_armour_sets_ship() -> void:
-	# The vertical slice needs two; the Archer set joined them for Keen Sense.
+func test_three_six_piece_armour_sets_and_the_dragonscale_ship() -> void:
+	# The vertical slice needs two; the Archer set joined them for Keen Sense, and the Dragon
+	# Crypt's elite dragonscale is four pieces.
 	var counts: Dictionary = {}
 	for definition in _catalogue().definitions:
 		if definition is ArmourItem and definition.set_id != &"":
 			counts[definition.set_id] = int(counts.get(definition.set_id, 0)) + 1
 
-	assert_int(counts.size()).is_equal(3)
+	assert_int(counts.size()).is_equal(4)
 	assert_int(int(counts.get(&"knight", 0))).is_equal(6)
 	assert_int(int(counts.get(&"assassin", 0))).is_equal(6)
 	assert_int(int(counts.get(&"archer", 0))).is_equal(6)
+	assert_int(int(counts.get(&"dragonscale", 0))).is_equal(4)
 
 
 func test_an_accessory_ships() -> void:
@@ -161,7 +163,8 @@ func test_plate_is_loud_and_leather_is_quiet() -> void:
 		var armour: ArmourItem = definition as ArmourItem
 		if armour == null or armour.set_id == &"":
 			continue
-		if armour.set_id == &"knight":
+		# Dragonscale is plate too, if lighter: it is heard coming.
+		if armour.set_id in [&"knight", &"dragonscale"]:
 			(
 				assert_float(armour.noise_multiplier)
 				. override_failure_message("%s should be loud" % armour.id)

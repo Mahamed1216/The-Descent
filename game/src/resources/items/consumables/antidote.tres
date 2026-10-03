@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DraughtItem" load_steps=2 format=3]
+
+; Brewed in the Warrens by whoever lives long enough to learn how. It clears the blood
+; as any draught does, but closes hardly a wound: lighter and cheaper than a healing
+; draught, for a delver who expects to be bitten more than cut.
+
+[ext_resource type="Script" path="res://src/domain/items/draught_item.gd" id="1_draught"]
+
+[resource]
+script = ExtResource("1_draught")
+id = &"antidote"
+display_name = "Antidote"
+description = "Green, sour and gritty. The fever breaks as it goes down."
+family = &"draught"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.2
+condition_range = Vector2(1, 1)
+heal_ratio = 0.1

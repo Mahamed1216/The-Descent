@@ -11,3 +11,4 @@ slash = 0.8
 pierce = 0.45
 blunt = 1.4
 stagger = 0.35
+poison = 0.0

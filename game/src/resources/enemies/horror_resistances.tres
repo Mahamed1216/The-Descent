@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; A hide of the Void: blades and points struggle, hammers fare little better, and nothing
+; poisons it.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.7
+pierce = 0.8
+blunt = 0.9
+stagger = 0.5
+poison = 0.0
+fire = 0.6

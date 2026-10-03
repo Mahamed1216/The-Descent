@@ -137,7 +137,7 @@ mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)
 text = "LMB take and place   R turn   RMB back to stash   buy and sell on the right
-Q insure  C mend  U upgrade  O surgery  E descend"
+Q insure  C mend  U upgrade  O surgery  Del throw away  E descend"
 
 [node name="Store" type="Control" parent="."]
 unique_name_in_owner = true

@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=15 format=3]
+
+; A drake's hoard: a long crypt with statues of the old kings along the walls, a
+; sarcophagus at its head, bones and skulls heaped where it sleeps, and more to take than
+; any room above. No brazier: the only light in a hoard is the fire of its jets, and its
+; drake's own.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="3_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/sarcophagus.tres" id="4_sarcophagus"]
+[ext_resource type="Resource" path="res://src/resources/props/skull_pile.tres" id="5_skull_pile"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="6_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/candles.tres" id="7_candles"]
+
+[sub_resource type="Resource" id="Prop_statue_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(128, 160)
+
+[sub_resource type="Resource" id="Prop_statue_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(640, 160)
+flip = true
+
+[sub_resource type="Resource" id="Prop_sarcophagus"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_sarcophagus")
+position = Vector2(384, 176)
+
+[sub_resource type="Resource" id="Prop_skulls_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_skull_pile")
+position = Vector2(160, 448)
+
+[sub_resource type="Resource" id="Prop_skulls_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_skull_pile")
+position = Vector2(608, 448)
+flip = true
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_bones")
+position = Vector2(384, 470)
+
+[sub_resource type="Resource" id="Prop_candles"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_candles")
+position = Vector2(256, 144)
+
+[resource]
+script = ExtResource("1_room")
+id = &"crypt_hoard"
+display_name = "Hoard"
+purpose = 3
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = []
+enemy_spawns = [Vector2(384, 304), Vector2(256, 400), Vector2(512, 400)]
+hazard_points = [Vector2(224, 272), Vector2(544, 272)]
+loot_points = [Vector2(256, 208), Vector2(512, 208), Vector2(128, 304), Vector2(640, 304), Vector2(384, 432)]
+light_points = []
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_statue_west"), SubResource("Prop_statue_east"), SubResource("Prop_sarcophagus"), SubResource("Prop_skulls_west"), SubResource("Prop_skulls_east"), SubResource("Prop_bones"), SubResource("Prop_candles")]
+decal_density = 0.12

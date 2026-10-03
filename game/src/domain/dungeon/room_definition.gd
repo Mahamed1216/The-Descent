@@ -94,6 +94,24 @@ enum Purpose { CHAMBER, CHOKE, ARENA, TREASURE, ENTRANCE, EXTRACTION }
 ## warm orange; the alchemy lab lights itself green from its vats.
 @export var light_colour: Color = Color(0.0, 0.0, 0.0, 0.0)
 
+## Ways a delver can climb from one place in the room to another, each from (x, y) to
+## (z, w) in the cell's pixels: across a chasm or over a wall. See [ClimbEnd].
+@export var climbs: Array[Vector4] = []
+
+## What the room's climbs are: web lines, or siege ladders.
+@export var climb_kind: StringName = &"web"
+
+## Where the Void's rifts open in the room, in the cell's pixels. Rifts are paired across the
+## whole floor when it is built, so where one leads is wherever its twin opened; see [Rift].
+@export var rifts: Array[Vector2] = []
+
+## Patches of the Void's gloom, which swallow light, in the cell's pixels; see [Gloom].
+@export var gloom_rects: Array[Rect2] = []
+
+## Where inscriptions of the Ancient City's hidden history are cut, in the cell's pixels; which
+## one each bears is drawn from the floor's seed. See [Inscription].
+@export var inscriptions: Array[Vector2] = []
+
 
 ## Whether this template can fill a cell that opens on exactly [param door_mask].
 func accepts(door_mask: int) -> bool:

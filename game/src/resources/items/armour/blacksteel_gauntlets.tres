@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; Blacksteel, from the Black Fortress: better than a knight's plate in every way but the
+; weight and the noise, which are worse.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"blacksteel_gauntlets"
+display_name = "Blacksteel Gauntlets"
+slot = 4
+family = &"blacksteel"
+tier = 3
+grid_size = Vector2i(2, 1)
+weight = 2.6
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.28
+reduction_pierce = 0.26
+reduction_blunt = 0.18
+reduction_stagger = 0.1
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 1.15
+move_multiplier = 0.99
+stamina_multiplier = 1.05

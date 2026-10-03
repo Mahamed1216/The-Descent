@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; An ancient sentinel's stone fists brought down together: slow to come, wide, and heavy
+; enough to break a guard.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"sentinel_fists"
+display_name = "Stone Fists"
+damage = 26.0
+kind = 2
+stagger = 60.0
+knockback = 380.0
+windup = 0.75
+active = 0.14
+recovery = 0.7
+reach = 110.0
+arc_degrees = 120.0
+stamina_cost = 16.0
+parryable = true
+blockable = true
+guard_break = 1.5

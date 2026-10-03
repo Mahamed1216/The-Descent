@@ -19,6 +19,12 @@ extends Resource
 ## Multiplier for blunt damage.
 @export_range(0.0, 4.0, 0.05) var blunt: float = 1.0
 
+## Multiplier for poison: what of a dose is taken. The undead take none.
+@export_range(0.0, 4.0, 0.05) var poison: float = 1.0
+
+## Multiplier for fire: of a burning blow, and of the burning it leaves.
+@export_range(0.0, 4.0, 0.05) var fire: float = 1.0
+
 ## Multiplier applied to incoming stagger. Heavy armour and large creatures
 ## shrug off blows that would rock a lighter target.
 @export_range(0.0, 4.0, 0.05) var stagger: float = 1.0
@@ -31,6 +37,10 @@ func multiplier_for(kind: int) -> float:
 			return slash
 		DamageType.Kind.PIERCE:
 			return pierce
+		DamageType.Kind.POISON:
+			return poison
+		DamageType.Kind.FIRE:
+			return fire
 		_:
 			return blunt
 
@@ -62,13 +72,17 @@ static func from_reductions(
 	slash_reduction: float,
 	pierce_reduction: float,
 	blunt_reduction: float,
-	stagger_reduction: float
+	stagger_reduction: float,
+	poison_reduction: float = 0.0,
+	fire_reduction: float = 0.0
 ) -> Resistances:
 	var result: Resistances = Resistances.new()
 	result.slash = _from_reduction(slash_reduction)
 	result.pierce = _from_reduction(pierce_reduction)
 	result.blunt = _from_reduction(blunt_reduction)
 	result.stagger = _from_reduction(stagger_reduction)
+	result.poison = _from_reduction(poison_reduction)
+	result.fire = _from_reduction(fire_reduction)
 	return result
 
 
@@ -88,6 +102,8 @@ static func combine(a: Resistances, b: Resistances) -> Resistances:
 	result.pierce = a.pierce * b.pierce
 	result.blunt = a.blunt * b.blunt
 	result.stagger = a.stagger * b.stagger
+	result.poison = a.poison * b.poison
+	result.fire = a.fire * b.fire
 	return result
 
 

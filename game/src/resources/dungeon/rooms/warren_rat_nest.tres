@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=14 format=3]
+
+; A nest: four pillars of the old cellar still standing, a heap of rubble and gnawed bone
+; in the middle where the rats sleep, and whatever they dragged in scattered round it.
+; No braziers. A nest is found by the sound of it before it is seen.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/rubble.tres" id="3_rubble"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="4_bones"]
+[ext_resource type="Resource" path="res://src/resources/props/skull_pile.tres" id="5_skull_pile"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="6_barrel"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="7_crate"]
+
+[sub_resource type="Resource" id="Prop_rubble"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_rubble")
+position = Vector2(384, 300)
+
+[sub_resource type="Resource" id="Prop_bones_south"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_bones")
+position = Vector2(300, 432)
+
+[sub_resource type="Resource" id="Prop_bones_north"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_bones")
+position = Vector2(472, 150)
+flip = true
+
+[sub_resource type="Resource" id="Prop_skulls"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_skull_pile")
+position = Vector2(112, 120)
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_barrel")
+position = Vector2(112, 480)
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_crate")
+position = Vector2(656, 480)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"warren_rat_nest"
+display_name = "Rat Nest"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = [Rect2(160, 160, 64, 64), Rect2(544, 160, 64, 64), Rect2(160, 352, 64, 64), Rect2(544, 352, 64, 64)]
+enemy_spawns = [Vector2(384, 192), Vector2(288, 384), Vector2(480, 384)]
+hazard_points = [Vector2(384, 448)]
+loot_points = [Vector2(656, 112), Vector2(656, 288), Vector2(112, 288)]
+light_points = []
+sconce_points = [Vector2(240, 192), Vector2(528, 384)]
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_rubble"), SubResource("Prop_bones_south"), SubResource("Prop_bones_north"), SubResource("Prop_skulls"), SubResource("Prop_barrel"), SubResource("Prop_crate")]
+decal_density = 0.22
+stains = 1

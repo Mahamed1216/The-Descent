@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DraughtItem" load_steps=2 format=3]
+
+; Water blessed above, carried down in a stoppered vial. It closes hardly a wound, but it
+; lifts a curse, which no healing draught does: the Void's answer.
+
+[ext_resource type="Script" path="res://src/domain/items/draught_item.gd" id="1_draught"]
+
+[resource]
+script = ExtResource("1_draught")
+id = &"blessed_water"
+display_name = "Blessed Water"
+description = "Clear, cold, and it hisses a little on the tongue down here."
+family = &"draught"
+tier = 2
+grid_size = Vector2i(1, 1)
+weight = 0.2
+condition_range = Vector2(1, 1)
+heal_ratio = 0.1
+lifts_curse = true

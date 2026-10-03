@@ -905,6 +905,516 @@
       "tier": 1,
       "wearable": false,
       "weight": 3.5
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Antidote",
+      "family": "draught",
+      "grid_size": [
+        1,
+        1
+      ],
+      "heal_ratio": 0.1,
+      "id": "antidote",
+      "kind": "draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Plague Mask",
+      "family": "warrens",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "plague_mask",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 2,
+      "tier": 2,
+      "wearable": true,
+      "weight": 0.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Rat Tail",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "rat_tail",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "value": 3,
+      "wearable": false,
+      "weight": 0.1
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Carrier's Bile",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "carrier_bile",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "value": 18,
+      "wearable": false,
+      "weight": 0.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Spider Silk",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "spider_silk",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "value": 9,
+      "wearable": false,
+      "weight": 0.1
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Venom Sac",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "venom_sac",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "value": 24,
+      "wearable": false,
+      "weight": 0.3
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Spider Spine",
+      "family": "organ",
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "spider_spine",
+      "kind": "organ",
+      "removal_cost": 140,
+      "set_id": "",
+      "slot": 8,
+      "surgery_cost": 450,
+      "tier": 4,
+      "wearable": true,
+      "weight": 0.9
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Blacksteel Helm",
+      "family": "blacksteel",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "blacksteel_helm",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 2,
+      "tier": 3,
+      "wearable": true,
+      "weight": 3.6
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Blacksteel Cuirass",
+      "family": "blacksteel",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "blacksteel_cuirass",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 3,
+      "tier": 3,
+      "wearable": true,
+      "weight": 10.5
+    },
+    {
+      "condition_range": [
+        0.400000005960464,
+        1.0
+      ],
+      "display_name": "Blacksteel Gauntlets",
+      "family": "blacksteel",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "blacksteel_gauntlets",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 4,
+      "tier": 3,
+      "wearable": true,
+      "weight": 2.6
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Blacksteel Longsword",
+      "family": "sword",
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "blacksteel_longsword",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "wearable": true,
+      "weight": 4.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Royal Insignia",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "royal_insignia",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "value": 30,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Dragonscale Helm",
+      "family": "dragonscale",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "dragonscale_helm",
+      "kind": "armour",
+      "set_id": "dragonscale",
+      "slot": 2,
+      "tier": 4,
+      "wearable": true,
+      "weight": 2.6
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Dragonscale Cuirass",
+      "family": "dragonscale",
+      "grid_size": [
+        2,
+        3
+      ],
+      "id": "dragonscale_cuirass",
+      "kind": "armour",
+      "set_id": "dragonscale",
+      "slot": 3,
+      "tier": 4,
+      "wearable": true,
+      "weight": 7.2
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Dragonscale Gauntlets",
+      "family": "dragonscale",
+      "grid_size": [
+        2,
+        1
+      ],
+      "id": "dragonscale_gauntlets",
+      "kind": "armour",
+      "set_id": "dragonscale",
+      "slot": 4,
+      "tier": 4,
+      "wearable": true,
+      "weight": 1.8
+    },
+    {
+      "condition_range": [
+        0.5,
+        1.0
+      ],
+      "display_name": "Dragonscale Greaves",
+      "family": "dragonscale",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "dragonscale_greaves",
+      "kind": "armour",
+      "set_id": "dragonscale",
+      "slot": 5,
+      "tier": 4,
+      "wearable": true,
+      "weight": 3.4
+    },
+    {
+      "condition_range": [
+        0.550000011920929,
+        1.0
+      ],
+      "display_name": "Drakefang Blade",
+      "family": "sword",
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "drakefang_blade",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "wearable": true,
+      "weight": 3.2
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Dragon Scale",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "dragon_scale",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "value": 45,
+      "wearable": false,
+      "weight": 0.3
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Blessed Water",
+      "family": "draught",
+      "grid_size": [
+        1,
+        1
+      ],
+      "heal_ratio": 0.1,
+      "id": "blessed_water",
+      "kind": "draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Void Shard",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "void_shard",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "value": 60,
+      "wearable": false,
+      "weight": 0.2
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Oracle Brain",
+      "family": "organ",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "oracle_brain",
+      "kind": "organ",
+      "removal_cost": 160,
+      "set_id": "",
+      "slot": 8,
+      "surgery_cost": 500,
+      "tier": 5,
+      "wearable": true,
+      "weight": 1.0
+    },
+    {
+      "condition_range": [
+        0.550000011920929,
+        1.0
+      ],
+      "display_name": "Voidglass Dagger",
+      "family": "dagger",
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "voidglass_dagger",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "wearable": true,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Gilded Idol",
+      "family": "trophy",
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "gilded_idol",
+      "kind": "trophy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "value": 90,
+      "wearable": false,
+      "weight": 0.4
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Crown of the Last King",
+      "family": "crown",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "crown_of_the_last_king",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 2,
+      "tier": 6,
+      "wearable": true,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Sunblade",
+      "family": "sword",
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "sunblade",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "wearable": true,
+      "weight": 2.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Lamp of the Ancients",
+      "family": "lantern",
+      "grid_size": [
+        2,
+        2
+      ],
+      "id": "lamp_of_the_ancients",
+      "kind": "light",
+      "set_id": "",
+      "slot": 9,
+      "tier": 6,
+      "upgrade_cost": 0,
+      "upgrades_to": "",
+      "wearable": true,
+      "weight": 1.2
     }
   ],
   "schema_version": 1

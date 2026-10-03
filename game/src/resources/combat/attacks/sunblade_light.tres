@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The Sunblade's cut: quick and clean, a long gold edge.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"sunblade_light"
+display_name = "Cut"
+damage = 16.0
+kind = 0
+stagger = 16.0
+knockback = 160.0
+windup = 0.16
+active = 0.1
+recovery = 0.26
+reach = 112.0
+arc_degrees = 110.0
+stamina_cost = 13.0
+parryable = true
+blockable = true

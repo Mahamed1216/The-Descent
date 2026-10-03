@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=10 format=3]
+
+; A cloister the Void has half swallowed: four pillars, and between them pools of gloom
+; that drink the light from any torch carried into them. Somewhere to hide, and somewhere
+; to be found by something that sees in the dark.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/statue.tres" id="3_statue"]
+[ext_resource type="Resource" path="res://src/resources/props/skull_pile.tres" id="4_skull_pile"]
+[ext_resource type="Resource" path="res://src/resources/props/candles.tres" id="5_candles"]
+
+[sub_resource type="Resource" id="Prop_statue"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_statue")
+position = Vector2(656, 120)
+
+[sub_resource type="Resource" id="Prop_skulls_w"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_skull_pile")
+position = Vector2(112, 288)
+
+[sub_resource type="Resource" id="Prop_skulls_e"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_skull_pile")
+position = Vector2(656, 288)
+flip = true
+
+[sub_resource type="Resource" id="Prop_candles"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_candles")
+position = Vector2(384, 480)
+
+[resource]
+script = ExtResource("1_room")
+id = &"void_gloom_cloister"
+display_name = "Gloom Cloister"
+purpose = 0
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 3.0
+interior_walls = [Rect2(192, 160, 64, 64), Rect2(512, 160, 64, 64), Rect2(192, 352, 64, 64), Rect2(512, 352, 64, 64)]
+enemy_spawns = [Vector2(384, 288), Vector2(128, 448), Vector2(640, 448)]
+hazard_points = [Vector2(384, 400)]
+loot_points = [Vector2(112, 160), Vector2(656, 208), Vector2(384, 208)]
+light_points = []
+focal_point = Vector2(384, 448)
+prop_points = [SubResource("Prop_statue"), SubResource("Prop_skulls_w"), SubResource("Prop_skulls_e"), SubResource("Prop_candles")]
+decal_density = 0.03
+gloom_rects = Array[Rect2]([Rect2(288, 224, 192, 128), Rect2(96, 384, 128, 96), Rect2(544, 384, 128, 96)])

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Too close for the blade, a revenant guard swings the haft round: wide, and it throws a body
+; back out to where the blade can reach it.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"revenant_sweep"
+display_name = "Haft Sweep"
+damage = 12.0
+kind = 2
+stagger = 26.0
+knockback = 320.0
+windup = 0.35
+active = 0.14
+recovery = 0.45
+reach = 84.0
+arc_degrees = 220.0
+stamina_cost = 12.0
+parryable = true
+blockable = true

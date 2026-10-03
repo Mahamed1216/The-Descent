@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=17 format=3]
+
+; A warren thief carries what it has taken: gold above all, an antidote for its own bites,
+; the knife it cut purses with, and now and then the mask off some apothecary.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/antidote.tres" id="10_antidote"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/plague_mask.tres" id="11_plague_mask"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_dagger.tres" id="12_e_dagger"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_hood.tres" id="13_e_a_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_a_boots.tres" id="14_e_a_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="15_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="16_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="17_notched"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="18_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="19_rusted"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="20_featherlight"]
+
+[sub_resource type="Resource" id="Entry_antidote"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_antidote")
+weight = 4.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_plague_mask"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_plague_mask")
+weight = 1.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_antidote"), SubResource("Entry_plague_mask"), ExtResource("12_e_dagger"), ExtResource("13_e_a_hood"), ExtResource("14_e_a_boots")]
+nothing_weight = 6.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("15_keen"), ExtResource("16_honed"), ExtResource("17_notched"), ExtResource("18_padded"), ExtResource("19_rusted"), ExtResource("20_featherlight")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.8
+gold_range = Vector2i(6, 20)
+gold_per_depth = 0.25

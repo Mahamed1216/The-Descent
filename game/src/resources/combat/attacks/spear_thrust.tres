@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A royal footman's spear, thrust from behind the shield: long, narrow and straight.
+; Step aside from it rather than back.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"spear_thrust"
+display_name = "Thrust"
+damage = 11.0
+kind = 1
+stagger = 16.0
+knockback = 160.0
+windup = 0.36
+active = 0.1
+recovery = 0.4
+reach = 124.0
+arc_degrees = 40.0
+stamina_cost = 9.0
+parryable = true
+blockable = true

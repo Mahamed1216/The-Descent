@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A crypt drake's breath: a long breath drawn, which is the warning, then a wide wash of
+; fire that a shield can take the worst of and nothing can turn. Get behind it, or roll.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"drake_breath"
+display_name = "Breath"
+damage = 20.0
+kind = 4
+stagger = 30.0
+knockback = 200.0
+windup = 0.9
+active = 0.35
+recovery = 0.8
+reach = 190.0
+arc_degrees = 70.0
+stamina_cost = 20.0
+parryable = false
+blockable = true
+guard_break = 1.4
+burn = 18.0
+leaves_fire = 5.0

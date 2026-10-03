@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=13 format=3]
+
+; The stair down into the warrens: the catacombs' descent, where the sewers break into it.
+; Barrels and crates left by whoever tried to wall the warrens off, a grate in the floor,
+; and slime rather than blood. Never trapped, never locked behind.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="3_chain"]
+[ext_resource type="Resource" path="res://src/resources/props/crate.tres" id="4_crate"]
+[ext_resource type="Resource" path="res://src/resources/props/barrel.tres" id="5_barrel"]
+[ext_resource type="Resource" path="res://src/resources/props/grate.tres" id="6_grate"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="7_bones"]
+
+[sub_resource type="Resource" id="Prop_chain"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_chain")
+position = Vector2(112, 128)
+
+[sub_resource type="Resource" id="Prop_crate"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_crate")
+position = Vector2(512, 96)
+
+[sub_resource type="Resource" id="Prop_barrel"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_barrel")
+position = Vector2(192, 440)
+
+[sub_resource type="Resource" id="Prop_grate"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_grate")
+position = Vector2(304, 184)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_bones")
+position = Vector2(600, 240)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"warren_entrance"
+display_name = "Sump Stair"
+purpose = 4
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 1.0
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = []
+hazard_points = []
+loot_points = [Vector2(120, 208), Vector2(648, 384)]
+light_points = [Vector2(384, 176)]
+focal_point = Vector2(384, 312)
+prop_points = [SubResource("Prop_chain"), SubResource("Prop_crate"), SubResource("Prop_barrel"), SubResource("Prop_grate"), SubResource("Prop_bones")]
+decal_density = 0.03
+stains = 1

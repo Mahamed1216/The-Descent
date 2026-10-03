@@ -27,6 +27,21 @@ const HEMP: Color = Color(0.82, 0.66, 0.44)
 const DRAUGHT: Color = Color(0.9, 0.2, 0.15)
 const PALLID: Color = Color(1.05, 1.02, 0.95)
 const IRIS: Color = Color(0.85, 0.35, 0.1)
+## The warrens' green: an antidote, and the bile of a carrier, which glows a little.
+const ANTIDOTE: Color = Color(0.42, 0.62, 0.18)
+const BILE: Color = Color(0.5, 0.85, 0.2)
+const RAT_FLESH: Color = Color(0.85, 0.6, 0.52)
+## Blacksteel, darker than any iron, and the gilt of a royal insignia.
+const BLACKSTEEL: Color = Color(0.42, 0.43, 0.5)
+const INSIGNIA: Color = Color(1.6, 1.25, 0.55)
+## Dragonscale, red-bronze.
+const DRAGONSCALE: Color = Color(0.85, 0.42, 0.26)
+## Abyss silk, a venom sac, and the black of a lurker's spine.
+const SILK: Color = Color(1.15, 1.12, 1.05)
+const VENOM: Color = Color(0.5, 0.22, 0.6)
+const CHITIN: Color = Color(0.22, 0.22, 0.28)
+## The round glass eyes of a plague mask.
+const MASK_GLASS: Color = Color(0.55, 0.6, 0.62)
 
 const STONE: StringName = PropModels.STONE
 const IRON: StringName = PropModels.IRON
@@ -54,6 +69,13 @@ const ARMOUR: Dictionary = {
 	&"assassin_leggings": [&"leggings", SHADOW],
 	&"assassin_boots": [&"boots", SHADOW],
 	&"assassin_cloak": [&"cloak", SHADOW],
+	&"blacksteel_helm": [&"helm", BLACKSTEEL],
+	&"blacksteel_cuirass": [&"cuirass", BLACKSTEEL],
+	&"blacksteel_gauntlets": [&"gauntlets", BLACKSTEEL],
+	&"dragonscale_helm": [&"helm", DRAGONSCALE],
+	&"dragonscale_cuirass": [&"cuirass", DRAGONSCALE],
+	&"dragonscale_gauntlets": [&"gauntlets", DRAGONSCALE],
+	&"dragonscale_greaves": [&"greaves", DRAGONSCALE],
 }
 
 ## Everything else built here: the rest of the items, then gold, the door key and the bundle.
@@ -67,6 +89,20 @@ const OTHERS: Array[StringName] = [
 	&"hulk_jawbone",
 	&"knucklebones",
 	&"rattler_skull",
+	&"antidote",
+	&"plague_mask",
+	&"rat_tail",
+	&"carrier_bile",
+	&"spider_silk",
+	&"venom_sac",
+	&"spider_spine",
+	&"royal_insignia",
+	&"dragon_scale",
+	&"crown_of_the_last_king",
+	&"gilded_idol",
+	&"blessed_water",
+	&"void_shard",
+	&"oracle_brain",
 	&"gold",
 	&"key",
 	&"drop",
@@ -119,6 +155,83 @@ static func build(kind: StringName, m: ModelMeshes.Builder) -> void:
 			_knucklebones(m)
 		&"rattler_skull":
 			FurnitureModels.skull(m, Vector3(0.0, 0.0, -0.02), 0.17, 0.3)
+		&"antidote":
+			_antidote(m)
+		&"plague_mask":
+			_plague_mask(m)
+		&"rat_tail":
+			_rat_tail(m)
+		&"carrier_bile":
+			_bile(m)
+		&"spider_silk":
+			_silk(m)
+		&"venom_sac":
+			_venom_sac(m)
+		&"spider_spine":
+			_spine(m)
+		&"crown_of_the_last_king":
+			var band: PackedVector2Array = PackedVector2Array(
+				[Vector2(0.09, 0.0), Vector2(0.1, 0.0), Vector2(0.1, 0.05), Vector2(0.09, 0.05)]
+			)
+			m.lathe(IRON, band, Transform3D.IDENTITY, 14, GOLD)
+			for point in 6:
+				var turn: float = TAU * float(point) / 6.0
+				m.box(
+					IRON,
+					Vector3(0.025, 0.06, 0.01),
+					_at(
+						cos(turn) * 0.095,
+						0.07,
+						sin(turn) * 0.095,
+						Vector3(0.0, -turn + PI * 0.5, 0.0)
+					),
+					GOLD
+				)
+			m.box(WAX, Vector3(0.025, 0.025, 0.012), _at(0.0, 0.03, 0.1), Color(1.6, 0.3, 0.3))
+		&"gilded_idol":
+			m.box(IRON, Vector3(0.08, 0.03, 0.08), _at(0.0, 0.015, 0.0), GOLD.darkened(0.2))
+			m.lathe(IRON, RemainsModels.ovoid(0.12, 0.035, 6), _at(0.0, 0.03, 0.0), 8, GOLD)
+			m.lathe(IRON, RemainsModels.ovoid(0.05, 0.025, 6), _at(0.0, 0.15, 0.0), 8, GOLD)
+		&"blessed_water":
+			var vial: PackedVector2Array = PackedVector2Array(
+				[
+					Vector2(0.0, 0.0),
+					Vector2(0.04, 0.0),
+					Vector2(0.045, 0.07),
+					Vector2(0.015, 0.1),
+					Vector2(0.0, 0.1)
+				]
+			)
+			m.lathe(WAX, vial, Transform3D.IDENTITY, 10, Color(0.8, 0.9, 1.1))
+			_disc(m, WAX, 0.02, 0.025, _at(0.0, 0.1, 0.0), INSIGNIA)
+		&"void_shard":
+			m.box(
+				STONE,
+				Vector3(0.06, 0.03, 0.16),
+				_at(0.0, 0.015, 0.0, Vector3(0.0, 0.5, 0.0)),
+				Color(0.15, 0.12, 0.2)
+			)
+			m.box(
+				WAX,
+				Vector3(0.025, 0.035, 0.07),
+				_at(0.0, 0.02, 0.0, Vector3(0.0, 0.5, 0.0)),
+				Color(1.3, 0.8, 2.0)
+			)
+		&"oracle_brain":
+			m.lathe(
+				WAX,
+				RemainsModels.ovoid(0.2, 0.09, 8),
+				Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.07, -0.1)),
+				10,
+				RAT_FLESH.darkened(0.15)
+			)
+			m.box(WAX, Vector3(0.01, 0.06, 0.2), _at(0.0, 0.1, 0.0), RAT_FLESH.darkened(0.45))
+		&"dragon_scale":
+			m.lathe(IRON, _dome(0.08, 0.025, 4), Transform3D.IDENTITY, 10, DRAGONSCALE)
+			m.box(IRON, Vector3(0.012, 0.03, 0.15), _at(0.0, 0.012, 0.0), INSIGNIA)
+		&"royal_insignia":
+			_disc(m, IRON, 0.05, 0.012, Transform3D.IDENTITY, INSIGNIA)
+			m.box(IRON, Vector3(0.04, 0.01, 0.045), _at(0.0, 0.016, 0.0), INSIGNIA.darkened(0.3))
 		&"gold":
 			_gold(m)
 		&"drop":
@@ -157,7 +270,7 @@ static func _disc(
 
 ## A piece of armour built as [param shape], in [param tint].
 static func _armour(m: ModelMeshes.Builder, shape: StringName, tint: Color) -> void:
-	var plate: bool = tint == STEEL
+	var plate: bool = tint == STEEL or tint == BLACKSTEEL or tint == DRAGONSCALE
 	var finish: StringName = IRON if plate else CLOTH
 	match shape:
 		&"helm":
@@ -421,3 +534,96 @@ static func _bundle(m: ModelMeshes.Builder) -> void:
 		]
 	)
 	m.lathe(CLOTH, sack, Transform3D.IDENTITY, 10, HEMP)
+
+
+## A squat flask of green, its stopper waxed down.
+static func _antidote(m: ModelMeshes.Builder) -> void:
+	var flask: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.0, 0.0),
+			Vector2(0.06, 0.0),
+			Vector2(0.065, 0.07),
+			Vector2(0.03, 0.1),
+			Vector2(0.02, 0.13),
+			Vector2(0.0, 0.13),
+		]
+	)
+	m.lathe(WAX, flask, Transform3D.IDENTITY, 10, ANTIDOTE)
+	_disc(m, WAX, 0.024, 0.02, _at(0.0, 0.125, 0.0), PropModels.IVORY)
+
+
+## A beaked leather mask lying on its side: the face a shallow dome, the beak a long cone
+## out of it, two glass eyes over the beak.
+static func _plague_mask(m: ModelMeshes.Builder) -> void:
+	m.lathe(CLOTH, _dome(0.1, 0.06), _at(0.0, 0.0, -0.05), 10, LEATHER)
+	var beak: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(0.045, 0.0), Vector2(0.02, 0.15), Vector2(0.0, 0.2)]
+	)
+	m.lathe(CLOTH, beak, _at(0.0, 0.04, 0.0, Vector3(PI * 0.5 - 0.25, 0.0, 0.0)), 8, LEATHER)
+	for side in [-1.0, 1.0]:
+		_disc(m, WAX, 0.022, 0.01, _at(side * 0.04, 0.06, 0.0), MASK_GLASS)
+
+
+## A long tail lying in a lazy curve, thick at the root and thin at the tip.
+static func _rat_tail(m: ModelMeshes.Builder) -> void:
+	var pieces: int = 8
+	for piece in pieces:
+		var along: float = float(piece) / float(pieces - 1)
+		var x: float = -0.14 + 0.28 * along
+		var z: float = sin(along * PI * 1.2) * 0.05
+		var thick: float = lerpf(0.022, 0.006, along)
+		m.box(
+			CLOTH,
+			Vector3(0.045, thick, thick),
+			_at(x, thick * 0.5, z, Vector3(0.0, -cos(along * PI * 1.2) * 0.6, 0.0)),
+			RAT_FLESH
+		)
+
+
+## A stoppered jar of a carrier's bile.
+static func _bile(m: ModelMeshes.Builder) -> void:
+	var jar: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.0, 0.0),
+			Vector2(0.06, 0.0),
+			Vector2(0.065, 0.11),
+			Vector2(0.04, 0.13),
+			Vector2(0.0, 0.13),
+		]
+	)
+	m.lathe(WAX, jar, Transform3D.IDENTITY, 10, BILE)
+	_disc(m, WOOD, 0.042, 0.03, _at(0.0, 0.125, 0.0), Color.WHITE)
+
+
+## A hank of silk lying wound in a few loose turns, tied across.
+static func _silk(m: ModelMeshes.Builder) -> void:
+	_coil(m, 0.06, 0.009, 3, SILK)
+	m.box(CLOTH, Vector3(0.02, 0.03, 0.14), _at(0.0, 0.02, 0.0), LEATHER)
+
+
+## A swollen sac lying on its side, the stump of its duct out of one end.
+static func _venom_sac(m: ModelMeshes.Builder) -> void:
+	var lying: Basis = Basis(Vector3.RIGHT, PI * 0.5)
+	m.lathe(
+		WAX,
+		RemainsModels.ovoid(0.14, 0.055, 8),
+		Transform3D(lying, Vector3(0.0, 0.05, -0.07)),
+		10,
+		VENOM
+	)
+	m.box(WAX, Vector3(0.015, 0.015, 0.04), _at(0.0, 0.05, 0.085), RAT_FLESH)
+
+
+## A jointed black spine lying along the floor, a spur off each plate.
+static func _spine(m: ModelMeshes.Builder) -> void:
+	for plate in 7:
+		var z: float = -0.18 + 0.06 * float(plate)
+		var wide: float = 0.06 - 0.004 * float(plate)
+		m.box(STONE, Vector3(wide, 0.035, 0.045), _at(0.0, 0.0175, z), CHITIN)
+		for side in [-1.0, 1.0]:
+			m.box(
+				STONE,
+				Vector3(0.05, 0.012, 0.012),
+				_at(side * (wide * 0.5 + 0.02), 0.02, z, Vector3(0.0, side * 0.5, 0.0)),
+				CHITIN
+			)

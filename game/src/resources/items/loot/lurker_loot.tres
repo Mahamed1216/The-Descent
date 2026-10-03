@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=26 format=3]
+
+; An abyss lurker has eaten well for a long time. In its web are the arms of those it
+; dropped on, and its own body is worth the cutting: silk, venom, and once in a long while
+; a spine fit to graft.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/venom_sac.tres" id="10_venom_sac"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/spider_silk.tres" id="11_spider_silk"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/antidote.tres" id="12_antidote"]
+[ext_resource type="Resource" path="res://src/resources/items/organs/spider_spine.tres" id="13_spider_spine"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_sword.tres" id="14_e_sword"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_axe.tres" id="15_e_axe"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_hammer.tres" id="16_e_hammer"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_helm.tres" id="17_e_k_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_cuirass.tres" id="18_e_k_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_k_gauntlets.tres" id="19_e_k_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="20_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="21_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="22_heavy_head"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="23_balanced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="24_reinforced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="25_boiled"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="26_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="27_gravewalker"]
+
+[sub_resource type="Resource" id="Entry_venom_sac"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_venom_sac")
+weight = 8.0
+count_min = 1
+count_max = 2
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_spider_silk"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_spider_silk")
+weight = 6.0
+count_min = 2
+count_max = 4
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_antidote"]
+script = ExtResource("2_entry")
+definition = ExtResource("12_antidote")
+weight = 3.0
+count_min = 1
+count_max = 2
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_spider_spine"]
+script = ExtResource("2_entry")
+definition = ExtResource("13_spider_spine")
+weight = 0.05
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_venom_sac"), SubResource("Entry_spider_silk"), SubResource("Entry_antidote"), SubResource("Entry_spider_spine"), ExtResource("14_e_sword"), ExtResource("15_e_axe"), ExtResource("16_e_hammer"), ExtResource("17_e_k_helm"), ExtResource("18_e_k_cuirass"), ExtResource("19_e_k_gauntlets")]
+nothing_weight = 2.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("20_keen"), ExtResource("21_honed"), ExtResource("22_heavy_head"), ExtResource("23_balanced"), ExtResource("24_reinforced"), ExtResource("25_boiled"), ExtResource("26_padded"), ExtResource("27_gravewalker")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.7
+gold_range = Vector2i(20, 50)
+gold_per_depth = 0.25

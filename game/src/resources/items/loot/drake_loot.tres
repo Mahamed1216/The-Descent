@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=26 format=3]
+
+; A crypt drake is the crypt's hoard on four legs: its own hide, its fangs worked into a
+; blade, its scales by the handful, and the gold it has slept on for a century.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_helm.tres" id="10_dragonscale_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_cuirass.tres" id="11_dragonscale_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_gauntlets.tres" id="12_dragonscale_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/dragonscale_greaves.tres" id="13_dragonscale_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/drakefang_blade.tres" id="14_drakefang_blade"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/dragon_scale.tres" id="15_dragon_scale"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="16_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="17_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heavy_head.tres" id="18_heavy_head"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/balanced.tres" id="19_balanced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/notched.tres" id="20_notched"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/reinforced.tres" id="21_reinforced"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/boiled.tres" id="22_boiled"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="23_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="24_rusted"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="25_gravewalker"]
+
+[sub_resource type="Resource" id="Entry_dragonscale_helm"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_dragonscale_helm")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_dragonscale_cuirass"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_dragonscale_cuirass")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_dragonscale_gauntlets"]
+script = ExtResource("2_entry")
+definition = ExtResource("12_dragonscale_gauntlets")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_dragonscale_greaves"]
+script = ExtResource("2_entry")
+definition = ExtResource("13_dragonscale_greaves")
+weight = 1.5
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_drakefang_blade"]
+script = ExtResource("2_entry")
+definition = ExtResource("14_drakefang_blade")
+weight = 1.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_dragon_scale"]
+script = ExtResource("2_entry")
+definition = ExtResource("15_dragon_scale")
+weight = 5.0
+count_min = 2
+count_max = 4
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_dragonscale_helm"), SubResource("Entry_dragonscale_cuirass"), SubResource("Entry_dragonscale_gauntlets"), SubResource("Entry_dragonscale_greaves"), SubResource("Entry_drakefang_blade"), SubResource("Entry_dragon_scale")]
+nothing_weight = 0.5
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("16_keen"), ExtResource("17_honed"), ExtResource("18_heavy_head"), ExtResource("19_balanced"), ExtResource("20_notched"), ExtResource("21_reinforced"), ExtResource("22_boiled"), ExtResource("23_padded"), ExtResource("24_rusted"), ExtResource("25_gravewalker")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 1.0
+gold_range = Vector2i(60, 140)
+gold_per_depth = 0.25

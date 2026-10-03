@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=13 format=3]
+
+; Where the stair comes down into the abyss: webs strung across the corners, eggs laid
+; on the steps, and something left in a cocoon by the door. No blood: nothing here bleeds
+; where it is caught. Never trapped, never locked behind.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/web_corner.tres" id="3_web_corner"]
+[ext_resource type="Resource" path="res://src/resources/props/web_strand.tres" id="4_web_strand"]
+[ext_resource type="Resource" path="res://src/resources/props/cocoon.tres" id="5_cocoon"]
+[ext_resource type="Resource" path="res://src/resources/props/egg_cluster.tres" id="6_egg_cluster"]
+[ext_resource type="Resource" path="res://src/resources/props/bones.tres" id="7_bones"]
+
+[sub_resource type="Resource" id="Prop_web"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_web_corner")
+position = Vector2(112, 128)
+
+[sub_resource type="Resource" id="Prop_strand"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_web_strand")
+position = Vector2(512, 64)
+
+[sub_resource type="Resource" id="Prop_cocoon"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_cocoon")
+position = Vector2(192, 440)
+
+[sub_resource type="Resource" id="Prop_eggs"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_egg_cluster")
+position = Vector2(304, 184)
+
+[sub_resource type="Resource" id="Prop_bones"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_bones")
+position = Vector2(600, 240)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"abyss_entrance"
+display_name = "Web Stair"
+purpose = 4
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 1.0
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = []
+hazard_points = []
+loot_points = [Vector2(120, 208), Vector2(648, 384)]
+light_points = [Vector2(384, 176)]
+focal_point = Vector2(384, 312)
+prop_points = [SubResource("Prop_web"), SubResource("Prop_strand"), SubResource("Prop_cocoon"), SubResource("Prop_eggs"), SubResource("Prop_bones")]
+decal_density = 0.02

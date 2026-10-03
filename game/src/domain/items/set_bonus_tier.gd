@@ -24,6 +24,7 @@ extends Resource
 @export_range(0.0, 8.0, 0.01) var reduction_pierce: float = 0.0
 @export_range(0.0, 8.0, 0.01) var reduction_blunt: float = 0.0
 @export_range(0.0, 8.0, 0.01) var reduction_stagger: float = 0.0
+@export_range(0.0, 8.0, 0.01) var reduction_fire: float = 0.0
 
 ## Noise multiplier. Below one is the Assassin set's whole identity.
 @export_range(0.0, 4.0, 0.01) var noise_multiplier: float = 1.0
@@ -62,6 +63,7 @@ func to_stats() -> ItemStats:
 	stats.reduction_pierce = reduction_pierce
 	stats.reduction_blunt = reduction_blunt
 	stats.reduction_stagger = reduction_stagger
+	stats.reduction_fire = reduction_fire
 	stats.noise_multiplier = noise_multiplier
 	stats.move_multiplier = move_multiplier
 	stats.stamina_multiplier = stamina_multiplier

@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/interactables/inscription.gd" id="1_inscription"]
+[ext_resource type="Script" path="res://src/scenes/vision/concealable.gd" id="2_concealable"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_inscription"]
+radius = 28.0
+
+[node name="Inscription" type="Area2D"]
+z_index = -9
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_inscription")
+prompt = "Read the inscription"
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_inscription")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Concealable" type="Node2D" parent="."]
+script = ExtResource("2_concealable")
+sample_radius = 16.0
+sample_ring_points = 4

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="LoreBook" load_steps=11 format=3]
+
+; The Ancient City's hidden history, in pieces, cut into its stone: how it was founded, what it
+; kept, what it dug into, and how it ended. Read on the way and carried out alive, each one goes
+; into the chronicle for good. See decision 0032.
+
+[ext_resource type="Script" path="res://src/domain/run/lore_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://src/domain/run/lore_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="Lore_founding"]
+script = ExtResource("2_entry")
+id = &"founding"
+title = "The Founding"
+text = "Here the first king set his lamp, and said: where this light reaches, there is the city."
+
+[sub_resource type="Resource" id="Lore_lamplighters"]
+script = ExtResource("2_entry")
+id = &"lamplighters"
+title = "The Keepers of the Lamps"
+text = "Let the lamps never go out, for what lives below the city fears only light."
+
+[sub_resource type="Resource" id="Lore_sentinels"]
+script = ExtResource("2_entry")
+id = &"sentinels"
+title = "The Stone Watch"
+text = "We have carved them to sleep among the statues. They will wake for anyone who does not belong."
+
+[sub_resource type="Resource" id="Lore_the_wards"]
+script = ExtResource("2_entry")
+id = &"the_wards"
+title = "The Wards"
+text = "Every hall is warded. A thief who steps on a ward is lit for all to see, and heard by all to hear."
+
+[sub_resource type="Resource" id="Lore_the_descent"]
+script = ExtResource("2_entry")
+id = &"the_descent"
+title = "The Digging"
+text = "The miners have broken into something beneath the lowest hall. The king has ordered it sealed."
+
+[sub_resource type="Resource" id="Lore_the_void"]
+script = ExtResource("2_entry")
+id = &"the_void"
+title = "What Was Found"
+text = "It was not a cave. It was a place where there was nothing, and the nothing was hungry."
+
+[sub_resource type="Resource" id="Lore_the_last_king"]
+script = ExtResource("2_entry")
+id = &"the_last_king"
+title = "The Last King"
+text = "The king took up his crown and the Sunblade and went down to the seal. The guard went with him."
+
+[sub_resource type="Resource" id="Lore_the_end"]
+script = ExtResource("2_entry")
+id = &"the_end"
+title = "The Silence"
+text = "The lamps burn, the guard still stands, and none of us remember what we are guarding against."
+
+[resource]
+script = ExtResource("1_book")
+entries = Array[ExtResource("2_entry")]([SubResource("Lore_founding"), SubResource("Lore_lamplighters"), SubResource("Lore_sentinels"), SubResource("Lore_the_wards"), SubResource("Lore_the_descent"), SubResource("Lore_the_void"), SubResource("Lore_the_last_king"), SubResource("Lore_the_end")])

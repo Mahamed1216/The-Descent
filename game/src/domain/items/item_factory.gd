@@ -25,6 +25,15 @@ static func roll(
 	if definition == null:
 		return instance
 
+	# One of a kind: whole, at its best and as it was made, whatever the roll.
+	if definition.unique:
+		instance.rarity = ItemRarity.Tier.NAMED_UNIQUE
+		instance.quality = 1.0
+		instance.condition = 1.0
+		instance.provenance.found_on_depth = depth
+		instance.provenance.found_in_seed = rng.get_seed()
+		return instance
+
 	# Something that is never worn has no rarity to speak of and no affix to carry:
 	# a Legendary skull or a Keen draught would be a stat line on a thing that has
 	# no stats. It is always common, and always plain.

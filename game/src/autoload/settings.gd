@@ -153,6 +153,7 @@ func _apply_sound() -> void:
 	_set_volume("Music", data.music_volume)
 	_set_volume("Ambience", data.effects_volume)
 	_set_volume("Effects", data.effects_volume)
+	_set_volume("UI", data.effects_volume)
 
 
 ## Sets a bus the audio layout has; a bus it does not have yet is left for when it does.

@@ -93,6 +93,7 @@ func test_the_nest_is_crossed_only_where_it_is_planked() -> void:
 	# about is the walking.
 	broken.prop_points = []
 	broken.enemy_spawns = []
+	broken.climbs = []
 	assert_str("\n".join(TemplateGeometry.describe_problems(broken, config))).contains(
 		"doorway (384.0, 100.0)"
 	)

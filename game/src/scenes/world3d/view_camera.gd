@@ -20,6 +20,10 @@ const VIEW_WIDTH: float = 24.0
 ## Aspect the view is sized for when there is no viewport to ask, in tests.
 const DEFAULT_ASPECT: float = 16.0 / 9.0
 
+## How many metres across the screen frames: [constant VIEW_WIDTH] in play. Only the trailer
+## changes it, to frame a fight closer.
+static var view_width: float = VIEW_WIDTH
+
 
 func _init() -> void:
 	fov = FIELD_OF_VIEW
@@ -53,4 +57,4 @@ func distance() -> float:
 		if size.y > 0.0:
 			aspect = size.x / size.y
 	var across: float = tan(deg_to_rad(fov) * 0.5) * aspect
-	return VIEW_WIDTH * 0.5 / across
+	return view_width * 0.5 / across

@@ -54,6 +54,9 @@ class Result:
 	var gold_to_stash: int = 0
 	var gold_lost: int = 0
 
+	## What the run learned and brought out alive; see [member CarriedLoadout.discoveries].
+	var discoveries: Array[StringName] = []
+
 	## Whether a relic stopped this run costing its gear.
 	var protected_by_relic: bool = false
 
@@ -90,6 +93,7 @@ static func settle(
 		# 5. Extraction. Everything comes home.
 		result.to_stash.append_array(at_risk)
 		result.gold_to_stash = carried.gold
+		result.discoveries = carried.discoveries.duplicate()
 		return result
 
 	# 2. A relic spends one charge to save the lot.

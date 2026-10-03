@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A soldier's insignia in gilt bronze, the crown of a kingdom nobody up top admits was ever
+; down here. Collectors pay, and do not ask.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"royal_insignia"
+display_name = "Royal Insignia"
+description = "A crown over a tower, in gilt bronze. The kingdom it names is on no map."
+family = &"trophy"
+tier = 3
+grid_size = Vector2i(1, 1)
+weight = 0.2
+condition_range = Vector2(1, 1)
+value = 30

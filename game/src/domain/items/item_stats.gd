@@ -25,6 +25,8 @@ var reduction_slash: float = 0.0
 var reduction_pierce: float = 0.0
 var reduction_blunt: float = 0.0
 var reduction_stagger: float = 0.0
+var reduction_poison: float = 0.0
+var reduction_fire: float = 0.0
 
 ## How loud this makes its wearer. Zero is silent.
 var noise_multiplier: float = 1.0
@@ -50,6 +52,8 @@ func absorb(other: ItemStats) -> void:
 	reduction_pierce += other.reduction_pierce
 	reduction_blunt += other.reduction_blunt
 	reduction_stagger += other.reduction_stagger
+	reduction_poison += other.reduction_poison
+	reduction_fire += other.reduction_fire
 	carry_capacity_bonus += other.carry_capacity_bonus
 
 	damage_scale *= other.damage_scale
@@ -62,7 +66,12 @@ func absorb(other: ItemStats) -> void:
 ## The resistance profile these reductions produce.
 func to_resistances() -> Resistances:
 	return Resistances.from_reductions(
-		reduction_slash, reduction_pierce, reduction_blunt, reduction_stagger
+		reduction_slash,
+		reduction_pierce,
+		reduction_blunt,
+		reduction_stagger,
+		reduction_poison,
+		reduction_fire
 	)
 
 

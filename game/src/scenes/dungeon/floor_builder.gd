@@ -20,9 +20,9 @@ extends RefCounted
 const ENEMY_SCENE: String = "res://src/scenes/enemies/enemy.tscn"
 const DOOR_SCENE: String = "res://src/scenes/interactables/door.tscn"
 
-## Creature roster for the Forgotten Catacombs, with selection weights. Deeper
-## biomes will carry their own roster on the floor config; this stays here only
-## while the catacombs are the sole biome.
+## The creatures a config that names none is peopled with: the catacombs', as a test's
+## bare config has nobody of its own. Every biome on the ladder names its own
+## ([member FloorConfig.creatures]).
 const ENEMY_ROSTER: Array[String] = [
 	"res://src/resources/enemies/skeleton_rattler.tres",
 	"res://src/resources/enemies/skeleton_warrior.tres",
@@ -32,6 +32,9 @@ const ENEMY_ROSTER: Array[String] = [
 ## Weights matching [constant ENEMY_ROSTER]. The elite is rare on purpose: a
 ## hulk should be a decision about whether to fight at all.
 const ENEMY_WEIGHTS: Array[float] = [4.0, 3.0, 0.6]
+
+## How far the rest of a pack stand from its first, in pixels.
+const PACK_SPREAD: float = 26.0
 const TRAP_SCENE: String = "res://src/scenes/interactables/trap.tscn"
 const KEY_SCENE: String = "res://src/scenes/interactables/dungeon_key.tscn"
 const URN_SCENE: String = "res://src/scenes/interactables/loot_urn.tscn"
@@ -43,6 +46,9 @@ const PROP_ATLAS: String = PropPainter.ATLAS
 const CRATE_SCENE: String = "res://src/scenes/interactables/loot_crate.tscn"
 const LIGHTABLE_SCENE: String = "res://src/scenes/interactables/lightable_prop.tscn"
 const GOLD_SCENE: String = "res://src/scenes/items/gold_pile.tscn"
+const CLIMB_SCENE: String = "res://src/scenes/interactables/climb_end.tscn"
+const RIFT_SCENE: String = "res://src/scenes/interactables/rift.tscn"
+const INSCRIPTION_SCENE: String = "res://src/scenes/interactables/inscription.tscn"
 
 
 ## What was built, so the level scene can find the pieces again.
@@ -66,6 +72,13 @@ class Built:
 	var enemy_spawns: PackedVector2Array = PackedVector2Array()
 	var props: Array[Sprite2D] = []
 	var pits: StaticBody2D = null
+	## Both ends of every web line and siege ladder, in pairs.
+	var climbs: Array[ClimbEnd] = []
+	## Every rift on the floor, joined in pairs; and every patch of gloom.
+	var rifts: Array[Rift] = []
+	var glooms: Array[Gloom] = []
+	## Every inscription on the floor.
+	var inscriptions: Array[Inscription] = []
 
 
 ## Builds [param plan] under [param parent], registering geometry with
@@ -377,42 +390,166 @@ static func build_lights(
 ## Selection is drawn from a stream derived from the recorded run seed, so the
 ## same seed always produces the same creatures in the same places. Nothing here
 ## may touch an unseeded random source.
-static func _build_enemies(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+static func _build_enemies(
+	plan: FloorPlan, config: FloorConfig, parent: Node2D, built: Built
+) -> void:
 	var rng: DeterministicRng = DeterministicRng.new(plan.plan_seed).derive("enemies")
 	var scene: PackedScene = load(ENEMY_SCENE)
 
-	var weights: PackedFloat32Array = PackedFloat32Array()
-	for weight in ENEMY_WEIGHTS:
-		weights.append(weight)
+	# The biome's own creatures; a config naming none, as a test's bare one does, is
+	# peopled as the catacombs are.
+	var roster: Array[EnemyDefinition] = config.creatures.duplicate()
+	var weights: PackedFloat32Array = PackedFloat32Array(config.creature_weights)
+	if roster.is_empty():
+		weights = PackedFloat32Array(ENEMY_WEIGHTS)
+		for path in ENEMY_ROSTER:
+			roster.append(load(path) as EnemyDefinition)
+	# Deeper is worse: health and blows scaled by the biome and how far below its first
+	# floor this one is.
+	var might: Vector2 = config.creature_scale(plan.depth)
 
+	# The rest of a pack take the loot sources after every spawn's first, so a floor with
+	# no packs drops exactly as it always did.
+	var next_source: int = built.enemy_spawns.size()
 	for index in built.enemy_spawns.size():
-		var definition: EnemyDefinition = load(ENEMY_ROSTER[rng.pick_weighted_index(weights)])
-		var enemy: Enemy = scene.instantiate()
-		enemy.definition = definition
-		# Spawn order, which the plan fixes, so what a body holds is decided by
-		# which body it is. Assigned before the node is ready, because the corpse
-		# reads it there. A kill order would make the same seed drop differently
-		# depending on how the fight went.
-		enemy.loot_source_id = index
-		enemy.position = built.enemy_spawns[index]
-		parent.add_child(enemy)
-		built.enemies.append(enemy)
+		var definition: EnemyDefinition = roster[rng.pick_weighted_index(weights)]
+		var leader: Enemy = null
+		for member in definition.pack_size:
+			var enemy: Enemy = scene.instantiate()
+			# The first of a pack leads it; the rest know whom to keep beside.
+			enemy.pack_leader = leader
+			enemy.pack_slot = member
+			enemy.definition = definition
+			enemy.health_scale = might.x
+			enemy.damage_scale = might.y
+			# Spawn order, which the plan fixes, so what a body holds is decided by
+			# which body it is. Assigned before the node is ready, because the corpse
+			# reads it there. A kill order would make the same seed drop differently
+			# depending on how the fight went.
+			enemy.loot_source_id = index if member == 0 else next_source
+			if member > 0:
+				next_source += 1
+			enemy.position = built.enemy_spawns[index] + _pack_offset(member, definition.pack_size)
+			parent.add_child(enemy)
+			built.enemies.append(enemy)
+			if member == 0:
+				leader = enemy
+
+
+## The web lines and siege ladders [param room] is written with, a pair of ends each.
+static func _build_climbs(
+	plan: FloorPlan, room: FloorPlan.PlacedRoom, parent: Node2D, built: Built
+) -> void:
+	if room.definition.climbs.is_empty():
+		return
+	var scene: PackedScene = load(CLIMB_SCENE)
+	var origin: Vector2 = plan.cell_origin(room.cell)
+	for climb in room.definition.climbs:
+		var from: Vector2 = origin + Vector2(climb.x, climb.y)
+		var to: Vector2 = origin + Vector2(climb.z, climb.w)
+		built.climbs.append_array(
+			ClimbEnd.pair(parent, scene, from, to, room.definition.climb_kind)
+		)
+
+
+## Every inscription on the floor, each bearing a piece of the hidden history drawn from the
+## floor's seed: no two on a floor the same while there are pieces left to tell.
+static func _build_inscriptions(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+	var points: Array[Vector2] = []
+	for room in plan.rooms:
+		var origin: Vector2 = plan.cell_origin(room.cell)
+		for point in room.definition.inscriptions:
+			points.append(origin + point)
+	if points.is_empty():
+		return
+	var book: LoreBook = LoreBook.load_default()
+	if book == null or book.entries.is_empty():
+		return
+	var order: Array = book.entries.duplicate()
+	DeterministicRng.new(plan.plan_seed).derive("lore").shuffle(order)
+	var scene: PackedScene = load(INSCRIPTION_SCENE)
+	for index in points.size():
+		var inscription: Inscription = scene.instantiate()
+		inscription.entry = order[index % order.size()]
+		inscription.position = points[index]
+		parent.add_child(inscription)
+		built.inscriptions.append(inscription)
+
+
+## The patches of gloom [param room] is written with.
+static func _build_gloom(
+	plan: FloorPlan, room: FloorPlan.PlacedRoom, parent: Node2D, built: Built
+) -> void:
+	var origin: Vector2 = plan.cell_origin(room.cell)
+	for rect in room.definition.gloom_rects:
+		var gloom: Gloom = Gloom.new()
+		gloom.size = rect.size
+		gloom.position = origin + rect.get_center()
+		parent.add_child(gloom)
+		built.glooms.append(gloom)
+
+
+## Every rift on the floor, paired in an order drawn from the floor's seed, so where a rift
+## leads is the Void's choice and the same every time the floor is built. One left over when
+## there is an odd number is not opened.
+static func _build_rifts(plan: FloorPlan, parent: Node2D, built: Built) -> void:
+	var points: Array[Vector2] = []
+	for room in plan.rooms:
+		var origin: Vector2 = plan.cell_origin(room.cell)
+		for rift in room.definition.rifts:
+			points.append(origin + rift)
+	if points.size() < 2:
+		return
+	DeterministicRng.new(plan.plan_seed).derive("rifts").shuffle(points)
+	var scene: PackedScene = load(RIFT_SCENE)
+	for index in range(0, points.size() - 1, 2):
+		var first: Rift = scene.instantiate()
+		var second: Rift = scene.instantiate()
+		first.position = points[index]
+		second.position = points[index + 1]
+		parent.add_child(first)
+		parent.add_child(second)
+		Rift.join(first, second)
+		built.rifts.append(first)
+		built.rifts.append(second)
+
+
+## Where member [param member] of a pack of [param size] stands from the spawn point: the
+## first on it, the rest in a tight ring round it, close enough to stay clear of the walls
+## a spawn point is kept from.
+static func _pack_offset(member: int, size: int) -> Vector2:
+	if member == 0 or size <= 1:
+		return Vector2.ZERO
+	var turn: float = TAU * float(member - 1) / float(size - 1)
+	return Vector2(cos(turn), sin(turn)) * PACK_SPREAD
 
 
 static func _build_contents(
 	plan: FloorPlan, config: FloorConfig, parent: Node2D, built: Built
 ) -> void:
-	var trap_scene: PackedScene = load(TRAP_SCENE)
 	var urn_scene: PackedScene = load(URN_SCENE)
+	# The biome's own traps, chosen from a stream of the floor's seed; spike plates for a
+	# biome that names none.
+	var trap_scenes: Array[PackedScene] = config.traps.duplicate()
+	var trap_weights: PackedFloat32Array = PackedFloat32Array(config.trap_weights)
+	if trap_scenes.is_empty():
+		trap_scenes.append(load(TRAP_SCENE) as PackedScene)
+		trap_weights = PackedFloat32Array([1.0])
+	var trap_rng: DeterministicRng = DeterministicRng.new(plan.plan_seed).derive("traps")
+	_build_rifts(plan, parent, built)
+	_build_inscriptions(plan, parent, built)
 
 	for room in plan.rooms:
 		for position in room.traps:
-			var trap: Trap = trap_scene.instantiate()
+			var chosen: int = trap_rng.pick_weighted_index(trap_weights)
+			var trap: Trap = trap_scenes[chosen].instantiate()
 			trap.position = position
 			parent.add_child(trap)
 			built.traps.append(trap)
 
 		built.torches.append_array(build_lights(room, config, parent))
+		_build_climbs(plan, room, parent, built)
+		_build_gloom(plan, room, parent, built)
 
 		for position in room.containers:
 			var urn: LootUrn = urn_scene.instantiate()
@@ -435,7 +572,7 @@ static func _build_contents(
 
 		built.enemy_spawns.append_array(room.enemy_spawns)
 
-	_build_enemies(plan, parent, built)
+	_build_enemies(plan, config, parent, built)
 
 	var extraction: ExtractionPoint = load(EXTRACTION_SCENE).instantiate()
 	extraction.name = "ExtractionPoint"

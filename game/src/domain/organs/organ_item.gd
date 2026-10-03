@@ -29,6 +29,23 @@ extends ItemDefinition
 ## What being overwhelmed does to the view distance. One is no penalty.
 @export_range(0.0, 1.0, 0.01) var dazzled_view_multiplier: float = 1.0
 
+## How much a web holds a body with this installed: one as for anyone, nought for a body
+## webs cannot hold at all; see [Snare].
+@export_range(0.0, 4.0, 0.05) var web_hold: float = 1.0
+
+## How much of any dose of poison is taken: below one passes some of it by.
+@export_range(0.0, 4.0, 0.05) var poison_taken: float = 1.0
+
+## How much of what a draught heals is healed: below one is a body that mends badly.
+@export_range(0.0, 4.0, 0.05) var healing_taken: float = 1.0
+
+## How far the eyes of creatures are sensed through walls, in pixels; nought for none.
+@export_range(0.0, 1024.0, 1.0) var senses_creatures: float = 0.0
+
+## How much harder every blow lands on a body with this installed: above one is a body made
+## open to harm.
+@export_range(0.25, 4.0, 0.05) var damage_taken: float = 1.0
+
 ## What installing this costs in local currency.
 @export_range(0, 100000, 1) var surgery_cost: int = 0
 
@@ -48,10 +65,22 @@ func describe_problems() -> PackedStringArray:
 
 	# An organ with no drawback is a stat increase, and the bible is explicit
 	# that these are tradeoffs. Caught here rather than in review.
-	var helps: bool = dark_vision_radius > 0.0 or view_distance_multiplier > 1.0
+	var helps: bool = (
+		dark_vision_radius > 0.0
+		or view_distance_multiplier > 1.0
+		or web_hold < 1.0
+		or poison_taken < 1.0
+		or healing_taken > 1.0
+		or senses_creatures > 0.0
+		or damage_taken < 1.0
+	)
 	var hurts: bool = (
 		(light_sensitivity_threshold > 0.0 and dazzled_view_multiplier < 1.0)
 		or view_distance_multiplier < 1.0
+		or web_hold > 1.0
+		or poison_taken > 1.0
+		or healing_taken < 1.0
+		or damage_taken > 1.0
 	)
 	if helps and not hurts:
 		problems.append("%s: an organ with no drawback is not a tradeoff" % id)

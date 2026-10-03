@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=8 format=3]
+
+; A burial nave, north to south: tombs of the old kings down both sides, and the flame
+; jets the dragon cult set in the floor between them still keeping their time. Allows only
+; north and south with exactly two doors, so it is only ever a passage. Crossing it is a
+; matter of reading the jets' rhythm by their glow.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/tomb.tres" id="3_tomb"]
+
+[sub_resource type="Resource" id="Prop_tomb_nw"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_tomb")
+position = Vector2(160, 176)
+
+[sub_resource type="Resource" id="Prop_tomb_ne"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_tomb")
+position = Vector2(608, 176)
+flip = true
+
+[sub_resource type="Resource" id="Prop_tomb_sw"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_tomb")
+position = Vector2(160, 432)
+
+[sub_resource type="Resource" id="Prop_tomb_se"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_tomb")
+position = Vector2(608, 432)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"crypt_nave"
+display_name = "Burial Nave"
+purpose = 1
+allowed_doors = 5
+min_doors = 2
+max_doors = 2
+weight = 2.5
+interior_walls = []
+enemy_spawns = [Vector2(384, 128), Vector2(384, 464)]
+hazard_points = [Vector2(384, 224), Vector2(384, 352)]
+loot_points = [Vector2(160, 288), Vector2(608, 288)]
+light_points = []
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_tomb_nw"), SubResource("Prop_tomb_ne"), SubResource("Prop_tomb_sw"), SubResource("Prop_tomb_se")]
+decal_density = 0.1

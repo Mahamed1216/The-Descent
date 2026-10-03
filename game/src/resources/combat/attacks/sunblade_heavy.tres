@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; The Sunblade brought round in a full arc, its light trailing.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"sunblade_heavy"
+display_name = "Arc"
+damage = 32.0
+kind = 0
+stagger = 36.0
+knockback = 260.0
+windup = 0.38
+active = 0.12
+recovery = 0.42
+reach = 120.0
+arc_degrees = 140.0
+stamina_cost = 24.0
+parryable = true
+blockable = true
+guard_break = 1.2

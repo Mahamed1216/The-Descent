@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A shard of the Void, solid and cold, with a light in it that does not come from anywhere.
+; Scholars above pay anything for one.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"void_shard"
+display_name = "Void Shard"
+description = "Cold as deep water, and something moves inside it."
+family = &"trophy"
+tier = 5
+grid_size = Vector2i(1, 1)
+weight = 0.2
+condition_range = Vector2(1, 1)
+value = 60

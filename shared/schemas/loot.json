@@ -119,6 +119,75 @@
       "rolls_min": 1,
       "rolls_per_depth": 0.2
     },
+    "assassin_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "silent_edge",
+        "padded",
+        "featherlight"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "voidglass_dagger",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "void_shard",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blessed_water",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_jerkin",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_cloak",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.8
+        }
+      ],
+      "gold_chance": 0.6,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        20,
+        45
+      ],
+      "nothing_weight": 4.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
     "barrel_loot": {
       "affix_pool": [
         "keen",
@@ -204,6 +273,81 @@
       "rolls_min": 1,
       "rolls_per_depth": 0.2
     },
+    "carrier_loot": {
+      "affix_pool": [
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "carrier_bile",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 8.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "plague_mask",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "antidote",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        }
+      ],
+      "gold_chance": 0.4,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        4,
+        14
+      ],
+      "nothing_weight": 4.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "cave_spider_loot": {
+      "affix_pool": [],
+      "entries": [
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "spider_silk",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 8.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "venom_sac",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.1,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        2,
+        6
+      ],
+      "nothing_weight": 10.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
     "crate_loot": {
       "affix_pool": [
         "keen",
@@ -278,6 +422,359 @@
         12
       ],
       "nothing_weight": 6.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "crossbowman_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "padded",
+        "featherlight",
+        "silent_edge"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "royal_insignia",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.3
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_jerkin",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        }
+      ],
+      "gold_chance": 0.6,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        10,
+        26
+      ],
+      "nothing_weight": 5.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "drake_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "notched",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragonscale_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragonscale_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragonscale_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragonscale_greaves",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "drakefang_blade",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
+        },
+        {
+          "count_max": 4,
+          "count_min": 2,
+          "definition": "dragon_scale",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 5.0
+        }
+      ],
+      "gold_chance": 1.0,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        60,
+        140
+      ],
+      "nothing_weight": 0.5,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "drakeling_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "notched",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragon_scale",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 5.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragonscale_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.3
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.5,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        12,
+        30
+      ],
+      "nothing_weight": 5.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "footman_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "notched",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "royal_insignia",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.4
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        }
+      ],
+      "gold_chance": 0.5,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        8,
+        24
+      ],
+      "nothing_weight": 5.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "horror_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "reinforced",
+        "boiled",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 3,
+          "count_min": 2,
+          "definition": "void_shard",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 6.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "oracle_brain",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.05
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blessed_water",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.9,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        60,
+        140
+      ],
+      "nothing_weight": 1.0,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -528,6 +1025,231 @@
       "rolls_min": 2,
       "rolls_per_depth": 0.3
     },
+    "knight_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "notched",
+        "reinforced",
+        "boiled",
+        "padded",
+        "rusted",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blacksteel_longsword",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
+        },
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "royal_insignia",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.8,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        25,
+        60
+      ],
+      "nothing_weight": 1.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "lamplighter_loot": {
+      "affix_pool": [],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gilded_idol",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "blessed_water",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "lamp_of_the_ancients",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.05
+        }
+      ],
+      "gold_chance": 0.6,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        20,
+        50
+      ],
+      "nothing_weight": 4.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "lurker_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "balanced",
+        "reinforced",
+        "boiled",
+        "padded",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "venom_sac",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 8.0
+        },
+        {
+          "count_max": 4,
+          "count_min": 2,
+          "definition": "spider_silk",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 6.0
+        },
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "antidote",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "spider_spine",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.05
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rusted_axe",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.7,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        20,
+        50
+      ],
+      "nothing_weight": 2.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
     "potion_shelf_loot": {
       "affix_pool": [],
       "entries": [
@@ -550,6 +1272,37 @@
       "rolls_max": 2,
       "rolls_min": 1,
       "rolls_per_depth": 0.15
+    },
+    "rat_loot": {
+      "affix_pool": [],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rat_tail",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 10.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "antidote",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.15,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        1,
+        4
+      ],
+      "nothing_weight": 12.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
     },
     "rattler_loot": {
       "affix_pool": [
@@ -665,6 +1418,260 @@
         9
       ],
       "nothing_weight": 10.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "revenant_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "balanced",
+        "reinforced",
+        "boiled",
+        "padded"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gilded_idol",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crown_of_the_last_king",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.05
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_gauntlets",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_greaves",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_sword",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        }
+      ],
+      "gold_chance": 0.8,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        40,
+        90
+      ],
+      "nothing_weight": 3.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "salamander_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "padded",
+        "featherlight"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "dragon_scale",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.7,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        14,
+        34
+      ],
+      "nothing_weight": 6.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "sentinel_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "heavy_head",
+        "reinforced",
+        "boiled",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "gilded_idol",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 6.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sunblade",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.05
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "lamp_of_the_ancients",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 0.04
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_helm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "knight_cuirass",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "iron_hammer",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.9,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        70,
+        160
+      ],
+      "nothing_weight": 1.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "thief_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "notched",
+        "padded",
+        "rusted",
+        "featherlight"
+      ],
+      "entries": [
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "antidote",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "plague_mask",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bone_dagger",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "assassin_boots",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.8,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        6,
+        20
+      ],
+      "nothing_weight": 6.0,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1294,6 +2301,106 @@
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.2
+    },
+    "weaver_loot": {
+      "affix_pool": [
+        "keen",
+        "honed",
+        "padded",
+        "featherlight",
+        "gravewalker"
+      ],
+      "entries": [
+        {
+          "count_max": 3,
+          "count_min": 1,
+          "definition": "spider_silk",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 10.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "venom_sac",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "antidote",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_bracers",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "archer_boots",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
+        }
+      ],
+      "gold_chance": 0.35,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        6,
+        18
+      ],
+      "nothing_weight": 5.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
+    },
+    "witch_loot": {
+      "affix_pool": [],
+      "entries": [
+        {
+          "count_max": 2,
+          "count_min": 1,
+          "definition": "blessed_water",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "void_shard",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 3.0
+        }
+      ],
+      "gold_chance": 0.5,
+      "gold_per_depth": 0.25,
+      "gold_range": [
+        16,
+        40
+      ],
+      "nothing_weight": 4.0,
+      "rolls_max": 1,
+      "rolls_min": 1,
+      "rolls_per_depth": 0.1
     }
   }
 }

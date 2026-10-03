@@ -109,6 +109,12 @@ class PropModel:
 	## Whether it lies on the floor, built centred on its anchor: the middle of the floor its
 	## picture covers. See [RemainsModels].
 	var lying: bool = false
+	## For a lying model, how wide a picture it is built for, in the plane's pixels: drawn the
+	## width of the picture it stands for, larger or smaller, when that is not nought. A
+	## cloud or a fire is drawn as wide as it spreads.
+	var fits: float = 0.0
+	## How much of what is behind it it hides: below one for something seen through, a cloud.
+	var opacity: float = 1.0
 	## The colour and brightness its glowing surfaces burn with: a brazier's coals, or the
 	## veil in the extraction gate.
 	var glow: Color = PropModels.EMBER_GLOW
@@ -128,7 +134,7 @@ static func has_model(kind: StringName) -> bool:
 		or HeldModels.builds(kind)
 		or RemainsModels.KINDS.has(kind)
 		or LootModels.builds(kind)
-		or FixtureModels.KINDS.has(kind)
+		or FixtureModels.builds(kind)
 	)
 
 
@@ -142,6 +148,7 @@ static func all_kinds() -> Array[StringName]:
 	kinds.append_array(RemainsModels.KINDS)
 	kinds.append_array(LootModels.kinds())
 	kinds.append_array(FixtureModels.KINDS)
+	kinds.append_array(FixtureModels.bolt_kinds())
 	return kinds
 
 
@@ -209,7 +216,7 @@ static func _build(kind: StringName) -> PropModel:
 			elif LootModels.builds(kind):
 				LootModels.build(kind, builder)
 				made.lying = true
-			elif FixtureModels.KINDS.has(kind):
+			elif FixtureModels.builds(kind):
 				FixtureModels.build(kind, builder, made)
 	made.mesh = builder.commit()
 	made.finishes = builder.finishes()

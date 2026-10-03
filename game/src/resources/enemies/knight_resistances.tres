@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Blacksteel. Blades and points hardly mark it; only a hammer's weight gets through,
+; and very little moves it.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.55
+pierce = 0.6
+blunt = 1.25
+stagger = 0.5
+poison = 1.0

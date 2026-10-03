@@ -47,6 +47,10 @@ extends Resource
 ## Loot from a catacomb is rarely pristine.
 @export var condition_range: Vector2 = Vector2(0.55, 1.0)
 
+## Whether it is one of a kind: a named thing from the Ancient City, always found whole, at its
+## best, and as it was made, never with a random affix on it: the Named Unique rung.
+@export var unique: bool = false
+
 
 ## Whether this is worn or held at all.
 ##

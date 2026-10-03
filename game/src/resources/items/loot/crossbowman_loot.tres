@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=17 format=3]
+
+; A crossbowman travels light: its insignia, its pay, and the leathers of an archer.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/royal_insignia.tres" id="10_royal_insignia"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/blacksteel_gauntlets.tres" id="11_blacksteel_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_hood.tres" id="12_e_ar_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_jerkin.tres" id="13_e_ar_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_ar_bracers.tres" id="14_e_ar_bracers"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/e_dagger.tres" id="15_e_dagger"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/keen.tres" id="16_keen"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/honed.tres" id="17_honed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="18_padded"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="19_featherlight"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/silent_edge.tres" id="20_silent_edge"]
+
+[sub_resource type="Resource" id="Entry_royal_insignia"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_royal_insignia")
+weight = 3.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_blacksteel_gauntlets"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_blacksteel_gauntlets")
+weight = 0.3
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_royal_insignia"), SubResource("Entry_blacksteel_gauntlets"), ExtResource("12_e_ar_hood"), ExtResource("13_e_ar_jerkin"), ExtResource("14_e_ar_bracers"), ExtResource("15_e_dagger")]
+nothing_weight = 5.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = [ExtResource("16_keen"), ExtResource("17_honed"), ExtResource("18_padded"), ExtResource("19_featherlight"), ExtResource("20_silent_edge")]
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.6
+gold_range = Vector2i(10, 26)
+gold_per_depth = 0.25

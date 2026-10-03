@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Old gilt plate over a body that no longer bleeds: edges struggle, nothing poisons it.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.7
+pierce = 0.8
+blunt = 1.0
+stagger = 0.7
+poison = 0.0
+fire = 0.9

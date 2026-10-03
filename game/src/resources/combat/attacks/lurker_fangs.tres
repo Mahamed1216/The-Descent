@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; An abyss lurker's fangs, as long as a forearm. A slow, wide strike that a shield can
+; take and a delver in leather should not.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"lurker_fangs"
+display_name = "Fangs"
+damage = 18.0
+kind = 1
+stagger = 36.0
+knockback = 160.0
+windup = 0.55
+active = 0.12
+recovery = 0.55
+reach = 112.0
+arc_degrees = 120.0
+stamina_cost = 14.0
+parryable = true
+blockable = true
+poison = 6.0

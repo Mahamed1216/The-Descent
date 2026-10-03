@@ -7,7 +7,12 @@ extends RefCounted
 ## make a material for it here.
 
 const SURFACE_SHADER: String = "res://assets/shaders/world/surface.gdshader"
+
+## The surfaces a biome's stone tint colours: the floor, the walls and the rock of a pit.
+## Wood is wood in any biome.
+const STONE: Array[StringName] = [&"wall", &"wall_top", &"flagstone", &"rock"]
 const PROP_SHADER: String = "res://assets/shaders/world/prop.gdshader"
+const VEIL_SHADER: String = "res://assets/shaders/world/prop_veil.gdshader"
 const SURFACE_BODY: String = "res://assets/shaders/world/surface_body.gdshaderinc"
 const CARD_SHADER: String = "res://assets/shaders/world/card.gdshader"
 const SMOOTH_CARD_SHADER: String = "res://assets/shaders/world/card_smooth.gdshader"
@@ -36,6 +41,7 @@ static var _surfaces: Dictionary = {}
 static var _props: Dictionary = {}
 static var _cards: Dictionary = {}
 static var _characters: Dictionary = {}
+static var _stone_tint: Color = Color.WHITE
 static var _blob: ShaderMaterial = null
 static var _flame: ShaderMaterial = null
 static var _stain: ShaderMaterial = null
@@ -48,8 +54,23 @@ static func surface(kind: StringName) -> ShaderMaterial:
 		return _surfaces[kind]
 	var material: ShaderMaterial = _finished(kind, SURFACE_SHADER)
 	material.set_shader_parameter("cut_away", FINISH.get(kind, {}).get("cut_away", true))
+	material.set_shader_parameter("tint", _stone_tint if STONE.has(kind) else Color.WHITE)
 	_surfaces[kind] = material
 	return material
+
+
+## Tints the stone of the floors and walls [param colour], so a biome reads as somewhere
+## else: set by each floor for its own biome, and back to white when it is left.
+static func tint_stone(colour: Color) -> void:
+	_stone_tint = colour
+	for kind: StringName in STONE:
+		if _surfaces.has(kind):
+			(_surfaces[kind] as ShaderMaterial).set_shader_parameter("tint", colour)
+
+
+## The colour the stone is tinted now.
+static func stone_tint() -> Color:
+	return _stone_tint
 
 
 ## The [param kind] surface for furniture, tinted [param tint]: blacked out wherever the
@@ -71,6 +92,21 @@ static func prop(
 	material.set_shader_parameter("tint", tint)
 	material.set_shader_parameter("glow", glow)
 	material.set_shader_parameter("glow_energy", energy)
+	_props[key] = material
+	return material
+
+
+## The [param kind] surface for something hanging in the air that can be seen through, tinted
+## [param tint] and hiding [param opacity] of what is behind it: a cloud of foul air. Lit and
+## blacked out as furniture is.
+static func see_through(kind: StringName, tint: Color, opacity: float) -> ShaderMaterial:
+	var key: String = "veil/%s/%s/%.2f" % [kind, tint.to_html(), opacity]
+	if _props.has(key):
+		return _props[key]
+	var material: ShaderMaterial = _finished(kind, VEIL_SHADER)
+	material.set_shader_parameter("cut_away", false)
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("opacity", opacity)
 	_props[key] = material
 	return material
 

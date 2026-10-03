@@ -50,6 +50,9 @@ const WALK_LOUDNESS: float = 272.0
 const SWING_LOUDNESS: float = 380.0
 
 ## Where a carried torch sits, roughly at chest height.
+## The pale gold of the light a blade of the Ancient City gives off.
+const WEAPON_LIGHT: Color = Color(1.0, 0.9, 0.62)
+
 const TORCH_OFFSET: Vector2 = Vector2(0.0, -24.0)
 
 ## Where the hand holding the light is, relative to the light itself, for each of
@@ -90,6 +93,20 @@ var noise_multiplier: float = 1.0
 ## purpose: plate is slow to move in even when the bag is empty, which is what
 ## makes the Knight set a decision rather than a straight upgrade.
 var equipment_move_multiplier: float = 1.0
+
+## Whether the delver is held in a web, and how badly; see [Snare].
+var snare: Snare = Snare.new()
+
+## A climb under way along a web line or a siege ladder, if any; see [Crossing].
+var crossing: Crossing = Crossing.new()
+
+## The light a held weapon gives off, if it gives any; see [member WeaponItem.gives_light].
+var weapon_light: Torch = null
+
+## How far up the delver is drawn, in metres: on a ladder, over a wall.
+var climb_height: float:
+	get:
+		return crossing.height()
 
 ## What equipment does to the price of acting, driven by [Equipment]. Above one
 ## is dearer, which is how the accessory pays for what it carries.
@@ -169,6 +186,18 @@ func _ready() -> void:
 	_emit_stamina()
 
 	_combat.died.connect(_on_died)
+	_combat.curse.changed.connect(
+		func(cursed: bool) -> void:
+			tell("A curse settles on you." if cursed else "The curse lifts.")
+	)
+	_combat.get_burning().changed.connect(
+		func(burning: bool) -> void:
+			tell("You are on fire. Roll!" if burning else "The flames go out.")
+	)
+	_combat.get_poison().changed.connect(
+		func(poisoned: bool) -> void:
+			tell("Poison is in your blood." if poisoned else "The poison has run its course.")
+	)
 	_combat.staggered.connect(func() -> void: _cancel_actions())
 	# A blow pulls a climber back down: a rope is a way out, not a way out of a fight.
 	_combat.hit_taken.connect(
@@ -184,12 +213,24 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_dodge_cooldown_left = maxf(0.0, _dodge_cooldown_left - delta)
+	_keep_weapon_light()
+	snare.tick(delta)
 
 	if _combat.is_dead():
 		velocity = MovementSolver.solve(
 			velocity, Vector2.ZERO, movement_profile, false, carried_load_ratio, delta
 		)
 		move_and_slide()
+		return
+
+	# Climbing: carried along the line at a climber's pace, doing nothing else, until the end.
+	if crossing.is_active():
+		_cancel_actions()
+		# Nothing is reached for on the way: both ends are out of reach until it is over.
+		_interaction_target = null
+		velocity = Vector2.ZERO
+		global_position = crossing.advance(delta)
+		_stamina.tick(delta)
 		return
 
 	if _combat.get_stagger().is_staggered():
@@ -296,7 +337,16 @@ func is_guarding() -> bool:
 ## Takes a blow. Routed through [Combatant] so the player is hurt by exactly the
 ## same rules as everything else.
 func receive_attack(packet: DamagePacket) -> DefenceOutcome:
-	return _combat.receive(packet, get_facing_vector(), _stamina)
+	var outcome: DefenceOutcome = _combat.receive(packet, get_facing_vector(), _stamina)
+	# A web spat with a bite holds only if the bite got through.
+	var landed: bool = outcome == null or not outcome.is_defended()
+	if (
+		packet.snare_seconds > 0.0
+		and landed
+		and snare.catch(packet.snare_seconds, packet.snare_keeps)
+	):
+		tell("Webbing binds your legs.")
+	return outcome
 
 
 ## Whether the actor is mid dodge.
@@ -577,7 +627,7 @@ func _process_swing(steering: Vector2, delta: float) -> void:
 		false,
 		carried_load_ratio,
 		delta,
-		equipment_move_multiplier
+		equipment_move_multiplier * snare.speed_multiplier()
 	)
 
 	if _swing.phase_at(_swing_elapsed) == AttackDefinition.Phase.DONE:
@@ -689,7 +739,7 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 		sprinting,
 		carried_load_ratio,
 		delta,
-		equipment_move_multiplier
+		equipment_move_multiplier * snare.speed_multiplier()
 	)
 
 	if guarding:
@@ -717,7 +767,8 @@ func _process_dodge(delta: float) -> void:
 func _try_start_dodge(steering: Vector2) -> void:
 	if not input_enabled or not Input.is_action_just_pressed("dodge"):
 		return
-	if _dodge_cooldown_left > 0.0:
+	# Nobody dodges out of a web.
+	if _dodge_cooldown_left > 0.0 or snare.is_held():
 		return
 	if not _stamina.try_spend(_cost(stamina_profile.dodge_cost)):
 		return
@@ -732,6 +783,22 @@ func _try_start_dodge(steering: Vector2) -> void:
 	_dodge_cooldown_left = movement_profile.dodge_cooldown
 	facing = Facing.from_vector(direction, facing)
 	_set_state(State.DODGE)
+	# Rolling on the stone is how a burning delver puts themselves out.
+	_combat.get_burning().cure()
+
+
+## Kindles, resizes or puts out the light of the weapon held, as the weapon changes.
+func _keep_weapon_light() -> void:
+	var reach: float = 0.0 if weapon == null else weapon.gives_light
+	if reach <= 0.0:
+		if weapon_light != null:
+			weapon_light.queue_free()
+			weapon_light = null
+		return
+	if weapon_light == null or not is_instance_valid(weapon_light):
+		weapon_light = FireLight.kindle(self, reach, WEAPON_LIGHT)
+	elif not is_equal_approx(weapon_light.radius, reach):
+		weapon_light.radius = reach
 
 
 func _wants_to_sprint(steering: Vector2) -> bool:

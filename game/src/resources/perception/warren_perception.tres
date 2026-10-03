@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The living of the warrens. Born in the dark, they see further in it than the dead do and
+; hear a footstep through a wall; but they forget what they lost sight of sooner.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 560.0
+fov_degrees = 150.0
+dark_sight_range = 200.0
+hearing_sensitivity = 1.25
+hearing_wall_penalty = 300.0
+awareness_gain = 3.5
+awareness_decay = 0.7
+hearing_awareness = 0.5
+memory_seconds = 5.0

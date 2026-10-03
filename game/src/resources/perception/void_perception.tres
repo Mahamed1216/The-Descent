@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The people of the Void see in the dark further than anything above them, and hear well;
+; they forget nothing quickly.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 600.0
+fov_degrees = 150.0
+dark_sight_range = 260.0
+hearing_sensitivity = 1.2
+hearing_wall_penalty = 320.0
+awareness_gain = 3.8
+awareness_decay = 0.4
+hearing_awareness = 0.5
+memory_seconds = 10.0

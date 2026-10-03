@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; A beaked leather mask stuffed with herbs, taken from somebody who thought it would be
+; enough. Turns a blade no better than a hood, but most of a dose of poison is breathed
+; out through the herbs before it is taken.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_armour"]
+
+[resource]
+script = ExtResource("1_armour")
+id = &"plague_mask"
+display_name = "Plague Mask"
+description = "It smells of rue and old breath."
+slot = 2
+family = &"warrens"
+tier = 2
+grid_size = Vector2i(1, 1)
+weight = 0.6
+condition_range = Vector2(0.4, 1)
+reduction_slash = 0.04
+reduction_pierce = 0.04
+reduction_blunt = 0.02
+reduction_poison = 0.6
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 1.03

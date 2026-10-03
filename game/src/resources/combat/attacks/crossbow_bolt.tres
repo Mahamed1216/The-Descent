@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A fortress crossbow. A long, steady aim, which is the moment to get behind something;
+; then a bolt that a shield can take and a blade cannot turn.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"crossbow_bolt"
+display_name = "Bolt"
+damage = 13.0
+kind = 1
+stagger = 18.0
+knockback = 140.0
+windup = 0.7
+active = 0.05
+recovery = 0.6
+reach = 520.0
+arc_degrees = 10.0
+stamina_cost = 6.0
+parryable = false
+blockable = true
+projectile_speed = 700.0

@@ -30,6 +30,9 @@ const COLOUR_TEXT: Color = Color(0.82, 0.80, 0.76, 1.0)
 const COLOUR_FAINT: Color = Color(0.52, 0.50, 0.48, 1.0)
 const COLOUR_WARNING: Color = Color(0.88, 0.52, 0.30, 1.0)
 
+## How long after the first press a second one throws the thing away.
+const DISCARD_SECONDS: float = 3.0
+
 ## What the quartermaster sells, for gold.
 const STOCK: String = "res://src/resources/store/quartermaster.tres"
 
@@ -52,6 +55,10 @@ var _busy: bool = false
 ## quartermaster sells before anybody buys it.
 var _offer_samples: Dictionary = {}
 
+# What a first press offered to throw away, and until when a second press does it.
+var _discarding: ItemInstance = null
+var _discard_until: float = 0.0
+
 @onready var _stash_view: GridView = %StashView
 @onready var _bag_view: GridView = %BagView
 @onready var _safe_view: GridView = %SafeView
@@ -65,6 +72,8 @@ var _offer_samples: Dictionary = {}
 
 func _ready() -> void:
 	_entry = CarriedLoadout.new(BAG_WIDTH, BAG_HEIGHT)
+	AudioService.play_ambience(&"")
+	AudioService.play_music(&"music_hub")
 	if _economy == null:
 		# The session's provider rather than one of this screen's own. Two
 		# providers over one balance is two opinions about what a player owns.
@@ -218,6 +227,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("organ_surgery"):
 		operate()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("drop_item"):
+		throw_away()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
 		# Taken first: descending leaves the hub, and the tree with it.
 		get_viewport().set_input_as_handled()
@@ -228,6 +240,52 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _is_right_click(event):
 		_return_held()
 		get_viewport().set_input_as_handled()
+
+
+## Throws away the item in hand, or the one the pointer is over in the stash, the bag or the
+## safe box. Nothing in the camp catches it, so it is gone for good: the first press only says
+## so, and a second press on the same thing within [constant DISCARD_SECONDS] does it.
+## Whether it was thrown away.
+func throw_away() -> bool:
+	var grid: InventoryGrid = null
+	var index: int = -1
+	var item: ItemInstance = _cursor.get_item()
+	if item == null:
+		var views: Array[GridView] = [_stash_view, _bag_view, _safe_view]
+		var grids: Array[InventoryGrid] = [Profile.data.stash, _entry.bag, _entry.safe_box]
+		for which in views.size():
+			var placement: InventoryGrid.Placement = grids[which].placement_at(
+				views[which].get_hovered_cell()
+			)
+			if placement != null and placement.item != null:
+				grid = grids[which]
+				index = grid.index_at(placement.origin)
+				item = placement.item
+				break
+	if item == null:
+		_say("Pick something up, or point at it, to throw it away.")
+		return false
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if item != _discarding or now > _discard_until:
+		_discarding = item
+		_discard_until = now + DISCARD_SECONDS
+		_say(
+			(
+				"Press %s again to throw the %s away for good."
+				% [RunHud.key_label(&"drop_item"), item.get_display_name().to_lower()]
+			)
+		)
+		return false
+	_discarding = null
+	if grid == null:
+		_cursor.take_out_of_hand()
+	else:
+		grid.take(index)
+	AudioService.play(&"ui_back")
+	_say("Thrown away: the %s." % item.get_display_name().to_lower())
+	Profile.save_profile()
+	refresh()
+	return true
 
 
 ## Buys cover on whatever is in hand.
@@ -489,6 +547,12 @@ func refresh() -> void:
 		return
 
 	_balance.text = "%d coin" % _economy.get_balance()
+	# The chronicle: how much of the Ancient City's history has been read and brought out.
+	var learned: int = Profile.data.discoveries.size()
+	if learned > 0:
+		var book: LoreBook = LoreBook.load_default()
+		var whole: int = 0 if book == null else book.entries.size()
+		_balance.text += "   chronicle %d of %d" % [learned, whole]
 
 	var carried: float = _entry.carried_weight()
 	_weight.text = "%.1f kg packed" % carried

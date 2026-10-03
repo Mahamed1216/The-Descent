@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="FloorConfig" load_steps=16 format=3]
+
+; Floors 16 to 18 of the design bible: reality-bending rooms, curses, assassins and ancient
+; organs. Its own rooms are its hollow stair, the rift hall, the gloom cloister and the hollow
+; passage; the catacombs lend it their extraction chamber, hall, ossuary and flooded gallery.
+; Rifts lead across the floor to wherever their twins opened, gloom swallows light, and what
+; lives here sees in the dark. See decision 0031.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/floor_config.gd" id="1_config"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/void_entrance.tres" id="2_entrance"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/void_rift_hall.tres" id="3_rifts"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/catacomb_hall.tres" id="4_hall"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/void_passage.tres" id="5_passage"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/extraction_chamber.tres" id="6_extraction"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/void_gloom_cloister.tres" id="7_cloister"]
+[ext_resource type="Resource" path="res://src/resources/dungeon/rooms/flooded_gallery.tres" id="8_gallery"]
+[ext_resource type="Resource" path="res://src/resources/enemies/void_assassin.tres" id="9_assassin"]
+[ext_resource type="Resource" path="res://src/resources/enemies/hollow_witch.tres" id="10_witch"]
+[ext_resource type="Resource" path="res://src/resources/enemies/rift_horror.tres" id="11_horror"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/curse_sigil.tscn" id="12_sigil"]
+[ext_resource type="PackedScene" path="res://src/scenes/interactables/trap.tscn" id="13_spikes"]
+
+[resource]
+script = ExtResource("1_config")
+room_templates = [ExtResource("2_entrance"), ExtResource("3_rifts"), ExtResource("7_cloister"), ExtResource("4_hall"), ExtResource("5_passage"), ExtResource("8_gallery"), ExtResource("6_extraction")]
+cell_size = Vector2i(768, 576)
+tile_size = 32
+wall_thickness = 64
+door_width = 128
+room_count = 48
+branch_chance = 0.28
+extra_connections = 12
+min_route_length = 8
+locked_door_count = 5
+trap_count = 12
+enemy_count = 34
+container_count = 22
+gold_pile_count = 12
+gold_pile_range = Vector2i(20, 56)
+gold_pile_per_depth = 0.25
+lit_room_chance = 0.1
+sparse_room_chance = 0.2
+corridor_sconce_chance = 0.25
+light_radius = 328.0
+sconce_radius = 232.0
+min_dark_patch_area = 4096.0
+max_attempts = 24
+biome_name = "The Void"
+ambience = &"ambience_void"
+first_floor = 16
+creatures = [ExtResource("9_assassin"), ExtResource("10_witch"), ExtResource("11_horror")]
+creature_weights = Array[float]([3.0, 2.0, 0.6])
+creature_health_scale = 3.4
+creature_damage_scale = 2.8
+hardening_per_floor = 0.1
+stone_tint = Color(0.62, 0.55, 0.82, 1)
+traps = [ExtResource("12_sigil"), ExtResource("13_spikes")]
+trap_weights = Array[float]([3.0, 1.0])

@@ -31,6 +31,7 @@ const POSES: Dictionary = {
 	Enemy.State.ATTACK: &"attack",
 	Enemy.State.STAGGERED: &"hit",
 	Enemy.State.DEAD: &"death",
+	Enemy.State.FLEE: &"walk",
 }
 
 const COLOUR_OUTLINE: Color = Color(0.05, 0.05, 0.07)
@@ -73,6 +74,9 @@ func _ready() -> void:
 		_sprite = CharacterArt.attach(
 			self, _enemy.definition.id, _enemy.definition.silhouette_width
 		)
+		# A creature built in code is named here, for the 3D view to stand its model in.
+		if _sprite == null and CreatureModels.has_model(_enemy.definition.id):
+			set_meta(CharacterArt.CHARACTER, _enemy.definition.id)
 
 
 ## The shared layer glints are drawn on, created on first use.
@@ -91,6 +95,8 @@ func _glint_layer() -> CanvasLayer:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	if has_meta(CharacterArt.CHARACTER):
+		set_meta(CharacterArt.POSE, _pose())
 	if _sprite != null:
 		CharacterArt.play(_sprite, _pose(), CharacterArt.facing_of(_enemy.get_facing_vector()))
 	if _glint == null or not is_instance_valid(_glint):
@@ -126,7 +132,10 @@ func _draw() -> void:
 
 	# The health bar is a readout rather than art, so it is drawn over a sheet as
 	# well as over the placeholder.
-	if _sprite == null:
+	# A creature built in code is drawn by its model while the 3D view draws the floor, and
+	# as the placeholder when it does not.
+	var modelled: bool = has_meta(CharacterArt.CHARACTER) and WorldView.find(self) != null
+	if _sprite == null and not modelled:
 		var body: Rect2 = Rect2(-size.x * 0.5, -size.y, size.x, size.y)
 		LitTexture.draw_flat_rect(self, body.grow(1.0), COLOUR_OUTLINE)
 		LitTexture.draw_flat_rect(self, body, _body_colour(definition))
@@ -175,11 +184,16 @@ func _should_glint() -> bool:
 	# Already drawn in full, so a glint would add nothing.
 	if _enemy.visible:
 		return false
+	var field: VisionField = _controller.get_field()
+	var origin: Vector2 = field.get_origin()
+	# An organ that senses eyes through stone: every creature near enough, noticing or not,
+	# through walls and shut doors. Where its eyes are, and nothing more.
+	var sensed: float = _controller.vision_profile.creature_sense_radius
+	if sensed > 0.0 and origin.distance_to(global_position) <= sensed:
+		return true
 	if not _enemy.get_perception().is_alert():
 		return false
 
-	var field: VisionField = _controller.get_field()
-	var origin: Vector2 = field.get_origin()
 	if origin.distance_to(global_position) > GLINT_RANGE:
 		return false
 	# Never through a wall or a shut door.

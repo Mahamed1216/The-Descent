@@ -24,6 +24,13 @@ signal recovered
 ## Emitted once, when the actor dies.
 signal died
 
+## How fast burning is taken, a second: fast, so it is over quickly and hurts while it lasts.
+const BURN_RATE: float = 8.0
+
+## How far behind a body a blow must come from to strike its back, as the facing's dot with
+## the way the blow comes: well round behind the shoulders.
+const BEHIND: float = -0.35
+
 @export_range(1.0, 2000.0, 1.0) var health_capacity: float = 100.0
 
 ## How this actor answers each damage kind. Null means no resistance at all.
@@ -42,9 +49,22 @@ signal died
 ## How long a stagger lasts.
 @export_range(0.05, 5.0, 0.05) var stagger_duration: float = 0.55
 
+## How much of any dose this body takes besides what its resistances say: below one for a
+## body an organ has changed; see [OrganItem].
+var poison_taken: float = 1.0
+
+## How much harder every blow lands on this body besides any curse: above one for a body an
+## organ has opened to harm; see [OrganItem].
+var damage_taken: float = 1.0
+
+## The curse on this body, if any; see [Curse].
+var curse: Curse = Curse.new()
+
 var _health: HealthPool
 var _stagger: StaggerMeter
 var _guard: GuardState
+var _poison: PoisonMeter = PoisonMeter.new()
+var _burning: PoisonMeter = PoisonMeter.new(BURN_RATE)
 
 ## The guard this actor was authored with, kept so that putting a shield down gives
 ## it back rather than leaving the actor guarding with a shield it no longer holds.
@@ -66,6 +86,62 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_stagger.tick(delta)
+	curse.tick(delta)
+	var taken: float = _poison.tick(delta)
+	var burnt: float = _burning.tick(delta)
+	if burnt > 0.0 and not _health.is_dead():
+		_health.apply(DamagePacket.new(burnt, DamageType.Kind.FIRE, 0.0), null)
+		if _health.is_dead():
+			_burning.cure()
+	if taken > 0.0 and not _health.is_dead():
+		# Already reduced for this body when the dose went in.
+		_health.apply(DamagePacket.new(taken, DamageType.Kind.POISON, 0.0), null)
+		if _health.is_dead():
+			_poison.cure()
+
+
+## The poison in this body.
+func get_poison() -> PoisonMeter:
+	return _poison
+
+
+## Whether a blow from [param origin] comes at this body's back, as it faces [param facing]:
+## from behind its shoulders, where it cannot see the blow coming.
+func is_behind(origin: Vector2, facing: Vector2) -> bool:
+	var body: Node2D = get_parent() as Node2D
+	if body == null or facing.is_zero_approx():
+		return false
+	var from: Vector2 = origin - body.global_position
+	if from.is_zero_approx():
+		return false
+	return facing.normalized().dot(from.normalized()) < BEHIND
+
+
+## The burning on this body: what a burning blow or a jet of flame set alight.
+func get_burning() -> PoisonMeter:
+	return _burning
+
+
+## Sets this body burning by [param amount], as a jet of flame does: only as much as it
+## takes fire at all.
+func take_fire(amount: float) -> void:
+	if _health.is_dead():
+		return
+	var dose: float = amount
+	if resistances != null:
+		dose *= resistances.multiplier_for(DamageType.Kind.FIRE)
+	_burning.add(dose)
+
+
+## Breathes in a dose of [param amount], as from a cloud: no blow to block or flinch from,
+## only as much of it as this body takes poison at all.
+func take_poison(amount: float) -> void:
+	if _health.is_dead():
+		return
+	var dose: float = amount * maxf(0.0, poison_taken)
+	if resistances != null:
+		dose *= resistances.multiplier_for(DamageType.Kind.POISON)
+	_poison.add(dose)
 
 
 func get_health() -> HealthPool:
@@ -153,8 +229,27 @@ func receive(packet: DamagePacket, facing: Vector2, stamina: StaminaPool = null)
 		_stagger.force_stagger()
 
 	var landed: DamagePacket = packet.duplicate_packet()
-	landed.amount = packet.amount * outcome.damage_multiplier
+	landed.amount = (
+		packet.amount
+		* outcome.damage_multiplier
+		* curse.damage_multiplier()
+		* maxf(0.0, damage_taken)
+		* (packet.backstab if is_behind(packet.origin, facing) else 1.0)
+	)
 	var result: DamageResult = _health.apply(landed, resistances)
+	# A dose goes in with whatever of the blow got through, and as much of it as this body
+	# takes poison at all: the undead take none.
+	var dose: float = packet.poison * outcome.damage_multiplier * maxf(0.0, poison_taken)
+	if resistances != null:
+		dose *= resistances.multiplier_for(DamageType.Kind.POISON)
+	if not _health.is_dead():
+		_poison.add(dose)
+		if not outcome.is_defended():
+			curse.lay(packet.curse_seconds)
+		var burn: float = packet.burn * outcome.damage_multiplier
+		if resistances != null:
+			burn *= resistances.multiplier_for(DamageType.Kind.FIRE)
+		_burning.add(burn)
 
 	# Stagger is scaled by the same resistance profile, so a large creature
 	# shrugs off blows that would rock a lighter one.
@@ -171,6 +266,9 @@ func receive(packet: DamagePacket, facing: Vector2, stamina: StaminaPool = null)
 func reset() -> void:
 	_health.reset()
 	_stagger.reset()
+	_poison.cure()
+	_burning.cure()
+	curse.lift()
 	if _guard != null:
 		_guard.reset()
 

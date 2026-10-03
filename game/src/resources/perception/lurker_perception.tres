@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; An abyss lurker hangs looking down, and sees all round it in the dark below; but only
+; close, because it is waiting for something to pass under, not hunting.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 360.0
+fov_degrees = 360.0
+dark_sight_range = 220.0
+hearing_sensitivity = 1.0
+hearing_wall_penalty = 360.0
+awareness_gain = 5.0
+awareness_decay = 0.4
+hearing_awareness = 0.4
+memory_seconds = 10.0

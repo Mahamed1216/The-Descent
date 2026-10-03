@@ -67,7 +67,7 @@ func test_the_map_holds_only_what_the_player_has_seen() -> void:
 	var known: Dictionary = _map().known_tiles()
 	assert_bool(known.is_empty()).is_false()
 
-	var floor_map: FloorMap = FloorBuilder.map_of(_plan(), load(_floor.CONFIG_PATH))
+	var floor_map: FloorMap = FloorBuilder.map_of(_plan(), _floor.config)
 	for tile: Vector2i in known.keys():
 		if known[tile] == FloorMap.Kind.WALL:
 			continue

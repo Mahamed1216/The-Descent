@@ -179,4 +179,4 @@ func test_damage_kind_names() -> void:
 	assert_str(DamageType.to_name(DamageType.Kind.SLASH)).is_equal("slash")
 	assert_str(DamageType.to_name(DamageType.Kind.BLUNT)).is_equal("blunt")
 	assert_str(DamageType.to_name(99)).is_equal("unknown")
-	assert_int(DamageType.all().size()).is_equal(3)
+	assert_int(DamageType.all().size()).is_equal(5)

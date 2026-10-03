@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerceptionProfile" load_steps=2 format=3]
+
+; The spiders of the abyss. Eyes made for the dark, and the whole web for an ear: they
+; feel a footstep a long way off, through stone.
+
+[ext_resource type="Script" path="res://src/domain/perception/perception_profile.gd" id="1_perception"]
+
+[resource]
+script = ExtResource("1_perception")
+sight_range = 520.0
+fov_degrees = 200.0
+dark_sight_range = 240.0
+hearing_sensitivity = 1.4
+hearing_wall_penalty = 260.0
+awareness_gain = 3.8
+awareness_decay = 0.5
+hearing_awareness = 0.55
+memory_seconds = 8.0

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Resistances" load_steps=2 format=3]
+
+; Old, thick chitin. Edges and points alike struggle; only weight cracks it. It takes no
+; poison and very little footing.
+
+[ext_resource type="Script" path="res://src/domain/combat/resistances.gd" id="1_resist"]
+
+[resource]
+script = ExtResource("1_resist")
+slash = 0.7
+pierce = 0.85
+blunt = 1.2
+stagger = 0.55
+poison = 0.0

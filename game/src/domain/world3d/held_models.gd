@@ -21,11 +21,22 @@ enum Carry {
 }
 
 ## What a delver holds in the off hand, which the 2D world draws as an icon in the hand.
-const KINDS: Array[StringName] = [&"pitch_torch", &"bone_lantern", &"grave_shield", &"bone_buckler"]
+const KINDS: Array[StringName] = [
+	&"pitch_torch", &"bone_lantern", &"lamp_of_the_ancients", &"grave_shield", &"bone_buckler"
+]
 
 ## The weapons a delver wields. A card has its weapon painted into the figure, so these are
 ## only ever held by a model.
-const WEAPONS: Array[StringName] = [&"bone_dagger", &"iron_sword", &"rusted_axe", &"iron_hammer"]
+const WEAPONS: Array[StringName] = [
+	&"bone_dagger",
+	&"iron_sword",
+	&"rusted_axe",
+	&"iron_hammer",
+	&"blacksteel_longsword",
+	&"drakefang_blade",
+	&"voidglass_dagger",
+	&"sunblade"
+]
 
 ## What the creatures carry that their models lack; see [CharacterModels].
 const GEAR: Array[StringName] = [&"warrior_cleaver", &"round_shield"]
@@ -80,6 +91,11 @@ static func build(kind: StringName, m: ModelMeshes.Builder, made: PropModels.Pro
 			made.height = 0.5
 			made.carry = Carry.HUNG
 			made.grip = Vector3(0.0, 0.5, 0.0)
+		&"lamp_of_the_ancients":
+			_ancient_lamp(m)
+			made.height = 0.46
+			made.carry = Carry.HUNG
+			made.grip = Vector3(0.0, 0.46, 0.0)
 		&"grave_shield":
 			_kite(m)
 			made.height = 0.95
@@ -105,6 +121,22 @@ static func _build_arms(
 		&"iron_sword":
 			_sword(m)
 			made.height = 0.95
+			made.grip = Vector3(0.0, 0.1, 0.0)
+		&"blacksteel_longsword":
+			_longsword(m)
+			made.height = 1.18
+			made.grip = Vector3(0.0, 0.14, 0.0)
+		&"drakefang_blade":
+			_drakefang(m)
+			made.height = 1.0
+			made.grip = Vector3(0.0, 0.1, 0.0)
+		&"voidglass_dagger":
+			_voidglass(m)
+			made.height = 0.42
+			made.grip = Vector3(0.0, 0.07, 0.0)
+		&"sunblade":
+			_sunblade(m)
+			made.height = 1.0
 			made.grip = Vector3(0.0, 0.1, 0.0)
 		&"rusted_axe":
 			_axe(m)
@@ -308,6 +340,121 @@ static func _sword(m: ModelMeshes.Builder) -> void:
 		0.009,
 		STEEL
 	)
+
+
+## The blacksteel longsword: a long dark blade, a gilt guard, a long grip for two hands and
+## a gilt pommel.
+static func _longsword(m: ModelMeshes.Builder) -> void:
+	var gilt: Color = Color(1.25, 0.98, 0.45)
+	var blacksteel: Color = Color(0.42, 0.43, 0.5)
+	var pommel: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(0.03, 0.008), Vector2(0.034, 0.028), Vector2(0.0, 0.05)]
+	)
+	m.lathe(IRON, pommel, Transform3D.IDENTITY, 10, gilt)
+	_grip(m, 0.045, 0.24, 0.016)
+	m.box(IRON, Vector3(0.26, 0.028, 0.034), _at(0.0, 0.25, 0.0), gilt)
+	_blade(
+		m,
+		IRON,
+		PackedVector2Array(
+			[
+				Vector2(-0.03, 0.264),
+				Vector2(0.03, 0.264),
+				Vector2(0.022, 1.08),
+				Vector2(0.0, 1.18),
+				Vector2(-0.022, 1.08),
+			]
+		),
+		0.01,
+		blacksteel
+	)
+
+
+## The drakefang blade: a curved fang of ivory, its edge gone the colour of embers, on a
+## wrapped grip with a guard of bone.
+static func _drakefang(m: ModelMeshes.Builder) -> void:
+	var ivory: Color = Color(1.1, 1.0, 0.82)
+	var ember: Color = Color(1.9, 0.75, 0.25)
+	_grip(m, 0.03, 0.17, 0.016)
+	m.box(STONE, Vector3(0.16, 0.03, 0.04), _at(0.0, 0.18, 0.0), ivory.darkened(0.25))
+	_blade(
+		m,
+		STONE,
+		PackedVector2Array(
+			[
+				Vector2(-0.03, 0.195),
+				Vector2(0.03, 0.195),
+				Vector2(0.05, 0.6),
+				Vector2(0.03, 0.92),
+				Vector2(-0.01, 1.0),
+				Vector2(-0.015, 0.6),
+			]
+		),
+		0.012,
+		ivory
+	)
+	m.box(WAX, Vector3(0.008, 0.6, 0.02), _at(0.04, 0.55, 0.0, Vector3(0.0, 0.0, -0.05)), ember)
+
+
+## The voidglass dagger: a short black blade with a violet edge, on a wrapped grip.
+static func _voidglass(m: ModelMeshes.Builder) -> void:
+	_grip(m, 0.02, 0.12, 0.014)
+	m.box(IRON, Vector3(0.1, 0.02, 0.03), _at(0.0, 0.13, 0.0), PropModels.SOOT)
+	_blade(
+		m,
+		STONE,
+		PackedVector2Array(
+			[
+				Vector2(-0.022, 0.14),
+				Vector2(0.022, 0.14),
+				Vector2(0.012, 0.38),
+				Vector2(0.0, 0.42),
+				Vector2(-0.012, 0.38)
+			]
+		),
+		0.008,
+		Color(0.12, 0.1, 0.16)
+	)
+	m.box(WAX, Vector3(0.006, 0.24, 0.012), _at(0.02, 0.27, 0.0), Color(1.2, 0.75, 1.9))
+
+
+## The Sunblade: a gilt hilt and a blade of pale gold that burns with its own white light.
+static func _sunblade(m: ModelMeshes.Builder) -> void:
+	var gilt: Color = Color(1.4, 1.1, 0.5)
+	var pommel: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(0.03, 0.01), Vector2(0.034, 0.03), Vector2(0.0, 0.05)]
+	)
+	m.lathe(IRON, pommel, Transform3D.IDENTITY, 10, gilt)
+	_grip(m, 0.045, 0.17, 0.016)
+	m.box(IRON, Vector3(0.26, 0.03, 0.04), _at(0.0, 0.18, 0.0), gilt)
+	_blade(
+		m,
+		WAX,
+		PackedVector2Array(
+			[
+				Vector2(-0.03, 0.195),
+				Vector2(0.03, 0.195),
+				Vector2(0.024, 0.9),
+				Vector2(0.0, 1.0),
+				Vector2(-0.024, 0.9)
+			]
+		),
+		0.01,
+		Color(2.2, 2.0, 1.3)
+	)
+
+
+## The Lamp of the Ancients: a gilt lamp, a dome of glass burning white-gold, a ring to hang
+## it by.
+static func _ancient_lamp(m: ModelMeshes.Builder) -> void:
+	var gilt: Color = Color(1.4, 1.1, 0.5)
+	var foot: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.0, 0.0), Vector2(0.09, 0.0), Vector2(0.1, 0.05), Vector2(0.0, 0.05)]
+	)
+	m.lathe(IRON, foot, Transform3D.IDENTITY, 12, gilt)
+	m.lathe(WAX, RemainsModels.ovoid(0.24, 0.085, 8), _at(0.0, 0.05, 0.0), 12, Color(2.2, 1.9, 1.1))
+	m.box(IRON, Vector3(0.012, 0.16, 0.012), _at(0.0, 0.36, 0.0), gilt)
+	m.box(IRON, Vector3(0.08, 0.012, 0.012), _at(0.0, 0.45, 0.0), gilt)
 
 
 ## The rusted axe: a bearded head of pitted iron on an ash haft.

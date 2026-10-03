@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A salamander spits a knot of fire that lights the dark it crosses and sets alight what
+; it strikes. A shield takes it; a blade cannot turn it.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"ember_spit"
+display_name = "Ember"
+damage = 8.0
+kind = 4
+stagger = 10.0
+knockback = 80.0
+windup = 0.6
+active = 0.05
+recovery = 0.5
+reach = 480.0
+arc_degrees = 10.0
+stamina_cost = 6.0
+parryable = false
+blockable = true
+projectile_speed = 520.0
+projectile_look = &"ember"
+burn = 10.0
+leaves_fire = 3.0

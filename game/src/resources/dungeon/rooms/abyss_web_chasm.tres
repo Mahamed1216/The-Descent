@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=10 format=3]
+
+; A walkway of old planks across a chasm, north to south, with the drop on either side
+; of it and nothing to hold on to. Allows only north and south with exactly two doors,
+; so it is only ever a passage.
+;
+; The abyss's own corridor. Its one trap point is on the walkway, so a web strung there
+; holds a delver over the drop with nowhere to step aside; and the chasm stops a body
+; but not light or sight, so whatever is waiting at the far end is seen as far as a
+; torch reaches.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/web_strand.tres" id="3_web_strand"]
+[ext_resource type="Resource" path="res://src/resources/props/egg_cluster.tres" id="4_egg_cluster"]
+[ext_resource type="Resource" path="res://src/resources/props/cocoon.tres" id="5_cocoon"]
+
+[sub_resource type="Resource" id="Prop_strand_west"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_web_strand")
+position = Vector2(160, 64)
+
+[sub_resource type="Resource" id="Prop_strand_east"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_web_strand")
+position = Vector2(608, 64)
+
+[sub_resource type="Resource" id="Prop_eggs"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_egg_cluster")
+position = Vector2(160, 488)
+
+[sub_resource type="Resource" id="Prop_cocoon"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_cocoon")
+position = Vector2(608, 488)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"abyss_web_chasm"
+display_name = "Web Chasm"
+purpose = 1
+allowed_doors = 5
+min_doors = 2
+max_doors = 2
+weight = 2.5
+interior_walls = []
+pit_rects = [Rect2(64, 160, 256, 256), Rect2(448, 160, 256, 256)]
+bridge_rects = [Rect2(320, 160, 128, 256)]
+enemy_spawns = [Vector2(384, 112), Vector2(384, 464)]
+hazard_points = [Vector2(384, 288)]
+loot_points = [Vector2(256, 112), Vector2(512, 464)]
+light_points = []
+focal_point = Vector2(384, 288)
+prop_points = [SubResource("Prop_strand_west"), SubResource("Prop_strand_east"), SubResource("Prop_eggs"), SubResource("Prop_cocoon")]
+decal_density = 0.04
+climbs = Array[Vector4]([Vector4(192, 128, 192, 448)])
+climb_kind = &"web"

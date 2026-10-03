@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A plague rat's tail: the warrens' bounty token, worth little alone and something by
+; the dozen.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"rat_tail"
+display_name = "Rat Tail"
+description = "Long, scaled and still twitching when you cut it."
+family = &"trophy"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.1
+condition_range = Vector2(1, 1)
+value = 3

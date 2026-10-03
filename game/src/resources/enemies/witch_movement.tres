@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MovementProfile" load_steps=2 format=3]
+
+; Unhurried. She keeps her distance and lets the hex do the work.
+
+[ext_resource type="Script" path="res://src/domain/player/movement_profile.gd" id="1_movement"]
+
+[resource]
+script = ExtResource("1_movement")
+base_speed = 104.0
+sprint_multiplier = 1.0
+acceleration_rate = 12.0
+friction_rate = 22.0
+stop_threshold = 6.0
+encumbered_speed_multiplier = 1.0
+overload_penalty = 0.0
+dodge_speed = 0.0
+dodge_duration = 0.1
+dodge_cooldown = 1.0
+dodge_friction_rate = 4.0

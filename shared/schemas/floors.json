@@ -1,5 +1,41 @@
 {
   "biomes": {
+    "ancient_city": {
+      "container_count": 24,
+      "enemy_count": 32,
+      "gold_pile_count": 14,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        24,
+        64
+      ],
+      "locked_door_count": 5,
+      "room_count": 48
+    },
+    "black_fortress": {
+      "container_count": 20,
+      "enemy_count": 24,
+      "gold_pile_count": 10,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        10,
+        36
+      ],
+      "locked_door_count": 5,
+      "room_count": 48
+    },
+    "dragon_crypt": {
+      "container_count": 22,
+      "enemy_count": 22,
+      "gold_pile_count": 14,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        16,
+        48
+      ],
+      "locked_door_count": 5,
+      "room_count": 48
+    },
     "forgotten_catacombs": {
       "container_count": 20,
       "enemy_count": 36,
@@ -14,7 +50,7 @@
     },
     "plague_warrens": {
       "container_count": 20,
-      "enemy_count": 36,
+      "enemy_count": 18,
       "gold_pile_count": 8,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -26,7 +62,7 @@
     },
     "spider_abyss": {
       "container_count": 20,
-      "enemy_count": 36,
+      "enemy_count": 24,
       "gold_pile_count": 8,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -34,6 +70,18 @@
         30
       ],
       "locked_door_count": 4,
+      "room_count": 48
+    },
+    "the_void": {
+      "container_count": 22,
+      "enemy_count": 34,
+      "gold_pile_count": 12,
+      "gold_pile_per_depth": 0.25,
+      "gold_pile_range": [
+        20,
+        56
+      ],
+      "locked_door_count": 5,
       "room_count": 48
     }
   },

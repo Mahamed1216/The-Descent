@@ -92,6 +92,13 @@ const GRIP_HEIGHT: float = 0.3
 ## How far the flicker swings the brightness.
 @export_range(0.0, 0.5, 0.01) var flicker_depth: float = 0.09
 
+## How much of its reach it keeps: one, unless it is carried into the Void's gloom, which
+## swallows light; see [Gloom]. What the game reveals shrinks with what is drawn.
+var gloom: float = 1.0:
+	set(value):
+		gloom = clampf(value, 0.05, 1.0)
+		_sync_light()
+
 ## Which item is drawn in the hand while this is carried: the icon of the light
 ## that is equipped, set by whoever carries it.
 var carried_icon: StringName = &"pitch_torch":
@@ -317,7 +324,7 @@ func get_light_source() -> LightSource:
 func _sync_light() -> void:
 	_last_position = global_position
 	_source.position = global_position
-	_source.radius = radius
+	_source.radius = radius * gloom
 	_source.enabled = lit
 	_source.core_ratio = core_ratio
 	_source.intensity = energy
@@ -331,10 +338,10 @@ func _sync_light() -> void:
 		# texture allows for that height, so flat floor still lights exactly as the
 		# rule says; see [LightFalloff].
 		_light.texture = LightFalloff.texture(core_ratio)
-		_light.height = LightFalloff.height_for(radius)
+		_light.height = LightFalloff.height_for(radius * gloom)
 		# The engine light is sized to match the data radius exactly, so the lit
 		# area on screen is the area the game treats as revealed.
-		_light.texture_scale = (radius * 2.0) / float(_light.texture.get_width())
+		_light.texture_scale = (radius * gloom * 2.0) / float(_light.texture.get_width())
 
 	if _controller != null:
 		_controller.mark_lights_dirty()

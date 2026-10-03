@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="LootTable" load_steps=8 format=3]
+
+; A cave spider is a few threads of silk and, if it was cut carefully, its venom.
+
+[ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/spider_silk.tres" id="10_spider_silk"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/venom_sac.tres" id="11_venom_sac"]
+
+[sub_resource type="Resource" id="Entry_spider_silk"]
+script = ExtResource("2_entry")
+definition = ExtResource("10_spider_silk")
+weight = 8.0
+count_min = 1
+count_max = 2
+guaranteed = false
+
+[sub_resource type="Resource" id="Entry_venom_sac"]
+script = ExtResource("2_entry")
+definition = ExtResource("11_venom_sac")
+weight = 2.0
+count_min = 1
+count_max = 1
+guaranteed = false
+
+[resource]
+script = ExtResource("1_table")
+entries = [SubResource("Entry_spider_silk"), SubResource("Entry_venom_sac")]
+nothing_weight = 10.0
+rolls_min = 1
+rolls_max = 1
+rolls_per_depth = 0.1
+affix_pool = []
+rarity_table = ExtResource("3_rarity")
+gold_chance = 0.1
+gold_range = Vector2i(2, 6)
+gold_per_depth = 0.25

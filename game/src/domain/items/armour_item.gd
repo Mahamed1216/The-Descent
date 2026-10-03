@@ -23,6 +23,12 @@ extends ItemDefinition
 ## Reduces incoming stagger impact rather than damage.
 @export_range(0.0, 8.0, 0.01) var reduction_stagger: float = 0.0
 
+## Reduces how much of a dose of poison is taken: a plague mask, breathed through.
+@export_range(0.0, 8.0, 0.01) var reduction_poison: float = 0.0
+
+## Reduces a burning blow and the burning it leaves: dragonscale.
+@export_range(0.0, 8.0, 0.01) var reduction_fire: float = 0.0
+
 ## Protection multiplier at the worst and best roll quality. Scales how far this
 ## piece's resistances move away from neutral.
 @export var protection_scale_range: Vector2 = Vector2(0.8, 1.2)

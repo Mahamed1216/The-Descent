@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmourSet" load_steps=4 format=3]
+
+; The Dragon Crypt's elite armour: four pieces of a drake's own hide. The bible's dragon
+; equipment, and the answer to the crypt's fire.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_set.gd" id="1_set"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/dragonscale_2.tres" id="2_two"]
+[ext_resource type="Resource" path="res://src/resources/items/sets/dragonscale_4.tres" id="3_four"]
+
+[resource]
+script = ExtResource("1_set")
+id = &"dragonscale"
+display_name = "Dragonscale"
+description = "A drake's own hide. Nearly as strong as blacksteel, a fraction of the weight, and fire hardly touches it."
+tiers = [ExtResource("2_two"), ExtResource("3_four")]

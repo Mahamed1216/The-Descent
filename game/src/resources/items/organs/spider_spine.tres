@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="OrganItem" load_steps=2 format=3]
+
+; The design bible's own example, from the abyss's strange organs. A lurker's spine,
+; grafted along the delver's own: webs slide off a body that has one, and venom mostly
+; passes through it. It is a spider's, though, and a spider's body does not take to being
+; mended by a draught: whatever one heals, it heals half.
+
+[ext_resource type="Script" path="res://src/domain/organs/organ_item.gd" id="1_organ"]
+
+[resource]
+script = ExtResource("1_organ")
+id = &"spider_spine"
+display_name = "Spider Spine"
+description = "Jointed, black and still faintly flexing. It wants to be part of something."
+slot = 8
+family = &"organ"
+tier = 4
+grid_size = Vector2i(1, 2)
+weight = 0.9
+condition_range = Vector2(1, 1)
+web_hold = 0.0
+poison_taken = 0.25
+healing_taken = 0.5
+surgery_cost = 450
+removal_cost = 140
+tradeoff = "Webs cannot hold you and poison mostly passes you by. Draughts heal half."

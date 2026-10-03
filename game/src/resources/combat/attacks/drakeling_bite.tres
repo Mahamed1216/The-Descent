@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A drakeling's bite: hot enough to set what it tears alight.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"drakeling_bite"
+display_name = "Searing Bite"
+damage = 9.0
+kind = 0
+stagger = 10.0
+knockback = 80.0
+windup = 0.26
+active = 0.08
+recovery = 0.32
+reach = 82.0
+arc_degrees = 80.0
+stamina_cost = 7.0
+parryable = true
+blockable = true
+burn = 6.0

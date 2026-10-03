@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A hollow witch's hex: a knot of the Void thrown from her staff, slow enough to step out of,
+; and what it touches is cursed. A shield takes it; a blade cannot turn it.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"witch_hex"
+display_name = "Hex"
+damage = 6.0
+kind = 1
+stagger = 8.0
+knockback = 60.0
+windup = 0.7
+active = 0.05
+recovery = 0.55
+reach = 460.0
+arc_degrees = 10.0
+stamina_cost = 6.0
+parryable = false
+blockable = true
+projectile_speed = 420.0
+projectile_look = &"curse"
+curse_seconds = 15.0

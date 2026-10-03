@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TrophyItem" load_steps=2 format=3]
+
+; A small idol of the Ancient City, gold, worn smooth by a thousand years of hands. What the
+; city gives up most often, and what the scholars above want most.
+
+[ext_resource type="Script" path="res://src/domain/items/trophy_item.gd" id="1_trophy"]
+
+[resource]
+script = ExtResource("1_trophy")
+id = &"gilded_idol"
+display_name = "Gilded Idol"
+description = "A seated figure in gold, its face worn away by hands."
+family = &"trophy"
+tier = 6
+grid_size = Vector2i(1, 1)
+weight = 0.4
+condition_range = Vector2(1, 1)
+value = 90

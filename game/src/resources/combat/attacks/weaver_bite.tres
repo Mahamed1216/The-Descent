@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A web weaver's bite, spitting silk as it strikes: what it lands on is held, slowed
+; to a crawl, for whatever comes next.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"weaver_bite"
+display_name = "Webbing Bite"
+damage = 7.0
+kind = 1
+stagger = 8.0
+knockback = 50.0
+windup = 0.32
+active = 0.1
+recovery = 0.4
+reach = 84.0
+arc_degrees = 80.0
+stamina_cost = 7.0
+parryable = true
+blockable = true
+poison = 3.0
+snare_seconds = 2.0
+snare_keeps = 0.35

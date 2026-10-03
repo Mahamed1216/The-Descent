@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="RoomDefinition" load_steps=13 format=3]
+
+; The postern the fortress was entered by: a rack of spears, a table of arms, a stand of
+; plate and a candelabra by the brazier the guard kept lit. Swept clean, as soldiers keep
+; a post. Never trapped, never locked behind.
+
+[ext_resource type="Script" path="res://src/domain/dungeon/room_definition.gd" id="1_room"]
+[ext_resource type="Script" path="res://src/domain/dungeon/prop_placement.gd" id="2_placement"]
+[ext_resource type="Resource" path="res://src/resources/props/chain.tres" id="3_chain"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_rack.tres" id="4_weapon_rack"]
+[ext_resource type="Resource" path="res://src/resources/props/weapon_table.tres" id="5_weapon_table"]
+[ext_resource type="Resource" path="res://src/resources/props/candelabra.tres" id="6_candelabra"]
+[ext_resource type="Resource" path="res://src/resources/props/armour_stand.tres" id="7_armour_stand"]
+
+[sub_resource type="Resource" id="Prop_chain"]
+script = ExtResource("2_placement")
+definition = ExtResource("3_chain")
+position = Vector2(112, 128)
+
+[sub_resource type="Resource" id="Prop_rack"]
+script = ExtResource("2_placement")
+definition = ExtResource("4_weapon_rack")
+position = Vector2(512, 96)
+
+[sub_resource type="Resource" id="Prop_table"]
+script = ExtResource("2_placement")
+definition = ExtResource("5_weapon_table")
+position = Vector2(192, 440)
+
+[sub_resource type="Resource" id="Prop_candelabra"]
+script = ExtResource("2_placement")
+definition = ExtResource("6_candelabra")
+position = Vector2(304, 184)
+
+[sub_resource type="Resource" id="Prop_stand"]
+script = ExtResource("2_placement")
+definition = ExtResource("7_armour_stand")
+position = Vector2(600, 240)
+flip = true
+
+[resource]
+script = ExtResource("1_room")
+id = &"fortress_entrance"
+display_name = "Postern Stair"
+purpose = 4
+allowed_doors = 15
+min_doors = 1
+max_doors = 4
+weight = 1.0
+interior_walls = [Rect2(64, 64, 96, 64), Rect2(608, 64, 96, 64), Rect2(256, 448, 64, 64), Rect2(448, 448, 64, 64)]
+enemy_spawns = []
+hazard_points = []
+loot_points = [Vector2(120, 208), Vector2(648, 384)]
+light_points = [Vector2(384, 176)]
+focal_point = Vector2(384, 312)
+prop_points = [SubResource("Prop_chain"), SubResource("Prop_rack"), SubResource("Prop_table"), SubResource("Prop_candelabra"), SubResource("Prop_stand")]
+decal_density = 0.02

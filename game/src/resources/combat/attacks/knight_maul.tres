@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A blacksteel knight's maul. Slow enough to read from across the room, and it breaks
+; a guard rather than being stopped by one: get out from under it.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"knight_maul"
+display_name = "Maul"
+damage = 24.0
+kind = 2
+stagger = 60.0
+knockback = 380.0
+windup = 0.75
+active = 0.14
+recovery = 0.7
+reach = 120.0
+arc_degrees = 130.0
+stamina_cost = 18.0
+parryable = true
+blockable = true
+guard_break = 2.2

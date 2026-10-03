@@ -62,6 +62,8 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	else:
 		lines.append(Line.new(kind.capitalize(), Tone.KIND))
 	lines.append(Line.new(where_it_goes(base), Tone.KIND))
+	if base.unique:
+		lines.append(Line.new("One of a kind", Tone.GOOD))
 
 	_describe_weapon(base as WeaponItem, stats, lines)
 	_describe_armour(base as ArmourItem, stats, lines)
@@ -169,6 +171,12 @@ static func _describe_weapon(weapon: WeaponItem, stats: ItemStats, lines: Array[
 				Tone.GOOD if stats.guard_break_scale > 1.0 else Tone.BAD
 			)
 		)
+	if weapon.gives_light > 0.0:
+		lines.append(
+			Line.new(
+				"Gives light, %d tiles around you" % roundi(weapon.gives_light / TILE), Tone.GOOD
+			)
+		)
 
 
 ## One swing: how hard it lands after the item's own roll, and what kind of blow.
@@ -185,12 +193,14 @@ static func _swing(label: String, attack: AttackDefinition, stats: ItemStats) ->
 static func _describe_armour(armour: ArmourItem, stats: ItemStats, lines: Array[Line]) -> void:
 	if armour == null:
 		return
-	var kinds: Array[String] = ["Slash", "Pierce", "Blunt", "Stagger"]
+	var kinds: Array[String] = ["Slash", "Pierce", "Blunt", "Stagger", "Poison", "Fire"]
 	var amounts: Array[float] = [
 		stats.reduction_slash,
 		stats.reduction_pierce,
 		stats.reduction_blunt,
-		stats.reduction_stagger
+		stats.reduction_stagger,
+		stats.reduction_poison,
+		stats.reduction_fire
 	]
 	for index in kinds.size():
 		var points: int = roundi(amounts[index] * 100.0)
@@ -298,6 +308,43 @@ static func _describe_organ(organ: OrganItem, lines: Array[Line]) -> void:
 		)
 	if organ.light_sensitivity_threshold > 0.0:
 		lines.append(Line.new("Blinded by bright light", Tone.BAD))
+	if organ.web_hold <= 0.0:
+		lines.append(Line.new("Webs cannot hold you", Tone.GOOD))
+	elif not is_equal_approx(organ.web_hold, 1.0):
+		lines.append(
+			Line.new(
+				"Webs hold you %s" % percent_change(organ.web_hold),
+				Tone.GOOD if organ.web_hold < 1.0 else Tone.BAD
+			)
+		)
+	if not is_equal_approx(organ.poison_taken, 1.0):
+		lines.append(
+			Line.new(
+				"Poison taken %s" % percent_change(organ.poison_taken),
+				Tone.GOOD if organ.poison_taken < 1.0 else Tone.BAD
+			)
+		)
+	if organ.senses_creatures > 0.0:
+		lines.append(
+			Line.new(
+				"Senses eyes through walls, %d tiles" % roundi(organ.senses_creatures / TILE),
+				Tone.GOOD
+			)
+		)
+	if not is_equal_approx(organ.damage_taken, 1.0):
+		lines.append(
+			Line.new(
+				"Damage taken %s" % percent_change(organ.damage_taken),
+				Tone.GOOD if organ.damage_taken < 1.0 else Tone.BAD
+			)
+		)
+	if not is_equal_approx(organ.healing_taken, 1.0):
+		lines.append(
+			Line.new(
+				"Draughts heal %s" % percent_change(organ.healing_taken),
+				Tone.GOOD if organ.healing_taken > 1.0 else Tone.BAD
+			)
+		)
 
 
 static func _set_name(set_id: StringName, sets: Array[ArmourSet]) -> String:

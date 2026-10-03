@@ -44,3 +44,8 @@ extends Resource
 ## the disadvantage are the same sense, which is what makes it a tradeoff rather
 ## than a stat.
 @export_range(0.0, 1.0, 0.01) var dazzled_view_multiplier: float = 1.0
+
+## How far, in pixels, the eyes of creatures are sensed through walls and the dark, whether or
+## not they have noticed anything: nought for ordinary sight. The Oracle Brain's gift, a
+## valid special vision effect: it shows where eyes are, never what is in a room.
+@export_range(0.0, 1024.0, 1.0) var creature_sense_radius: float = 0.0

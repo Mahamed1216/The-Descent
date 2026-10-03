@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A crypt drake's tail, swept all the way round at anything that gets in under its breath
+; or behind it. Quick to start for so big a thing, and it knocks a delver off their feet:
+; being close to a drake is not safe either.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"drake_tail"
+display_name = "Tail Sweep"
+damage = 16.0
+kind = 2
+stagger = 50.0
+knockback = 420.0
+windup = 0.45
+active = 0.16
+recovery = 0.55
+reach = 150.0
+arc_degrees = 360.0
+stamina_cost = 12.0
+parryable = true
+blockable = true
