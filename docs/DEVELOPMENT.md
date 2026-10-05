@@ -1389,11 +1389,12 @@ It ends by reading the contract board and collecting whatever the run finished, 
 attempt at the crucible with a reagent the run brought home. `npm run dev:grant` also moves
 20,000 coin into the account's purse, once, so the crucible can be played locally.
 
-**Contracts (decisions 0037, 0038).** The board's pool is `services/game-api/content/contracts.json`,
-checked against the game's content when the service starts. Hard contracts pay coin within two
-daily caps: `CONTRACT_TOKEN_CAP_PER_ACCOUNT` (the owner's 9,999 unless overridden) and
-`CONTRACT_TOKEN_CAP_TOTAL`, which has no default. The owner left contracts unfunded, so with no
-total no contract pays coin, locally included; set a total to play hard contracts end to end.
+**Contracts (decisions 0037, 0038, 0042).** The board's pool is
+`services/game-api/content/contracts.json`, checked against the game's content when the service
+starts. Hard contracts pay coin within two daily caps: `CONTRACT_TOKEN_CAP_PER_ACCOUNT` and
+`CONTRACT_TOKEN_CAP_TOTAL`, the owner's 9,999 and 250,000 unless overridden. A total of `0`
+leaves contracts unfunded. The goals were tuned with the economy simulation; after changing one,
+run `npm run sim` and read each contract's completion rate on the report.
 
 ### Binding, dyes and repairs
 
@@ -1412,6 +1413,7 @@ npm run sim                      # every scenario: 10,000 players, 180 days, abo
 npm run sim -- --only=baseline   # one scenario, or several separated by commas
 npm run sim -- --players=2000    # fewer players, for a quick look
 npm run sim -- --render          # the page again from sim-out/summary.json, without running
+npm run sim -- --before=old.json # with a before-and-after table against an earlier summary
 ```
 
 It reads the same content the server boots from and needs no database, and writes
@@ -1423,6 +1425,21 @@ After changing a loot table, a floor or a recipe, re-export the schemas first: t
 `container_means` come from the export, and `test/sim.test.ts` holds the simulation's loot
 model to the server's rolls.
 
+### A floor's treasure
+
+Decision 0042. A container or a body rolls only Worn, Common and Uncommon gear and the other
+ordinary loot. Rare and better gear, named uniques, organs, the relic and every recipe book are
+the floor's treasure, in `src/resources/items/treasure.tres`. Each kind is a rate a floor and
+the floors it is found on; a floor draws how many it holds, once, and hides each find in one of
+its sources by the source table's `treasure_weight` (its `library_chance` for a book).
+
+- **Online:** the server rolls the floor's treasure from the run's seed over the declared
+  sources (`rollTreasure`), and a claim hands over what lies in that source.
+- **Offline:** `DungeonFloor` rolls it with `TreasureTable.roll` and gives each `LootSource` its
+  share.
+- **Changing it:** after changing a rate or a weight, re-export the schemas (`treasure.json`,
+  `loot.json`). The report's table of a run's chances shows what the change did.
+
 ### The crucible
 
 Decision 0039. The content lives in resources, and nothing about it is authored twice:
@@ -1433,8 +1450,9 @@ Decision 0039. The content lives in resources, and nothing about it is authored 
 - `src/resources/crafting/recipes/` holds the 37 recipes and `library.tres` lists them, with
   `rules.tres` (fees, chances, burn share, book shares). Books and torn pages are made from the
   recipes at runtime by `RecipeLibrary`, and `ItemCatalogue.find_definition` and
-  `all_definitions` include them, so a recipe is the one place a book's content lives. A loot
-  table's `library_chance` says how often it gives up a book or page.
+  `all_definitions` include them, so a recipe is the one place a book's content lives. Books
+  and pages are a floor's treasure (above); a loot table's `library_chance` is how likely its
+  sources are to be where they lie.
 - `crucible_rarity_table.tres` adds the Mythic, Relic and Artifact bands, reached only by a
   recipe.
 

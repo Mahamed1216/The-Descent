@@ -1,9 +1,8 @@
 [gd_resource type="Resource" script_class="RarityTable" load_steps=8 format=3]
 
-; The Forgotten Catacombs: iron, leather and bone. Worn and Common dominate,
-; Legendary is roughly one item in five hundred on the first floor and climbs
-; slowly with depth. Mythic and above are deliberately absent: the rungs exist
-; as plumbing, but "unusual tactics" is content for a later biome.
+; The Forgotten Catacombs: iron, leather and bone. A source rolls only Worn, Common and
+; Uncommon; Rare, Epic and Legendary are a floor's treasure, each with its own chance a
+; floor (treasure.tres, decision 0042). Mythic and above come only from the crucible.
 
 [ext_resource type="Script" path="res://src/domain/items/rarity_table.gd" id="1_table"]
 [ext_resource type="Resource" path="res://src/resources/items/rarities/worn.tres" id="2_worn"]

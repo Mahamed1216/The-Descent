@@ -36,8 +36,8 @@
     {
       "affix_max": 3,
       "affix_min": 2,
-      "loot_weight": 6.0,
-      "loot_weight_per_depth": 0.7,
+      "loot_weight": 0.0,
+      "loot_weight_per_depth": 0.0,
       "quality_max": 0.9,
       "quality_min": 0.45,
       "rarity": 3,
@@ -47,8 +47,8 @@
     {
       "affix_max": 4,
       "affix_min": 3,
-      "loot_weight": 1.2,
-      "loot_weight_per_depth": 0.5,
+      "loot_weight": 0.0,
+      "loot_weight_per_depth": 0.0,
       "quality_max": 0.95,
       "quality_min": 0.6,
       "rarity": 4,
@@ -58,8 +58,8 @@
     {
       "affix_max": 5,
       "affix_min": 3,
-      "loot_weight": 0.18,
-      "loot_weight_per_depth": 0.16,
+      "loot_weight": 0.0,
+      "loot_weight_per_depth": 0.0,
       "quality_max": 1.0,
       "quality_min": 0.7,
       "rarity": 5,

@@ -10,19 +10,30 @@
  * the sum of its floors, so what a run could have found is three lookups. The simulation then
  * draws what this particular run did find from those averages.
  *
- * It follows `rollLoot`, `rollGold`, `rollGoldPile`, `rollReagents` and `rollLibraryFind` rule
+ * It follows `rollLoot`, `rollGold`, `rollGoldPile`, `rollReagents` and `rollTreasure` rule
  * for rule, and `test/sim.test.ts` holds it to them against thousands of real rolls, so a
- * change to the rolls this misses fails there rather than quietly skewing the economy.
+ * change to the rolls this misses fails there rather than quietly skewing the economy. A
+ * floor's treasure (decision 0042) is counted where it lies, in its containers or its bodies,
+ * so a run that searches half of them finds half of it.
  */
 
 import {
   biomeForDepth,
+  treasureRate,
+  type Biome,
   type Catalogue,
   type ItemDefinition,
   type Recipe,
+  type TreasureKind,
 } from '../content/catalogue.js';
 import { sellPrice } from '../economy/gold.js';
-import { RARITY_COMMON, RARITY_NAMED_UNIQUE } from '../items/roll.js';
+import {
+  hostWeight,
+  isTreasureOnly,
+  RARITY_COMMON,
+  RARITY_NAMED_UNIQUE,
+  treasureEntries,
+} from '../items/roll.js';
 
 /** Gear slots, weapon to lantern. The game's `ItemDefinition.Slot`. */
 export const SLOTS = 10;
@@ -337,12 +348,15 @@ export class LootModel {
     const add = (id: string, count: number): void => {
       expected.set(id, (expected.get(id) ?? 0) + count);
     };
-    for (const entry of table.entries) {
+    const ordinary = table.entries.filter(
+      (entry) => !isTreasureOnly(this.catalogue.items.get(entry.definition)),
+    );
+    for (const entry of ordinary) {
       if (entry.guaranteed && entry.minDepth <= depth) {
         add(entry.definition, meanInt(entry.countMin, entry.countMax));
       }
     }
-    const optional = table.entries.filter((entry) => !entry.guaranteed && entry.minDepth <= depth);
+    const optional = ordinary.filter((entry) => !entry.guaranteed && entry.minDepth <= depth);
     const weight =
       optional.reduce((sum, entry) => sum + Math.max(0, entry.weight), 0) +
       Math.max(0, table.nothingWeight);
@@ -401,31 +415,6 @@ export class LootModel {
       }
     }
 
-    // A book, or one of its pages. `rollLibraryFind`.
-    if (table.libraryChance > 0) {
-      const here = this.recipes
-        .map((recipe, index) => ({ recipe, index }))
-        .filter(
-          ({ recipe }) =>
-            depth >= recipe.minDepth && (recipe.maxDepth === 0 || depth <= recipe.maxDepth),
-        );
-      const total = here.reduce((sum, { recipe }) => sum + Math.max(0, recipe.findWeight), 0);
-      if (total > 0) {
-        const chance = Math.min(1, table.libraryChance);
-        for (const { recipe, index } of here) {
-          const found = (chance * Math.max(0, recipe.findWeight)) / total;
-          const book = Math.min(
-            1,
-            Math.max(0, this.catalogue.crafting.rules.bookShare[recipe.tier] ?? 0),
-          );
-          addTo(out, this.at.library + this.bookOf(index), found * book);
-          const pages = recipe.pages.length;
-          for (let page = 1; page <= pages; page += 1) {
-            addTo(out, this.at.library + this.pageOf(index, page), (found * (1 - book)) / pages);
-          }
-        }
-      }
-    }
     return out;
   }
 
@@ -512,6 +501,7 @@ export class LootModel {
         addTo(counts, this.creatures.indexOf(creature.id), bodies);
       }
     }
+    this.addTreasure(floor, biome, depth);
     // Loose piles: gold and nothing else. `rollGoldPile`.
     const low = Math.max(1, Math.min(biome.goldPileRange[0], biome.goldPileRange[1]));
     const high = Math.max(low, Math.max(biome.goldPileRange[0], biome.goldPileRange[1]));
@@ -523,6 +513,97 @@ export class LootModel {
     addTo(floor.piles, this.at.gold, biome.goldPileCount * mean);
     addTo(floor.piles, this.at.goldVariance, biome.goldPileCount * variance);
     return [name, floor, counts];
+  }
+
+  /**
+   * A floor's treasure, kind by kind: how many it holds, shared among its sources by their
+   * treasure weights, each counted as the item it would be in that source. `rollTreasure`.
+   */
+  private addTreasure(floor: Floor, biome: Biome, depth: number): void {
+    const creatures = biome.creatures.reduce(
+      (sum, creature) => sum + Math.max(0, creature.weight),
+      0,
+    );
+    const hosts: { table: string; count: number; into: Float64Array }[] = [];
+    for (const [table, mean] of biome.containerMeans) {
+      hosts.push({ table, count: mean, into: floor.containers });
+    }
+    if (creatures > 0) {
+      for (const creature of biome.creatures) {
+        const bodies =
+          (biome.enemyCount * Math.max(0, creature.weight) * creature.packSize) / creatures;
+        hosts.push({ table: creature.lootTable, count: bodies, into: floor.bodies });
+      }
+    }
+    for (const kind of this.catalogue.treasure) {
+      const rate = treasureRate(kind, depth);
+      if (rate <= 0) continue;
+      const shares = hosts.map(
+        (host) =>
+          host.count * hostWeight(this.catalogue, kind, this.catalogue.loot.get(host.table), depth),
+      );
+      const total = shares.reduce((sum, share) => sum + share, 0);
+      if (total <= 0) continue;
+      hosts.forEach((host, index) => {
+        const share = (rate * (shares[index] ?? 0)) / total;
+        if (share > 0) this.addFind(host.into, kind, host.table, depth, share);
+      });
+    }
+  }
+
+  /** `count` finds of `kind` lying in sources drawing on `tableName`, as the items they are. */
+  private addFind(
+    out: Float64Array,
+    kind: TreasureKind,
+    tableName: string,
+    depth: number,
+    count: number,
+  ): void {
+    if (kind.kind === 'book') {
+      const here = this.recipes
+        .map((recipe, index) => ({ recipe, index }))
+        .filter(
+          ({ recipe }) =>
+            recipe.tier === kind.tier &&
+            depth >= recipe.minDepth &&
+            (recipe.maxDepth === 0 || depth <= recipe.maxDepth),
+        );
+      const total = here.reduce((sum, { recipe }) => sum + Math.max(0, recipe.findWeight), 0);
+      if (total <= 0) return;
+      for (const { recipe, index } of here) {
+        const found = (count * Math.max(0, recipe.findWeight)) / total;
+        const book = Math.min(
+          1,
+          Math.max(0, this.catalogue.crafting.rules.bookShare[recipe.tier] ?? 0),
+        );
+        addTo(out, this.at.library + this.bookOf(index), found * book);
+        const pages = recipe.pages.length;
+        for (let page = 1; page <= pages; page += 1) {
+          addTo(out, this.at.library + this.pageOf(index, page), (found * (1 - book)) / pages);
+        }
+      }
+      return;
+    }
+    const table = this.catalogue.loot.get(tableName);
+    if (table === undefined) return;
+    const entries = treasureEntries(this.catalogue, kind.kind, table, depth);
+    const weights = entries.map((entry) => Math.max(0, entry.weight));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    entries.forEach((entry, index) => {
+      const definition = this.catalogue.items.get(entry.definition);
+      if (definition === undefined) return;
+      const share =
+        count * (total > 0 ? (weights[index] ?? 0) / total : 1 / Math.max(1, entries.length));
+      if (definition.unique) {
+        this.addGear(out, definition, RARITY_NAMED_UNIQUE, share);
+      } else if (definition.kind === 'organ' || definition.kind === 'relic') {
+        addTo(out, definition.kind === 'organ' ? this.at.organs : this.at.relics, share);
+        addTo(out, this.at.finds + kind.rarity, share);
+      } else {
+        this.addGear(out, definition, kind.rarity, share);
+        this.addSale(out, definition, kind.rarity, share);
+      }
+    });
   }
 
   private emptyFloor(): Floor {

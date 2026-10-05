@@ -30,11 +30,12 @@ min_depth = 3
 [resource]
 script = ExtResource("7_rd7jd")
 entries = Array[ExtResource("2_wk3vc")]([SubResource("Resource_0df0a"), SubResource("Resource_5uayo"), SubResource("Resource_f582a")])
-nothing_weight = 1.5
+nothing_weight = 46.8
 rolls_max = 2
 rolls_per_depth = 0.2
 rarity_table = ExtResource("6_w8rwy")
-gold_chance = 0.25
-gold_range = Vector2i(2, 10)
-reagent_chance = 0.4
+gold_chance = 0.075
+gold_range = Vector2i(1, 5)
+reagent_chance = 0.06
 library_chance = 0.12
+treasure_weight = 0.6

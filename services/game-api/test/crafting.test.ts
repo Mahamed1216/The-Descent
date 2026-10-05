@@ -28,7 +28,7 @@ import { inTransaction } from '../src/db.js';
 import { Rng } from '../src/content/rng.js';
 import { craft, feeOf, CraftRefused } from '../src/crafting/craft.js';
 import { mintCopy, mintFind } from '../src/crafting/supply.js';
-import { rollLibraryFind, rollReagents } from '../src/items/roll.js';
+import { rollRecipeOfTier, rollReagents } from '../src/items/roll.js';
 import type { Catalogue, RecipeLine } from '../src/content/catalogue.js';
 
 const ONE = 10n ** 18n;
@@ -385,13 +385,23 @@ describe('reagents on a run', () => {
     expect(seen.has('glowmoss')).toBe(false);
   });
 
-  it('a library roll finds only recipes found at that depth', () => {
-    for (let seed = 1; seed <= 300; seed += 1) {
-      const found = rollLibraryFind(catalogue, 'bone_shelf_loot', 2, new Rng(seed));
-      if (found === null) continue;
-      expect(found.recipe.minDepth).toBeLessThanOrEqual(2);
-      expect(found.recipe.maxDepth === 0 || found.recipe.maxDepth >= 2).toBe(true);
+  it('a book or page of a tier is only ever a recipe of that tier found at that depth', () => {
+    for (const [tier, depth] of [
+      [1, 2],
+      [3, 8],
+      [5, 17],
+    ] as const) {
+      for (let seed = 1; seed <= 100; seed += 1) {
+        const found = rollRecipeOfTier(catalogue, tier, depth, new Rng(seed));
+        if (found === null) throw new Error(`no tier ${tier} recipe on floor ${depth}`);
+        expect(found.recipe.tier).toBe(tier);
+        expect(found.recipe.minDepth).toBeLessThanOrEqual(depth);
+        expect(found.recipe.maxDepth === 0 || found.recipe.maxDepth >= depth).toBe(true);
+        expect(found.isBook ? found.recipe.book : found.recipe.pages).toContain(found.item);
+      }
     }
+    // No tier 9 recipe is found on the first floor, so nothing is.
+    expect(rollRecipeOfTier(catalogue, 9, 1, new Rng(1))).toBeNull();
   });
 
   it('ride with the run, bank at the gate, and are lost with a death', async () => {

@@ -17,6 +17,9 @@ extends Resource
 ## Asked for any id this catalogue does not hold itself. Decision 0039.
 @export var library: RecipeLibrary
 
+## What a floor hides: the rare, decided by the floor rather than by each source. Decision 0042.
+@export var treasure: TreasureTable
+
 
 ## The base item called [param id], or [code]null[/code].
 func find_definition(id: StringName) -> ItemDefinition:

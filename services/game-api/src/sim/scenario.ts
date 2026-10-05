@@ -232,20 +232,34 @@ export interface Scenario {
   readonly rareScale: number;
 }
 
-/** As it stands: contracts unfunded, today's prices, 10,000 players over six months. */
+/** The token's hard cap, from decision 0013. */
+export const TOKEN_SUPPLY = 1_000_000_000;
+
+/** The treasury decision 0013 sets aside: a tenth of the billion. */
+export const PLANNED_TREASURY = 100_000_000;
+
+/** The owner's daily cap for every account together, decision 0042. */
+export const OWNER_TOTAL_CAP = 250_000;
+
+/**
+ * As it stands: the retuned loot of decision 0042, today's prices, contracts funded at the
+ * owner's 250,000 a day from the planned treasury, and 10,000 players over six months.
+ */
 export const BASELINE: Scenario = {
   id: 'baseline',
   title: 'As it stands',
-  question: 'What the economy does with contracts unfunded and today’s prices.',
+  question:
+    'The economy as the game now is: treasure by the floor, thinner loot, and contracts ' +
+    'funded at 250,000 a day from the planned treasury.',
   seed: 41,
   days: 180,
   players: 10_000,
   launchShare: 0.3,
   start: '2027-01-04',
   archetypes: ARCHETYPES,
-  contractTotalCap: null,
+  contractTotalCap: OWNER_TOTAL_CAP,
   contractAccountCap: 9_999,
-  treasuryStart: 0,
+  treasuryStart: PLANNED_TREASURY,
   craftFeeScale: 1,
   craftBurnShare: 1,
   sinkBurnShare: 0.5,
@@ -258,12 +272,6 @@ export const BASELINE: Scenario = {
   rareScale: 1,
 };
 
-/** The token's hard cap, from decision 0013. */
-export const TOKEN_SUPPLY = 1_000_000_000;
-
-/** The treasury decision 0013 sets aside: a tenth of the billion. */
-export const PLANNED_TREASURY = 100_000_000;
-
 function variant(
   changes: Partial<Scenario> & Pick<Scenario, 'id' | 'title' | 'question'>,
 ): Scenario {
@@ -273,33 +281,30 @@ function variant(
 export const SCENARIOS: readonly Scenario[] = [
   BASELINE,
   variant({
+    id: 'unfunded',
+    title: 'Contracts unfunded',
+    question: 'The same game with no contract paying the token, as it was before.',
+    contractTotalCap: null,
+    treasuryStart: 0,
+  }),
+  variant({
     id: 'self_funded',
     title: 'Contracts paid from sinks alone',
-    question: 'With a 250,000 a day cap and an empty treasury, can the sinks pay for contracts?',
-    contractTotalCap: 250_000,
-  }),
-  variant({
-    id: 'funded_250k',
-    title: 'Funded, 250,000 a day',
-    question: 'What contracts draw from the planned 100,000,000 treasury, capped at 250,000 a day.',
-    contractTotalCap: 250_000,
-    treasuryStart: PLANNED_TREASURY,
-  }),
-  variant({
-    id: 'growth',
-    title: 'Three times the players, 250,000 a day',
-    question: 'What a fixed total cap does to each player’s earnings as the game grows.',
-    players: 30_000,
-    contractTotalCap: 250_000,
-    treasuryStart: PLANNED_TREASURY,
+    question: 'With the 250,000 a day cap and an empty treasury, can the sinks pay for contracts?',
+    treasuryStart: 0,
   }),
   variant({
     id: 'uncapped',
-    title: 'Funded, no total cap',
+    title: 'No total cap',
     question:
       'What players would draw with only the per-account cap, and how long the treasury lasts.',
     contractTotalCap: Number.MAX_SAFE_INTEGER,
-    treasuryStart: PLANNED_TREASURY,
+  }),
+  variant({
+    id: 'growth',
+    title: 'Three times the players',
+    question: 'What the fixed 250,000 a day cap does to each player’s earnings as the game grows.',
+    players: 30_000,
   }),
   variant({
     id: 'fee_half',
@@ -330,18 +335,5 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Floors a third less deadly',
     question: 'What moves if the floors kill less than assumed.',
     hazardScale: 0.67,
-  }),
-  variant({
-    id: 'proposed',
-    title: 'The proposed retune',
-    question:
-      'Sources yielding 15% of today’s items, gold and reagents, the library 3% of its chance, ' +
-      'and contracts funded at 250,000 a day from the planned treasury. For the owner to approve.',
-    itemScale: 0.15,
-    goldScale: 0.15,
-    reagentScale: 0.15,
-    libraryScale: 0.03,
-    contractTotalCap: 250_000,
-    treasuryStart: PLANNED_TREASURY,
   }),
 ];

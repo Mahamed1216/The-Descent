@@ -81,6 +81,8 @@ Each item combines a base item, equipment tier, rarity, stat rolls, affixes, con
 
 Rarities are Worn, Common, Uncommon, Rare, Epic, Legendary, Mythic, Relic, Artifact, and Named Unique. Legendary items guarantee an identity defining trait. Mythic and higher items should introduce unusual tactics. The rarest items must not simply multiply damage.
 
+**The rare is decided by the floor, not by the container** (decision [0042](decisions/0042-treasure-by-the-floor.md)). A container or a body gives up only Worn, Common and Uncommon gear and other ordinary loot. Rare, Epic and Legendary gear, named uniques, organs, relics and every recipe book are a floor's treasure: each floor draws once how many of each it holds and hides them among its own containers and bodies, likelier on a knight than in a barrel. So a run has a chance of holding a Legendary at all: about 5% for a run to the sixth floor, a little under a quarter for one to the thirteenth. Most runs hold none. Mythic and above come only from the crucible.
+
 Example relics include Gatekeeper, a plantable tower shield; Horizon, a bow that reveals distant targets while holding aim; Bellringer, a hammer whose shockwaves attract distant enemies; Nothing, a dagger that produces no sound; and Hands of Atlas, which changes object and weapon handling.
 
 ## Armor sets
@@ -440,18 +442,18 @@ light upgrade, surgery, removal, re-roll — is unreachable in normal play.
 
 The design names three replacements. **Contracts** and **bounties** now exist
 (decision 0037) and are the token's only source; the **marketplace** does not yet,
-and needs economy simulation and owner approval before it is built. What remains
-for the owner here: the daily treasury payout caps (per account and in total),
-and whether token contracts should stay unfunded on mainnet until Phase 11
-(threat model T10).
+and needs economy simulation and owner approval before it is built. The owner set
+the daily treasury payout caps at 9,999 per account and 250,000 for every
+account together, funding contracts on testnet and locally (decisions 0038 and
+0042). What remains for the owner here: whether token contracts should stay
+unfunded on mainnet until Phase 11 (threat model T10).
 
 ### 3. Approve the economic numbers
 
 **Owner decision.** `BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` requires simulation
 and owner approval for economic parameters before mainnet. The simulation now
-exists (decision [0041](decisions/0041-the-economy-simulation.md), `npm run sim`) and
-recommends a loot retune, a 250,000 a day contract cap and the rest; its numbers wait
-on the owner. Outstanding:
+exists (decision [0041](decisions/0041-the-economy-simulation.md), `npm run sim`), and the
+owner approved its loot retune and contract cap (decision 0042). Outstanding:
 
 - the **re-roll price** (`REROLL_FRACTIONS`, 0.6 then 1.4 of item value) — new,
   not carried over from existing balance, and flagged as a guess;
@@ -459,7 +461,11 @@ on the owner. Outstanding:
   a starting point chosen for being the least opinionated, not a finding;
 - the **50,000-token entry requirement** (raised from 5,000 by decision 0038), which is a paywall with securities,
   gambling and consumer-protection implications that differ by jurisdiction.
-  Raised; the owner chose to proceed. It remains theirs, not engineering's.
+  Raised; the owner chose to proceed. It remains theirs, not engineering's;
+- **gold sinks**: after the retune gold made is still about six times gold spent,
+  and closing it is a design choice (decision 0042);
+- the **contract rewards**, still placeholders: an honest hardcore player earns
+  about 410 tokens a day played from them, which wants legal review before mainnet.
 
 ### 4. A re-roll interface
 

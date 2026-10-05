@@ -6,8 +6,9 @@
  * when it is read, so a contract naming a creature or a biome that does not exist stops the
  * service from starting rather than sitting on the board forever unfinishable.
  *
- * Decision 0037. Every reward in the file is a placeholder until the economy simulation (E5)
- * and the owner set the numbers.
+ * Decision 0037. The goals were tuned with the economy simulation so a hard contract is
+ * finished by roughly one player in ten who is offered it (decision 0042); the rewards are
+ * still placeholders for the owner to set.
  */
 
 import { readFile } from 'node:fs/promises';

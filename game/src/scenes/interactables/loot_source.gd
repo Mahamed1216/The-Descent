@@ -44,6 +44,10 @@ var source_id: int = 0
 ## offline, where it rolls its own. See decision 0036.
 var server_index: int = -1
 
+## The floor's treasure hidden here, offline: placed by [TreasureTable] when the floor was built,
+## and given up with whatever this source rolls. Online the server places it. Decision 0042.
+var treasure: Array[ItemInstance] = []
+
 var _searched: bool = false
 
 
@@ -102,9 +106,9 @@ func _finish_search(actor: Node, dropped: Array[ItemInstance], gold: int) -> voi
 	looted.emit(actor, dropped)
 
 
-## What this source holds: its items, any reagent, and any recipe book or torn page.
+## What this source holds: its items, any reagent, and whatever of the floor's treasure lies here.
 ## Deterministic, and safe to call without searching. Each part has its own stream, so a reagent
-## or a book never changes which items a source held.
+## never changes which items a source held.
 func roll_loot() -> Array[ItemInstance]:
 	var stream: DeterministicRng = RunState.rng_for_floor("loot").derive(String(loot_kind))
 	var depth: int = RunState.floor_number
@@ -119,11 +123,7 @@ func roll_loot() -> Array[ItemInstance]:
 				loot_table, table_name, catalogue.reagents(), depth, source_id, stream
 			)
 		)
-		var found: ItemInstance = LootRoller.library_find_for_source(
-			loot_table, catalogue.library, depth, source_id, stream
-		)
-		if found != null:
-			dropped.append(found)
+	dropped.append_array(treasure)
 	return dropped
 
 

@@ -19,13 +19,17 @@
  * what anybody owns.
  */
 
-import type {
-  AffixDefinition,
-  Biome,
-  Catalogue,
-  ItemDefinition,
-  RarityBand,
-  Recipe,
+import {
+  treasureRate,
+  type AffixDefinition,
+  type Biome,
+  type Catalogue,
+  type ItemDefinition,
+  type LootEntry,
+  type LootTable,
+  type RarityBand,
+  type Recipe,
+  type TreasureKind,
 } from '../content/catalogue.js';
 import type { Rng } from '../content/rng.js';
 
@@ -251,7 +255,29 @@ export function rollItem(
     };
   }
 
-  const rarity = rollRarity(catalogue, depth, rng.derive('rarity'));
+  return rollAtRarity(
+    catalogue,
+    definitionId,
+    rollRarity(catalogue, depth, rng.derive('rarity')),
+    pool,
+    rng,
+  );
+}
+
+/**
+ * Rolls a piece of gear at a rarity already decided: its quality inside the band, its
+ * condition, its affixes. How a floor's treasure is made, and every source roll once its
+ * rarity is drawn.
+ */
+export function rollAtRarity(
+  catalogue: Catalogue,
+  definitionId: string,
+  rarity: number,
+  pool: readonly string[],
+  rng: Rng,
+): RolledItem {
+  const definition = catalogue.items.get(definitionId);
+  if (definition === undefined) throw new Error(`no such item ${definitionId}`);
   const band = bandFor(catalogue, rarity);
 
   const quality = rng.derive('quality').range(band.qualityMin, band.qualityMax);
@@ -268,6 +294,17 @@ export function rollItem(
     affixes,
     charges: definition.charges ?? -1,
   };
+}
+
+/**
+ * Whether an item is placed only by a floor's treasure, never by a source's own roll: a named
+ * unique, an organ or a relic. The game's `LootTable.is_treasure_only`. Decision 0042.
+ */
+export function isTreasureOnly(definition: ItemDefinition | undefined): boolean {
+  return (
+    definition !== undefined &&
+    (definition.unique || definition.kind === 'organ' || definition.kind === 'relic')
+  );
 }
 
 /**
@@ -289,7 +326,12 @@ export function rollLoot(
   const rolled: RolledItem[] = [];
   let index = 0;
 
-  for (const entry of table.entries) {
+  // A named unique, an organ or a relic is the floor's treasure to place, never a source's own
+  // roll. The game leaves them out of its picks the same way. Decision 0042.
+  const ordinary = table.entries.filter(
+    (entry) => !isTreasureOnly(catalogue.items.get(entry.definition)),
+  );
+  for (const entry of ordinary) {
     if (!entry.guaranteed || entry.minDepth > depth) continue;
     const count = rng.derive(`guaranteed:${index}`).int(entry.countMin, entry.countMax);
     for (let made = 0; made < count; made += 1) {
@@ -308,7 +350,7 @@ export function rollLoot(
 
   // A row for a deeper floor is left out altogether rather than weighted to nothing, so
   // the chance of nothing stays what the table says it is. The game does the same.
-  const optional = table.entries.filter((entry) => !entry.guaranteed && entry.minDepth <= depth);
+  const optional = ordinary.filter((entry) => !entry.guaranteed && entry.minDepth <= depth);
   const rolls = Math.max(
     0,
     rng.derive('rolls').int(table.rollsMin, table.rollsMax) +
@@ -391,25 +433,168 @@ export function rollReagents(
   return found;
 }
 
+/** A floor's treasure, found in one of its sources: an item, or a recipe's book or page. */
+export type TreasureFind =
+  | { readonly kind: 'item'; readonly item: RolledItem }
+  | {
+      readonly kind: 'library';
+      readonly recipe: Recipe;
+      readonly item: string;
+      readonly isBook: boolean;
+    };
+
+/** The most of any one kind a floor holds, whatever its rate says: a guard against a typo. */
+export const MOST_OF_A_KIND = 12;
+
+/** How many turned up, when `mean` is expected: Poisson, by inversion. The game's own. */
+export function poisson(mean: number, rng: Rng): number {
+  if (!(mean > 0)) return 0;
+  const roll = rng.float();
+  let term = Math.exp(-mean);
+  let total = term;
+  let count = 0;
+  while (roll > total && count < 100) {
+    count += 1;
+    term *= mean / count;
+    total += term;
+  }
+  return count;
+}
+
 /**
- * The recipe book or torn page a source gives up, as an item id, or null: by the table's
- * library chance, a recipe found at this depth by its find weight, then the whole book or one
- * of its pages by the recipe's tier. The game's `RecipeLibrary.roll_find`. Whether a copy is
- * left to mint is the supply's to say, not this.
+ * What a floor at `depth` hides, given the loot table of each of its sources in order (null for
+ * one that holds only gold): each find, by the index of the source it lies in.
+ *
+ * Decided for the whole floor rather than source by source, so a floor of two hundred urns
+ * holds no more than a floor of twenty: each kind's count is drawn from its rate a floor, and
+ * each find is hidden in a source by the source's treasure weight (its library chance, for a
+ * book). The game's `TreasureTable.roll`, rule for rule. Decision 0042.
  */
-export function rollLibraryFind(
+export function rollTreasure(
   catalogue: Catalogue,
-  tableName: string,
+  depth: number,
+  tables: readonly (string | null)[],
+  rng: Rng,
+): Map<number, TreasureFind[]> {
+  const found = new Map<number, TreasureFind[]>();
+  catalogue.treasure.forEach((kind, index) => {
+    const stream = rng.derive(`kind:${index}`);
+    const count = Math.min(
+      MOST_OF_A_KIND,
+      poisson(treasureRate(kind, depth), stream.derive('count')),
+    );
+    for (let find = 0; find < count; find += 1) {
+      const one = stream.derive(`find:${find}`);
+      const host = hostFor(catalogue, kind, depth, tables, one.derive('host'));
+      if (host < 0) continue;
+      const table = catalogue.loot.get(tables[host] ?? '');
+      if (table === undefined) continue;
+      const made = treasureItem(catalogue, kind, table, depth, one);
+      if (made === null) continue;
+      const list = found.get(host) ?? [];
+      list.push(made);
+      found.set(host, list);
+    }
+  });
+  return found;
+}
+
+/** The rows a find of `kind` in a source drawing on `table` could be, at `depth`. */
+export function treasureEntries(
+  catalogue: Catalogue,
+  kind: TreasureKind['kind'],
+  table: LootTable,
+  depth: number,
+): LootEntry[] {
+  return table.entries.filter((entry) => {
+    if (entry.minDepth > depth) return false;
+    const definition = catalogue.items.get(entry.definition);
+    if (definition === undefined) return false;
+    switch (kind) {
+      case 'gear':
+        return definition.wearable && !isTreasureOnly(definition);
+      case 'unique':
+        return definition.unique;
+      case 'organ':
+        return definition.kind === 'organ';
+      case 'relic':
+        return definition.kind === 'relic';
+      case 'book':
+        return false;
+    }
+  });
+}
+
+/** How likely a source drawing on `table` is to hold a find of `kind`, against the others. */
+export function hostWeight(
+  catalogue: Catalogue,
+  kind: TreasureKind,
+  table: LootTable | undefined,
+  depth: number,
+): number {
+  if (table === undefined) return 0;
+  if (kind.kind === 'book') return Math.max(0, table.libraryChance);
+  if (treasureEntries(catalogue, kind.kind, table, depth).length === 0) return 0;
+  return Math.max(0, table.treasureWeight);
+}
+
+function hostFor(
+  catalogue: Catalogue,
+  kind: TreasureKind,
+  depth: number,
+  tables: readonly (string | null)[],
+  rng: Rng,
+): number {
+  const weights = tables.map((name) =>
+    hostWeight(catalogue, kind, name === null ? undefined : catalogue.loot.get(name), depth),
+  );
+  return rng.weightedIndex(weights);
+}
+
+function treasureItem(
+  catalogue: Catalogue,
+  kind: TreasureKind,
+  table: LootTable,
+  depth: number,
+  rng: Rng,
+): TreasureFind | null {
+  if (kind.kind === 'book') {
+    const found = rollRecipeOfTier(catalogue, kind.tier, depth, rng.derive('recipe'));
+    return found === null ? null : { kind: 'library', ...found };
+  }
+  const entries = treasureEntries(catalogue, kind.kind, table, depth);
+  if (entries.length === 0) return null;
+  const weights = entries.map((entry) => Math.max(0, entry.weight));
+  const picked = weights.some((weight) => weight > 0)
+    ? rng.derive('entry').weightedIndex(weights)
+    : rng.derive('entry').int(0, entries.length - 1);
+  const entry = entries[picked];
+  if (entry === undefined) return null;
+  const definition = catalogue.items.get(entry.definition);
+  if (definition === undefined) return null;
+  const item = definition.unique
+    ? rollItem(catalogue, entry.definition, depth, table.affixPool, rng.derive('item'))
+    : rollAtRarity(catalogue, entry.definition, kind.rarity, table.affixPool, rng.derive('item'));
+  return { kind: 'item', item };
+}
+
+/**
+ * A book or torn page of a `tier` recipe found at `depth`, or null when no recipe of that tier
+ * is found there: the recipe by find weight, then the book or a page by the tier. The game's
+ * `RecipeLibrary.roll_of_tier`. Whether a copy is left to mint is the supply's to say.
+ */
+export function rollRecipeOfTier(
+  catalogue: Catalogue,
+  tier: number,
   depth: number,
   rng: Rng,
 ): { recipe: Recipe; item: string; isBook: boolean } | null {
-  const table = catalogue.loot.get(tableName);
-  if (table === undefined || table.libraryChance <= 0) return null;
-  if (!rng.derive('found').chance(table.libraryChance)) return null;
   const here = [...catalogue.crafting.recipes.values()].filter(
-    (recipe) => depth >= recipe.minDepth && (recipe.maxDepth === 0 || depth <= recipe.maxDepth),
+    (recipe) =>
+      recipe.tier === tier &&
+      depth >= recipe.minDepth &&
+      (recipe.maxDepth === 0 || depth <= recipe.maxDepth),
   );
-  if (here.length === 0) return null;
   const recipe = here[rng.derive('recipe').weightedIndex(here.map((entry) => entry.findWeight))];
   if (recipe === undefined) return null;
   const share = catalogue.crafting.rules.bookShare[recipe.tier] ?? 0;

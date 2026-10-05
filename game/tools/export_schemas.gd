@@ -54,6 +54,7 @@ func _initialize() -> void:
 	written.append(_write(out, "store.json", _store()))
 	written.append(_write(out, "crafting.json", _crafting()))
 	written.append(_write(out, "premium.json", _premium()))
+	written.append(_write(out, "treasure.json", _treasure()))
 
 	for path in written:
 		print("wrote %s" % path)
@@ -355,12 +356,39 @@ func _loot() -> Dictionary:
 			"gold_chance": table.gold_chance,
 			"gold_range": [table.gold_range.x, table.gold_range.y],
 			"gold_per_depth": table.gold_per_depth,
-			# How often it gives up a reagent and a recipe book or page; the reagents and the
-			# library say which. Decision 0039.
+			# How often it gives up a reagent, which the reagents say (decision 0039), and how
+			# likely it is to hold a floor's books and other treasure (decision 0042).
 			"reagent_chance": table.reagent_chance,
 			"library_chance": table.library_chance,
+			"treasure_weight": table.treasure_weight,
 		}
 	return {"tables": tables}
+
+
+## What a floor hides, kind by kind: how many a floor holds on average, and from which floor.
+## The server rolls each floor's treasure from these over the sources it declared. Decision 0042.
+func _treasure() -> Dictionary:
+	var catalogue: ItemCatalogue = load(CATALOGUE)
+	var kinds: Array = []
+	if catalogue.treasure != null:
+		for kind in catalogue.treasure.kinds:
+			if kind == null:
+				continue
+			(
+				kinds
+				. append(
+					{
+						"kind": kind.kind_name(),
+						"rarity": int(kind.rarity),
+						"tier": kind.tier,
+						"rate": kind.rate,
+						"rate_per_depth": kind.rate_per_depth,
+						"min_depth": kind.min_depth,
+						"max_depth": kind.max_depth,
+					}
+				)
+			)
+	return {"kinds": kinds}
 
 
 ## What the server needs to bound a floor: how much it may ever yield.

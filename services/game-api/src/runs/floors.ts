@@ -22,9 +22,9 @@ import {
   rollGold,
   rollGoldPile,
   rollItem,
-  rollLibraryFind,
   rollLoot,
   rollReagents,
+  rollTreasure,
 } from '../items/roll.js';
 import { insertItem, itemsFromClaim, type Run, type StoredItem } from './store.js';
 import { mintFind } from '../crafting/supply.js';
@@ -181,9 +181,10 @@ export class ClaimRefused extends Error {
 }
 
 /**
- * Opens one of the floor's sources: rolls what it holds from the run's secret seed, mints the
- * items into the run, and puts its gold in the run's purse. Idempotent by (run, floor, index):
- * asking twice makes once, and the second answer is the first.
+ * Opens one of the floor's sources: rolls what it holds from the run's secret seed, adds
+ * whatever of the floor's treasure lies in it, mints the items into the run, and puts its gold
+ * in the run's purse. Idempotent by (run, floor, index): asking twice makes once, and the
+ * second answer is the first.
  */
 export async function claimSource(
   db: Database,
@@ -217,14 +218,27 @@ export async function claimSource(
     table === null
       ? rollGoldPile(biome, run.depth, rng.derive('pile'))
       : rollGold(catalogue, table, run.depth, rng.derive('gold'));
-  // Reagents, counted rather than minted, and the library's book or page; each from a stream
-  // of its own, so neither changes what items or gold a source held. Decision 0039.
+  // Reagents, counted rather than minted, from a stream of their own, so they never change what
+  // items or gold a source held. Decision 0039.
   const reagents =
     table === null
       ? new Map<string, number>()
       : rollReagents(catalogue, table, run.depth, rng.derive('reagent'));
-  const find =
-    table === null ? null : rollLibraryFind(catalogue, table, run.depth, rng.derive('library'));
+  // Whatever of the floor's treasure lies here. The floor's whole treasure is rolled from its
+  // declared sources and a stream of the run's seed for the floor, so every claim on the floor
+  // agrees on where each find lies. Decision 0042.
+  const floor = await db.query<{ loot_table: string | null }>(
+    `SELECT loot_table FROM run_floor_sources WHERE run_id = $1 AND depth = $2
+      ORDER BY source_index`,
+    [run.id, run.depth],
+  );
+  const treasure =
+    rollTreasure(
+      catalogue,
+      run.depth,
+      floor.rows.map((row) => row.loot_table),
+      new Rng(run.seed).derive(`treasure:${run.depth}`),
+    ).get(index) ?? [];
   const fallbackPage = rng
     .derive('library')
     .derive('fallback')
@@ -257,21 +271,25 @@ export async function claimSource(
     for (const item of items) {
       stored.push(await insertItem(tx, run.accountId, run.id, item, run.depth, index));
     }
-    // A capped book or page is minted against its supply, numbered, or gives way.
-    if (find !== null) {
-      const minted = await mintFind(tx, find.recipe, find, fallbackPage);
-      if (minted !== null) {
-        const rolled = rollItem(
-          catalogue,
-          minted.item,
-          run.depth,
-          [],
-          rng.derive('library').derive('item'),
-        );
-        stored.push(
-          await insertItem(tx, run.accountId, run.id, rolled, run.depth, index, minted.serial),
-        );
+    // The floor's treasure. A capped book or page is minted against its supply, numbered, or
+    // gives way.
+    for (const [place, find] of treasure.entries()) {
+      if (find.kind === 'item') {
+        stored.push(await insertItem(tx, run.accountId, run.id, find.item, run.depth, index));
+        continue;
       }
+      const minted = await mintFind(tx, find.recipe, find, fallbackPage);
+      if (minted === null) continue;
+      const rolled = rollItem(
+        catalogue,
+        minted.item,
+        run.depth,
+        [],
+        rng.derive('library').derive(`item:${place}`),
+      );
+      stored.push(
+        await insertItem(tx, run.accountId, run.id, rolled, run.depth, index, minted.serial),
+      );
     }
     for (const [reagent, count] of reagents) {
       await tx.query(

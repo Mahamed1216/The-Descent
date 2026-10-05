@@ -17,6 +17,8 @@ import {
 import { loadCatalogue, type Biome, type Catalogue } from '../src/content/catalogue.js';
 import { checkFloor, claimSource, declareFloor, FloorRefused } from '../src/runs/floors.js';
 import { manifestSize } from '../src/runs/manifest.js';
+import { Rng } from '../src/content/rng.js';
+import { rollTreasure, type TreasureFind } from '../src/items/roll.js';
 import {
   RunConflict,
   activeRun,
@@ -142,9 +144,9 @@ describe('claiming loot', () => {
     const run = await runFor_(accountId);
 
     // Claimed until something drops: a container can hold nothing, which is
-    // the point of nothing_weight.
+    // the point of nothing_weight. The first bone hulk always holds its jawbone.
     let minted = 0;
-    for (let index = 0; index < 20 && minted === 0; index += 1) {
+    for (let index = 0; index < sources() && minted === 0; index += 1) {
       const claim = await claimSource(harness.db, catalogue, run, index);
       minted += claim.items.length;
       for (const item of claim.items) {
@@ -156,6 +158,39 @@ describe('claiming loot', () => {
     expect(minted).toBeGreaterThan(0);
   });
 
+  it("gives up the floor's treasure from the source the run's seed hid it in", async () => {
+    // A floor holds treasure about half the time, so runs are started until one does.
+    let found: { run: Run; hidden: Map<number, TreasureFind[]> } | null = null;
+    for (let attempt = 0; attempt < 40 && found === null; attempt += 1) {
+      const run = await runFor_(await player());
+      const { rows } = await harness.db.query<{ loot_table: string | null }>(
+        `SELECT loot_table FROM run_floor_sources WHERE run_id = $1 AND depth = $2
+          ORDER BY source_index`,
+        [run.id, run.depth],
+      );
+      const hidden = rollTreasure(
+        catalogue,
+        run.depth,
+        rows.map((row) => row.loot_table),
+        new Rng(run.seed).derive(`treasure:${run.depth}`),
+      );
+      if (hidden.size > 0) found = { run, hidden };
+    }
+    if (found === null) throw new Error('no floor in forty held any treasure');
+    for (const [index, finds] of found.hidden) {
+      const claim = await claimSource(harness.db, catalogue, found.run, index);
+      for (const find of finds) {
+        const wanted = find.kind === 'item' ? find.item.definition : find.item;
+        const match = claim.items.find(
+          (item) =>
+            item.definition === wanted &&
+            (find.kind !== 'item' || item.rarity === find.item.rarity),
+        );
+        expect(match).toBeDefined();
+      }
+    }
+  });
+
   it('settles once when the same source is claimed twice', async () => {
     // A retry after a dropped connection is otherwise a duplicated Legendary.
     const accountId = await player();
@@ -163,7 +198,7 @@ describe('claiming loot', () => {
 
     let index = 0;
     let first = await claimSource(harness.db, catalogue, run, index);
-    while (first.items.length === 0 && index < 20) {
+    while (first.items.length === 0 && index < sources() - 1) {
       index += 1;
       first = await claimSource(harness.db, catalogue, run, index);
     }

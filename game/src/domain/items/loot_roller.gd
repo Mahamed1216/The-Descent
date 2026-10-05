@@ -80,23 +80,6 @@ static func reagents_for_source(
 	return found
 
 
-## The recipe book or torn page the identified source gives up, or null. Its own stream.
-static func library_find_for_source(
-	table: LootTable,
-	library: RecipeLibrary,
-	depth: int,
-	source_id: int,
-	floor_rng: DeterministicRng
-) -> ItemInstance:
-	if table == null or library == null or table.library_chance <= 0.0:
-		return null
-	var rng: DeterministicRng = floor_rng.derive("source:%d" % source_id).derive("library")
-	var found: ItemDefinition = library.roll_find(table.library_chance, depth, rng)
-	if found == null:
-		return null
-	return ItemFactory.roll(found, 0, depth, [], null, rng.derive("item"))
-
-
 static func _add_from(
 	dropped: Array[ItemInstance],
 	entry: LootEntry,

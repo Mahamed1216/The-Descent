@@ -8,15 +8,17 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadCatalogue, type Catalogue } from '../src/content/catalogue.js';
+import { loadCatalogue, treasureRate, type Catalogue } from '../src/content/catalogue.js';
 import { Rng } from '../src/content/rng.js';
 import {
   AFFIX_STAT,
   RARITY_COMMON,
+  isTreasureOnly,
   isValidCombination,
   rollItem,
   rollLoot,
   rollRarity,
+  rollTreasure,
 } from '../src/items/roll.js';
 
 let catalogue: Catalogue;
@@ -268,5 +270,120 @@ describe('what a loot source yields', () => {
       }
     }
     expect(deepFound).toBeGreaterThan(0);
+  });
+});
+
+describe("a floor's treasure", () => {
+  /** A catacomb floor: urns, a tomb, rattlers, warriors, a hulk, and two piles of gold. */
+  const CATACOMB: (string | null)[] = [
+    ...Array.from({ length: 20 }, () => 'urn_loot'),
+    'tomb_loot',
+    ...Array.from({ length: 10 }, () => 'rattler_loot'),
+    ...Array.from({ length: 6 }, () => 'warrior_loot'),
+    'hulk_loot',
+    null,
+    null,
+  ];
+
+  function treasureOf(tables: readonly (string | null)[], depth: number, seed: number) {
+    return rollTreasure(catalogue, depth, tables, new Rng(BigInt(seed)).derive('treasure'));
+  }
+
+  it('is the same for the same seed', () => {
+    const first = treasureOf(CATACOMB, 3, 77);
+    expect(treasureOf(CATACOMB, 3, 77)).toEqual(first);
+  });
+
+  it('is the only way to Rare and better: a source never rolls one itself', () => {
+    for (let seed = 1; seed <= 400; seed += 1) {
+      for (const table of ['urn_loot', 'tomb_loot', 'knight_loot', 'sentinel_loot']) {
+        for (const item of rollLoot(catalogue, table, 20, new Rng(BigInt(seed)).derive(table))) {
+          if (catalogue.items.get(item.definition)?.wearable === true) {
+            expect(item.rarity).toBeLessThanOrEqual(2);
+          }
+        }
+      }
+    }
+  });
+
+  it('is the only way to a named unique, an organ or a relic', () => {
+    for (let seed = 1; seed <= 400; seed += 1) {
+      for (const table of ['hulk_loot', 'tomb_loot', 'sentinel_loot', 'lurker_loot']) {
+        for (const item of rollLoot(catalogue, table, 20, new Rng(BigInt(seed)).derive(table))) {
+          expect(isTreasureOnly(catalogue.items.get(item.definition))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('lies only in sources that could hold it, and never in a pile of gold', () => {
+    for (let seed = 1; seed <= 600; seed += 1) {
+      for (const [index, finds] of treasureOf(CATACOMB, 3, seed)) {
+        const table = CATACOMB[index];
+        expect(table).not.toBeNull();
+        const loot = catalogue.loot.get(table ?? '');
+        if (loot === undefined) throw new Error(`no table ${String(table)}`);
+        for (const find of finds) {
+          if (find.kind === 'library') {
+            expect(loot.libraryChance).toBeGreaterThan(0);
+            continue;
+          }
+          const definition = catalogue.items.get(find.item.definition);
+          expect(loot.entries.some((entry) => entry.definition === find.item.definition)).toBe(
+            true,
+          );
+          if (definition?.kind === 'organ' || definition?.kind === 'relic' || definition?.unique) {
+            continue;
+          }
+          // Treasure gear is Rare or better, at the rarity its kind says.
+          expect(find.item.rarity).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it('holds about as many of each kind as its rate says', () => {
+    const depth = 3;
+    const floors = 3000;
+    const counts = new Map<number, number>();
+    for (let seed = 1; seed <= floors; seed += 1) {
+      for (const finds of treasureOf(CATACOMB, depth, seed).values()) {
+        for (const find of finds) {
+          if (find.kind === 'item' && find.item.rarity >= 3 && find.item.rarity <= 5) {
+            const kind = catalogue.items.get(find.item.definition)?.kind;
+            if (kind !== 'organ' && kind !== 'relic') {
+              counts.set(find.item.rarity, (counts.get(find.item.rarity) ?? 0) + 1);
+            }
+          }
+        }
+      }
+    }
+    for (const kind of catalogue.treasure.filter((each) => each.kind === 'gear')) {
+      const rate = treasureRate(kind, depth);
+      const seen = (counts.get(kind.rarity) ?? 0) / floors;
+      expect(Math.abs(seen - rate)).toBeLessThanOrEqual(4 * Math.sqrt(rate / floors) + 1e-3);
+    }
+  });
+
+  it('does not grow with the number of sources a floor holds', () => {
+    const doubled = [...CATACOMB, ...CATACOMB];
+    let once = 0;
+    let twice = 0;
+    for (let seed = 1; seed <= 2000; seed += 1) {
+      for (const finds of treasureOf(CATACOMB, 8, seed).values()) once += finds.length;
+      for (const finds of treasureOf(doubled, 8, seed).values()) twice += finds.length;
+    }
+    expect(Math.abs(twice - once) / Math.max(1, once)).toBeLessThan(0.1);
+  });
+
+  it('holds nothing of a kind outside its floors', () => {
+    // A tier 9 book is found from the twenty-first floor.
+    for (let seed = 1; seed <= 300; seed += 1) {
+      for (const finds of treasureOf(CATACOMB, 3, seed).values()) {
+        for (const find of finds) {
+          if (find.kind === 'library') expect(find.recipe.tier).toBeLessThanOrEqual(2);
+        }
+      }
+    }
   });
 });

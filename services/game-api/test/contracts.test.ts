@@ -329,7 +329,8 @@ describe('progress', () => {
 describe('finds', () => {
   it('counts what a run found and banked, never what it carried in', async () => {
     const device = await player();
-    const first = await play(device, [0, 1, 2, 3, 4, 5]);
+    // The first bone hulk always gives up its jawbone; the urns before it may hold nothing.
+    const first = await play(device, [0, 1, 2, 3, 4, 5, FIRST_BODY + 2]);
     const found = first['toStash'] as string[];
     expect(found.length).toBeGreaterThan(0);
 

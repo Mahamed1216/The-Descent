@@ -5,6 +5,7 @@
  *     npm run sim -- --only=baseline       one scenario
  *     npm run sim -- --players=2000        fewer players, for a quick look
  *     npm run sim -- --render              the page again from the last summary, without running
+ *     npm run sim -- --before=old.json     with what changed since an earlier run's summary
  *
  * Writes `summary.json` and `report.html` into `--out` (default `sim-out/`, which git
  * ignores). Needs no database: it reads the same content the server boots from.
@@ -32,9 +33,14 @@ async function main(): Promise<void> {
   const players = option('players');
   const days = option('days');
   const out = resolve(option('out') ?? 'sim-out');
+  const beforePath = option('before');
+  const before =
+    beforePath === undefined
+      ? []
+      : (JSON.parse(await readFile(resolve(beforePath), 'utf8')) as Summary[]);
   if (process.argv.includes('--render')) {
     const saved = JSON.parse(await readFile(join(out, 'summary.json'), 'utf8')) as Summary[];
-    await writeFile(join(out, 'report.html'), renderReport(saved, catalogue));
+    await writeFile(join(out, 'report.html'), renderReport(saved, catalogue, before));
     console.log(`wrote ${join(out, 'report.html')} from the saved summary`);
     return;
   }
@@ -64,7 +70,7 @@ async function main(): Promise<void> {
   }
   await mkdir(out, { recursive: true });
   await writeFile(join(out, 'summary.json'), JSON.stringify(summaries, null, 1));
-  await writeFile(join(out, 'report.html'), renderReport(summaries, catalogue));
+  await writeFile(join(out, 'report.html'), renderReport(summaries, catalogue, before));
   console.log(`wrote ${join(out, 'summary.json')} and report.html`);
 }
 

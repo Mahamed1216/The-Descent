@@ -17,11 +17,12 @@ count_max = 2
 [resource]
 script = ExtResource("5_f1rii")
 entries = Array[ExtResource("2_k5rv3")]([SubResource("Resource_4vb8n")])
-nothing_weight = 2.0
+nothing_weight = 36.0
 rolls_max = 2
 rolls_per_depth = 0.15
 rarity_table = ExtResource("4_ouabs")
-gold_chance = 0.2
-gold_range = Vector2i(2, 8)
-reagent_chance = 0.6
+gold_chance = 0.06
+gold_range = Vector2i(1, 4)
+reagent_chance = 0.09
 library_chance = 0.1
+treasure_weight = 0.4

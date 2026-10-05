@@ -159,6 +159,13 @@ changed. What each source holds is still rolled only by the server, from the sec
 richer containers than a real floor of that layout had. Bounded, and the same kind of gain as
 T5, which already lets a client claim every source on a floor without walking to it.
 
+**Not the rare loot (decision 0042).** Rare, Epic and Legendary gear, named uniques, organs,
+relics and every recipe book are a floor's treasure: how many a floor hides is drawn once for
+the floor, from its depth and the run's secret seed, never from how many sources it declared.
+A floor declared at the ceiling hides no more treasure than an ordinary one, only spreads it
+over more places. What a richer declaration still buys is ordinary loot, now thinned to the
+containers a floor really holds.
+
 **Checked by.** `runs.test.ts` → *a declared floor* (refusing too many of a container, every
 container at its most at once, unknown containers and creatures, too many bodies or piles, and
 a floor kept once).
@@ -255,8 +262,11 @@ treasury.
 - **Daily caps:** token payouts are held to a per-account cap and a cap for every account
   together. Both are summed under a lock on the treasury purse, and a test races collections
   against them.
-- **Fail closed:** with no total cap configured, no contract pays the token. The owner left
-  contracts unfunded (decision 0038), so today none does.
+- **Fail closed:** with a total cap of nought, no contract pays the token. The owner left
+  contracts unfunded (decision 0038), then funded them at 250,000 tokens a day for every
+  account together, on testnet and locally (decision 0042); mainnet remains unauthorised.
+- **Hard to finish:** the goals were tuned with the economy simulation so a hard contract is
+  finished by roughly one player in ten who is offered it (decision 0042).
 
 **What it is worth.** At most the per-account cap, 9,999 tokens, per account per day. Making more accounts
 costs the entry holding (decision 0014) for each, which is the only thing that keeps the
@@ -273,7 +283,8 @@ whatever happens.
 
 **For the owner.** Before mainnet, choose either to keep the per-account cap small against the
 entry holding, or to leave token contracts unfunded until Phase 11, when the server simulates
-the run and this closes.
+the run and this closes. The simulation puts an honest hardcore player at about 410 tokens a day
+played from contracts; a farm that lies about its runs could do better, up to the caps.
 
 ### T11 — Cheating the crucible
 

@@ -275,11 +275,12 @@
         0
       ],
       "library_chance": 0.012,
-      "nothing_weight": 0.8,
-      "reagent_chance": 0.25,
+      "nothing_weight": 202.5,
+      "reagent_chance": 0.0375,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.2
+      "rolls_per_depth": 0.2,
+      "treasure_weight": 1.5
     },
     "assassin_loot": {
       "affix_pool": [
@@ -346,18 +347,19 @@
           "weight": 1.8
         }
       ],
-      "gold_chance": 0.6,
+      "gold_chance": 0.18,
       "gold_per_depth": 0.25,
       "gold_range": [
-        20,
-        45
+        10,
+        22
       ],
       "library_chance": 0.02,
-      "nothing_weight": 4.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 94.7,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "barrel_loot": {
       "affix_pool": [
@@ -401,18 +403,19 @@
           "weight": 1.0
         }
       ],
-      "gold_chance": 0.2,
+      "gold_chance": 0.06,
       "gold_per_depth": 0.25,
       "gold_range": [
-        2,
-        8
+        1,
+        4
       ],
       "library_chance": 0.02,
-      "nothing_weight": 8.0,
-      "reagent_chance": 0.5,
+      "nothing_weight": 87.3,
+      "reagent_chance": 0.075,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.3
     },
     "bone_shelf_loot": {
       "affix_pool": [],
@@ -442,18 +445,19 @@
           "weight": 0.5
         }
       ],
-      "gold_chance": 0.25,
+      "gold_chance": 0.075,
       "gold_per_depth": 0.25,
       "gold_range": [
-        2,
-        10
+        1,
+        5
       ],
       "library_chance": 0.12,
-      "nothing_weight": 1.5,
-      "reagent_chance": 0.4,
+      "nothing_weight": 46.8,
+      "reagent_chance": 0.06,
       "rolls_max": 2,
       "rolls_min": 1,
-      "rolls_per_depth": 0.2
+      "rolls_per_depth": 0.2,
+      "treasure_weight": 0.6
     },
     "carrier_loot": {
       "affix_pool": [
@@ -495,18 +499,19 @@
           "weight": 4.0
         }
       ],
-      "gold_chance": 0.4,
+      "gold_chance": 0.12,
       "gold_per_depth": 0.25,
       "gold_range": [
-        4,
-        14
+        2,
+        7
       ],
       "library_chance": 0.08,
-      "nothing_weight": 4.0,
-      "reagent_chance": 0.8,
+      "nothing_weight": 111.7,
+      "reagent_chance": 0.12,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "cave_spider_loot": {
       "affix_pool": [],
@@ -528,18 +533,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.1,
+      "gold_chance": 0.03,
       "gold_per_depth": 0.25,
       "gold_range": [
-        2,
-        6
+        1,
+        3
       ],
       "library_chance": 0.0,
-      "nothing_weight": 10.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 123.3,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.6
     },
     "crate_loot": {
       "affix_pool": [
@@ -631,18 +637,19 @@
           "weight": 0.9
         }
       ],
-      "gold_chance": 0.3,
+      "gold_chance": 0.09,
       "gold_per_depth": 0.25,
       "gold_range": [
-        3,
-        12
+        2,
+        6
       ],
       "library_chance": 0.025,
-      "nothing_weight": 6.0,
-      "reagent_chance": 0.45,
+      "nothing_weight": 134.6,
+      "reagent_chance": 0.0675,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.4
     },
     "crossbowman_loot": {
       "affix_pool": [
@@ -709,18 +716,19 @@
           "weight": 4.0
         }
       ],
-      "gold_chance": 0.6,
+      "gold_chance": 0.18,
       "gold_per_depth": 0.25,
       "gold_range": [
-        10,
-        26
+        5,
+        13
       ],
       "library_chance": 0.0,
-      "nothing_weight": 5.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 104.2,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "drake_loot": {
       "affix_pool": [
@@ -795,15 +803,16 @@
       "gold_chance": 1.0,
       "gold_per_depth": 0.25,
       "gold_range": [
-        60,
-        140
+        18,
+        42
       ],
       "library_chance": 0.08,
-      "nothing_weight": 0.5,
-      "reagent_chance": 0.85,
+      "nothing_weight": 71.3,
+      "reagent_chance": 0.1275,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "drakeling_loot": {
       "affix_pool": [
@@ -867,18 +876,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.5,
+      "gold_chance": 0.15,
       "gold_per_depth": 0.25,
       "gold_range": [
-        12,
-        30
+        6,
+        15
       ],
       "library_chance": 0.0,
-      "nothing_weight": 5.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 95.1,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.8
     },
     "footman_loot": {
       "affix_pool": [
@@ -950,18 +960,19 @@
           "weight": 3.0
         }
       ],
-      "gold_chance": 0.5,
+      "gold_chance": 0.15,
       "gold_per_depth": 0.25,
       "gold_range": [
-        8,
-        24
+        4,
+        12
       ],
       "library_chance": 0.0,
-      "nothing_weight": 5.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 107.0,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.8
     },
     "horror_loot": {
       "affix_pool": [
@@ -1029,18 +1040,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.9,
+      "gold_chance": 0.27,
       "gold_per_depth": 0.25,
       "gold_range": [
-        60,
-        140
+        30,
+        70
       ],
       "library_chance": 0.08,
-      "nothing_weight": 1.0,
-      "reagent_chance": 0.85,
+      "nothing_weight": 81.8,
+      "reagent_chance": 0.1275,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "hulk_loot": {
       "affix_pool": [
@@ -1287,15 +1299,16 @@
       "gold_chance": 1.0,
       "gold_per_depth": 0.25,
       "gold_range": [
-        18,
-        40
+        5,
+        12
       ],
       "library_chance": 0.08,
-      "nothing_weight": 0.0,
-      "reagent_chance": 0.8,
+      "nothing_weight": 257.7,
+      "reagent_chance": 0.12,
       "rolls_max": 3,
       "rolls_min": 2,
-      "rolls_per_depth": 0.3
+      "rolls_per_depth": 0.3,
+      "treasure_weight": 6.0
     },
     "knight_loot": {
       "affix_pool": [
@@ -1375,18 +1388,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.8,
+      "gold_chance": 0.24,
       "gold_per_depth": 0.25,
       "gold_range": [
-        25,
-        60
+        12,
+        30
       ],
       "library_chance": 0.08,
-      "nothing_weight": 1.0,
-      "reagent_chance": 0.8,
+      "nothing_weight": 73.0,
+      "reagent_chance": 0.12,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "lamplighter_loot": {
       "affix_pool": [],
@@ -1416,18 +1430,19 @@
           "weight": 0.05
         }
       ],
-      "gold_chance": 0.6,
+      "gold_chance": 0.18,
       "gold_per_depth": 0.25,
       "gold_range": [
-        20,
-        50
+        10,
+        25
       ],
       "library_chance": 0.05,
-      "nothing_weight": 4.0,
-      "reagent_chance": 0.6,
+      "nothing_weight": 55.3,
+      "reagent_chance": 0.09,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "lurker_loot": {
       "affix_pool": [
@@ -1529,18 +1544,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.7,
+      "gold_chance": 0.21,
       "gold_per_depth": 0.25,
       "gold_range": [
-        20,
-        50
+        10,
+        25
       ],
       "library_chance": 0.08,
-      "nothing_weight": 2.0,
-      "reagent_chance": 0.8,
+      "nothing_weight": 179.1,
+      "reagent_chance": 0.12,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "potion_shelf_loot": {
       "affix_pool": [],
@@ -1554,18 +1570,19 @@
           "weight": 4.0
         }
       ],
-      "gold_chance": 0.2,
+      "gold_chance": 0.06,
       "gold_per_depth": 0.25,
       "gold_range": [
-        2,
-        8
+        1,
+        4
       ],
       "library_chance": 0.1,
-      "nothing_weight": 2.0,
-      "reagent_chance": 0.6,
+      "nothing_weight": 36.0,
+      "reagent_chance": 0.09,
       "rolls_max": 2,
       "rolls_min": 1,
-      "rolls_per_depth": 0.15
+      "rolls_per_depth": 0.15,
+      "treasure_weight": 0.4
     },
     "rat_loot": {
       "affix_pool": [],
@@ -1587,18 +1604,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.15,
+      "gold_chance": 0.045,
       "gold_per_depth": 0.25,
       "gold_range": [
         1,
-        4
+        2
       ],
       "library_chance": 0.0,
-      "nothing_weight": 12.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 148.0,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.5
     },
     "rattler_loot": {
       "affix_pool": [
@@ -1714,18 +1732,19 @@
           "weight": 0.6
         }
       ],
-      "gold_chance": 0.35,
+      "gold_chance": 0.105,
       "gold_per_depth": 0.25,
       "gold_range": [
-        2,
-        9
+        1,
+        4
       ],
       "library_chance": 0.0,
-      "nothing_weight": 10.0,
-      "reagent_chance": 0.5,
+      "nothing_weight": 283.1,
+      "reagent_chance": 0.075,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 0.8
     },
     "revenant_loot": {
       "affix_pool": [
@@ -1801,18 +1820,19 @@
           "weight": 3.0
         }
       ],
-      "gold_chance": 0.8,
+      "gold_chance": 0.24,
       "gold_per_depth": 0.25,
       "gold_range": [
-        40,
-        90
+        20,
+        45
       ],
       "library_chance": 0.02,
-      "nothing_weight": 3.0,
-      "reagent_chance": 0.6,
+      "nothing_weight": 98.5,
+      "reagent_chance": 0.09,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "salamander_loot": {
       "affix_pool": [
@@ -1854,18 +1874,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.7,
+      "gold_chance": 0.21,
       "gold_per_depth": 0.25,
       "gold_range": [
-        14,
-        34
+        7,
+        17
       ],
       "library_chance": 0.0,
-      "nothing_weight": 6.0,
-      "reagent_chance": 0.6,
+      "nothing_weight": 85.3,
+      "reagent_chance": 0.09,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "sentinel_loot": {
       "affix_pool": [
@@ -1933,18 +1954,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.9,
+      "gold_chance": 0.27,
       "gold_per_depth": 0.25,
       "gold_range": [
-        70,
-        160
+        35,
+        80
       ],
       "library_chance": 0.08,
-      "nothing_weight": 1.0,
-      "reagent_chance": 0.85,
+      "nothing_weight": 70.7,
+      "reagent_chance": 0.1275,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 6.0
     },
     "thief_loot": {
       "affix_pool": [
@@ -2004,18 +2026,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.8,
+      "gold_chance": 0.24,
       "gold_per_depth": 0.25,
       "gold_range": [
-        6,
-        20
+        3,
+        10
       ],
       "library_chance": 0.02,
-      "nothing_weight": 6.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 113.7,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "tomb_loot": {
       "affix_pool": [
@@ -2316,18 +2339,19 @@
           "weight": 0.9
         }
       ],
-      "gold_chance": 0.85,
+      "gold_chance": 0.255,
       "gold_per_depth": 0.4,
       "gold_range": [
-        8,
-        20
+        4,
+        10
       ],
       "library_chance": 0.06,
-      "nothing_weight": 1.5,
-      "reagent_chance": 0.5,
+      "nothing_weight": 226.8,
+      "reagent_chance": 0.075,
       "rolls_max": 2,
       "rolls_min": 1,
-      "rolls_per_depth": 0.25
+      "rolls_per_depth": 0.25,
+      "treasure_weight": 3.0
     },
     "urn_loot": {
       "affix_pool": [
@@ -2699,18 +2723,19 @@
           "weight": 0.9
         }
       ],
-      "gold_chance": 0.5,
+      "gold_chance": 0.15,
       "gold_per_depth": 0.25,
       "gold_range": [
-        6,
-        20
+        3,
+        10
       ],
       "library_chance": 0.03,
-      "nothing_weight": 9.0,
-      "reagent_chance": 0.5,
+      "nothing_weight": 434.6,
+      "reagent_chance": 0.075,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.15
+      "rolls_per_depth": 0.15,
+      "treasure_weight": 1.0
     },
     "warrior_loot": {
       "affix_pool": [
@@ -2946,18 +2971,19 @@
           "weight": 3.0
         }
       ],
-      "gold_chance": 0.55,
+      "gold_chance": 0.165,
       "gold_per_depth": 0.25,
       "gold_range": [
-        5,
-        16
+        2,
+        8
       ],
       "library_chance": 0.0,
-      "nothing_weight": 6.0,
-      "reagent_chance": 0.55,
+      "nothing_weight": 331.3,
+      "reagent_chance": 0.0825,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.2
+      "rolls_per_depth": 0.2,
+      "treasure_weight": 1.5
     },
     "weapon_rack_loot": {
       "affix_pool": [
@@ -3107,11 +3133,12 @@
         0
       ],
       "library_chance": 0.012,
-      "nothing_weight": 1.0,
-      "reagent_chance": 0.3,
+      "nothing_weight": 132.5,
+      "reagent_chance": 0.045,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.2
+      "rolls_per_depth": 0.2,
+      "treasure_weight": 1.5
     },
     "weaver_loot": {
       "affix_pool": [
@@ -3178,18 +3205,19 @@
           "weight": 2.0
         }
       ],
-      "gold_chance": 0.35,
+      "gold_chance": 0.105,
       "gold_per_depth": 0.25,
       "gold_range": [
-        6,
-        18
+        3,
+        9
       ],
       "library_chance": 0.02,
-      "nothing_weight": 5.0,
-      "reagent_chance": 0.6,
+      "nothing_weight": 163.7,
+      "reagent_chance": 0.09,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     },
     "witch_loot": {
       "affix_pool": [],
@@ -3211,18 +3239,19 @@
           "weight": 3.0
         }
       ],
-      "gold_chance": 0.5,
+      "gold_chance": 0.15,
       "gold_per_depth": 0.25,
       "gold_range": [
-        16,
-        40
+        8,
+        20
       ],
       "library_chance": 0.05,
-      "nothing_weight": 4.0,
-      "reagent_chance": 0.65,
+      "nothing_weight": 66.3,
+      "reagent_chance": 0.0975,
       "rolls_max": 1,
       "rolls_min": 1,
-      "rolls_per_depth": 0.1
+      "rolls_per_depth": 0.1,
+      "treasure_weight": 1.5
     }
   }
 }

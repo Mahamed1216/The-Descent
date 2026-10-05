@@ -1,0 +1,164 @@
+[gd_resource type="Resource" script_class="TreasureTable" load_steps=18 format=3]
+
+; What a floor hides (decision 0042). Each kind's rate is how many a floor holds on average
+; at its first floor, rising by rate_per_depth for each floor below; the chance of at least
+; one is 1 - e^-rate. Each find lies in one of the floor's own sources, by its loot table's
+; treasure_weight (library_chance for a book), so a knight is likelier than a barrel. Set by
+; the economy simulation (decision 0041): npm run sim.
+
+[ext_resource type="Script" path="res://src/domain/items/treasure_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://src/domain/items/treasure_kind.gd" id="2_kind"]
+
+[sub_resource type="Resource" id="Kind_rare"]
+script = ExtResource("2_kind")
+kind = 0
+rarity = 3
+tier = 1
+rate = 0.6
+rate_per_depth = 0.08
+min_depth = 1
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_epic"]
+script = ExtResource("2_kind")
+kind = 0
+rarity = 4
+tier = 1
+rate = 0.02
+rate_per_depth = 0.012
+min_depth = 1
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_legendary"]
+script = ExtResource("2_kind")
+kind = 0
+rarity = 5
+tier = 1
+rate = 0.002
+rate_per_depth = 0.003
+min_depth = 1
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_unique"]
+script = ExtResource("2_kind")
+kind = 1
+rarity = 9
+tier = 1
+rate = 0.01
+rate_per_depth = 0.002
+min_depth = 19
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_organ"]
+script = ExtResource("2_kind")
+kind = 2
+rarity = 5
+tier = 1
+rate = 0.0008
+rate_per_depth = 0.0004
+min_depth = 1
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_relic"]
+script = ExtResource("2_kind")
+kind = 3
+rarity = 4
+tier = 1
+rate = 0.004
+rate_per_depth = 0.0
+min_depth = 1
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_book_1"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 1
+rate = 0.08
+rate_per_depth = 0.0
+min_depth = 1
+max_depth = 8
+
+[sub_resource type="Resource" id="Kind_book_2"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 2
+rate = 0.05
+rate_per_depth = 0.0
+min_depth = 2
+max_depth = 9
+
+[sub_resource type="Resource" id="Kind_book_3"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 3
+rate = 0.02
+rate_per_depth = 0.0
+min_depth = 7
+max_depth = 13
+
+[sub_resource type="Resource" id="Kind_book_4"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 4
+rate = 0.01
+rate_per_depth = 0.0
+min_depth = 12
+max_depth = 17
+
+[sub_resource type="Resource" id="Kind_book_5"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 5
+rate = 0.002
+rate_per_depth = 0.0
+min_depth = 16
+max_depth = 19
+
+[sub_resource type="Resource" id="Kind_book_6"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 6
+rate = 0.0008
+rate_per_depth = 0.0
+min_depth = 19
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_book_7"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 7
+rate = 0.0003
+rate_per_depth = 0.0
+min_depth = 19
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_book_8"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 8
+rate = 0.0001
+rate_per_depth = 0.0
+min_depth = 20
+max_depth = 0
+
+[sub_resource type="Resource" id="Kind_book_9"]
+script = ExtResource("2_kind")
+kind = 4
+rarity = 1
+tier = 9
+rate = 0.00003
+rate_per_depth = 0.0
+min_depth = 21
+max_depth = 0
+
+[resource]
+script = ExtResource("1_table")
+kinds = Array[ExtResource("2_kind")]([SubResource("Kind_rare"), SubResource("Kind_epic"), SubResource("Kind_legendary"), SubResource("Kind_unique"), SubResource("Kind_organ"), SubResource("Kind_relic"), SubResource("Kind_book_1"), SubResource("Kind_book_2"), SubResource("Kind_book_3"), SubResource("Kind_book_4"), SubResource("Kind_book_5"), SubResource("Kind_book_6"), SubResource("Kind_book_7"), SubResource("Kind_book_8"), SubResource("Kind_book_9")])

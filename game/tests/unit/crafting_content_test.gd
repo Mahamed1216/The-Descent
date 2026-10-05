@@ -160,9 +160,11 @@ func test_every_reagent_goes_into_some_recipe() -> void:
 
 
 func test_a_library_roll_only_finds_recipes_found_at_that_depth() -> void:
+	# Books are a floor's treasure, found by tier (decision 0042); every tier found on floor 2.
 	var rng: DeterministicRng = DeterministicRng.new(31)
 	for attempt in 400:
-		var found: ItemDefinition = _library.roll_find(1.0, 2, rng.derive("try:%d" % attempt))
+		var tier: int = 1 + attempt % 2
+		var found: ItemDefinition = _library.roll_of_tier(tier, 2, rng.derive("try:%d" % attempt))
 		assert_object(found).is_not_null()
 		var recipe: RecipeDefinition = (
 			(found as RecipeBookItem).recipe
@@ -181,7 +183,8 @@ func test_pages_are_found_more_often_than_books() -> void:
 	var books: int = 0
 	var pages: int = 0
 	for attempt in 1000:
-		var found: ItemDefinition = _library.roll_find(1.0, 8, rng.derive("try:%d" % attempt))
+		var tier: int = 1 + attempt % 3
+		var found: ItemDefinition = _library.roll_of_tier(tier, 8, rng.derive("try:%d" % attempt))
 		if found is RecipeBookItem:
 			books += 1
 		elif found is RecipePageItem:

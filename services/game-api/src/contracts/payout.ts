@@ -6,10 +6,10 @@
  * account together. Both are summed from today's 'contract' entries in the ledger while the
  * treasury purse is locked, so two collections at once cannot both slip under a cap.
  *
- * **The caps are the owner's.** They set the per-account cap at 9,999 a day and left contracts
- * unfunded for now (decision 0038), so the cap for every account together is unset and no
- * contract pays the token: hard contracts can still be finished, and wait at the board,
- * collectable once the total is set and inside the grace period. See `config.ts`.
+ * **The caps are the owner's:** 9,999 a day for one account (decision 0038) and 250,000 a day
+ * for every account together (decision 0042), on testnet and locally. With the total set to
+ * nought no contract pays the token: hard contracts can still be finished, and wait at the
+ * board, collectable once a total is set and inside the grace period. See `config.ts`.
  */
 
 import type { Database, Transaction } from '../db.js';

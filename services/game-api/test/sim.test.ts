@@ -9,14 +9,8 @@ import { testCatalogue } from './helpers.js';
 import { biomeForDepth, type Catalogue } from '../src/content/catalogue.js';
 import { loadContractBook, type ContractBook } from '../src/contracts/book.js';
 import { Rng } from '../src/content/rng.js';
-import {
-  rollGold,
-  rollGoldPile,
-  rollLibraryFind,
-  rollLoot,
-  rollReagents,
-} from '../src/items/roll.js';
-import { LootModel, RARITIES } from '../src/sim/loot_model.js';
+import { rollGold, rollGoldPile, rollLoot, rollReagents, rollTreasure } from '../src/items/roll.js';
+import { LootModel, RARITIES, SLOTS } from '../src/sim/loot_model.js';
 import { FastRng } from '../src/sim/prng.js';
 import { BASELINE, PLANNED_TREASURY, type Scenario } from '../src/sim/scenario.js';
 import { simulate, type Summary } from '../src/sim/simulate.js';
@@ -67,7 +61,6 @@ describe('the loot model', () => {
     const byRarity = new Float64Array(RARITIES);
     let gold = 0;
     let reagents = 0;
-    let finds = 0;
     for (let roll = 0; roll < ROLLS; roll += 1) {
       const rng = new Rng(BigInt(roll + 1) * 7919n + BigInt(depth)).derive(table);
       for (const item of rollLoot(catalogue, table, depth, rng)) {
@@ -77,7 +70,6 @@ describe('the loot model', () => {
       for (const count of rollReagents(catalogue, table, depth, rng.derive('reagent')).values()) {
         reagents += count;
       }
-      if (rollLibraryFind(catalogue, table, depth, rng.derive('library')) !== null) finds += 1;
     }
 
     // Four standard errors, plus a hair for rounding: a model that is right passes every time,
@@ -99,8 +91,11 @@ describe('the loot model', () => {
     close(gold, expected[at.gold] ?? 0, expected[at.goldVariance] ?? 0);
     const reagentMean = slice(expected, at.reagents, model.reagents.length);
     close(reagents, reagentMean, reagentMean * 6);
-    const libraryMean = slice(expected, at.library, model.library.length);
-    close(finds, libraryMean, libraryMean);
+    // Nothing a source rolls itself is treasure: no Rare or better gear, no book.
+    for (let slot = 0; slot < SLOTS; slot += 1) {
+      expect(slice(expected, at.gear + slot * RARITIES + 3, RARITIES - 3)).toBe(0);
+    }
+    expect(slice(expected, at.library, model.library.length)).toBe(0);
   });
 
   it('agrees with the server about a loose pile of gold', () => {
@@ -117,6 +112,69 @@ describe('the loot model', () => {
       const perPile = (upTo - before) / biome.goldPileCount;
       expect(Math.abs(gold / ROLLS - perPile)).toBeLessThan(perPile * 0.03);
     }
+  });
+
+  // A floor's treasure is the only way to Rare and better gear, an organ, a relic or a book, so
+  // the model's floor counts of those are its treasure, held here to the server's own roll over
+  // floors built like the biome's average floor.
+  it.each([
+    [2, 'forgotten_catacombs'],
+    [13, 'dragon_crypt'],
+    [17, 'the_void'],
+    [21, 'ancient_city'],
+  ])('agrees with the server about the treasure of floor %i', (depth) => {
+    const found = biomeForDepth(catalogue, depth);
+    if (found === null) throw new Error(`no biome at ${depth}`);
+    const [, biome] = found;
+    const tables: string[] = [];
+    for (const [table, mean] of biome.containerMeans) {
+      for (let one = 0; one < Math.round(mean); one += 1) tables.push(table);
+    }
+    const weight = biome.creatures.reduce((sum, creature) => sum + creature.weight, 0);
+    for (const creature of biome.creatures) {
+      const bodies = Math.round((biome.enemyCount * creature.weight * creature.packSize) / weight);
+      for (let one = 0; one < bodies; one += 1) tables.push(creature.lootTable);
+    }
+
+    const FLOORS = 4000;
+    const byRarity = new Float64Array(RARITIES);
+    let organs = 0;
+    let relics = 0;
+    let books = 0;
+    for (let floor = 0; floor < FLOORS; floor += 1) {
+      const rng = new Rng(BigInt(floor + 1) * 6151n + BigInt(depth)).derive('treasure');
+      for (const finds of rollTreasure(catalogue, depth, tables, rng).values()) {
+        for (const find of finds) {
+          if (find.kind === 'library') books += 1;
+          else {
+            const kind = catalogue.items.get(find.item.definition)?.kind;
+            if (kind === 'organ') organs += 1;
+            else if (kind === 'relic') relics += 1;
+            else byRarity[find.item.rarity] = (byRarity[find.item.rarity] ?? 0) + 1;
+          }
+        }
+      }
+    }
+
+    const upTo = model.runTo(depth, 1, 1, 0, new Float64Array(model.size));
+    const before = model.runTo(depth - 1, 1, 1, 0, new Float64Array(model.size));
+    const floorOf = (index: number): number => (upTo[index] ?? 0) - (before[index] ?? 0);
+    const close = (seen: number, mean: number): void => {
+      const error = 4 * Math.sqrt(Math.max(mean, 1e-4) / FLOORS) + 0.02 * mean + 2e-4;
+      expect(Math.abs(seen / FLOORS - mean)).toBeLessThanOrEqual(error);
+    };
+    for (let rarity = 3; rarity < RARITIES; rarity += 1) {
+      let gear = 0;
+      for (let slot = 0; slot < SLOTS; slot += 1)
+        gear += floorOf(model.at.gear + slot * RARITIES + rarity);
+      close(byRarity[rarity] ?? 0, gear);
+    }
+    close(organs, floorOf(model.at.organs));
+    close(relics, floorOf(model.at.relics));
+    let library = 0;
+    for (let index = 0; index < model.library.length; index += 1)
+      library += floorOf(model.at.library + index);
+    close(books, library);
   });
 
   it('adds a run up floor by floor', () => {
@@ -166,8 +224,8 @@ describe('the simulation', () => {
   });
 
   it('never mints past a cap', () => {
-    // A library twenty times as generous, so the caps are reached within the run.
-    const generous = simulate(small({ libraryScale: 20 }), catalogue, book, model);
+    // A library thousands of times as generous, so the caps are reached within the run.
+    const generous = simulate(small({ libraryScale: 5000, days: 60 }), catalogue, book, model);
     let capped = 0;
     for (const row of generous.supply) {
       if (row.bookCap > 0) expect(row.books).toBeLessThanOrEqual(row.bookCap);
@@ -180,7 +238,12 @@ describe('the simulation', () => {
   });
 
   it('pays no contract token while contracts are unfunded', () => {
-    const unfunded = simulate(small(), catalogue, book, model);
+    const unfunded = simulate(
+      small({ contractTotalCap: null, treasuryStart: 0 }),
+      catalogue,
+      book,
+      model,
+    );
     expect(unfunded.totals.contractPaid).toBe(0);
     expect(unfunded.totals.refused.unfunded).toBe(unfunded.totals.contractEarned);
     expect(unfunded.totals.contractEarned).toBeGreaterThan(0);
@@ -199,7 +262,7 @@ describe('the world', () => {
 
   it('burns a sink’s share and sends the rest to the treasury', () => {
     const world = new World(
-      small({ sinkBurnShare: 0.5, craftBurnShare: 1 }),
+      small({ sinkBurnShare: 0.5, craftBurnShare: 1, treasuryStart: 0 }),
       catalogue,
       model,
       book,

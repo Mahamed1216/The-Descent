@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="RarityBand" load_steps=2 format=3]
 
 ; Guarantees an identity defining trait, and can never be six damage rolls.
+; Never rolled by a source: each floor decides how many it hides, as treasure (decision 0042).
 
 [ext_resource type="Script" path="res://src/domain/items/rarity_band.gd" id="1_band"]
 
@@ -13,5 +14,5 @@ stat_affix_cap = 2
 requires_trait = true
 quality_min = 0.70
 quality_max = 1.00
-loot_weight = 0.18
-loot_weight_per_depth = 0.16
+loot_weight = 0.0
+loot_weight_per_depth = 0.0

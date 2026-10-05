@@ -205,7 +205,10 @@ export interface LootTable {
   readonly goldPerDepth: number;
   /** How likely a source drawing on it is to give up a reagent, and a recipe book or page. */
   readonly reagentChance: number;
+  /** How likely this kind of source is to hold a floor's books and pages, against the rest. */
   readonly libraryChance: number;
+  /** How likely this kind of source is to hold a floor's other treasure, against the rest. */
+  readonly treasureWeight: number;
 }
 
 /** A creature a biome's floors are peopled with. */
@@ -245,6 +248,31 @@ export interface Biome {
   readonly goldPilePerDepth: number;
 }
 
+export type TreasureKindName = 'gear' | 'unique' | 'organ' | 'relic' | 'book';
+
+/**
+ * One kind of thing a floor may hide, and how many a floor holds on average: `rate` at its
+ * first floor and `ratePerDepth` more for each floor below. Decision 0042.
+ */
+export interface TreasureKind {
+  readonly kind: TreasureKindName;
+  /** The rarity gear, an organ or a relic is found at. */
+  readonly rarity: number;
+  /** The recipe tier of a book or page. */
+  readonly tier: number;
+  readonly rate: number;
+  readonly ratePerDepth: number;
+  readonly minDepth: number;
+  /** Nought for every floor below as well. */
+  readonly maxDepth: number;
+}
+
+/** How many of `kind` a floor at `depth` holds on average. */
+export function treasureRate(kind: TreasureKind, depth: number): number {
+  if (depth < kind.minDepth || (kind.maxDepth > 0 && depth > kind.maxDepth)) return 0;
+  return Math.max(0, kind.rate + kind.ratePerDepth * (depth - kind.minDepth));
+}
+
 /** Something the quartermaster sells, and its price in gold. */
 export interface StoreOffer {
   readonly definition: string;
@@ -260,6 +288,8 @@ export interface Catalogue {
   readonly store: readonly StoreOffer[];
   readonly crafting: Crafting;
   readonly premium: Premium;
+  /** What a floor hides, kind by kind. Decision 0042. */
+  readonly treasure: readonly TreasureKind[];
 }
 
 /**
@@ -393,6 +423,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const storeDoc = await readSchema('store.json');
   const craftingDoc = await readSchema('crafting.json');
   const premiumDoc = await readSchema('premium.json');
+  const treasureDoc = await readSchema('treasure.json');
 
   const items = new Map<string, ItemDefinition>();
   for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
@@ -461,6 +492,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
       goldPerDepth: Number(table['gold_per_depth'] ?? 0),
       reagentChance: Number(table['reagent_chance'] ?? 0),
       libraryChance: Number(table['library_chance'] ?? 0),
+      treasureWeight: Number(table['treasure_weight'] ?? 1),
     });
   }
 
@@ -517,8 +549,32 @@ export async function loadCatalogue(): Promise<Catalogue> {
 
   const crafting = readCrafting(craftingDoc, items);
   const premium = readPremium(premiumDoc);
+  const treasure = readTreasure(treasureDoc);
 
-  return { items, affixes, bands, loot, biomes, store, crafting, premium };
+  return { items, affixes, bands, loot, biomes, store, crafting, premium, treasure };
+}
+
+const TREASURE_KINDS: readonly TreasureKindName[] = ['gear', 'unique', 'organ', 'relic', 'book'];
+
+/** What a floor hides. A kind the service does not know stops it starting. */
+function readTreasure(document: Json): TreasureKind[] {
+  return requireArray(document, 'kinds', 'treasure.json').map((raw) => {
+    const row = raw as Json;
+    const kind = String(row['kind']) as TreasureKindName;
+    if (!TREASURE_KINDS.includes(kind)) throw new Error(`treasure.json has a kind ${kind}`);
+    const rate = Number(row['rate']);
+    const ratePerDepth = Number(row['rate_per_depth'] ?? 0);
+    if (!(rate >= 0) || !(ratePerDepth >= 0)) throw new Error('a treasure rate is never negative');
+    return {
+      kind,
+      rarity: Number(row['rarity'] ?? 0),
+      tier: Number(row['tier'] ?? 1),
+      rate,
+      ratePerDepth,
+      minDepth: Number(row['min_depth'] ?? 1),
+      maxDepth: Number(row['max_depth'] ?? 0),
+    };
+  });
 }
 
 /** The dyes, what binding costs and where the high-tier repair begins. */

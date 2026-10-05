@@ -37,6 +37,14 @@ export interface Config {
  */
 export const OWNER_PER_ACCOUNT_CAP = '9999';
 
+/**
+ * The most every account together may draw from contracts in a day, in whole tokens, from the
+ * treasury decision 0013 sets aside. The owner approved it on 2026-10-05 from the economy
+ * simulation's recommendation (decisions 0041 and 0042), which funds contracts on testnet and
+ * locally; mainnet remains unauthorised.
+ */
+export const OWNER_TOTAL_CAP = '250000';
+
 /** Reads a required value, or explains exactly what is missing. */
 function required(name: string): string {
   const value = process.env[name];
@@ -79,15 +87,16 @@ function optionalWholeTokens(name: string): string | null {
 }
 
 /**
- * The per-account cap is the owner's number unless overridden. The cap for every account
- * together has no default: the owner has not chosen one, and chose to leave contracts unfunded
- * for now, so until `CONTRACT_TOKEN_CAP_TOTAL` is set no contract pays the token, in any
- * environment.
+ * Both caps are the owner's numbers unless overridden: 9,999 a day for one account and 250,000
+ * a day for every account together (decisions 0038 and 0042). `CONTRACT_TOKEN_CAP_TOTAL=0`
+ * leaves contracts unfunded again, so no contract pays the token.
  */
 function readTokenCaps(): TokenCaps {
+  const total = process.env['CONTRACT_TOKEN_CAP_TOTAL']?.trim();
   return {
     perAccount: optionalWholeTokens('CONTRACT_TOKEN_CAP_PER_ACCOUNT') ?? OWNER_PER_ACCOUNT_CAP,
-    total: optionalWholeTokens('CONTRACT_TOKEN_CAP_TOTAL'),
+    total:
+      total === '0' ? null : (optionalWholeTokens('CONTRACT_TOKEN_CAP_TOTAL') ?? OWNER_TOTAL_CAP),
   };
 }
 

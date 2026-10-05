@@ -41,9 +41,23 @@ extends Resource
 ## names the tables it turns up in and the floors it turns up on. See [ReagentItem].
 @export_range(0.0, 1.0, 0.01) var reagent_chance: float = 0.0
 
-## The chance this gives up a recipe book or a torn page, from 0 to 1. Which recipe is the
-## library's to say, by depth. See [RecipeLibrary].
+## How likely this kind of source is to be where a floor's recipe books and torn pages lie,
+## against the floor's other sources; nought for one that never holds them. How many a floor
+## holds is the floor's treasure to say. See [TreasureTable] and decision 0042.
 @export_range(0.0, 1.0, 0.005) var library_chance: float = 0.0
+
+## How likely this kind of source is to be where a floor's other treasure lies, against the
+## floor's other sources: a knight's body before a barrel. See [TreasureTable].
+@export_range(0.0, 100.0, 0.1) var treasure_weight: float = 1.0
+
+
+## Whether [param definition] is placed only by a floor's treasure, never by a source's own roll:
+## a named unique, an organ or a relic. Decision 0042.
+static func is_treasure_only(definition: ItemDefinition) -> bool:
+	return (
+		definition != null
+		and (definition.unique or definition is OrganItem or definition is RelicItem)
+	)
 
 
 ## How much gold this gives up at [param depth], drawn from [param rng]. Zero when
@@ -63,7 +77,7 @@ func roll_gold(depth: int, rng: DeterministicRng) -> int:
 func guaranteed_entries(depth: int = 1) -> Array[LootEntry]:
 	var rows: Array[LootEntry] = []
 	for entry in entries:
-		if entry != null and entry.guaranteed and entry.drops_at(depth):
+		if _ordinary(entry) and entry.guaranteed and entry.drops_at(depth):
 			rows.append(entry)
 	return rows
 
@@ -74,9 +88,42 @@ func guaranteed_entries(depth: int = 1) -> Array[LootEntry]:
 func weighted_entries(depth: int = 1) -> Array[LootEntry]:
 	var rows: Array[LootEntry] = []
 	for entry in entries:
-		if entry != null and not entry.guaranteed and entry.weight > 0.0 and entry.drops_at(depth):
+		if (
+			_ordinary(entry)
+			and not entry.guaranteed
+			and entry.weight > 0.0
+			and entry.drops_at(depth)
+		):
 			rows.append(entry)
 	return rows
+
+
+## The rows a floor's treasure of [param kind] could be at [param depth], when it lies in a
+## source drawing on this table: its ordinary gear, its named uniques, its organs or its relics.
+func treasure_entries(kind: TreasureKind.Kind, depth: int) -> Array[LootEntry]:
+	var rows: Array[LootEntry] = []
+	for entry in entries:
+		if entry == null or entry.definition == null or not entry.drops_at(depth):
+			continue
+		var definition: ItemDefinition = entry.definition
+		var fits: bool = false
+		match kind:
+			TreasureKind.Kind.GEAR:
+				fits = definition.is_wearable() and not is_treasure_only(definition)
+			TreasureKind.Kind.UNIQUE:
+				fits = definition.unique
+			TreasureKind.Kind.ORGAN:
+				fits = definition is OrganItem
+			TreasureKind.Kind.RELIC:
+				fits = definition is RelicItem
+		if fits:
+			rows.append(entry)
+	return rows
+
+
+## A row a source's own roll may give up: anything but treasure.
+static func _ordinary(entry: LootEntry) -> bool:
+	return entry != null and not is_treasure_only(entry.definition)
 
 
 ## How many weighted picks to make at [param depth].

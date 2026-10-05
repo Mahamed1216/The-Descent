@@ -99,6 +99,8 @@ func _ready() -> void:
 
 	if Online.is_online():
 		_declare_floor()
+	else:
+		_place_treasure()
 
 	var sound: FloorAudio = FloorAudio.new()
 	sound.name = "FloorAudio"
@@ -436,6 +438,33 @@ func _declare_floor() -> void:
 		sources.append({"kind": "gold"})
 	if not await Online.declare_floor(_plan.depth, sources):
 		_player.tell("The vault would not take this floor; nothing here can be looted.")
+
+
+## Hides the floor's treasure in its sources, offline, in the order the server would be told of
+## them: urns, then containers, then bodies, then gold. Online the server does this, from a seed
+## the client never sees. Decision 0042.
+func _place_treasure() -> void:
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	if catalogue == null or catalogue.treasure == null:
+		return
+	var tables: Array[LootTable] = []
+	var holders: Array[LootSource] = []
+	for urn in _built.urns:
+		tables.append(urn.loot_table)
+		holders.append(urn)
+	for container in _built.containers:
+		tables.append(container.loot_table)
+		holders.append(container)
+	for enemy in _built.enemies:
+		tables.append(enemy.definition.loot_table)
+		holders.append(enemy.get_node_or_null("%Corpse") as LootSource)
+	var hidden: Dictionary = catalogue.treasure.roll(
+		tables, _plan.depth, catalogue.library, RunState.rng_for_floor("treasure")
+	)
+	for index: int in hidden:
+		var holder: LootSource = holders[index]
+		if holder != null:
+			holder.treasure.assign(hidden[index])
 
 
 ## The run ended as [param outcome], settled by the server. What was learned on the way stays

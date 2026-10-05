@@ -7,9 +7,9 @@ extends Resource
 ## recipe. [ItemCatalogue] asks this library for any id it does not hold itself, so a saved
 ## book loads like a saved sword.
 ##
-## A library roll is how they are found. A container or a body with a library chance (see
-## [member LootTable.library_chance]) may give up one: a recipe found at that depth, chosen by
-## its find weight, then the whole book or one of its pages, by its tier.
+## They are found as a floor's treasure (see [TreasureTable]): a floor may hide a book or page
+## of a tier, and which recipe is chosen here, among those of that tier found at that depth, by
+## find weight, then the whole book or one of its pages, by the tier. Decision 0042.
 
 const DEFAULT_PATH: String = "res://src/resources/crafting/library.tres"
 
@@ -64,18 +64,18 @@ func page_for(recipe: RecipeDefinition, page: int) -> RecipePageItem:
 	return null if recipe == null else find_item(recipe.page_id(page)) as RecipePageItem
 
 
-## What a library roll at [param depth] finds, or null: nothing, most of the time. [param
-## chance] is the source's own library chance.
-func roll_find(chance: float, depth: int, rng: DeterministicRng) -> ItemDefinition:
-	if chance <= 0.0 or not rng.derive("found").chance(chance):
-		return null
+## A book or torn page of a [param tier] recipe found at [param depth], or null when no recipe
+## of that tier is found there: the recipe by find weight, then the book or a page by the tier.
+func roll_of_tier(tier: int, depth: int, rng: DeterministicRng) -> ItemDefinition:
 	var here: Array[RecipeDefinition] = []
 	var weights: PackedFloat32Array = PackedFloat32Array()
+	var total: float = 0.0
 	for recipe in recipes:
-		if recipe != null and recipe.found_at(depth):
+		if recipe != null and recipe.tier == tier and recipe.found_at(depth):
 			here.append(recipe)
-			weights.append(recipe.find_weight)
-	if here.is_empty():
+			weights.append(maxf(0.0, recipe.find_weight))
+			total += maxf(0.0, recipe.find_weight)
+	if here.is_empty() or total <= 0.0:
 		return null
 	var recipe: RecipeDefinition = here[rng.derive("recipe").pick_weighted_index(weights)]
 	var share: float = 0.0 if rules == null else rules.book_share_for(recipe.tier)

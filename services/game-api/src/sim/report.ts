@@ -1,6 +1,7 @@
 /**
  * The simulation's report: one page, for the owner, of what the economy does and what the
- * numbers should be. Decision 0041.
+ * numbers should be. Decisions 0041 and 0042. Given the summaries of an earlier run, it also
+ * shows what changed between the two.
  *
  * Every figure on the page comes from the summaries it is given, and every price from the
  * server's own functions, so running the simulation again writes a page that matches it. The
@@ -202,27 +203,6 @@ function runway(summary: Summary): { drain: number; days: number | null } {
   return { drain, days: drain > 0 ? (series[end] ?? 0) / drain : null };
 }
 
-/** What one floor gives up searched in full: containers on it, gear, reagents, library finds. */
-function floorYield(
-  model: LootModel,
-  depth: number,
-): { containers: number; gear: number; reagents: number; library: number } {
-  const upTo = model.runTo(depth, 1, 1, 1, new Float64Array(model.size));
-  const before = model.runTo(depth - 1, 1, 1, 1, new Float64Array(model.size));
-  const block = (start: number, length: number): number => {
-    let sum = 0;
-    for (let index = start; index < start + length; index += 1)
-      sum += (upTo[index] ?? 0) - (before[index] ?? 0);
-    return sum;
-  };
-  return {
-    containers: model.containersOn(depth),
-    gear: block(model.at.gear, SLOTS * RARITIES),
-    reagents: block(model.at.reagents, model.reagents.length),
-    library: block(model.at.library, model.library.length),
-  };
-}
-
 /** The most a day's boards can pay one player: the richest daily hard contract and two weekly. */
 function boardMost(summary: Summary): number {
   const tokens = (reward: string): number => Number(reward.split(' ')[0]);
@@ -308,15 +288,88 @@ function prices(catalogue: Catalogue): { name: string; tokens: number; note: str
   return out;
 }
 
-export function renderReport(summaries: readonly Summary[], catalogue: Catalogue): string {
+/** A chance, written as plainly as its size allows. */
+function odds(share: number): string {
+  if (share <= 0) return '–';
+  if (share >= 0.995) return '>99%';
+  if (share >= 0.1) return `${Math.round(share * 100)}%`;
+  if (share >= 0.01) return `${(share * 100).toFixed(1)}%`;
+  if (share >= 0.001) return `${(share * 100).toFixed(2)}%`;
+  return '<0.1%';
+}
+
+/**
+ * The chance a run that reaches each of `depths` holds at least one of each kind of treasure,
+ * on any floor on the way: one minus e to the minus the floors' rates added up. Read from the
+ * loot model, which only counts a find where the floor has a source that could hold it.
+ */
+function treasureOdds(
+  model: LootModel,
+  depths: readonly number[],
+): { name: string; odds: number[] }[] {
+  const deepest = Math.max(...depths);
+  const kinds: { name: string; of: (floor: (index: number) => number) => number }[] = [];
+  const gear =
+    (rarity: number) =>
+    (floor: (index: number) => number): number => {
+      let sum = 0;
+      for (let slot = 0; slot < SLOTS; slot += 1)
+        sum += floor(model.at.gear + slot * RARITIES + rarity);
+      return sum;
+    };
+  kinds.push({ name: 'Rare gear', of: gear(3) });
+  kinds.push({ name: 'Epic gear', of: gear(4) });
+  kinds.push({ name: 'Legendary gear', of: gear(5) });
+  kinds.push({ name: 'A named unique', of: gear(9) });
+  kinds.push({ name: 'An organ', of: (floor) => floor(model.at.organs) });
+  kinds.push({ name: 'A relic', of: (floor) => floor(model.at.relics) });
+  for (let tier = 1; tier <= 9; tier += 1) {
+    kinds.push({
+      name: `A tier ${tier} book or page`,
+      of: (floor) => {
+        let sum = 0;
+        model.library.forEach((entry, index) => {
+          if (model.recipes[entry.recipe]?.tier === tier) sum += floor(model.at.library + index);
+        });
+        return sum;
+      },
+    });
+  }
+  const running = kinds.map(() => 0);
+  const out = kinds.map((kind) => ({ name: kind.name, odds: [] as number[] }));
+  let before: Float64Array = new Float64Array(model.size);
+  for (let depth = 1; depth <= deepest; depth += 1) {
+    const upTo = model.runTo(depth, 1, 1, 0, new Float64Array(model.size));
+    const floor = (index: number): number => (upTo[index] ?? 0) - (before[index] ?? 0);
+    kinds.forEach((kind, index) => {
+      running[index] = (running[index] ?? 0) + kind.of(floor);
+    });
+    if (depths.includes(depth)) {
+      out.forEach((row, index) => row.odds.push(1 - Math.exp(-(running[index] ?? 0))));
+    }
+    before = upTo;
+  }
+  return out;
+}
+
+export function renderReport(
+  summaries: readonly Summary[],
+  catalogue: Catalogue,
+  before: readonly Summary[] = [],
+): string {
   const by = new Map(summaries.map((summary) => [summary.scenario.id, summary]));
   const base = by.get('baseline') ?? summaries[0];
-  if (base === undefined) return '<title>Economy simulation</title><p>No scenarios were run.</p>';
-  const proposed = by.get('proposed');
-  const funded = by.get('funded_250k');
+  if (base === undefined)
+    return '<title>Descent Economy Simulation</title><p>No scenarios were run.</p>';
+  const was = new Map(before.map((summary) => [summary.scenario.id, summary]));
+  const wasUnfunded = was.get('baseline');
+  const wasFunded = was.get('funded_250k');
+  const unfunded = by.get('unfunded');
   const uncapped = by.get('uncapped');
   const selfFunded = by.get('self_funded');
   const growth = by.get('growth');
+  const feeHalf = by.get('fee_half');
+  const feeDouble = by.get('fee_double');
   const t = base.totals;
   const days = base.scenario.days;
   const goldIn = total(t.goldIn);
@@ -328,55 +381,115 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
   const entry = Number(ENTRY_MINIMUM_TOKENS);
   const held = peakPopulation * entry;
   const ceiling = Math.floor((TOKEN_SUPPLY - PLANNED_TREASURY) / entry);
-  const capDays = (summary: Summary, tier: number): number[] =>
-    summary.supply
-      .filter((row) => row.tier === tier && row.bookCapDay >= 0)
-      .map((row) => row.bookCapDay);
-  const capCount = (summary: Summary, tier: number): number =>
-    summary.supply.filter((row) => row.tier === tier).length;
   const regular = base.archetypes.regular;
   const casual = base.archetypes.casual;
-  const hard = base.contracts.filter((contract) => contract.tier === 'hard');
-  const dailyHard = hard.filter((contract) => contract.cadence === 'daily');
-  const weeklyHard = hard.filter((contract) => contract.cadence === 'weekly');
-  const feeHalf = by.get('fee_half');
-  const feeDouble = by.get('fee_double');
+  const hardcore = base.archetypes.hardcore;
+  const hard = (summary: Summary, cadence: string): number[] =>
+    summary.contracts
+      .filter((contract) => contract.tier === 'hard' && contract.cadence === cadence)
+      .map((contract) => Math.round(contract.rate * 100));
+  const books = (summary: Summary, tier: number): number =>
+    summary.supply.filter((row) => row.tier === tier).reduce((sum, row) => sum + row.books, 0);
+  const caps = (tier: number): number =>
+    base.supply.filter((row) => row.tier === tier).reduce((sum, row) => sum + row.bookCap, 0);
   const model = new LootModel(catalogue, 30);
-  const containerCounts = Array.from({ length: 21 }, (_unused, index) =>
-    model.containersOn(index + 1),
-  );
-  const first = floorYield(model, 1);
+  const depths = [3, 6, 10, 13, 16, 20];
+  const treasure = treasureOdds(model, depths);
+  const left = runway(base);
+  const loot = unfunded ?? base;
+
+  // --- Before and after. ---
+  const beforeRows: string[][] = [];
+  if (wasUnfunded !== undefined) {
+    const legendary = (summary: Summary): string => {
+      const m = summary.archetypes.regular.milestones.legendary;
+      return `${m.medianRuns === null ? '–' : runs(m.medianRuns)} <small>${pct(m.within30)} in 30 days</small>`;
+    };
+    const epicKit = (summary: Summary): string =>
+      pct(summary.archetypes.regular.milestones.epic_kit.within90);
+    const share = (summary: Summary): string =>
+      pct(total(summary.totals.goldOut) / Math.max(1, total(summary.totals.goldIn)), 1);
+    beforeRows.push(
+      [
+        'Runs that end in a death',
+        pct(wasUnfunded.totals.deaths / wasUnfunded.totals.runs),
+        pct(loot.totals.deaths / loot.totals.runs),
+      ],
+      [
+        'Floors reached, on average',
+        wasUnfunded.totals.meanDepth.toFixed(1),
+        loot.totals.meanDepth.toFixed(1),
+      ],
+      [
+        'Gold made a day played',
+        num(perActive(wasUnfunded, total(wasUnfunded.totals.goldIn))),
+        num(perActive(loot, total(loot.totals.goldIn))),
+      ],
+      ['Share of gold made that sinks take', share(wasUnfunded), share(loot)],
+      ["A regular player's first Legendary", legendary(wasUnfunded), legendary(loot)],
+      ['Regular players with Epic in every slot by day 90', epicKit(wasUnfunded), epicKit(loot)],
+      [
+        'Tier 3 books found in six months',
+        `${num(books(wasUnfunded, 3))} of ${num(caps(3))}`,
+        `${num(books(loot, 3))} of ${num(caps(3))}`,
+      ],
+      [
+        'Tier 4 books found in six months',
+        `${num(books(wasUnfunded, 4))} of ${num(caps(4))}`,
+        `${num(books(loot, 4))} of ${num(caps(4))}`,
+      ],
+      [
+        'Tier 5 books found in six months',
+        `${num(books(wasUnfunded, 5))} of ${num(caps(5))}`,
+        `${num(books(loot, 5))} of ${num(caps(5))}`,
+      ],
+    );
+  }
+  if (wasFunded !== undefined) {
+    beforeRows.push(
+      [
+        'Daily hard contracts finished by',
+        `${range(hard(wasFunded, 'daily'))}%`,
+        `${range(hard(base, 'daily'))}%`,
+      ],
+      [
+        'Weekly hard contracts finished by',
+        `${range(hard(wasFunded, 'weekly'))}%`,
+        `${range(hard(base, 'weekly'))}%`,
+      ],
+      [
+        'Contract tokens wanted a day played',
+        num(perActive(wasFunded, wasFunded.totals.contractEarned)),
+        num(perActive(base, t.contractEarned)),
+      ],
+      ['Treasury after six months, from 100M', num(wasFunded.totals.treasury), num(t.treasury)],
+    );
+  }
 
   // --- Findings, worded from the numbers. ---
-  const findings: string[] = [];
-  findings.push(
-    `<strong>Gold has nowhere to go.</strong> A player makes ${num(perActive(base, goldIn))} gold on a day played and spends ${num(perActive(base, goldOut))} of it: sinks take ${pct(goldOut / goldIn, 1)}. By day 90 the median regular player holds ${num(regular.snapshots[1]?.goldMedian ?? 0)} gold.`,
-  );
-  findings.push(
-    `<strong>Floors give up far more than the loot tables assumed.</strong> A floor holds ${range(containerCounts)} containers, so a fully searched first floor yields about ${num(first.gear)} pieces of gear, ${num(first.reagents)} reagents and ${first.library.toFixed(1)} books or pages. A regular player finds a Legendary in a median ${runs(regular.milestones.legendary.medianRuns ?? 0)}.`,
-  );
-  findings.push(
-    `<strong>The rare books run out in weeks.</strong> With about ${num(meanActive)} players a day, every tier 4 book is found by day ${range(capDays(base, 4))}, tier 3 by day ${range(capDays(base, 3))}, and ${capDays(base, 5).length} of ${capCount(base, 5)} tier 5 recipes by day ${range(capDays(base, 5))}.`,
-  );
-  if (funded !== undefined) {
-    const f = runway(funded);
-    findings.push(
-      `<strong>Contracts would draw about ${num(perActive(funded, funded.totals.contractEarned))} tokens a day played</strong> at today’s rewards, and sinks return ${num(perActive(funded, total(funded.totals.toTreasury)))} to the treasury. Capped at 250,000 a day, the planned treasury stands at ${num(funded.totals.treasury)} after ${days} days, losing ${num(f.drain)} a day: about ${f.days === null ? 'forever' : (f.days / 365).toFixed(1)} years left.${uncapped === undefined ? '' : ` With no total cap it lasts about ${((runway(uncapped).days ?? 0) / 365).toFixed(1)} years.`}`,
-    );
-  }
+  const legendary = treasure.find((row) => row.name === 'Legendary gear');
+  const epic = treasure.find((row) => row.name === 'Epic gear');
+  const organ = treasure.find((row) => row.name === 'An organ');
+  const at = (row: { odds: number[] } | undefined, depth: number): string =>
+    odds(row?.odds[depths.indexOf(depth)] ?? 0);
+  const findings: string[] = [
+    `<strong>The rare is rare by the run now, not by the container.</strong> Each floor decides once how much treasure it hides, whatever its count of urns. A run to the sixth floor holds an Epic ${at(epic, 6)} of the time and a Legendary ${at(legendary, 6)}; to the thirteenth, ${at(epic, 13)} and ${at(legendary, 13)}. An organ is in ${at(organ, 6)} of runs to the sixth floor.`,
+    `<strong>A Legendary is a story again.</strong> A regular player's first takes a median ${runs(regular.milestones.legendary.medianRuns ?? 0)}; ${pct(regular.milestones.legendary.within30)} have one within 30 days, ${pct(casual.milestones.legendary.within30)} of casual players and ${pct(hardcore.milestones.legendary.within30)} of hardcore ones.`,
+    `<strong>The capped books last.</strong> In six months ${num(books(base, 3))} of the ${num(caps(3))} tier 3 books are found, ${num(books(base, 4))} of ${num(caps(4))} tier 4 and ${num(books(base, 5))} of ${num(caps(5))} tier 5. None runs out.`,
+    `<strong>Hard contracts are hard.</strong> Daily ones are finished by ${range(hard(base, 'daily'))}% of the players offered them, weekly ones by ${range(hard(base, 'weekly'))}%. A casual player earns ${num(casual.tokensPerDayPlayed)} tokens a day played from them, a regular ${num(regular.tokensPerDayPlayed)} and a hardcore player ${num(hardcore.tokensPerDayPlayed)}. The 9,999 a day per-account cap never binds: the most the boards can pay one player in a day is ${num(boardMost(base))}.`,
+    `<strong>Funded at 250,000 a day, the treasury lasts.</strong> Contracts want ${num(perActive(base, t.contractEarned))} tokens a day played and are paid ${num(perActive(base, t.contractPaid))}; sinks return ${num(perActive(base, toTreasury))}. The planned 100,000,000 stands at ${num(t.treasury)} after ${days} days, ${left.days === null ? 'and is growing' : `losing ${num(left.drain)} a day: about ${(left.days / 365).toFixed(1)} years left at this population`}. On the busiest days the cap is reached and ${num(t.refused.treasury_cap)} tokens of finished contracts went unpaid in six months.`,
+    `<strong>Gold still outruns its sinks.</strong> A player makes ${num(perActive(base, goldIn))} gold a day played and spends ${num(perActive(base, goldOut))}: sinks take ${pct(goldOut / Math.max(1, goldIn), 0)}, against 3% before. Closing the gap would take sinks worth about ${num(perActive(base, goldIn - goldOut))} gold a day played.`,
+  ];
   if (feeHalf !== undefined && feeDouble !== undefined) {
     findings.push(
-      `<strong>Deposits set the burn, not prices.</strong> Halving the crucible fee changes total burn by ${pct(total(feeHalf.totals.burnt) / burnt - 1)}, and doubling it by ${pct(total(feeDouble.totals.burnt) / burnt - 1)}. Players spend what they bring in; the fee only decides how much of it goes to crafting.`,
+      `<strong>Deposits still set the burn.</strong> Halving the crucible fee changes total burn by ${pct(total(feeHalf.totals.burnt) / burnt - 1)}, and doubling it by ${pct(total(feeDouble.totals.burnt) / burnt - 1)}.`,
     );
   }
   findings.push(
-    `<strong>Hard contracts are either farms or out of reach.</strong> Daily hard contracts are finished by ${range(dailyHard.map((c) => Math.round(c.rate * 100)))}% of the players offered them; the weekly ones by ${range(weeklyHard.map((c) => Math.round(c.rate * 100)))}%. The 9,999 a day per-account cap never binds: the most the boards can pay one player in a day is ${num(boardMost(base))}.`,
-  );
-  findings.push(
-    `<strong>The entry holding caps the player base.</strong> At ${num(peakPopulation)} players at once, ${num(held)} tokens (${pct(held / TOKEN_SUPPLY)} of the billion) must sit in wallets to let them in. Even if every token outside the treasury were held by players, no more than ${num(ceiling)} could play at once.`,
+    `<strong>The entry holding still caps the player base.</strong> At ${num(peakPopulation)} players at once, ${num(held)} tokens (${pct(held / TOKEN_SUPPLY)} of the billion) sit in wallets to let them in, and no more than ${num(ceiling)} could ever play at once.`,
   );
 
-  // --- Scenario table. ---
+  // --- Tables. ---
   const scenarioRows = summaries.map((summary) => {
     const s = summary.totals;
     const gi = total(s.goldIn);
@@ -395,37 +508,32 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
     ];
   });
 
-  // --- Progression table. ---
   const progressRows = MILESTONES.map((milestone) => {
     const cells = [MILESTONE_NAMES[milestone]];
-    for (const summary of proposed === undefined ? [base] : [base, proposed]) {
-      for (const kind of ['casual', 'regular'] as const) {
-        const m = summary.archetypes[kind].milestones[milestone];
-        cells.push(
-          `${pct(m.within30)} <small>${m.medianRuns === null ? '' : runs(m.medianRuns)}</small>`,
-        );
-      }
+    for (const kind of KINDS) {
+      const m = base.archetypes[kind].milestones[milestone];
+      cells.push(
+        `${pct(m.within30)} <small>${m.medianRuns === null ? '' : runs(m.medianRuns)}</small>`,
+      );
     }
     return cells;
   });
 
-  // --- Supply table. ---
   const supplyRows = base.supply
     .filter((row) => row.bookCap > 0)
     .map((row) => {
-      const after = proposed?.supply.find((other) => other.recipe === row.recipe);
-      const when = (day: number): string =>
-        day >= 0 ? `day ${day}` : '<span class="ok">lasts</span>';
+      const then = wasUnfunded?.supply.find((other) => other.recipe === row.recipe);
+      const when = (copies: number, day: number): string =>
+        `${num(copies)} · ${day >= 0 ? `ran out day ${day}` : '<span class="ok">lasts</span>'}`;
       return [
         esc(row.recipe.replace(/_/g, ' ')),
         String(row.tier),
         `${num(row.bookCap)} / ${num(row.pageCap)}`,
-        `${num(row.books)} · ${when(row.bookCapDay)}`,
-        after === undefined ? '–' : `${num(after.books)} · ${when(after.bookCapDay)}`,
+        ...(then === undefined ? [] : [when(then.books, then.bookCapDay)]),
+        when(row.books, row.bookCapDay),
       ];
     });
 
-  // --- Contract bars. ---
   const contractBars = (cadence: string): Bar[] =>
     base.contracts
       .filter((contract) => contract.cadence === cadence)
@@ -443,7 +551,6 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
             : 'gold',
       }));
 
-  // --- Coin sinks. ---
   const spendBars: Bar[] = COIN_SINKS.map((sink) => ({
     name: SINK_NAMES[sink],
     value: (t.burnt[sink] ?? 0) + (t.toTreasury[sink] ?? 0),
@@ -451,7 +558,6 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
     tone: sink === 'craft' || sink === 'experiment' ? 'burn' : 'token',
   })).sort((a, b) => b.value - a.value);
 
-  // --- Gold bars. ---
   const goldNames: Record<string, string> = {
     drops: 'Dropped by containers and bodies',
     piles: 'Loose piles',
@@ -473,31 +579,20 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
     })),
   ];
 
-  // --- Affordability. ---
-  const earners = [funded, proposed].filter((summary): summary is Summary => summary !== undefined);
   const priceRows = prices(catalogue).map((price) => {
     const cells = [esc(price.name), num(price.tokens), `<small>${esc(price.note)}</small>`];
-    for (const summary of earners) {
-      for (const kind of ['regular', 'hardcore'] as const) {
-        const rate = summary.archetypes[kind].tokensPerDayPlayed;
-        cells.push(rate > 0 ? (price.tokens / rate).toFixed(1) : '–');
-      }
+    for (const kind of ['regular', 'hardcore'] as const) {
+      const rate = base.archetypes[kind].tokensPerDayPlayed;
+      cells.push(rate > 0 ? (price.tokens / rate).toFixed(1) : '–');
     }
     return cells;
   });
 
-  // --- Treasury lines. ---
-  const treasuryLines: Line[] = [];
+  const treasuryLines: Line[] = [
+    { name: 'As it stands, 250,000 a day', values: base.daily.treasury, tone: 'token' },
+  ];
   if (uncapped !== undefined)
     treasuryLines.push({ name: 'No total cap', values: uncapped.daily.treasury, tone: 'burn' });
-  if (funded !== undefined)
-    treasuryLines.push({ name: '250,000 a day', values: funded.daily.treasury, tone: 'token' });
-  if (proposed !== undefined)
-    treasuryLines.push({
-      name: 'Proposed retune, 250,000 a day',
-      values: proposed.daily.treasury,
-      tone: 'treasury',
-    });
   if (growth !== undefined)
     treasuryLines.push({
       name: 'Three times the players',
@@ -509,13 +604,17 @@ export function renderReport(summaries: readonly Summary[], catalogue: Catalogue
   const goldOverTime = (summary: Summary): Line[] =>
     KINDS.map((kind, index) => {
       const sampled = summary.archetypes[kind].goldOverTime;
-      // Sampled every ten days; drawn as steps so the scale stays in days.
       const values = Array.from(
         { length: days },
         (_unused, day) => sampled[Math.min(sampled.length - 1, Math.floor(day / 10))] ?? 0,
       );
       return { name: kind, values, tone: ['muted', 'gold', 'burn'][index] ?? 'gold' };
     });
+
+  const oddsTable = table(
+    ['In the dungeon at all, on a run that reaches floor', ...depths.map(String)],
+    treasure.map((row) => [esc(row.name), ...row.odds.map(odds)]),
+  );
 
   const assumptions = table(
     ['', ...ARCHETYPES.map((kind) => kind.name)],
@@ -621,10 +720,26 @@ code { font: 13px var(--data); }
 </style>
 <div class="page">
 <header>
-  <span class="eyebrow">The Descent · decision 0041 · milestone E5</span>
+  <span class="eyebrow">The Descent · decisions 0041 and 0042 · the retune</span>
   <h1>Descent Economy Simulation</h1>
-  <p class="lede">${num(base.scenario.players)} players joining over ${days} days, about ${num(peakPopulation)} playing at any time and ${num(meanActive)} on a given day. Loot, prices, recipes and contracts are read from the game’s own content and priced by the server’s own functions; how players behave is assumed, and listed at the end. Every number here is a recommendation for the owner to approve, not a change made.</p>
+  <p class="lede">The game as it now stands: treasure decided by the floor, loot thinned to the containers a floor really holds, contracts reworked and funded at 250,000 tokens a day from the planned treasury. ${num(base.scenario.players)} players join over ${days} days, about ${num(peakPopulation)} playing at any time and ${num(meanActive)} on a given day. Loot, prices, recipes and contracts are the game’s own; how players behave is assumed, and listed at the end.</p>
 </header>
+
+${
+  beforeRows.length === 0
+    ? ''
+    : `<section>
+  <h2>Before and after the retune</h2>
+  <p>The economy simulation’s first run (decision 0041) against the game now. Loot and gold compare the two with contracts unfunded; contracts and the treasury compare them funded at 250,000 a day.</p>
+  ${table(['', 'Before', 'Now'], beforeRows)}
+</section>`
+}
+
+<section>
+  <h2>A run’s chances</h2>
+  <p>The chance that a run reaching each floor holds at least one of each kind of treasure, on any floor on the way. A floor hides its treasure in its own containers and bodies, so a run finds it only by searching: a regular player, searching about two in three, finds roughly two thirds of what a floor holds.</p>
+  ${oddsTable}
+</section>
 
 <section>
   <h2>What the simulation found</h2>
@@ -632,29 +747,25 @@ code { font: 13px var(--data); }
 </section>
 
 <section class="callout">
-  <h2>Recommended numbers, for approval</h2>
+  <h2>Still the owner’s to decide</h2>
   <ol>
-    <li><strong>Thin the loot.</strong> Retune the loot tables so a source yields about 15% of today’s items, gold and reagents, and the library about 3% of its chance${proposed === undefined ? '' : `. In the proposed retune a regular player reaches a first Legendary in a median ${runs(proposed.archetypes.regular.milestones.legendary.medianRuns ?? 0)}, gold sinks take ${pct(total(proposed.totals.goldOut) / Math.max(1, total(proposed.totals.goldIn)), 0)} of gold made, and ${capDays(proposed, 4).length + capDays(proposed, 3).length === 0 ? 'no tier 3 or 4 book runs out' : 'books still run out'} within ${days} days`}. The alternative is fewer containers on a floor.</li>
-    <li><strong>Fund contracts at 250,000 tokens a day</strong> (<code>CONTRACT_TOKEN_CAP_TOTAL</code>) from the planned 100,000,000 treasury${funded === undefined ? '' : `: about ${((runway(funded).days ?? 0) / 365).toFixed(1)} years of runway at this population`}. Revisit it as the player count grows: a fixed cap divides between more players${growth === undefined ? '' : `, and at three times the players a regular player earns ${num(growth.archetypes.regular.tokensPerDayPlayed)} tokens a day played against ${num(funded?.archetypes.regular.tokensPerDayPlayed ?? 0)}`}.</li>
-    <li><strong>Rework the hard contracts.</strong> Make the daily ones need a deeper floor or a bigger single-run count, and bring the weekly ones within reach of floors players actually work (12 to 16), or the board pays for nothing and for everything at once.</li>
-    <li><strong>Give gold a purpose.</strong> Even thinned, gold made is several times gold spent. Add gold sinks that fit the dark: lantern oil by the floor, stash space, reagents bought from the quartermaster. Otherwise gold is a score, not a currency.</li>
-    <li><strong>Reconsider the high-tier repair line.</strong> Epic gear is common, so coin repair is the norm rather than a premium; players who run short of coin leave their best gear broken. Moving the line to Legendary is one option.</li>
-    <li><strong>Decide the entry holding against the supply.</strong> Fifty thousand tokens each limits how many can play at once; the owner should set the holding and the expected player count together.</li>
-    <li><strong>Replace the assumptions with playtest telemetry</strong> before mainnet: death rate, minutes a floor takes, runs a day and deposits decide most of what is above.</li>
+    <li><strong>Gold sinks.</strong> Gold made is still several times gold spent; sinks worth about ${num(perActive(base, goldIn - goldOut))} gold a day played would close it. Lantern oil by the floor, stash space or reagents from the quartermaster are candidates, each a design choice.</li>
+    <li><strong>The entry holding against the player count.</strong> Fifty thousand tokens each caps how many can play at once at about ${num(ceiling)}.</li>
+    <li><strong>The high-tier repair line stays at Epic.</strong> Epic gear is now treasure, not the common run of a floor, so coin repair is the premium it was meant to be. Moving it remains an option.</li>
+    <li><strong>Telemetry.</strong> The death rate, minutes a floor takes, runs a day and deposits are still assumptions, and should be replaced with playtest numbers before mainnet.</li>
   </ol>
 </section>
 
 <section>
   <h2>The economy as it stands</h2>
-  <p>Contracts unfunded, today’s prices and loot, ${days} days.</p>
   <div class="kpis">
     <div class="kpi"><b>${num(t.runs)}</b><span>runs</span></div>
     <div class="kpi"><b>${pct(t.deaths / Math.max(1, t.runs))}</b><span>of runs end in a death</span></div>
     <div class="kpi"><b>${t.meanDepth.toFixed(1)}</b><span>floors reached, on average</span></div>
     <div class="kpi"><b>${num(perActive(base, goldIn))}</b><span>gold made a day played</span></div>
     <div class="kpi"><b>${num(t.deposited)}</b><span>coin deposited</span></div>
+    <div class="kpi"><b>${num(t.contractPaid)}</b><span>tokens paid by contracts</span></div>
     <div class="kpi"><b>${num(burnt)}</b><span>coin burnt</span></div>
-    <div class="kpi"><b>${num(toTreasury)}</b><span>coin back to the treasury</span></div>
   </div>
   <div class="two">
     <div><h3>Players, day by day</h3>${lineChart(
@@ -667,17 +778,18 @@ code { font: 13px var(--data); }
     <div><h3>Coin, day by day</h3>${lineChart(
       [
         { name: 'Deposited', values: base.daily.deposited, tone: 'token' },
+        { name: 'Paid by contracts', values: base.daily.contractPaid, tone: 'gold' },
         { name: 'Burnt', values: base.daily.burnt, tone: 'burn' },
         { name: 'To the treasury', values: base.daily.toTreasury, tone: 'treasury' },
       ],
-      'Coin deposited, burnt and returned to the treasury each day',
+      'Coin deposited, paid, burnt and returned to the treasury each day',
     )}</div>
   </div>
 </section>
 
 <section>
   <h2>Gold</h2>
-  <p>Gold made and spent on an average day played. The quartermaster’s shelf and basic repairs are the only places it goes.</p>
+  <p>Gold made and spent on an average day played.</p>
   ${barChart(goldBars, (value) => num(value))}
   <h3>Median gold held by those still playing</h3>
   ${lineChart(goldOverTime(base), 'Median gold held by each kind of player')}
@@ -685,22 +797,22 @@ code { font: 13px var(--data); }
 
 <section>
   <h2>Tokens and the treasury</h2>
-  <p>Hard contracts pay tokens from the treasury, and every coin sink returns half its take to it; the crucible burns all of its fee. Contract demand is what finished hard contracts would pay; what the caps and the treasury allow is paid.</p>
-  ${treasuryLines.length > 0 ? lineChart(treasuryLines, 'Treasury balance under each funding choice') : ''}
+  <p>Hard contracts pay tokens from the treasury, inside 9,999 a day for one account and 250,000 a day for every account together. Every coin sink returns half its take to the treasury; the crucible burns all of its fee.</p>
+  ${lineChart(treasuryLines, 'Treasury balance under each funding choice')}
   ${table(
     [
       'Scenario',
-      'Demand / day played',
+      'Wanted / day played',
       'Paid / day played',
       'Back to treasury / day played',
       'Treasury at the end',
-      'Tokens a regular earns a day played',
+      'A regular earns / day played',
       'Runway',
     ],
-    [selfFunded, funded, uncapped, proposed, growth]
+    [base, selfFunded, uncapped, growth]
       .filter((summary): summary is Summary => summary !== undefined)
       .map((summary) => {
-        const left = runway(summary);
+        const remaining = runway(summary);
         return [
           esc(summary.scenario.title),
           num(perActive(summary, summary.totals.contractEarned)),
@@ -710,51 +822,29 @@ code { font: 13px var(--data); }
           num(summary.archetypes.regular.tokensPerDayPlayed),
           summary.scenario.treasuryStart === 0
             ? 'pays only what comes in'
-            : left.days === null
+            : remaining.days === null
               ? 'growing'
-              : `${(left.days / 365).toFixed(1)} years`,
+              : `${(remaining.days / 365).toFixed(1)} years`,
         ];
       }),
   )}
-  <h3>Where coin is spent, as it stands</h3>
+  <h3>Where coin is spent</h3>
   ${barChart(spendBars, (value) => num(value))}
-  <p class="legend-note">With deposits the limit, how coin divides between sinks reflects the order the model spends it in: insurance before a run, repairs and the crucible after. The total does not depend on it.</p>
 </section>
 
 <section>
   <h2>How long a new player takes</h2>
   <p>Share of players who joined in launch week who reached each milestone within 30 days, with the median runs it took those who did.</p>
-  ${table(
-    [
-      'Milestone',
-      'Casual, as it stands',
-      'Regular, as it stands',
-      ...(proposed === undefined ? [] : ['Casual, proposed', 'Regular, proposed']),
-    ],
-    progressRows,
-  )}
-  ${
-    earners.length === 0
-      ? ''
-      : `<h3>What things cost, in days of contract earnings</h3><p>Coin prices from the server’s own functions, and the days played it takes a player to earn each from hard contracts${earners.map((summary) => `, ${esc(summary.scenario.title.toLowerCase())}`).join('')}.</p>${table(
-          [
-            'Price',
-            'Tokens',
-            '',
-            ...earners.flatMap((summary) => [
-              `Regular, ${esc(summary.scenario.id)}`,
-              `Hardcore, ${esc(summary.scenario.id)}`,
-            ]),
-          ],
-          priceRows,
-        )}`
-  }
+  ${table(['Milestone', 'Casual', 'Regular', 'Hardcore'], progressRows)}
+  <h3>What things cost, in days of contract earnings</h3>
+  <p>Coin prices from the server’s own functions, and the days played it takes a player to earn each from hard contracts.</p>
+  ${table(['Price', 'Tokens', '', 'Regular', 'Hardcore'], priceRows)}
 </section>
 
 <section>
   <h2>The crucible and the library</h2>
-  <p>${num(t.craftSuccesses)} things crafted from ${num(t.craftAttempts)} attempts. ${pct(casual.crafted)} of casual and ${pct(regular.crafted)} of regular players ever crafted. Copies found of each capped recipe, and the day its books ran out.</p>
-  ${table(['Recipe', 'Tier', 'Caps: books / each page', 'As it stands', ...(proposed === undefined ? [] : ['Proposed'])], supplyRows)}
+  <p>${num(t.craftSuccesses)} things crafted from ${num(t.craftAttempts)} attempts; ${pct(casual.crafted)} of casual and ${pct(regular.crafted)} of regular players ever crafted. Copies found of each capped recipe in six months.</p>
+  ${table(['Recipe', 'Tier', 'Caps: books / each page', ...(wasUnfunded === undefined ? [] : ['Before']), 'Now'], supplyRows)}
 </section>
 
 <section>
@@ -789,9 +879,9 @@ code { font: 13px var(--data); }
 
 <section>
   <h2>What was assumed</h2>
-  <p>Read from the game: every loot table, floor, creature, price, recipe, cap and contract, and the server’s rules for each. Assumed: how players behave, below, and three things about the dungeon itself.</p>
+  <p>Read from the game: every loot table, treasure rate, floor, creature, price, recipe, cap and contract, and the server’s rules for each. Assumed: how players behave, below, and three things about the dungeon itself.</p>
   ${assumptions}
-  <p><strong>Danger.</strong> A floor at a player’s comfort depth kills ${pct(DANGER.atComfort)} of the time, rising or falling by a factor of ${Math.exp(DANGER.growth).toFixed(2)} for each floor past or short of it. Comfort is ${DANGER.comfortBase} floor plus ${DANGER.perGear} for each point of gear rarity and ${DANGER.perSkill} for full skill. A carried rope saves ${pct(DANGER.ropeSave)} of deaths. This was set so about a quarter of runs end in a death; the deadly and gentle scenarios show what moves when it is wrong.</p>
+  <p><strong>Danger.</strong> A floor at a player’s comfort depth kills ${pct(DANGER.atComfort)} of the time, rising or falling by a factor of ${Math.exp(DANGER.growth).toFixed(2)} for each floor past or short of it. Comfort is ${DANGER.comfortBase} floor plus ${DANGER.perGear} for each point of gear rarity and ${DANGER.perSkill} for full skill. A carried rope saves ${pct(DANGER.ropeSave)} of deaths.</p>
   <p><strong>Pace.</strong> Crossing a floor to its stairs takes ${PACE.crossing} minutes; each container searched adds ${PACE.perContainer * 60} seconds and each body ${PACE.perBody * 60}. A run must fit the session and the server’s three-hour limit, so going deeper means searching less.</p>
   <p><strong>The bag.</strong> ${SUPPLIES.bagCells} cells of loot are carried home to sell, the best gold per cell first. Upgrades are worn at once, and anything not worn is sold, as there is no marketplace yet.</p>
 </section>

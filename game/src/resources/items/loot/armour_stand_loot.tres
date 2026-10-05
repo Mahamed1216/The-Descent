@@ -108,10 +108,11 @@ min_depth = 3
 [resource]
 script = ExtResource("22_4p7ra")
 entries = Array[ExtResource("8_hgrw2")]([SubResource("Resource_uo5at"), SubResource("Resource_x7tva"), SubResource("Resource_fhxs0"), SubResource("Resource_q5fns"), SubResource("Resource_0cq6f"), SubResource("Resource_bstx3"), SubResource("Resource_6mry1"), SubResource("Resource_afqth"), SubResource("Resource_7jnb8"), SubResource("Resource_ocvlv"), SubResource("Resource_1u041"), SubResource("Resource_w47ud"), ExtResource("900_f_candlewick_hood"), ExtResource("901_f_rattling_charm"), ExtResource("902_f_sextons_buckler"), ExtResource("903_f_ratcatchers_gloves"), ExtResource("904_f_leech_thread_vest"), ExtResource("905_f_sewer_runner_boots"), ExtResource("906_f_siegebreaker_greaves"), ExtResource("907_f_bannermans_mantle"), ExtResource("908_f_crown_tower_shield"), ExtResource("909_f_crossbowmans_bracers"), ExtResource("910_f_silk_wrapped_leggings"), ExtResource("911_f_emberheart_pendant"), ExtResource("912_f_drakehide_cloak"), ExtResource("913_f_riftwalker_boots"), ExtResource("914_f_mask_of_the_hollow"), ExtResource("915_f_gloomweave_robe"), ExtResource("916_f_sentinel_plate"), ExtResource("917_f_lamplighters_hood"), ExtResource("918_f_revenant_gauntlets"), ExtResource("919_f_signet_of_the_archive")])
-nothing_weight = 0.8
+nothing_weight = 202.5
 rolls_per_depth = 0.2
 affix_pool = Array[ExtResource("1_gs7yb")]([ExtResource("2_y4dqx"), ExtResource("3_vpevw"), ExtResource("4_d64if"), ExtResource("5_bbdba"), ExtResource("6_vedek"), ExtResource("7_i3pae")])
 rarity_table = ExtResource("21_4lxm0")
 gold_per_depth = 0.0
-reagent_chance = 0.25
+reagent_chance = 0.0375
 library_chance = 0.012
+treasure_weight = 1.5
