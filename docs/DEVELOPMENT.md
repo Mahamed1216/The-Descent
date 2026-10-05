@@ -1403,6 +1403,26 @@ Decision 0040. The dyes live in `src/resources/cosmetics/dyes.tres`. The binding
 `shared/schemas/premium.json`; re-export after changing any of them. In the camp, C mends (gold
 below Epic, coin from Epic), B binds (pressed twice: it cannot be undone) and Y opens the dyer.
 
+### The economy simulation
+
+Decision 0041. From `services/game-api`:
+
+```powershell
+npm run sim                      # every scenario: 10,000 players, 180 days, about 3.5 minutes
+npm run sim -- --only=baseline   # one scenario, or several separated by commas
+npm run sim -- --players=2000    # fewer players, for a quick look
+npm run sim -- --render          # the page again from sim-out/summary.json, without running
+```
+
+It reads the same content the server boots from and needs no database, and writes
+`sim-out/summary.json` and `sim-out/report.html` (git ignores `sim-out/`). Everything about how
+players behave, how deadly a floor is and how long it takes is an assumption in
+`src/sim/scenario.ts`; the scenarios at the end of that file try other funding, prices and
+retunes (`goldScale`, `itemScale`, `saleScale`, `libraryScale`, `reagentScale`, `rareScale`).
+After changing a loot table, a floor or a recipe, re-export the schemas first: the floors'
+`container_means` come from the export, and `test/sim.test.ts` holds the simulation's loot
+model to the server's rolls.
+
 ### The crucible
 
 Decision 0039. The content lives in resources, and nothing about it is authored twice:

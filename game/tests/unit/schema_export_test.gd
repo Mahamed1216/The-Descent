@@ -234,6 +234,16 @@ func test_every_biome_reports_what_bounds_a_floor() -> void:
 		assert_int(int(row["container_count"])).is_equal(config.container_count)
 		assert_int(int(row["enemy_count"])).is_equal(config.enemy_count)
 		assert_int(int(row["room_count"])).is_equal(config.room_count)
+		# The averages the economy simulation reads: one for every container a floor can
+		# hold, and never more than the most it holds. Decision 0041.
+		var caps: Dictionary = row["container_caps"]
+		var means: Dictionary = row.get("container_means", {})
+		for table: String in caps:
+			var missing: String = "biome %s has no average for %s; %s" % [name, table, REEXPORT]
+			assert_bool(means.has(table)).override_failure_message(missing).is_true()
+			var mean: float = float(means.get(table, 0.0))
+			assert_float(mean).is_greater(0.0)
+			assert_float(mean).is_less_equal(float(caps[table]))
 
 
 func test_every_recipe_exports_what_it_takes_and_what_it_is_capped_at() -> void:

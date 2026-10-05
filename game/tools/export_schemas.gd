@@ -422,11 +422,16 @@ static func _creatures(config: FloorConfig) -> Array:
 ## The most of each kind of loot source a floor of [param config] holds, found by generating
 ## many and keeping the largest of each, with headroom. The server refuses a floor said to hold
 ## more than this, so a client cannot claim a floor of nothing but tombs; see decision 0036.
+## How many of each container the same floors hold on average goes out beside the caps, for the
+## economy simulation (decision 0041). Spawns and gold piles need no average: every floor of a
+## biome is built with its configured count of each.
 static func _caps(config: FloorConfig) -> Dictionary:
 	var containers: Dictionary = {}
+	var container_sums: Dictionary = {}
 	var spawns_most: int = 0
 	var gold_most: int = 0
 	var total_most: int = 0
+	var floors: int = 0
 	var biggest_pack: int = 1
 	for creature in config.creatures:
 		if creature != null:
@@ -451,19 +456,29 @@ static func _caps(config: FloorConfig) -> Dictionary:
 		var total: int = 0
 		for table: String in counts:
 			containers[table] = maxi(int(containers.get(table, 0)), int(counts[table]))
+			container_sums[table] = int(container_sums.get(table, 0)) + int(counts[table])
 			total += int(counts[table])
 		total_most = maxi(total_most, total)
 		spawns_most = maxi(spawns_most, spawns)
 		gold_most = maxi(gold_most, gold)
+		floors += 1
 	var capped: Dictionary = {}
+	var means: Dictionary = {}
 	for table: String in containers:
 		capped[table] = _with_headroom(int(containers[table]))
+		means[table] = _mean(int(container_sums[table]), floors)
 	return {
 		"container_caps": capped,
 		"container_total_cap": _with_headroom(total_most),
 		"body_cap": _with_headroom(spawns_most * biggest_pack),
 		"gold_pile_cap": _with_headroom(gold_most),
+		"container_means": means,
 	}
+
+
+## A per-floor average, to two places so the export reads the same every time.
+static func _mean(total: int, floors: int) -> float:
+	return snappedf(float(total) / float(maxi(1, floors)), 0.01)
 
 
 static func _with_headroom(most: int) -> int:

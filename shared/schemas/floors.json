@@ -9,6 +9,12 @@
         "urn_loot": 29
       },
       "container_count": 24,
+      "container_means": {
+        "barrel_loot": 18.5,
+        "crate_loot": 18.5,
+        "potion_shelf_loot": 24.27,
+        "urn_loot": 24.0
+      },
       "container_total_cap": 114,
       "creatures": [
         {
@@ -52,6 +58,13 @@
         "weapon_rack_loot": 90
       },
       "container_count": 20,
+      "container_means": {
+        "armour_stand_loot": 14.73,
+        "barrel_loot": 34.45,
+        "crate_loot": 44.53,
+        "urn_loot": 20.0,
+        "weapon_rack_loot": 56.5
+      },
       "container_total_cap": 234,
       "creatures": [
         {
@@ -95,6 +108,13 @@
         "urn_loot": 27
       },
       "container_count": 22,
+      "container_means": {
+        "barrel_loot": 19.12,
+        "bone_shelf_loot": 20.7,
+        "crate_loot": 19.12,
+        "tomb_loot": 51.07,
+        "urn_loot": 22.0
+      },
       "container_total_cap": 176,
       "creatures": [
         {
@@ -140,6 +160,15 @@
         "weapon_rack_loot": 51
       },
       "container_count": 20,
+      "container_means": {
+        "armour_stand_loot": 17.87,
+        "barrel_loot": 32.38,
+        "bone_shelf_loot": 23.33,
+        "crate_loot": 32.38,
+        "tomb_loot": 36.0,
+        "urn_loot": 20.0,
+        "weapon_rack_loot": 27.8
+      },
       "container_total_cap": 258,
       "creatures": [
         {
@@ -182,6 +211,12 @@
         "urn_loot": 24
       },
       "container_count": 20,
+      "container_means": {
+        "barrel_loot": 58.1,
+        "crate_loot": 46.28,
+        "potion_shelf_loot": 23.63,
+        "urn_loot": 20.0
+      },
       "container_total_cap": 202,
       "creatures": [
         {
@@ -223,6 +258,11 @@
         "urn_loot": 24
       },
       "container_count": 20,
+      "container_means": {
+        "barrel_loot": 17.7,
+        "crate_loot": 17.7,
+        "urn_loot": 20.0
+      },
       "container_total_cap": 80,
       "creatures": [
         {
@@ -265,6 +305,12 @@
         "urn_loot": 27
       },
       "container_count": 22,
+      "container_means": {
+        "barrel_loot": 18.33,
+        "crate_loot": 18.33,
+        "tomb_loot": 1.0,
+        "urn_loot": 22.0
+      },
       "container_total_cap": 90,
       "creatures": [
         {

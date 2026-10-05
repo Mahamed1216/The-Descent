@@ -36,6 +36,8 @@ tools/**/*.zip
 
 # Node and backend
 node_modules/
+# The economy simulation's output (npm run sim); the report is published, not kept.
+sim-out/
 dist/
 coverage/
 out/

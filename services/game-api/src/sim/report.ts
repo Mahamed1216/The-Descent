@@ -1,0 +1,799 @@
+/**
+ * The simulation's report: one page, for the owner, of what the economy does and what the
+ * numbers should be. Decision 0041.
+ *
+ * Every figure on the page comes from the summaries it is given, and every price from the
+ * server's own functions, so running the simulation again writes a page that matches it. The
+ * charts are drawn here as SVG, coloured from the page's theme, with no library to load.
+ */
+
+import { feeOf } from '../crafting/craft.js';
+import type { Catalogue } from '../content/catalogue.js';
+import { ENTRY_MINIMUM_TOKENS } from '../economy/entry.js';
+import { insurancePremium, marketValue, repairCost } from '../economy/pricing.js';
+import { bindingCost, REROLL_FRACTIONS } from '../economy/sinks.js';
+import { LootModel, RARITIES, SLOTS } from './loot_model.js';
+import { MILESTONES, type Milestone } from './player.js';
+import {
+  ARCHETYPES,
+  DANGER,
+  PACE,
+  PLANNED_TREASURY,
+  SUPPLIES,
+  TOKEN_SUPPLY,
+  type ArchetypeName,
+} from './scenario.js';
+import { RARITY_NAMES, type Summary } from './simulate.js';
+import { COIN_SINKS, GOLD_SINKS, GOLD_SOURCES, type CoinSink } from './world.js';
+
+const KINDS: readonly ArchetypeName[] = ['casual', 'regular', 'hardcore'];
+
+const MILESTONE_NAMES: Readonly<Record<Milestone, string>> = {
+  rare: 'First Rare',
+  epic: 'First Epic',
+  legendary: 'First Legendary',
+  mythic: 'First Mythic or better',
+  rare_kit: 'Rare in every slot',
+  epic_kit: 'Epic in every slot',
+  book: 'First recipe book',
+  craft: 'First thing crafted',
+  hard_contract: 'First hard contract',
+  gold_1k: '1,000 gold',
+  gold_10k: '10,000 gold',
+  gold_100k: '100,000 gold',
+};
+
+const SINK_NAMES: Readonly<Record<CoinSink, string>> = {
+  repair: 'High-tier repair',
+  insure: 'Insurance',
+  bind: 'Binding',
+  dye: 'Dyes',
+  light_upgrade: 'Lantern',
+  organ_surgery: 'Organ surgery',
+  reroll: 'Re-rolls',
+  craft: 'Crucible fees',
+  experiment: 'Experiments',
+};
+
+function esc(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** A whole number with separators, or millions and billions when large. */
+function num(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1e9) return `${(value / 1e9).toFixed(abs >= 1e10 ? 1 : 2)}B`;
+  if (abs >= 1e6) return `${(value / 1e6).toFixed(abs >= 1e7 ? 1 : 2)}M`;
+  return Math.round(value).toLocaleString('en-GB');
+}
+
+/** 'a' or 'an', for a word. */
+function article(word: string): string {
+  return /^[aeiou]/i.test(word) ? 'an' : 'a';
+}
+
+function runs(count: number): string {
+  return `${count} run${count === 1 ? '' : 's'}`;
+}
+
+function pct(share: number, places = 0): string {
+  return `${(share * 100).toFixed(places)}%`;
+}
+
+function total(record: Readonly<Record<string, number>>): number {
+  return Object.values(record).reduce((sum, value) => sum + value, 0);
+}
+
+function range(values: readonly number[]): string {
+  if (values.length === 0) return 'none';
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? num(low) : `${num(low)} to ${num(high)}`;
+}
+
+/** Tick marks for an axis from nought to `top`: round steps, four or five of them. */
+function ticks(top: number): number[] {
+  if (!(top > 0)) return [0, 1];
+  const rough = top / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? rough;
+  const out: number[] = [];
+  for (let value = 0; value <= top + step * 0.001; value += step) out.push(value);
+  if ((out[out.length - 1] ?? 0) < top) out.push((out[out.length - 1] ?? 0) + step);
+  return out;
+}
+
+interface Line {
+  readonly name: string;
+  readonly values: readonly number[];
+  readonly tone: string;
+  readonly dashed?: boolean;
+}
+
+/** A line chart over days, to one scale, with its legend. */
+function lineChart(lines: readonly Line[], label: string): string {
+  const width = 720;
+  const height = 250;
+  const left = 64;
+  const right = 16;
+  const top = 14;
+  const bottom = 34;
+  const days = Math.max(1, ...lines.map((line) => line.values.length));
+  const peak = Math.max(0, ...lines.flatMap((line) => line.values));
+  const marks = ticks(peak);
+  const ceiling = marks[marks.length - 1] ?? 1;
+  const x = (day: number): number => left + ((width - left - right) * day) / Math.max(1, days - 1);
+  const y = (value: number): number =>
+    top + (height - top - bottom) * (1 - value / Math.max(1e-9, ceiling));
+  const grid = marks
+    .map(
+      (value) =>
+        `<line class="grid" x1="${left}" x2="${width - right}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}"/>` +
+        `<text class="tick" x="${left - 8}" y="${(y(value) + 4).toFixed(1)}" text-anchor="end">${num(value)}</text>`,
+    )
+    .join('');
+  const dayMarks: string[] = [];
+  for (let day = 0; day < days; day += 30) {
+    dayMarks.push(
+      `<text class="tick" x="${x(day).toFixed(1)}" y="${height - 12}" text-anchor="middle">day ${day}</text>`,
+    );
+  }
+  const paths = lines
+    .map((line) => {
+      const points = line.values
+        .map((value, day) => `${day === 0 ? 'M' : 'L'}${x(day).toFixed(1)},${y(value).toFixed(1)}`)
+        .join('');
+      return `<path class="line ${line.tone}${line.dashed === true ? ' dashed' : ''}" d="${points}"/>`;
+    })
+    .join('');
+  const legend = lines
+    .map(
+      (line) =>
+        `<span class="key"><i class="swatch ${line.tone}${line.dashed === true ? ' dashed' : ''}"></i>${esc(line.name)}</span>`,
+    )
+    .join('');
+  return (
+    `<figure class="chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">` +
+    `${grid}${dayMarks.join('')}${paths}</svg><figcaption>${legend}</figcaption></figure>`
+  );
+}
+
+interface Bar {
+  readonly name: string;
+  readonly value: number;
+  readonly note?: string;
+  readonly tone: string;
+}
+
+/** Horizontal bars, to one scale, each labelled with its value. */
+function barChart(
+  bars: readonly Bar[],
+  format: (value: number) => string,
+  ceiling?: number,
+): string {
+  const top = ceiling ?? Math.max(1e-9, ...bars.map((bar) => bar.value));
+  return `<div class="bars">${bars
+    .map(
+      (bar) =>
+        `<div class="bar-row"><span class="bar-name">${esc(bar.name)}</span>` +
+        `<span class="bar-track"><span class="bar-fill ${bar.tone}" style="width:${Math.max(0.5, (100 * bar.value) / top).toFixed(1)}%"></span></span>` +
+        `<span class="bar-value">${format(bar.value)}${bar.note === undefined ? '' : ` <small>${esc(bar.note)}</small>`}</span></div>`,
+    )
+    .join('')}</div>`;
+}
+
+function table(
+  headers: readonly string[],
+  rows: readonly (readonly string[])[],
+  numeric = true,
+): string {
+  return (
+    `<div class="table-wrap"><table${numeric ? ' class="numeric"' : ''}><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>` +
+    `<tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  );
+}
+
+/** Tokens a day the treasury lost over the last sixty days, and the days left at that rate. */
+function runway(summary: Summary): { drain: number; days: number | null } {
+  const series = summary.daily.treasury;
+  const end = series.length - 1;
+  const start = Math.max(0, end - 60);
+  const drain = ((series[start] ?? 0) - (series[end] ?? 0)) / Math.max(1, end - start);
+  return { drain, days: drain > 0 ? (series[end] ?? 0) / drain : null };
+}
+
+/** What one floor gives up searched in full: containers on it, gear, reagents, library finds. */
+function floorYield(
+  model: LootModel,
+  depth: number,
+): { containers: number; gear: number; reagents: number; library: number } {
+  const upTo = model.runTo(depth, 1, 1, 1, new Float64Array(model.size));
+  const before = model.runTo(depth - 1, 1, 1, 1, new Float64Array(model.size));
+  const block = (start: number, length: number): number => {
+    let sum = 0;
+    for (let index = start; index < start + length; index += 1)
+      sum += (upTo[index] ?? 0) - (before[index] ?? 0);
+    return sum;
+  };
+  return {
+    containers: model.containersOn(depth),
+    gear: block(model.at.gear, SLOTS * RARITIES),
+    reagents: block(model.at.reagents, model.reagents.length),
+    library: block(model.at.library, model.library.length),
+  };
+}
+
+/** The most a day's boards can pay one player: the richest daily hard contract and two weekly. */
+function boardMost(summary: Summary): number {
+  const tokens = (reward: string): number => Number(reward.split(' ')[0]);
+  const hard = summary.contracts.filter((contract) => contract.tier === 'hard');
+  const daily = Math.max(
+    0,
+    ...hard.filter((c) => c.cadence === 'daily').map((c) => tokens(c.reward)),
+  );
+  const weekly = hard
+    .filter((c) => c.cadence === 'weekly')
+    .map((c) => tokens(c.reward))
+    .sort((a, b) => b - a)
+    .slice(0, 2)
+    .reduce((a, b) => a + b, 0);
+  return daily + weekly;
+}
+
+function perActive(summary: Summary, value: number): number {
+  return value / Math.max(1, summary.totals.activeDays);
+}
+
+/** Every price a player pays in coin, from the server's own functions. */
+function prices(catalogue: Catalogue): { name: string; tokens: number; note: string }[] {
+  const mid = (rarity: number): number => {
+    const band = catalogue.bands.find((entry) => entry.rarity === rarity);
+    return band === undefined ? 0.5 : (band.qualityMin + band.qualityMax) / 2;
+  };
+  const piece = (
+    rarity: number,
+    condition = 1,
+  ): { rarity: number; quality: number; condition: number } => ({
+    rarity,
+    quality: mid(rarity),
+    condition,
+  });
+  const out: { name: string; tokens: number; note: string }[] = [];
+  const byTier = new Map<number, number[]>();
+  for (const recipe of catalogue.crafting.recipes.values()) {
+    const list = byTier.get(recipe.tier) ?? [];
+    list.push(feeOf(catalogue, recipe.lines));
+    byTier.set(recipe.tier, list);
+  }
+  for (const [tier, fees] of [...byTier].sort((a, b) => a[0] - b[0])) {
+    const sorted = [...fees].sort((a, b) => a - b);
+    out.push({
+      name: `Crucible fee, tier ${tier}`,
+      tokens: sorted[Math.floor(sorted.length / 2)] ?? 0,
+      note: `${range(sorted)} across ${sorted.length} recipe${sorted.length === 1 ? '' : 's'}`,
+    });
+  }
+  for (const rarity of [4, 5, 6]) {
+    out.push({
+      name: `Bind ${article(RARITY_NAMES[rarity] ?? '')} ${RARITY_NAMES[rarity] ?? ''} piece`,
+      tokens: bindingCost(catalogue, piece(rarity)),
+      note: 'half its whole value, at least 25',
+    });
+  }
+  for (const rarity of [4, 5]) {
+    out.push({
+      name: `Insure ${article(RARITY_NAMES[rarity] ?? '')} ${RARITY_NAMES[rarity] ?? ''} piece`,
+      tokens: insurancePremium(piece(rarity)),
+      note: 'until a death spends the policy',
+    });
+    out.push({
+      name: `Mend a broken ${RARITY_NAMES[rarity] ?? ''} piece`,
+      tokens: repairCost(piece(rarity, 0)),
+      note: 'high-tier repair, from nought',
+    });
+  }
+  out.push({
+    name: 'Re-roll a Legendary, first try',
+    tokens: Math.max(1, Math.round(marketValue(piece(5)) * (REROLL_FRACTIONS[0] ?? 0.6))),
+    note: 'the second costs more',
+  });
+  const dyes = [...catalogue.premium.dyes.values()].map((dye) => dye.price);
+  out.push({ name: 'A dye', tokens: Math.min(...dyes), note: `${range(dyes)}` });
+  const lantern = catalogue.items.get('pitch_torch')?.upgradeCost ?? 0;
+  out.push({ name: 'Torch to lantern', tokens: lantern, note: 'once, until a death takes it' });
+  const surgery = [...catalogue.items.values()]
+    .filter((item) => item.kind === 'organ')
+    .map((item) => item.surgeryCost ?? 0);
+  out.push({ name: 'Organ surgery', tokens: Math.min(...surgery), note: range(surgery) });
+  return out;
+}
+
+export function renderReport(summaries: readonly Summary[], catalogue: Catalogue): string {
+  const by = new Map(summaries.map((summary) => [summary.scenario.id, summary]));
+  const base = by.get('baseline') ?? summaries[0];
+  if (base === undefined) return '<title>Economy simulation</title><p>No scenarios were run.</p>';
+  const proposed = by.get('proposed');
+  const funded = by.get('funded_250k');
+  const uncapped = by.get('uncapped');
+  const selfFunded = by.get('self_funded');
+  const growth = by.get('growth');
+  const t = base.totals;
+  const days = base.scenario.days;
+  const goldIn = total(t.goldIn);
+  const goldOut = total(t.goldOut);
+  const burnt = total(t.burnt);
+  const toTreasury = total(t.toTreasury);
+  const peakPopulation = Math.max(...base.daily.population);
+  const meanActive = base.daily.active.reduce((a, b) => a + b, 0) / Math.max(1, days);
+  const entry = Number(ENTRY_MINIMUM_TOKENS);
+  const held = peakPopulation * entry;
+  const ceiling = Math.floor((TOKEN_SUPPLY - PLANNED_TREASURY) / entry);
+  const capDays = (summary: Summary, tier: number): number[] =>
+    summary.supply
+      .filter((row) => row.tier === tier && row.bookCapDay >= 0)
+      .map((row) => row.bookCapDay);
+  const capCount = (summary: Summary, tier: number): number =>
+    summary.supply.filter((row) => row.tier === tier).length;
+  const regular = base.archetypes.regular;
+  const casual = base.archetypes.casual;
+  const hard = base.contracts.filter((contract) => contract.tier === 'hard');
+  const dailyHard = hard.filter((contract) => contract.cadence === 'daily');
+  const weeklyHard = hard.filter((contract) => contract.cadence === 'weekly');
+  const feeHalf = by.get('fee_half');
+  const feeDouble = by.get('fee_double');
+  const model = new LootModel(catalogue, 30);
+  const containerCounts = Array.from({ length: 21 }, (_unused, index) =>
+    model.containersOn(index + 1),
+  );
+  const first = floorYield(model, 1);
+
+  // --- Findings, worded from the numbers. ---
+  const findings: string[] = [];
+  findings.push(
+    `<strong>Gold has nowhere to go.</strong> A player makes ${num(perActive(base, goldIn))} gold on a day played and spends ${num(perActive(base, goldOut))} of it: sinks take ${pct(goldOut / goldIn, 1)}. By day 90 the median regular player holds ${num(regular.snapshots[1]?.goldMedian ?? 0)} gold.`,
+  );
+  findings.push(
+    `<strong>Floors give up far more than the loot tables assumed.</strong> A floor holds ${range(containerCounts)} containers, so a fully searched first floor yields about ${num(first.gear)} pieces of gear, ${num(first.reagents)} reagents and ${first.library.toFixed(1)} books or pages. A regular player finds a Legendary in a median ${runs(regular.milestones.legendary.medianRuns ?? 0)}.`,
+  );
+  findings.push(
+    `<strong>The rare books run out in weeks.</strong> With about ${num(meanActive)} players a day, every tier 4 book is found by day ${range(capDays(base, 4))}, tier 3 by day ${range(capDays(base, 3))}, and ${capDays(base, 5).length} of ${capCount(base, 5)} tier 5 recipes by day ${range(capDays(base, 5))}.`,
+  );
+  if (funded !== undefined) {
+    const f = runway(funded);
+    findings.push(
+      `<strong>Contracts would draw about ${num(perActive(funded, funded.totals.contractEarned))} tokens a day played</strong> at today’s rewards, and sinks return ${num(perActive(funded, total(funded.totals.toTreasury)))} to the treasury. Capped at 250,000 a day, the planned treasury stands at ${num(funded.totals.treasury)} after ${days} days, losing ${num(f.drain)} a day: about ${f.days === null ? 'forever' : (f.days / 365).toFixed(1)} years left.${uncapped === undefined ? '' : ` With no total cap it lasts about ${((runway(uncapped).days ?? 0) / 365).toFixed(1)} years.`}`,
+    );
+  }
+  if (feeHalf !== undefined && feeDouble !== undefined) {
+    findings.push(
+      `<strong>Deposits set the burn, not prices.</strong> Halving the crucible fee changes total burn by ${pct(total(feeHalf.totals.burnt) / burnt - 1)}, and doubling it by ${pct(total(feeDouble.totals.burnt) / burnt - 1)}. Players spend what they bring in; the fee only decides how much of it goes to crafting.`,
+    );
+  }
+  findings.push(
+    `<strong>Hard contracts are either farms or out of reach.</strong> Daily hard contracts are finished by ${range(dailyHard.map((c) => Math.round(c.rate * 100)))}% of the players offered them; the weekly ones by ${range(weeklyHard.map((c) => Math.round(c.rate * 100)))}%. The 9,999 a day per-account cap never binds: the most the boards can pay one player in a day is ${num(boardMost(base))}.`,
+  );
+  findings.push(
+    `<strong>The entry holding caps the player base.</strong> At ${num(peakPopulation)} players at once, ${num(held)} tokens (${pct(held / TOKEN_SUPPLY)} of the billion) must sit in wallets to let them in. Even if every token outside the treasury were held by players, no more than ${num(ceiling)} could play at once.`,
+  );
+
+  // --- Scenario table. ---
+  const scenarioRows = summaries.map((summary) => {
+    const s = summary.totals;
+    const gi = total(s.goldIn);
+    return [
+      `<span class="scenario">${esc(summary.scenario.title)}</span>`,
+      num(summary.scenario.players),
+      pct(s.deaths / Math.max(1, s.runs)),
+      s.meanDepth.toFixed(1),
+      num(perActive(summary, gi)),
+      pct(total(s.goldOut) / Math.max(1, gi), 1),
+      num(perActive(summary, total(s.burnt))),
+      num(perActive(summary, total(s.toTreasury))),
+      num(perActive(summary, s.contractPaid)),
+      summary.scenario.treasuryStart > 0 || s.contractPaid > 0 ? num(s.treasury) : '–',
+      num(s.craftSuccesses),
+    ];
+  });
+
+  // --- Progression table. ---
+  const progressRows = MILESTONES.map((milestone) => {
+    const cells = [MILESTONE_NAMES[milestone]];
+    for (const summary of proposed === undefined ? [base] : [base, proposed]) {
+      for (const kind of ['casual', 'regular'] as const) {
+        const m = summary.archetypes[kind].milestones[milestone];
+        cells.push(
+          `${pct(m.within30)} <small>${m.medianRuns === null ? '' : runs(m.medianRuns)}</small>`,
+        );
+      }
+    }
+    return cells;
+  });
+
+  // --- Supply table. ---
+  const supplyRows = base.supply
+    .filter((row) => row.bookCap > 0)
+    .map((row) => {
+      const after = proposed?.supply.find((other) => other.recipe === row.recipe);
+      const when = (day: number): string =>
+        day >= 0 ? `day ${day}` : '<span class="ok">lasts</span>';
+      return [
+        esc(row.recipe.replace(/_/g, ' ')),
+        String(row.tier),
+        `${num(row.bookCap)} / ${num(row.pageCap)}`,
+        `${num(row.books)} · ${when(row.bookCapDay)}`,
+        after === undefined ? '–' : `${num(after.books)} · ${when(after.bookCapDay)}`,
+      ];
+    });
+
+  // --- Contract bars. ---
+  const contractBars = (cadence: string): Bar[] =>
+    base.contracts
+      .filter((contract) => contract.cadence === cadence)
+      .map((contract) => ({
+        name: contract.title,
+        value: contract.rate,
+        note: contract.reward,
+        tone:
+          contract.tier === 'hard'
+            ? contract.rate > 0.3
+              ? 'warn'
+              : contract.rate < 0.03
+                ? 'dead'
+                : 'token'
+            : 'gold',
+      }));
+
+  // --- Coin sinks. ---
+  const spendBars: Bar[] = COIN_SINKS.map((sink) => ({
+    name: SINK_NAMES[sink],
+    value: (t.burnt[sink] ?? 0) + (t.toTreasury[sink] ?? 0),
+    note: `${pct(((t.burnt[sink] ?? 0) + (t.toTreasury[sink] ?? 0)) / Math.max(1, burnt + toTreasury))}`,
+    tone: sink === 'craft' || sink === 'experiment' ? 'burn' : 'token',
+  })).sort((a, b) => b.value - a.value);
+
+  // --- Gold bars. ---
+  const goldNames: Record<string, string> = {
+    drops: 'Dropped by containers and bodies',
+    piles: 'Loose piles',
+    sales: 'Sold to the quartermaster',
+    contracts: 'Routine contracts',
+    store: 'Supplies bought',
+    repair: 'Basic repairs',
+  };
+  const goldBars: Bar[] = [
+    ...GOLD_SOURCES.map((source) => ({
+      name: goldNames[source] ?? source,
+      value: perActive(base, t.goldIn[source] ?? 0),
+      tone: 'gold',
+    })),
+    ...GOLD_SINKS.map((sink) => ({
+      name: goldNames[sink] ?? sink,
+      value: perActive(base, t.goldOut[sink] ?? 0),
+      tone: 'burn',
+    })),
+  ];
+
+  // --- Affordability. ---
+  const earners = [funded, proposed].filter((summary): summary is Summary => summary !== undefined);
+  const priceRows = prices(catalogue).map((price) => {
+    const cells = [esc(price.name), num(price.tokens), `<small>${esc(price.note)}</small>`];
+    for (const summary of earners) {
+      for (const kind of ['regular', 'hardcore'] as const) {
+        const rate = summary.archetypes[kind].tokensPerDayPlayed;
+        cells.push(rate > 0 ? (price.tokens / rate).toFixed(1) : '–');
+      }
+    }
+    return cells;
+  });
+
+  // --- Treasury lines. ---
+  const treasuryLines: Line[] = [];
+  if (uncapped !== undefined)
+    treasuryLines.push({ name: 'No total cap', values: uncapped.daily.treasury, tone: 'burn' });
+  if (funded !== undefined)
+    treasuryLines.push({ name: '250,000 a day', values: funded.daily.treasury, tone: 'token' });
+  if (proposed !== undefined)
+    treasuryLines.push({
+      name: 'Proposed retune, 250,000 a day',
+      values: proposed.daily.treasury,
+      tone: 'treasury',
+    });
+  if (growth !== undefined)
+    treasuryLines.push({
+      name: 'Three times the players',
+      values: growth.daily.treasury,
+      tone: 'gold',
+      dashed: true,
+    });
+
+  const goldOverTime = (summary: Summary): Line[] =>
+    KINDS.map((kind, index) => {
+      const sampled = summary.archetypes[kind].goldOverTime;
+      // Sampled every ten days; drawn as steps so the scale stays in days.
+      const values = Array.from(
+        { length: days },
+        (_unused, day) => sampled[Math.min(sampled.length - 1, Math.floor(day / 10))] ?? 0,
+      );
+      return { name: kind, values, tone: ['muted', 'gold', 'burn'][index] ?? 'gold' };
+    });
+
+  const assumptions = table(
+    ['', ...ARCHETYPES.map((kind) => kind.name)],
+    [
+      ['Share of players', ...ARCHETYPES.map((k) => pct(k.share))],
+      ['Plays on a given day', ...ARCHETYPES.map((k) => pct(k.playChance))],
+      ['Minutes on a day played', ...ARCHETYPES.map((k) => `${k.minutes[0]} to ${k.minutes[1]}`)],
+      ['Median days before quitting', ...ARCHETYPES.map((k) => String(k.lifetimeDays))],
+      [
+        'Floors past comfort aimed for',
+        ...ARCHETYPES.map((k) => (k.aggression > 0 ? `+${k.aggression}` : String(k.aggression))),
+      ],
+      [
+        'Containers / bodies searched',
+        ...ARCHETYPES.map((k) => `${pct(k.searchContainers)} / ${pct(k.searchBodies)}`),
+      ],
+      ['Runs planned around a contract', ...ARCHETYPES.map((k) => pct(k.chase))],
+      [
+        'Coin deposited, then monthly',
+        ...ARCHETYPES.map((k) => `${num(k.deposit)}, ${num(k.monthlyDeposit)}`),
+      ],
+      ['Insures from', ...ARCHETYPES.map((k) => RARITY_NAMES[k.insureFrom] ?? '')],
+      ['Binds a piece, each month', ...ARCHETYPES.map((k) => pct(k.bindChance))],
+      ['Dyes a month', ...ARCHETYPES.map((k) => String(k.dyesPerMonth))],
+      ['Crafts a known upgrade, per camp visit', ...ARCHETYPES.map((k) => pct(k.craftAppetite))],
+    ],
+    false,
+  );
+
+  return `<meta charset="utf-8">
+<title>Descent Economy Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column of findings, then evidence sections; charts and tables run full width. */
+:root {
+  --bg: #eceef0; --panel: #f8f9fa; --ink: #1a2026; --muted: #5a646e; --rule: #cfd5da;
+  --gold: #a26a08; --token: #3f55c4; --treasury: #13806f; --burn: #b23a2a; --warn: #b8730c; --dead: #8a929a;
+  --display: "Pixelify Sans", "IBM Plex Mono", ui-monospace, monospace;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111417; --panel: #181c20; --ink: #e3e1db; --muted: #98a1aa; --rule: #2a3036;
+  --gold: #e2a63a; --token: #8f9dff; --treasury: #4cc2ac; --burn: #ff7d69; --warn: #f0a640; --dead: #6d757d; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111417; --panel: #181c20; --ink: #e3e1db; --muted: #98a1aa; --rule: #2a3036;
+  --gold: #e2a63a; --token: #8f9dff; --treasury: #4cc2ac; --burn: #ff7d69; --warn: #f0a640; --dead: #6d757d; color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); }
+.page { max-width: 1040px; margin: 0 auto; padding: 40px 20px 72px; display: grid; gap: 44px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 500 12px/1 var(--data); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.05 var(--display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+h2 { font: 600 22px/1.25 var(--body); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--body); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+small { color: var(--muted); font-size: 12px; }
+.lede { color: var(--muted); max-width: 72ch; }
+section { display: grid; gap: 16px; min-width: 0; }
+.findings { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; counter-reset: f; }
+.findings li { display: grid; grid-template-columns: 2.2em 1fr; gap: 6px; max-width: 80ch; }
+.findings li::before { counter-increment: f; content: counter(f); font: 700 18px/1.4 var(--display); color: var(--gold); }
+.callout { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 20px; display: grid; gap: 10px; }
+.callout ol { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; max-width: 82ch; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+.kpi { background: var(--panel); padding: 14px 16px; display: grid; gap: 2px; }
+.kpi b { font: 500 22px/1.2 var(--data); font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--muted); font-size: 12.5px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.two > * { min-width: 0; }
+.chart { margin: 0; display: grid; gap: 6px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.tick { fill: var(--muted); font: 11px var(--data); }
+.line { fill: none; stroke-width: 2; }
+.line.dashed, .swatch.dashed { stroke-dasharray: 5 4; }
+.line.gold { stroke: var(--gold); } .line.token { stroke: var(--token); } .line.treasury { stroke: var(--treasury); }
+.line.burn { stroke: var(--burn); } .line.muted { stroke: var(--muted); }
+figcaption { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 18px; height: 3px; display: inline-block; border-radius: 2px; }
+.swatch.gold, .bar-fill.gold { background: var(--gold); } .swatch.token, .bar-fill.token { background: var(--token); }
+.swatch.treasury { background: var(--treasury); } .swatch.burn, .bar-fill.burn { background: var(--burn); }
+.swatch.muted { background: var(--muted); } .bar-fill.warn { background: var(--warn); } .bar-fill.dead { background: var(--dead); }
+.bars { display: grid; gap: 6px; }
+.bar-row { display: grid; grid-template-columns: minmax(120px, 15em) 1fr minmax(84px, auto); gap: 10px; align-items: center; font-size: 13.5px; }
+.bar-name { overflow-wrap: anywhere; }
+.bar-track { height: 10px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; }
+.bar-value { font: 12.5px var(--data); font-variant-numeric: tabular-nums; text-align: right; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font: 500 11.5px/1.3 var(--data); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+table.numeric td:not(:first-child) { font-family: var(--data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scenario { font-family: var(--body); }
+.ok { color: var(--treasury); }
+.legend-note { font-size: 12.5px; color: var(--muted); }
+code { font: 13px var(--data); }
+@media (max-width: 560px) { .bar-row { grid-template-columns: 1fr minmax(70px, auto); } .bar-track { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+<div class="page">
+<header>
+  <span class="eyebrow">The Descent · decision 0041 · milestone E5</span>
+  <h1>Descent Economy Simulation</h1>
+  <p class="lede">${num(base.scenario.players)} players joining over ${days} days, about ${num(peakPopulation)} playing at any time and ${num(meanActive)} on a given day. Loot, prices, recipes and contracts are read from the game’s own content and priced by the server’s own functions; how players behave is assumed, and listed at the end. Every number here is a recommendation for the owner to approve, not a change made.</p>
+</header>
+
+<section>
+  <h2>What the simulation found</h2>
+  <ol class="findings">${findings.map((finding) => `<li><span>${finding}</span></li>`).join('')}</ol>
+</section>
+
+<section class="callout">
+  <h2>Recommended numbers, for approval</h2>
+  <ol>
+    <li><strong>Thin the loot.</strong> Retune the loot tables so a source yields about 15% of today’s items, gold and reagents, and the library about 3% of its chance${proposed === undefined ? '' : `. In the proposed retune a regular player reaches a first Legendary in a median ${runs(proposed.archetypes.regular.milestones.legendary.medianRuns ?? 0)}, gold sinks take ${pct(total(proposed.totals.goldOut) / Math.max(1, total(proposed.totals.goldIn)), 0)} of gold made, and ${capDays(proposed, 4).length + capDays(proposed, 3).length === 0 ? 'no tier 3 or 4 book runs out' : 'books still run out'} within ${days} days`}. The alternative is fewer containers on a floor.</li>
+    <li><strong>Fund contracts at 250,000 tokens a day</strong> (<code>CONTRACT_TOKEN_CAP_TOTAL</code>) from the planned 100,000,000 treasury${funded === undefined ? '' : `: about ${((runway(funded).days ?? 0) / 365).toFixed(1)} years of runway at this population`}. Revisit it as the player count grows: a fixed cap divides between more players${growth === undefined ? '' : `, and at three times the players a regular player earns ${num(growth.archetypes.regular.tokensPerDayPlayed)} tokens a day played against ${num(funded?.archetypes.regular.tokensPerDayPlayed ?? 0)}`}.</li>
+    <li><strong>Rework the hard contracts.</strong> Make the daily ones need a deeper floor or a bigger single-run count, and bring the weekly ones within reach of floors players actually work (12 to 16), or the board pays for nothing and for everything at once.</li>
+    <li><strong>Give gold a purpose.</strong> Even thinned, gold made is several times gold spent. Add gold sinks that fit the dark: lantern oil by the floor, stash space, reagents bought from the quartermaster. Otherwise gold is a score, not a currency.</li>
+    <li><strong>Reconsider the high-tier repair line.</strong> Epic gear is common, so coin repair is the norm rather than a premium; players who run short of coin leave their best gear broken. Moving the line to Legendary is one option.</li>
+    <li><strong>Decide the entry holding against the supply.</strong> Fifty thousand tokens each limits how many can play at once; the owner should set the holding and the expected player count together.</li>
+    <li><strong>Replace the assumptions with playtest telemetry</strong> before mainnet: death rate, minutes a floor takes, runs a day and deposits decide most of what is above.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>The economy as it stands</h2>
+  <p>Contracts unfunded, today’s prices and loot, ${days} days.</p>
+  <div class="kpis">
+    <div class="kpi"><b>${num(t.runs)}</b><span>runs</span></div>
+    <div class="kpi"><b>${pct(t.deaths / Math.max(1, t.runs))}</b><span>of runs end in a death</span></div>
+    <div class="kpi"><b>${t.meanDepth.toFixed(1)}</b><span>floors reached, on average</span></div>
+    <div class="kpi"><b>${num(perActive(base, goldIn))}</b><span>gold made a day played</span></div>
+    <div class="kpi"><b>${num(t.deposited)}</b><span>coin deposited</span></div>
+    <div class="kpi"><b>${num(burnt)}</b><span>coin burnt</span></div>
+    <div class="kpi"><b>${num(toTreasury)}</b><span>coin back to the treasury</span></div>
+  </div>
+  <div class="two">
+    <div><h3>Players, day by day</h3>${lineChart(
+      [
+        { name: 'Still playing', values: base.daily.population, tone: 'muted' },
+        { name: 'Played that day', values: base.daily.active, tone: 'gold' },
+      ],
+      'Players still playing and playing each day',
+    )}</div>
+    <div><h3>Coin, day by day</h3>${lineChart(
+      [
+        { name: 'Deposited', values: base.daily.deposited, tone: 'token' },
+        { name: 'Burnt', values: base.daily.burnt, tone: 'burn' },
+        { name: 'To the treasury', values: base.daily.toTreasury, tone: 'treasury' },
+      ],
+      'Coin deposited, burnt and returned to the treasury each day',
+    )}</div>
+  </div>
+</section>
+
+<section>
+  <h2>Gold</h2>
+  <p>Gold made and spent on an average day played. The quartermaster’s shelf and basic repairs are the only places it goes.</p>
+  ${barChart(goldBars, (value) => num(value))}
+  <h3>Median gold held by those still playing</h3>
+  ${lineChart(goldOverTime(base), 'Median gold held by each kind of player')}
+</section>
+
+<section>
+  <h2>Tokens and the treasury</h2>
+  <p>Hard contracts pay tokens from the treasury, and every coin sink returns half its take to it; the crucible burns all of its fee. Contract demand is what finished hard contracts would pay; what the caps and the treasury allow is paid.</p>
+  ${treasuryLines.length > 0 ? lineChart(treasuryLines, 'Treasury balance under each funding choice') : ''}
+  ${table(
+    [
+      'Scenario',
+      'Demand / day played',
+      'Paid / day played',
+      'Back to treasury / day played',
+      'Treasury at the end',
+      'Tokens a regular earns a day played',
+      'Runway',
+    ],
+    [selfFunded, funded, uncapped, proposed, growth]
+      .filter((summary): summary is Summary => summary !== undefined)
+      .map((summary) => {
+        const left = runway(summary);
+        return [
+          esc(summary.scenario.title),
+          num(perActive(summary, summary.totals.contractEarned)),
+          num(perActive(summary, summary.totals.contractPaid)),
+          num(perActive(summary, total(summary.totals.toTreasury))),
+          num(summary.totals.treasury),
+          num(summary.archetypes.regular.tokensPerDayPlayed),
+          summary.scenario.treasuryStart === 0
+            ? 'pays only what comes in'
+            : left.days === null
+              ? 'growing'
+              : `${(left.days / 365).toFixed(1)} years`,
+        ];
+      }),
+  )}
+  <h3>Where coin is spent, as it stands</h3>
+  ${barChart(spendBars, (value) => num(value))}
+  <p class="legend-note">With deposits the limit, how coin divides between sinks reflects the order the model spends it in: insurance before a run, repairs and the crucible after. The total does not depend on it.</p>
+</section>
+
+<section>
+  <h2>How long a new player takes</h2>
+  <p>Share of players who joined in launch week who reached each milestone within 30 days, with the median runs it took those who did.</p>
+  ${table(
+    [
+      'Milestone',
+      'Casual, as it stands',
+      'Regular, as it stands',
+      ...(proposed === undefined ? [] : ['Casual, proposed', 'Regular, proposed']),
+    ],
+    progressRows,
+  )}
+  ${
+    earners.length === 0
+      ? ''
+      : `<h3>What things cost, in days of contract earnings</h3><p>Coin prices from the server’s own functions, and the days played it takes a player to earn each from hard contracts${earners.map((summary) => `, ${esc(summary.scenario.title.toLowerCase())}`).join('')}.</p>${table(
+          [
+            'Price',
+            'Tokens',
+            '',
+            ...earners.flatMap((summary) => [
+              `Regular, ${esc(summary.scenario.id)}`,
+              `Hardcore, ${esc(summary.scenario.id)}`,
+            ]),
+          ],
+          priceRows,
+        )}`
+  }
+</section>
+
+<section>
+  <h2>The crucible and the library</h2>
+  <p>${num(t.craftSuccesses)} things crafted from ${num(t.craftAttempts)} attempts. ${pct(casual.crafted)} of casual and ${pct(regular.crafted)} of regular players ever crafted. Copies found of each capped recipe, and the day its books ran out.</p>
+  ${table(['Recipe', 'Tier', 'Caps: books / each page', 'As it stands', ...(proposed === undefined ? [] : ['Proposed'])], supplyRows)}
+</section>
+
+<section>
+  <h2>Contracts</h2>
+  <p>Share of the players offered each contract who finished it. Amber marks a hard contract most players finish; grey one almost nobody does.</p>
+  <div class="two">
+    <div><h3>Daily</h3>${barChart(contractBars('daily'), (value) => pct(value), 1)}</div>
+    <div><h3>Weekly</h3>${barChart(contractBars('weekly'), (value) => pct(value), 1)}</div>
+  </div>
+</section>
+
+<section>
+  <h2>Every scenario</h2>
+  ${table(
+    [
+      'Scenario',
+      'Players',
+      'Deaths',
+      'Depth',
+      'Gold / day played',
+      'Gold sunk',
+      'Burnt / day played',
+      'To treasury / day played',
+      'Contracts paid / day played',
+      'Treasury at the end',
+      'Crafted',
+    ],
+    scenarioRows,
+  )}
+  <ul class="lede">${summaries.map((summary) => `<li><strong>${esc(summary.scenario.title)}.</strong> ${esc(summary.scenario.question)}</li>`).join('')}</ul>
+</section>
+
+<section>
+  <h2>What was assumed</h2>
+  <p>Read from the game: every loot table, floor, creature, price, recipe, cap and contract, and the server’s rules for each. Assumed: how players behave, below, and three things about the dungeon itself.</p>
+  ${assumptions}
+  <p><strong>Danger.</strong> A floor at a player’s comfort depth kills ${pct(DANGER.atComfort)} of the time, rising or falling by a factor of ${Math.exp(DANGER.growth).toFixed(2)} for each floor past or short of it. Comfort is ${DANGER.comfortBase} floor plus ${DANGER.perGear} for each point of gear rarity and ${DANGER.perSkill} for full skill. A carried rope saves ${pct(DANGER.ropeSave)} of deaths. This was set so about a quarter of runs end in a death; the deadly and gentle scenarios show what moves when it is wrong.</p>
+  <p><strong>Pace.</strong> Crossing a floor to its stairs takes ${PACE.crossing} minutes; each container searched adds ${PACE.perContainer * 60} seconds and each body ${PACE.perBody * 60}. A run must fit the session and the server’s three-hour limit, so going deeper means searching less.</p>
+  <p><strong>The bag.</strong> ${SUPPLIES.bagCells} cells of loot are carried home to sell, the best gold per cell first. Upgrades are worn at once, and anything not worn is sold, as there is no marketplace yet.</p>
+</section>
+</div>`;
+}

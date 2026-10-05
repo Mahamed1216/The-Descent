@@ -233,6 +233,14 @@ export interface Biome {
   readonly containerTotalCap: number;
   readonly bodyCap: number;
   readonly goldPileCap: number;
+  /**
+   * How many of each kind of container, by loot table, a floor of this biome holds on average,
+   * from the same generated floors. Read by the economy simulation, never by a claim. Decision
+   * 0041.
+   */
+  readonly containerMeans: ReadonlyMap<string, number>;
+  /** How many piles of gold a floor of this biome is built with. */
+  readonly goldPileCount: number;
   readonly goldPileRange: readonly [number, number];
   readonly goldPilePerDepth: number;
 }
@@ -475,6 +483,11 @@ export async function loadCatalogue(): Promise<Catalogue> {
       if (!loot.has(table)) throw new Error(`biome ${name} caps unknown loot table ${table}`);
       caps.set(table, Number(cap));
     }
+    const means = new Map<string, number>();
+    for (const [table, mean] of Object.entries((biome['container_means'] as Json) ?? {})) {
+      if (!loot.has(table)) throw new Error(`biome ${name} averages unknown loot table ${table}`);
+      means.set(table, Number(mean));
+    }
     biomes.set(name, {
       roomCount: Number(biome['room_count']),
       containerCount: Number(biome['container_count']),
@@ -486,6 +499,8 @@ export async function loadCatalogue(): Promise<Catalogue> {
       containerTotalCap: Number(biome['container_total_cap'] ?? 0),
       bodyCap: Number(biome['body_cap'] ?? 0),
       goldPileCap: Number(biome['gold_pile_cap'] ?? 0),
+      containerMeans: means,
+      goldPileCount: Number(biome['gold_pile_count'] ?? 0),
       goldPileRange: pair(biome['gold_pile_range'], [1, 1]),
       goldPilePerDepth: Number(biome['gold_pile_per_depth'] ?? 0),
     });

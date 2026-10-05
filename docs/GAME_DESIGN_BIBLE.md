@@ -448,7 +448,10 @@ and whether token contracts should stay unfunded on mainnet until Phase 11
 ### 3. Approve the economic numbers
 
 **Owner decision.** `BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` requires simulation
-and owner approval for economic parameters before mainnet. Outstanding:
+and owner approval for economic parameters before mainnet. The simulation now
+exists (decision [0041](decisions/0041-the-economy-simulation.md), `npm run sim`) and
+recommends a loot retune, a 250,000 a day contract cap and the rest; its numbers wait
+on the owner. Outstanding:
 
 - the **re-roll price** (`REROLL_FRACTIONS`, 0.6 then 1.4 of item value) — new,
   not carried over from existing balance, and flagged as a guess;
