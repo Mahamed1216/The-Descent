@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=26 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=28 format=3]
 
 ; A crate in a store room: supplies more than treasure. A draught more often than
 ; anything, now and then a spare blade or a length of cord, and bones where
@@ -27,6 +27,8 @@
 [ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="95_entry"]
 [ext_resource type="Resource" path="res://src/resources/items/consumables/healing_draught.tres" id="96_draught"]
 [ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="97_knucklebones"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_miasma_censer.tres" id="900_f_miasma_censer"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_seers_lantern.tres" id="901_f_seers_lantern"]
 
 [sub_resource type="Resource" id="Entry_draught"]
 script = ExtResource("95_entry")
@@ -46,7 +48,7 @@ guaranteed = false
 
 [resource]
 script = ExtResource("1_table")
-entries = [SubResource("Entry_draught"), SubResource("Entry_knucklebones"), ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("32_e_cord")]
+entries = [SubResource("Entry_draught"), SubResource("Entry_knucklebones"), ExtResource("16_e_sword"), ExtResource("17_e_dagger"), ExtResource("18_e_axe"), ExtResource("32_e_cord"), ExtResource("900_f_miasma_censer"), ExtResource("901_f_seers_lantern")]
 nothing_weight = 6.0
 rolls_min = 1
 rolls_max = 1

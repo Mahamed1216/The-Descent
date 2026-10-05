@@ -14,11 +14,15 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
-import type { Config } from '../src/config.js';
+import { OWNER_PER_ACCOUNT_CAP, type Config } from '../src/config.js';
 import { createPool, type Database } from '../src/db.js';
 import { createRedis, type Cache } from '../src/redis.js';
 import { migrate } from '../src/migrate.js';
 import { buildServer } from '../src/server.js';
+import type { Catalogue } from '../src/content/catalogue.js';
+import { loadCatalogue } from '../src/content/catalogue.js';
+import type { DeclaredSource } from '../src/runs/floors.js';
+import type { ContractBook } from '../src/contracts/book.js';
 
 const DEFAULT_DATABASE = 'postgres://descent:descent_local_only@127.0.0.1:55432/descent';
 const DEFAULT_REDIS = 'redis://127.0.0.1:56379';
@@ -35,6 +39,9 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     // Quiet by default. A failing test is easier to read without a request log
     // under it; set LOG_LEVEL to turn it back on while debugging one.
     logLevel: process.env['LOG_LEVEL'] ?? 'silent',
+    // Funded for the suite, which has to prove payouts work; a real server is unfunded until
+    // the owner sets the total.
+    contractTokenCaps: { perAccount: OWNER_PER_ACCOUNT_CAP, total: '1000000' },
     ...overrides,
   };
 }
@@ -57,6 +64,8 @@ export interface HarnessOptions {
    * afterwards.
    */
   readonly routes?: (app: FastifyInstance, harness: Omit<Harness, 'app' | 'close'>) => void;
+  /** A contract board of the suite's own, in place of `content/contracts.json`. */
+  readonly contracts?: ContractBook;
 }
 
 /** Everything wired together, migrated, and empty. */
@@ -78,7 +87,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
   await truncateAll(db);
   await cache.flushdb();
 
-  const app = await buildServer({ config, db, cache });
+  const app = await buildServer({
+    config,
+    db,
+    cache,
+    ...(options.contracts === undefined ? {} : { contracts: options.contracts }),
+  });
   options.routes?.(app, { db, cache, config });
   await app.ready();
 
@@ -154,4 +168,52 @@ export async function registerDevice(app: FastifyInstance): Promise<RegisteredDe
 /** The header an authenticated request carries. */
 export function asDevice(device: RegisteredDevice): Record<string, string> {
   return { authorization: `Bearer ${device.accessToken}` };
+}
+
+/**
+ * A floor like one the game builds for `biomeName`: its urns, its bodies (one of each of its
+ * creatures in turn) and its piles of gold, in that order. What a test declares before it
+ * claims anything, now that a floor's sources are declared rather than guessed.
+ */
+export function typicalFloor(catalogue: Catalogue, biomeName: string): DeclaredSource[] {
+  const biome = catalogue.biomes.get(biomeName);
+  if (biome === undefined) throw new Error(`no biome ${biomeName}`);
+  const sources: DeclaredSource[] = [];
+  for (let index = 0; index < biome.containerCount; index += 1) {
+    sources.push({ kind: 'container', table: 'urn_loot' });
+  }
+  for (let index = 0; index < biome.enemyCount; index += 1) {
+    const creature = biome.creatures[index % biome.creatures.length];
+    if (creature !== undefined) sources.push({ kind: 'creature', creature: creature.id });
+  }
+  sources.push({ kind: 'gold' }, { kind: 'gold' });
+  return sources;
+}
+
+let sharedCatalogue: Catalogue | null = null;
+
+/** The game's content, read once for every suite that needs it. */
+export async function testCatalogue(): Promise<Catalogue> {
+  sharedCatalogue ??= await loadCatalogue();
+  return sharedCatalogue;
+}
+
+/** Declares a typical floor for the run over HTTP, as the game will. Returns how many sources. */
+export async function declareTypicalFloor(
+  app: FastifyInstance,
+  device: RegisteredDevice,
+  runId: string,
+  biomeName: string,
+): Promise<number> {
+  const sources = typicalFloor(await testCatalogue(), biomeName);
+  const response = await app.inject({
+    method: 'POST',
+    url: `/v1/runs/${runId}/floor`,
+    headers: asDevice(device),
+    payload: { sources },
+  });
+  if (response.statusCode !== 200) {
+    throw new Error(`declaring a floor answered ${response.statusCode}: ${response.body}`);
+  }
+  return sources.length;
 }

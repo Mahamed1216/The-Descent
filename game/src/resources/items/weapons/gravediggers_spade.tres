@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=6 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 1 weapon with its own abilities, drawn as rusted_axe until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/axe_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/axe_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_unearth"]
+script = ExtResource("2_ability")
+id = &"unearth"
+display_name = "Unearth"
+trigger = 2
+effect = 1
+amount = 20.0
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"gravediggers_spade"
+display_name = "Gravedigger's Spade"
+description = "Bent from years of turning graves. It turns skulls just as well."
+slot = 0
+family = &"axe"
+tier = 1
+grid_size = Vector2i(2, 3)
+weight = 4.6
+condition_range = Vector2(0.55, 1)
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.30
+attack_move_multiplier = 0.25
+block_move_multiplier = 0.45
+damage_scale_range = Vector2(0.85, 1.2)
+guard_break_range = Vector2(1.6, 2.1)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_unearth")])
+tags = Array[StringName]([&"bone"])
+look = &"rusted_axe"
+look_tint = Color(0.85, 0.75, 0.6, 1)

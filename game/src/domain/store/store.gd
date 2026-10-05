@@ -10,7 +10,7 @@ extends RefCounted
 ## screen, and so the hub cannot quietly disagree with them.
 
 ## What buying something can come to.
-enum Outcome { BOUGHT, TOO_POOR, NO_ROOM, NOT_FOR_SALE }
+enum Outcome { BOUGHT, TOO_POOR, NO_ROOM, NOT_FOR_SALE, PENDING }
 
 ## What the quartermaster pays for a supply bought back, against its shelf price.
 const RESALE_SHARE: float = 1.0 / 3.0

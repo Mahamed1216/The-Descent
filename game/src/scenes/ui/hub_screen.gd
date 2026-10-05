@@ -67,6 +67,7 @@ var _discard_until: float = 0.0
 @onready var _held: PixelLabel = %Held
 @onready var _message: PixelLabel = %Message
 @onready var _store: StorePanel = %Store
+@onready var _contracts: ContractBoard = %Contracts
 @onready var _tooltip: ItemTooltip = %Tooltip
 
 
@@ -98,7 +99,88 @@ func _ready() -> void:
 	_store.buy_requested.connect(buy)
 	_store.sell_requested.connect(sell_held)
 
+	_contracts.collect_requested.connect(collect_contract)
+	_contracts.hovered_changed.connect(_on_contract_hovered)
+	if not GameApi.enabled:
+		_contracts.show_note("The contract board is kept at the vault. Play online to take one.")
+
 	refresh()
+	_sync_with_server()
+
+
+## Online, the stash and gold are the server's: fetched on arriving, and shown once here.
+func _sync_with_server() -> void:
+	if not GameApi.enabled:
+		return
+	if not await Online.ensure_signed_in():
+		_say("Could not reach the vault; playing offline.")
+		return
+	if await Online.pull_stash(Profile.data):
+		refresh()
+	var finished: PackedStringArray = Online.take_finished_contracts()
+	if not finished.is_empty():
+		_say("Contract done: %s. Collect it at the board." % ", ".join(finished))
+	await _refresh_contracts(true)
+
+
+## Collects a finished contract at the board: gold for a routine one, coin for a hard one.
+func collect_contract(entry: ContractEntry) -> void:
+	if _busy or entry == null or not entry.is_collectable():
+		return
+	_busy = true
+	var answer: GameApi.Response = await Online.collect_contract(entry.id, entry.period)
+	_busy = false
+	if answer.is_ok():
+		_say("%s: paid %s." % [entry.title, entry.reward_text()])
+	else:
+		_say(_contract_refusal(answer))
+	await _after_payment()
+	await _refresh_contracts(false)
+
+
+## Reads the board again. Arriving, it also collects anything an earlier board still owes,
+## which would otherwise have nowhere on this one to be clicked.
+func _refresh_contracts(collect_owed: bool) -> void:
+	var body: Dictionary = await Online.fetch_contracts()
+	if body.is_empty():
+		_contracts.show_note("The contract board could not be read; try again later.")
+		return
+	var owed: Array = body.get("owed", []) as Array
+	if collect_owed and not owed.is_empty():
+		for row: Variant in owed:
+			var entry: ContractEntry = ContractEntry.from_dictionary(row as Dictionary)
+			await Online.collect_contract(entry.id, entry.period)
+		_say("Paid what earlier contracts were owed.")
+		await _after_payment()
+		body = await Online.fetch_contracts()
+	_contracts.show_board(body, Time.get_unix_time_from_system())
+
+
+## Gold and coin as the server now has them, after a contract paid.
+func _after_payment() -> void:
+	await Online.pull_stash(Profile.data)
+	var remote: RemoteEconomyProvider = _economy as RemoteEconomyProvider
+	if remote != null:
+		await remote.refresh()
+	refresh()
+
+
+func _on_contract_hovered(entry: ContractEntry) -> void:
+	if entry != null:
+		_say(entry.text)
+
+
+## What to tell the player when the board would not pay.
+static func _contract_refusal(answer: GameApi.Response) -> String:
+	var words: Dictionary = {
+		"unfunded": "The treasury pays no coin for contracts yet.",
+		"account_cap": "You have drawn all the coin contracts pay today. It waits for you.",
+		"treasury_cap": "The treasury has paid all it pays today. It waits for you.",
+		"treasury_empty": "The treasury is empty.",
+		"expired": "That contract's payment has lapsed.",
+		"not_complete": "That contract is not finished.",
+	}
+	return str(words.get(answer.error_code(), "Could not reach the vault; try again."))
 
 
 func _process(_delta: float) -> void:
@@ -107,6 +189,9 @@ func _process(_delta: float) -> void:
 
 ## Buys one of [param offer] into the stash, for gold.
 func buy(offer: StoreOffer) -> Store.Outcome:
+	if Online.is_online():
+		_buy_on_server(offer)
+		return Store.Outcome.PENDING
 	var outcome: Store.Outcome = Store.buy(Profile.data, offer)
 	match outcome:
 		Store.Outcome.BOUGHT:
@@ -135,10 +220,39 @@ func sell_held() -> int:
 		_say("The quartermaster will not buy that.")
 		return 0
 	_cursor.take_out_of_hand()
+	if Online.is_online():
+		_sell_on_server(held)
+		return price
 	Store.sell(Profile.data, held, _store.stock)
 	_say("Sold for %d gold." % price)
 	refresh()
 	return price
+
+
+## Buys from the quartermaster through the server, which takes the gold and places the item.
+func _buy_on_server(offer: StoreOffer) -> void:
+	var answer: GameApi.Response = await Online.buy(offer.definition.id)
+	if answer.is_ok():
+		_say("Bought a %s." % offer.definition.display_name.to_lower())
+		await Online.pull_stash(Profile.data)
+	elif answer.status == 402:
+		_say("Not enough gold: it costs %d." % offer.price)
+	elif answer.error_code() == "no_room":
+		_say("The stash is full.")
+	else:
+		_say("The quartermaster could not sell that.")
+	refresh()
+
+
+## Sells through the server, which pays the gold. A refusal puts the item back where it was.
+func _sell_on_server(item: ItemInstance) -> void:
+	var answer: GameApi.Response = await Online.sell(item)
+	if answer.is_ok():
+		_say("Sold for %d gold." % int(answer.body.get("price", 0)))
+	else:
+		_say("The quartermaster will not buy that.")
+	await Online.pull_stash(Profile.data)
+	refresh()
 
 
 ## Describes the item in hand, or whatever the pointer is over: in a grid, or on
@@ -147,23 +261,34 @@ func _update_tooltip() -> void:
 	if _tooltip == null:
 		return
 	var pointer: Vector2 = get_local_mouse_position()
-	if _cursor.is_holding():
-		_tooltip.show_item(_cursor.get_item(), Rect2(pointer, Vector2.ONE * 8.0))
-		return
+	var held: ItemInstance = _cursor.get_item()
 	var views: Array[GridView] = [_stash_view, _bag_view, _safe_view]
 	var grids: Array[InventoryGrid] = [Profile.data.stash, _entry.bag, _entry.safe_box]
 	for index in views.size():
 		var cell: Vector2i = views[index].get_hovered_cell()
 		var placement: InventoryGrid.Placement = grids[index].placement_at(cell)
-		if placement != null:
-			var cells: Rect2 = Rect2(
-				Vector2(placement.origin * GridView.CELL_SIZE),
-				Vector2(placement.footprint() * GridView.CELL_SIZE)
-			)
-			_tooltip.show_item(
-				placement.item, Rect2(views[index].position + cells.position, cells.size)
-			)
-			return
+		if placement == null:
+			continue
+		# Something held over an item for the same part of the body: that item, and beside it
+		# what changes if the held one takes its place.
+		if held != null and not ItemComparison.comparable(placement.item, held):
+			break
+		var cells: Rect2 = Rect2(
+			Vector2(placement.origin * GridView.CELL_SIZE),
+			Vector2(placement.footprint() * GridView.CELL_SIZE)
+		)
+		_tooltip.show_item(
+			placement.item, Rect2(views[index].position + cells.position, cells.size)
+		)
+		if held != null:
+			_tooltip.show_comparison(placement.item, held, "Taking the held instead:", held)
+		else:
+			_tooltip.clear_comparison()
+		return
+	if held != null:
+		_tooltip.show_item(held, Rect2(pointer, Vector2.ONE * 8.0))
+		_tooltip.clear_comparison()
+		return
 	var offer: StoreOffer = _store.hovered_offer()
 	if offer != null and offer.definition != null:
 		if not _offer_samples.has(offer):
@@ -281,6 +406,8 @@ func throw_away() -> bool:
 		_cursor.take_out_of_hand()
 	else:
 		grid.take(index)
+	if Online.is_online() and not item.issued:
+		Online.discard(item)
 	AudioService.play(&"ui_back")
 	_say("Thrown away: the %s." % item.get_display_name().to_lower())
 	Profile.save_profile()
@@ -465,10 +592,39 @@ func _is_right_click(event: InputEvent) -> bool:
 func descend() -> void:
 	_return_held()
 	Profile.save_profile()
+	if Online.is_online():
+		_descend_on_server()
+		return
 
 	RunState.start_run(DeterministicRng.seed_from_text(""), _entry)
 	descended.emit(_entry)
 	SceneRouter.goto(SceneRouter.DUNGEON)
+
+
+## Starts the run on the server, carrying what was packed out of its stash, and builds the
+## floors from the layout seed it issues. The stash's new arrangement is sent once the packed
+## gear has left it, so nothing it held is in the way.
+func _descend_on_server() -> void:
+	var carry: Array[ItemInstance] = []
+	carry.append_array(_items_of(_entry.bag))
+	carry.append_array(_items_of(_entry.safe_box))
+	var seed_value: int = await Online.start_run(carry)
+	if seed_value < 0:
+		_say("The vault refused the run.")
+		return
+	await Online.set_safe_box(_items_of(_entry.safe_box))
+	await Online.push_stash(Profile.data.stash)
+	RunState.start_run(seed_value, _entry)
+	descended.emit(_entry)
+	SceneRouter.goto(SceneRouter.DUNGEON)
+
+
+static func _items_of(grid: InventoryGrid) -> Array[ItemInstance]:
+	var items: Array[ItemInstance] = []
+	for placement in grid.get_placements():
+		if placement.item != null:
+			items.append(placement.item)
+	return items
 
 
 ## Moves an item between containers, or within one.
@@ -498,6 +654,8 @@ func leave_to_menu() -> bool:
 		_message.ink = COLOUR_WARNING
 		return false
 	Profile.save_profile()
+	if Online.is_online():
+		Online.push_stash(Profile.data.stash)
 	SceneRouter.goto_main_menu()
 	return true
 

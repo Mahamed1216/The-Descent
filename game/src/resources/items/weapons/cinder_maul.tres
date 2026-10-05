@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=6 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 4 weapon with its own abilities, drawn as iron_hammer until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/hammer_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/hammer_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_ignite"]
+script = ExtResource("2_ability")
+id = &"ignite"
+display_name = "Ignite"
+trigger = 1
+effect = 2
+amount = 8.0
+duration = 0.0
+chance = 1.0
+cooldown = 2.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"cinder_maul"
+display_name = "Cinder Maul"
+description = "Forged in a drake's nest. The head still glows when it strikes."
+slot = 0
+family = &"hammer"
+tier = 4
+grid_size = Vector2i(2, 3)
+weight = 5.4
+condition_range = Vector2(0.55, 1)
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.34
+attack_move_multiplier = 0.22
+block_move_multiplier = 0.45
+damage_scale_range = Vector2(1.15, 1.5)
+guard_break_range = Vector2(1.2, 1.5)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_ignite")])
+tags = Array[StringName]([&"ember"])
+look = &"iron_hammer"
+look_tint = Color(1.0, 0.5, 0.3, 1)

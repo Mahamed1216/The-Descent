@@ -38,6 +38,15 @@ var moving_darkness_sight: float = 1.0
 ## The strongest darkness sight any earned rung grants once still and adjusted.
 var still_darkness_sight: float = 1.0
 
+## How many worn pieces carry each tag, keyed by tag; see [Resonance].
+var tag_counts: Dictionary = {}
+
+## The resonances the worn pieces have woken.
+var resonances: Array[Resonance] = []
+
+## Every ability in force: each worn item's own, and each woken resonance's.
+var abilities: Array[ItemAbility] = []
+
 
 ## The resistance profile armour produces. Feeds [Combatant] directly.
 func to_resistances() -> Resistances:

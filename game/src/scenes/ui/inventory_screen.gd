@@ -445,13 +445,9 @@ func _update_tooltip() -> void:
 		return
 	var sets: Array[ArmourSet] = _equipment.armour_sets
 
-	if _cursor.is_holding():
-		var pointer: Vector2 = _root.get_local_mouse_position()
-		_tooltip.show_item(_cursor.get_item(), Rect2(pointer, Vector2.ONE * 8.0), sets)
-		return
-
+	var held: ItemInstance = _cursor.get_item()
 	var placement: InventoryGrid.Placement = _hovered_placement()
-	if placement != null:
+	if placement != null and (held == null or ItemComparison.comparable(placement.item, held)):
 		var cells: Rect2 = Rect2(
 			Vector2(placement.origin * GridView.CELL_SIZE),
 			Vector2(placement.footprint() * GridView.CELL_SIZE)
@@ -459,13 +455,38 @@ func _update_tooltip() -> void:
 		_tooltip.show_item(
 			placement.item, Rect2(_grid_view.position + cells.position, cells.size), sets
 		)
+		var worn_there: ItemInstance = _worn_for(placement.item)
+		if held != null:
+			# Held over another for the same place: what changes if the held one is chosen.
+			_tooltip.show_comparison(placement.item, held, "Taking the held instead:", held)
+		elif worn_there != null:
+			# Against what is worn in its place: what changes if this is put on.
+			_tooltip.show_comparison(
+				worn_there, placement.item, "Wearing it instead of:", worn_there
+			)
+		else:
+			_tooltip.clear_comparison()
 		return
 
 	var slot: int = _doll.get_hovered_slot()
 	var worn: ItemInstance = null if slot < 0 else _equipment.get_loadout().get_item(slot)
-	if worn != null:
+	if worn != null and (held == null or ItemComparison.comparable(worn, held)):
 		var box: Rect2 = _doll.slot_rect(slot)
 		_tooltip.show_item(worn, Rect2(_doll.position + box.position, box.size), sets)
+		if held != null:
+			_tooltip.show_comparison(worn, held, "Wearing the held instead:", held)
+		else:
+			_tooltip.clear_comparison()
+		return
+
+	if held != null:
+		var pointer: Vector2 = _root.get_local_mouse_position()
+		_tooltip.show_item(held, Rect2(pointer, Vector2.ONE * 8.0), sets)
+		var worn_for_held: ItemInstance = _worn_for(held)
+		if worn_for_held != null:
+			_tooltip.show_comparison(worn_for_held, held, "Wearing it instead of:", worn_for_held)
+		else:
+			_tooltip.clear_comparison()
 		return
 
 	var index: int = _belt.get_hovered_slot()
@@ -476,6 +497,14 @@ func _update_tooltip() -> void:
 		return
 
 	_tooltip.clear()
+
+
+## What is worn where [param item] would go, if anything else is; for comparing against.
+func _worn_for(item: ItemInstance) -> ItemInstance:
+	if item == null or item.definition == null or not item.definition.is_wearable():
+		return null
+	var worn: ItemInstance = _equipment.get_loadout().get_item(item.definition.slot)
+	return worn if worn != item else null
 
 
 ## One item of kind [param kind], to describe a belt slot by, or nothing.

@@ -127,6 +127,12 @@ var shield: ShieldItem = null
 ## [AttackDefinition] and take exactly the same amount off.
 var weapon_damage_scale: float = 1.0
 
+## What the gear's abilities do to a blow, a step and a sound right now, driven by
+## [ItemAbilities]: above one for harder, faster, louder. See [ItemAbility].
+var ability_damage_scale: float = 1.0
+var ability_move_scale: float = 1.0
+var ability_noise_scale: float = 1.0
+
 ## How hard the held weapon is to guard against, driven by [Equipment].
 var weapon_guard_break_scale: float = 1.0
 
@@ -627,7 +633,7 @@ func _process_swing(steering: Vector2, delta: float) -> void:
 		false,
 		carried_load_ratio,
 		delta,
-		equipment_move_multiplier * snare.speed_multiplier()
+		equipment_move_multiplier * snare.speed_multiplier() * ability_move_scale
 	)
 
 	if _swing.phase_at(_swing_elapsed) == AttackDefinition.Phase.DONE:
@@ -657,7 +663,7 @@ func _land_swing() -> void:
 	# The attack decides what kind of blow this is; the item in hand decides how
 	# good a one. Applied here rather than baked into the definition, because the
 	# same sword_light is swung by every iron sword ever rolled.
-	packet.amount *= maxf(0.0, weapon_damage_scale)
+	packet.amount *= maxf(0.0, weapon_damage_scale) * maxf(0.0, ability_damage_scale)
 	packet.guard_break = maxf(0.0, weapon_guard_break_scale)
 	if _swing_guarded and shield != null:
 		# Struck from behind a raised shield: a share of the blow, and of its weight.
@@ -739,7 +745,7 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 		sprinting,
 		carried_load_ratio,
 		delta,
-		equipment_move_multiplier * snare.speed_multiplier()
+		equipment_move_multiplier * snare.speed_multiplier() * ability_move_scale
 	)
 
 	if guarding:
@@ -889,7 +895,7 @@ func _emit_footsteps(delta: float) -> void:
 
 ## Announces a noise scaled by whatever is worn.
 func _announce(loudness: float, kind: StringName) -> void:
-	var scaled: float = loudness * noise_multiplier
+	var scaled: float = loudness * noise_multiplier * maxf(0.0, ability_noise_scale)
 	if scaled <= 0.0:
 		return
 	NoiseBus.announce(self, global_position, scaled, kind)

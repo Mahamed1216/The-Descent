@@ -25,3 +25,4 @@ protection_scale_range = Vector2(0.85, 1.2)
 noise_multiplier = 1.08
 move_multiplier = 0.985
 stamina_multiplier = 1.03
+tags = Array[StringName]([&"ember"])

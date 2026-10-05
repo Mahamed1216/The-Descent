@@ -17,6 +17,10 @@ const LABEL_COLOUR: Color = Color(0.93, 0.78, 0.38, 1.0)
 ## How much is in it.
 var amount: int = 0
 
+## Which of the floor's declared sources this pile is, when the server decides how much it
+## holds; -1 offline. Online its amount is unknown until taken, and the label says so.
+var server_index: int = -1
+
 var _taken: bool = false
 
 @onready var _visual: Node2D = $Visual
@@ -39,12 +43,16 @@ func can_interact(actor: Node) -> bool:
 
 
 func get_prompt(_actor: Node) -> String:
+	if server_index >= 0:
+		return "Take the gold"
 	return "Take %d gold" % amount
 
 
 ## What is written over it.
 func get_label() -> String:
-	return "" if _taken else "Gold (%d)" % amount
+	if _taken:
+		return ""
+	return "Gold" if server_index >= 0 else "Gold (%d)" % amount
 
 
 func get_label_colour() -> Color:
@@ -61,6 +69,12 @@ func _on_interact(actor: Node) -> void:
 	if RunState.carried == null:
 		return
 	_taken = true
+	if server_index >= 0 and Online.is_online():
+		var answer: Dictionary = await Online.claim(server_index)
+		if not bool(answer.get("ok", false)):
+			_taken = false
+			return
+		amount = int(answer.get("gold", 0))
 	RunState.carried.gold += amount
 	if actor != null and actor.has_method("tell"):
 		actor.call("tell", "Took %d gold." % amount)

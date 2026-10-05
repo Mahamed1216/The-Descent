@@ -1362,6 +1362,37 @@ A looping track needs its loop set in its `.import` file: `loop=true` for an OGG
 hold a real value. No private key, deployer key, treasury key or seed phrase
 belongs in this repository, in the Godot client, or in a prompt.
 
+### Playing online against a local server
+
+With no server address the game plays offline, as every test does. To play against the
+authoritative server instead (decision 0036):
+
+```powershell
+cd services\game-api
+docker compose up -d --wait
+$env:DESCENT_ENV="local"; $env:DATABASE_URL="postgres://descent:descent_local_only@127.0.0.1:55432/descent"
+$env:REDIS_URL="redis://127.0.0.1:56379"; $env:API_HOST="127.0.0.1"
+npx tsx src/index.ts
+```
+
+Then launch the game with `DESCENT_API_URL=http://127.0.0.1:8080`. It signs in as a new device
+and logs the account id. A run needs the entry holding (decision 0014), so record one for that
+account, which works only against a local server:
+
+```powershell
+npm run dev:grant -- <account id>
+```
+
+`tools/online_smoke.tscn` plays a run through the game's own code against the server, end to
+end: run it with `-- --phase=register`, grant the printed account, then `-- --phase=run`.
+It ends by reading the contract board and collecting whatever the run finished.
+
+**Contracts (decisions 0037, 0038).** The board's pool is `services/game-api/content/contracts.json`,
+checked against the game's content when the service starts. Hard contracts pay coin within two
+daily caps: `CONTRACT_TOKEN_CAP_PER_ACCOUNT` (the owner's 9,999 unless overridden) and
+`CONTRACT_TOKEN_CAP_TOTAL`, which has no default. The owner left contracts unfunded, so with no
+total no contract pays coin, locally included; set a total to play hard contracts end to end.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

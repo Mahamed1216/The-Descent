@@ -45,6 +45,8 @@ export interface ItemDefinition {
    * never rolls a rarity or an affix: it is always common and always plain.
    */
   readonly wearable: boolean;
+  /** One of a kind: always whole, at its best, never with an affix. Decision 0032. */
+  readonly unique: boolean;
   /** What a trophy sells for, in gold. */
   readonly value?: number;
   /** Present on lights and organs; the price of the action they allow. */
@@ -100,6 +102,19 @@ export interface LootTable {
   readonly rollsMax: number;
   readonly rollsPerDepth: number;
   readonly affixPool: readonly string[];
+  /** How likely a source drawing on it is to hold gold, and how much at the first floor. */
+  readonly goldChance: number;
+  readonly goldRange: readonly [number, number];
+  /** How much more gold each floor deeper holds, as a share. */
+  readonly goldPerDepth: number;
+}
+
+/** A creature a biome's floors are peopled with. */
+export interface BiomeCreature {
+  readonly id: string;
+  readonly lootTable: string;
+  readonly weight: number;
+  readonly packSize: number;
 }
 
 export interface Biome {
@@ -107,6 +122,26 @@ export interface Biome {
   readonly containerCount: number;
   readonly enemyCount: number;
   readonly lockedDoorCount: number;
+  /** The first floor this biome is found on; it holds every floor below until the next. */
+  readonly firstFloor: number;
+  readonly creatures: readonly BiomeCreature[];
+  /**
+   * The most of each kind of container, by loot table, one of this biome's floors holds, and
+   * the most of all of them together; the most bodies and gold piles. Found by generating
+   * many floors, with headroom. A floor said to hold more is refused. Decision 0036.
+   */
+  readonly containerCaps: ReadonlyMap<string, number>;
+  readonly containerTotalCap: number;
+  readonly bodyCap: number;
+  readonly goldPileCap: number;
+  readonly goldPileRange: readonly [number, number];
+  readonly goldPilePerDepth: number;
+}
+
+/** Something the quartermaster sells, and its price in gold. */
+export interface StoreOffer {
+  readonly definition: string;
+  readonly price: number;
 }
 
 export interface Catalogue {
@@ -115,6 +150,20 @@ export interface Catalogue {
   readonly bands: readonly RarityBand[];
   readonly loot: ReadonlyMap<string, LootTable>;
   readonly biomes: ReadonlyMap<string, Biome>;
+  readonly store: readonly StoreOffer[];
+}
+
+/**
+ * The biome floor `depth` belongs to: the one starting deepest at or above it. The ladder the
+ * game descends, read from each biome's first floor.
+ */
+export function biomeForDepth(catalogue: Catalogue, depth: number): [string, Biome] | null {
+  let best: [string, Biome] | null = null;
+  for (const [name, biome] of catalogue.biomes) {
+    if (biome.firstFloor > depth) continue;
+    if (best === null || biome.firstFloor > best[1].firstFloor) best = [name, biome];
+  }
+  return best;
 }
 
 type Json = Record<string, unknown>;
@@ -159,6 +208,11 @@ function requireObject(document: Json, key: string, name: string): Json {
   return value as Json;
 }
 
+function pair(value: unknown, fallback: [number, number]): [number, number] {
+  if (!Array.isArray(value) || value.length < 2) return fallback;
+  return [Number(value[0]), Number(value[1])];
+}
+
 function toItem(row: Json): ItemDefinition {
   const grid = row['grid_size'] as [number, number];
   const condition = row['condition_range'] as [number, number];
@@ -176,6 +230,7 @@ function toItem(row: Json): ItemDefinition {
     // Absent from files written before never-worn items existed, when everything
     // was worn.
     wearable: row['wearable'] !== false,
+    unique: row['unique'] === true,
     ...(row['value'] !== undefined ? { value: Number(row['value']) } : {}),
     ...(row['upgrade_cost'] !== undefined ? { upgradeCost: Number(row['upgrade_cost']) } : {}),
     ...(row['upgrades_to'] !== undefined ? { upgradesTo: String(row['upgrades_to']) } : {}),
@@ -211,6 +266,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const rarityDoc = await readSchema('rarity.json');
   const lootDoc = await readSchema('loot.json');
   const floorsDoc = await readSchema('floors.json');
+  const storeDoc = await readSchema('store.json');
 
   const items = new Map<string, ItemDefinition>();
   for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
@@ -274,20 +330,55 @@ export async function loadCatalogue(): Promise<Catalogue> {
       rollsMax: Number(table['rolls_max']),
       rollsPerDepth: Number(table['rolls_per_depth']),
       affixPool: (table['affix_pool'] as string[]) ?? [],
+      goldChance: Number(table['gold_chance'] ?? 0),
+      goldRange: pair(table['gold_range'], [0, 0]),
+      goldPerDepth: Number(table['gold_per_depth'] ?? 0),
     });
   }
 
   const biomes = new Map<string, Biome>();
   for (const [name, raw] of Object.entries(requireObject(floorsDoc, 'biomes', 'floors.json'))) {
     const biome = raw as Json;
+    const creatures: BiomeCreature[] = ((biome['creatures'] as Json[]) ?? []).map((row) => ({
+      id: String(row['id']),
+      lootTable: String(row['loot_table']),
+      weight: Number(row['weight']),
+      packSize: Math.max(1, Number(row['pack_size'] ?? 1)),
+    }));
+    for (const creature of creatures) {
+      if (!loot.has(creature.lootTable)) {
+        throw new Error(`biome ${name} names unknown loot table ${creature.lootTable}`);
+      }
+    }
+    const caps = new Map<string, number>();
+    for (const [table, cap] of Object.entries((biome['container_caps'] as Json) ?? {})) {
+      if (!loot.has(table)) throw new Error(`biome ${name} caps unknown loot table ${table}`);
+      caps.set(table, Number(cap));
+    }
     biomes.set(name, {
       roomCount: Number(biome['room_count']),
       containerCount: Number(biome['container_count']),
       enemyCount: Number(biome['enemy_count']),
       lockedDoorCount: Number(biome['locked_door_count']),
+      firstFloor: Number(biome['first_floor'] ?? 1),
+      creatures,
+      containerCaps: caps,
+      containerTotalCap: Number(biome['container_total_cap'] ?? 0),
+      bodyCap: Number(biome['body_cap'] ?? 0),
+      goldPileCap: Number(biome['gold_pile_cap'] ?? 0),
+      goldPileRange: pair(biome['gold_pile_range'], [1, 1]),
+      goldPilePerDepth: Number(biome['gold_pile_per_depth'] ?? 0),
     });
   }
   if (biomes.size === 0) throw new Error('floors.json has no biomes');
 
-  return { items, affixes, bands, loot, biomes };
+  const store: StoreOffer[] = [];
+  for (const row of requireArray(storeDoc, 'offers', 'store.json')) {
+    const offer = row as Json;
+    const definition = String(offer['definition']);
+    if (!items.has(definition)) throw new Error(`the store sells unknown item ${definition}`);
+    store.push({ definition, price: Number(offer['price']) });
+  }
+
+  return { items, affixes, bands, loot, biomes, store };
 }

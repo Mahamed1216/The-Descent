@@ -25,3 +25,4 @@ protection_scale_range = Vector2(0.8, 1.2)
 noise_multiplier = 1.0
 move_multiplier = 1.0
 stamina_multiplier = 1.03
+tags = Array[StringName]([&"venom"])

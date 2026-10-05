@@ -21,6 +21,7 @@
 
 import type {
   AffixDefinition,
+  Biome,
   Catalogue,
   ItemDefinition,
   RarityBand,
@@ -33,6 +34,8 @@ export const AFFIX_TRAIT = 2;
 
 /** Matching `ItemRarity.Tier.COMMON` in the game. */
 export const RARITY_COMMON = 1;
+/** The Named Unique rung of the rarity ladder: one of a kind. */
+export const RARITY_NAMED_UNIQUE = 9;
 
 export interface RolledItem {
   readonly definition: string;
@@ -232,6 +235,19 @@ export function rollItem(
     };
   }
 
+  // One of a kind: whole, at its best and as it was made, whatever the roll. The game's
+  // ItemFactory does the same; decision 0032.
+  if (definition.unique) {
+    return {
+      definition: definitionId,
+      rarity: RARITY_NAMED_UNIQUE,
+      quality: 1,
+      condition: 1,
+      affixes: [],
+      charges: definition.charges ?? -1,
+    };
+  }
+
   const rarity = rollRarity(catalogue, depth, rng.derive('rarity'));
   const band = bandFor(catalogue, rarity);
 
@@ -317,4 +333,26 @@ export function rollLoot(
   }
 
   return rolled;
+}
+
+/**
+ * The gold a loot source holds, by its table's chance and range, more on deeper floors. The
+ * game's `LootTable.roll_gold`, rule for rule.
+ */
+export function rollGold(catalogue: Catalogue, tableName: string, depth: number, rng: Rng): number {
+  const table = catalogue.loot.get(tableName);
+  if (table === undefined || table.goldChance <= 0 || table.goldRange[1] <= 0) return 0;
+  if (!rng.derive('chance').chance(table.goldChance)) return 0;
+  const low = Math.max(0, Math.min(table.goldRange[0], table.goldRange[1]));
+  const high = Math.max(table.goldRange[0], table.goldRange[1]);
+  const base = rng.derive('amount').int(low, high);
+  return Math.max(1, Math.round(base * (1 + table.goldPerDepth * Math.max(0, depth - 1))));
+}
+
+/** The gold one loose pile holds on floor `depth`. The game's `_gold_amount`, rule for rule. */
+export function rollGoldPile(biome: Biome, depth: number, rng: Rng): number {
+  const low = Math.max(1, Math.min(biome.goldPileRange[0], biome.goldPileRange[1]));
+  const high = Math.max(low, Math.max(biome.goldPileRange[0], biome.goldPileRange[1]));
+  const base = rng.int(low, high);
+  return Math.max(1, Math.round(base * (1 + biome.goldPilePerDepth * Math.max(0, depth - 1))));
 }

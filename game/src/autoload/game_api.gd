@@ -84,6 +84,24 @@ func is_signed_in() -> bool:
 	return enabled and not _access_token.is_empty()
 
 
+## Waits for [param http] to answer, for at most [constant TIMEOUT_SECONDS] of real time.
+## The request's [signal HTTPRequest.request_completed] arguments, or a timeout in their shape.
+func _wait_for(http: HTTPRequest) -> Array:
+	var outcome: Array = []
+	http.request_completed.connect(
+		func(result: int, code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+			outcome.assign([result, code, headers, body]),
+		CONNECT_ONE_SHOT
+	)
+	var started: int = Time.get_ticks_msec()
+	while outcome.is_empty():
+		if Time.get_ticks_msec() - started > int(TIMEOUT_SECONDS * 1000.0):
+			http.cancel_request()
+			return [HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray()]
+		await get_tree().process_frame
+	return outcome
+
+
 ## Sends one request and waits for the answer.
 ##
 ## [param idempotency_key] is set on anything that moves currency or items: only
@@ -98,8 +116,9 @@ func request(
 	if not enabled:
 		return answer
 
+	# No timeout on the node itself: its timer counts game time, so one long frame while a
+	# floor loads would read as a dead network. The wait below counts the clock instead.
 	var http: HTTPRequest = HTTPRequest.new()
-	http.timeout = TIMEOUT_SECONDS
 	add_child(http)
 
 	var headers: PackedStringArray = PackedStringArray(["Content-Type: application/json"])
@@ -118,7 +137,7 @@ func request(
 		unreachable.emit("could not send the request")
 		return answer
 
-	var outcome: Array = await http.request_completed
+	var outcome: Array = await _wait_for(http)
 	http.queue_free()
 
 	# [result, response_code, headers, body]
@@ -164,6 +183,22 @@ func put(path: String, payload: Dictionary = {}) -> Response:
 ## these from [method Object.get_instance_id], which Godot recycles, so a brand
 ## new item could inherit a freed one's id and have a legitimate purchase
 ## refused as already applied.
+##
+## Shaped as a version 4 UUID, which is what the server's routes accept. It was plain hex
+## once, which every spending route refuses as malformed: nobody noticed while the game only
+## ever played offline.
 static func new_key() -> String:
 	var bytes: PackedByteArray = Crypto.new().generate_random_bytes(16)
-	return bytes.hex_encode()
+	bytes[6] = (bytes[6] & 0x0f) | 0x40
+	bytes[8] = (bytes[8] & 0x3f) | 0x80
+	var hex: String = bytes.hex_encode()
+	return (
+		"%s-%s-%s-%s-%s"
+		% [
+			hex.substr(0, 8),
+			hex.substr(8, 4),
+			hex.substr(12, 4),
+			hex.substr(16, 4),
+			hex.substr(20, 12)
+		]
+	)

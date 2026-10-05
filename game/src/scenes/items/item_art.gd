@@ -25,23 +25,25 @@ static var _atlas: Texture2D = null
 static func draw(
 	canvas: CanvasItem, id: StringName, rect: Rect2, tint: Color = Color.WHITE
 ) -> bool:
-	var region: Rect2i = ItemPainter.region_of(id)
+	var region: Rect2i = ItemPainter.region_of(ItemLooks.resolve(id))
 	if not region.has_area():
 		return false
-	canvas.draw_texture_rect_region(texture(), rect, Rect2(region), tint)
+	# An item drawn as another's picture wears its own colour over it; see [ItemLooks].
+	var ink: Color = tint * ItemLooks.tint_of(id)
+	canvas.draw_texture_rect_region(texture(), rect, Rect2(region), ink)
 	# The same picture for the 3D view, which stands it up as a card.
-	CardRecord.note(canvas, texture(), rect, Rect2(region), tint)
+	CardRecord.note(canvas, texture(), rect, Rect2(region), ink)
 	return true
 
 
 ## The rect an icon of [param id] fills at its own size, placed at [param at].
 static func rect_at(id: StringName, at: Vector2) -> Rect2:
-	return Rect2(at, Vector2(ItemPainter.region_of(id).size))
+	return Rect2(at, Vector2(ItemPainter.region_of(ItemLooks.resolve(id)).size))
 
 
 ## Whether anybody has painted [param id].
 static func has_icon(id: StringName) -> bool:
-	return ItemPainter.region_of(id).has_area()
+	return ItemPainter.region_of(ItemLooks.resolve(id)).has_area()
 
 
 ## The atlas, loaded once for every item in the game.

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LootEntry" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/domain/items/loot_entry.gd" id="1_entry"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/riftwalker_boots.tres" id="2_item"]
+
+[resource]
+script = ExtResource("1_entry")
+definition = ExtResource("2_item")
+weight = 0.9
+count_min = 1
+count_max = 1
+guaranteed = false
+min_depth = 16

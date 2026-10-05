@@ -29,6 +29,34 @@
 [ext_resource type="Resource" path="res://src/resources/items/relics/pallid_seal.tres" id="23_bhasq"]
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="24_5ejfk"]
 [ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="25_npiks"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_gravediggers_spade.tres" id="900_f_gravediggers_spade"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_ossuary_shiv.tres" id="901_f_ossuary_shiv"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_candlewick_hood.tres" id="902_f_candlewick_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_rattling_charm.tres" id="903_f_rattling_charm"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_plaguebite_cleaver.tres" id="904_f_plaguebite_cleaver"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_ratcatchers_gloves.tres" id="905_f_ratcatchers_gloves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_leech_thread_vest.tres" id="906_f_leech_thread_vest"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_miasma_censer.tres" id="907_f_miasma_censer"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_sewer_runner_boots.tres" id="908_f_sewer_runner_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_royal_warhammer.tres" id="909_f_royal_warhammer"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_siegebreaker_greaves.tres" id="910_f_siegebreaker_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_bannermans_mantle.tres" id="911_f_bannermans_mantle"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_crossbowmans_bracers.tres" id="912_f_crossbowmans_bracers"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_widows_fang.tres" id="913_f_widows_fang"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_silk_wrapped_leggings.tres" id="914_f_silk_wrapped_leggings"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_emberheart_pendant.tres" id="915_f_emberheart_pendant"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_drakehide_cloak.tres" id="916_f_drakehide_cloak"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_cinder_maul.tres" id="917_f_cinder_maul"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_hexblade.tres" id="918_f_hexblade"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_riftwalker_boots.tres" id="919_f_riftwalker_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_mask_of_the_hollow.tres" id="920_f_mask_of_the_hollow"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_gloomweave_robe.tres" id="921_f_gloomweave_robe"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_seers_lantern.tres" id="922_f_seers_lantern"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_gilded_greatsword.tres" id="923_f_gilded_greatsword"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_sentinel_plate.tres" id="924_f_sentinel_plate"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_lamplighters_hood.tres" id="925_f_lamplighters_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_revenant_gauntlets.tres" id="926_f_revenant_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_signet_of_the_archive.tres" id="927_f_signet_of_the_archive"]
 
 [sub_resource type="Resource" id="Resource_74lne"]
 script = ExtResource("16_s0rph")
@@ -68,7 +96,7 @@ min_depth = 3
 
 [resource]
 script = ExtResource("25_npiks")
-entries = Array[ExtResource("16_s0rph")]([SubResource("Resource_74lne"), SubResource("Resource_0jqjv"), SubResource("Resource_y3l60"), SubResource("Resource_5grly"), SubResource("Resource_m45at"), SubResource("Resource_ibqgs"), SubResource("Resource_355su")])
+entries = Array[ExtResource("16_s0rph")]([SubResource("Resource_74lne"), SubResource("Resource_0jqjv"), SubResource("Resource_y3l60"), SubResource("Resource_5grly"), SubResource("Resource_m45at"), SubResource("Resource_ibqgs"), SubResource("Resource_355su"), ExtResource("900_f_gravediggers_spade"), ExtResource("901_f_ossuary_shiv"), ExtResource("902_f_candlewick_hood"), ExtResource("903_f_rattling_charm"), ExtResource("904_f_plaguebite_cleaver"), ExtResource("905_f_ratcatchers_gloves"), ExtResource("906_f_leech_thread_vest"), ExtResource("907_f_miasma_censer"), ExtResource("908_f_sewer_runner_boots"), ExtResource("909_f_royal_warhammer"), ExtResource("910_f_siegebreaker_greaves"), ExtResource("911_f_bannermans_mantle"), ExtResource("912_f_crossbowmans_bracers"), ExtResource("913_f_widows_fang"), ExtResource("914_f_silk_wrapped_leggings"), ExtResource("915_f_emberheart_pendant"), ExtResource("916_f_drakehide_cloak"), ExtResource("917_f_cinder_maul"), ExtResource("918_f_hexblade"), ExtResource("919_f_riftwalker_boots"), ExtResource("920_f_mask_of_the_hollow"), ExtResource("921_f_gloomweave_robe"), ExtResource("922_f_seers_lantern"), ExtResource("923_f_gilded_greatsword"), ExtResource("924_f_sentinel_plate"), ExtResource("925_f_lamplighters_hood"), ExtResource("926_f_revenant_gauntlets"), ExtResource("927_f_signet_of_the_archive")])
 nothing_weight = 1.5
 rolls_max = 2
 rolls_per_depth = 0.25

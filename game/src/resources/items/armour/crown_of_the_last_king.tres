@@ -27,3 +27,4 @@ protection_scale_range = Vector2(1, 1)
 noise_multiplier = 0.82
 move_multiplier = 1.0
 stamina_multiplier = 0.94
+tags = Array[StringName]([&"sun"])

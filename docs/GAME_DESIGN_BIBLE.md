@@ -145,7 +145,7 @@ The external project memecoin is the blockchain based game currency. Currency de
 
 ### Entry, earning, and the limit on re-rolls
 
-Players log in by connecting a wallet and must **hold at least 5,000 tokens** in it to play. The holding is a condition, never a payment: it stays in the player's wallet and is never taken. What a player spends in game comes from a separate deposit, so ordinary play never asks for a wallet signature.
+Players log in by connecting a wallet and must **hold at least 50,000 tokens** in it to play (raised from 5,000 by [decision 0038](decisions/0038-the-owners-numbers-entry-caps-and-crafting.md)). The holding is a condition, never a payment: it stays in the player's wallet and is never taken. What a player spends in game comes from a separate deposit, so ordinary play never asks for a wallet signature.
 
 **Players earn no currency from playing.** A run pays out in loot. The only currency earned from play comes from completing a contract or bounty. Everything else a player holds was bought, or earned by selling an item to another player.
 
@@ -332,7 +332,7 @@ treasury, so the loop closes. The books are audited on every metrics scrape,
 which is new — the integrity check written in Phase 8 had never actually run
 outside its own test.
 
-**The entry requirement**: connect a wallet, hold 5,000. Checked when a run
+**The entry requirement**: connect a wallet, hold 50,000 (decision 0038). Checked when a run
 starts, against a holdings table that Phase 10's indexer will fill from the
 chain.
 
@@ -344,13 +344,13 @@ re-roll, read somebody else's stash. Every one is refused.
 
 ### Known gaps, and they are the interesting ones
 
-**There is no way to earn the token.** The extraction reward was removed because
-a hard-capped supply cannot fund a faucet, and the things meant to replace it —
-contracts, bounties and the marketplace — do not exist. A new player today has
-loot, gold and no coin. Gold buys supplies from the quartermaster, but repair,
-insurance, torch upgrades and surgery are priced in coin and are still unreachable.
-Whether any of them should take gold instead is the owner's call (decision 0019).
-**This is still the biggest gap between the current build and a playable economy.**
+**The token is earned only through hard contracts, and their numbers are not set.**
+Decision 0037 built the contract board: routine contracts pay gold, and hard ones
+pay a little coin from the treasury, within daily caps per account and in total.
+The owner has not chosen those caps, so local play runs on a labelled placeholder,
+and a testnet server pays no coin from contracts until they are configured. The
+rewards are placeholders until the simulation (E5). The marketplace, the other way
+coin moves, does not exist yet.
 
 **Re-rolling exists on the server and has no interface.** The act is written,
 priced and capped at two per item — enforced in the service *and* by a database
@@ -418,11 +418,12 @@ design, and it has been open since decision 0013 removed the extraction faucet.
 There is no faucet at all, so every sink built in Phase 9 — repair, insurance,
 light upgrade, surgery, removal, re-roll — is unreachable in normal play.
 
-The design names three replacements and none of them exist: **contracts**,
-**bounties**, and the **marketplace**. At least one has to be built for the
-economy to function, and which one comes first is a design call rather than an
-engineering one. The marketplace additionally needs economy simulation and
-owner approval before it is built.
+The design names three replacements. **Contracts** and **bounties** now exist
+(decision 0037) and are the token's only source; the **marketplace** does not yet,
+and needs economy simulation and owner approval before it is built. What remains
+for the owner here: the daily treasury payout caps (per account and in total),
+and whether token contracts should stay unfunded on mainnet until Phase 11
+(threat model T10).
 
 ### 3. Approve the economic numbers
 
@@ -433,7 +434,7 @@ and owner approval for economic parameters before mainnet. Outstanding:
   not carried over from existing balance, and flagged as a guess;
 - the **burn/treasury split** (`DEFAULT_SINK_POLICY`, currently an even half) —
   a starting point chosen for being the least opinionated, not a finding;
-- the **5,000-token entry requirement**, which is a paywall with securities,
+- the **50,000-token entry requirement** (raised from 5,000 by decision 0038), which is a paywall with securities,
   gambling and consumer-protection implications that differ by jurisdiction.
   Raised; the owner chose to proceed. It remains theirs, not engineering's.
 

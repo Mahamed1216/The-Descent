@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=4 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 6 armour with its own abilities, drawn as blacksteel_cuirass until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_stoneskin"]
+script = ExtResource("2_ability")
+id = &"stoneskin"
+display_name = "Stoneskin"
+trigger = 0
+effect = 8
+amount = 0.88
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"sentinel_plate"
+display_name = "Sentinel Plate"
+description = "Carved, not forged, from the same stone as the sentinels."
+slot = 3
+family = &"blacksteel"
+tier = 6
+grid_size = Vector2i(2, 3)
+weight = 10.5
+condition_range = Vector2(0.55, 1)
+reduction_slash = 0.714
+reduction_pierce = 0.63
+reduction_blunt = 0.504
+reduction_stagger = 0.252
+protection_scale_range = Vector2(0.85, 1.2)
+noise_multiplier = 1.2
+move_multiplier = 0.98
+stamina_multiplier = 1.04
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_stoneskin")])
+tags = Array[StringName]([&"iron"])
+look = &"blacksteel_cuirass"
+look_tint = Color(0.75, 0.72, 0.65, 1)

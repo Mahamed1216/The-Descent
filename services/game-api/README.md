@@ -61,6 +61,7 @@ No dotenv: Node reads `.env` itself.
 
 ```
 migrations/   plain SQL, forward only, applied in filename order
+content/      content the service owns: contracts.json, the contract board's pool
 src/
   config.ts       environment, validated loudly at boot
   db.ts           pool, and the transaction helper every write uses
@@ -68,6 +69,9 @@ src/
   migrate.ts      the runner, with an advisory lock
   server.ts       the app, built separately so tests can hold one
   auth/           tokens, sessions, and the three device endpoints
+  economy/        the token ledger, entry, sinks, and gold
+  runs/           runs, declared floors, claims, settlement, the stash
+  contracts/      the daily and weekly board, progress, and payouts (decision 0037)
   observability.ts  /health, /ready, /metrics
 test/           integration tests against real PostgreSQL and Redis
 ```

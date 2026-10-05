@@ -140,6 +140,41 @@ a floor faster and ends with the same items a patient player would have had.
 movement, line of sight and combat, which is a phase of work rather than a
 patch. Stated here rather than left as an impression that Phase 9 is airtight.
 
+### T5a — Declaring a richer floor — **bounded, closes in Phase 11**
+
+Added with decision 0036, when the server stopped guessing what a floor held and began
+asking.
+
+**Attack.** The client builds each floor and then declares what is on it: so many of each
+container, these creatures, so many piles of gold. A modified client declares a floor of the
+richest containers and the toughest creatures, the most a floor of the biome ever holds.
+
+**Answer.** The server checks every declaration against limits exported from the game itself:
+the containers and creatures the biome has, the most of each and of all containers together a
+floor of it holds (found by generating sixty floors, with fifteen percent headroom), and the
+most bodies and gold piles. A floor over any limit is refused, and a declared floor can never be
+changed. What each source holds is still rolled only by the server, from the secret seed.
+
+**What it is worth.** A floor at the biome's ceiling rather than its average: more of the
+richer containers than a real floor of that layout had. Bounded, and the same kind of gain as
+T5, which already lets a client claim every source on a floor without walking to it.
+
+**Checked by.** `runs.test.ts` → *a declared floor* (refusing too many of a container, every
+container at its most at once, unknown containers and creatures, too many bodies or piles, and
+a floor kept once).
+
+**Closes with** T5: when the server simulates the dungeon, it knows the floor rather than being
+told it.
+
+### T5b — Banking what was used up or left behind
+
+**Attack.** Drink a draught the server minted, or drop an item on the floor, and extract: the
+server, which counts everything claimed as carried, banks it anyway.
+
+**Answer.** A used item is reported (`/runs/:id/use`), moved to `lost`, and cannot be banked (`gold.test.ts` → *does not come home once it was used up on the run*).
+Items left lying on the floor, and gold scattered but never picked up, are banked: the server
+counts a claim as carried, as it always has. Worth nothing a patient player would not have had.
+
 ### T6 — Denial of service
 
 **Attack.** Hammer claims or sinks; open enormous bodies; hold connections.
@@ -157,7 +192,7 @@ work.
 
 ### T7 — The entry gate
 
-**Attack.** Play without holding the 5,000 tokens decision 0014 requires.
+**Attack.** Play without holding the 50,000 tokens decisions 0014 and 0038 require.
 
 **Answer.** `mayPlay` is checked when a run starts, reading a holding recorded
 by the server and never reported by a client.
@@ -171,7 +206,7 @@ by the server and never reported by a client.
   is admitted. This is for development and CI. Phase 10 makes a wallet the only
   way to obtain an account at all, at which point it goes false. There is a test
   asserting the current behaviour so that the day it changes, something says so.
-- A 5,000-token holding requirement is a **paywall with legal implications**
+- A 50,000-token holding requirement is a **paywall with legal implications**
   (securities, gambling and consumer-protection regimes differ by jurisdiction).
   Raised with the owner, who chose to proceed. It remains an owner decision, not
   an engineering one.
@@ -203,6 +238,42 @@ directions and fails if they disagree.
 This was not theoretical: the relic's `protects_gear_on_death` was missed on the
 first pass, so the server had the charge count for a protection it could not
 know about. There is now a test for that field specifically.
+
+### T10 — Farming contracts — **bounded, needs the owner's call before mainnet**
+
+Added with decision 0037, when contracts became the token's only source.
+
+**Attack.** A modified client lies about its journey (T5, T5a) to finish contracts it did not
+earn: it searches a declared bone hulk's body without fighting it, or declares a floor and
+extracts at once. Hard contracts pay the token, so this turns into tokens drawn from the
+treasury.
+
+**Answer.**
+- **Proof:** progress counts only from runs the server settled as extracted. Every count is
+  read from the server's own rows, never sent by the client.
+- **One payout:** each contract pays once per account per board.
+- **Daily caps:** token payouts are held to a per-account cap and a cap for every account
+  together. Both are summed under a lock on the treasury purse, and a test races collections
+  against them.
+- **Fail closed:** with no total cap configured, no contract pays the token. The owner left
+  contracts unfunded (decision 0038), so today none does.
+
+**What it is worth.** At most the per-account cap, 9,999 tokens, per account per day. Making more accounts
+costs the entry holding (decision 0014) for each, which is the only thing that keeps the
+number of farming accounts down until Phase 11. The total cap bounds the treasury's daily loss
+whatever happens.
+
+**Checked by.** `contracts.test.ts`:
+- *does not move for a death or for walking away*;
+- *counts a run once, however often it is settled*;
+- *holds every token payout to the per-account cap*, and *to the cap for all accounts
+  together*;
+- *never passes a cap when collections race*;
+- *pays no token at all while no cap is set*.
+
+**For the owner.** Before mainnet, choose either to keep the per-account cap small against the
+entry holding, or to leave token contracts unfunded until Phase 11, when the server simulates
+the run and this closes.
 
 ## Phase 10 and beyond
 

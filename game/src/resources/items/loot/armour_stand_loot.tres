@@ -25,6 +25,26 @@
 [ext_resource type="Resource" path="res://src/resources/items/armour/knight_gauntlets.tres" id="20_sy3tw"]
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="21_4lxm0"]
 [ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="22_4p7ra"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_candlewick_hood.tres" id="900_f_candlewick_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_rattling_charm.tres" id="901_f_rattling_charm"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_sextons_buckler.tres" id="902_f_sextons_buckler"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_ratcatchers_gloves.tres" id="903_f_ratcatchers_gloves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_leech_thread_vest.tres" id="904_f_leech_thread_vest"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_sewer_runner_boots.tres" id="905_f_sewer_runner_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_siegebreaker_greaves.tres" id="906_f_siegebreaker_greaves"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_bannermans_mantle.tres" id="907_f_bannermans_mantle"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_crown_tower_shield.tres" id="908_f_crown_tower_shield"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_crossbowmans_bracers.tres" id="909_f_crossbowmans_bracers"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_silk_wrapped_leggings.tres" id="910_f_silk_wrapped_leggings"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_emberheart_pendant.tres" id="911_f_emberheart_pendant"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_drakehide_cloak.tres" id="912_f_drakehide_cloak"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_riftwalker_boots.tres" id="913_f_riftwalker_boots"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_mask_of_the_hollow.tres" id="914_f_mask_of_the_hollow"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_gloomweave_robe.tres" id="915_f_gloomweave_robe"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_sentinel_plate.tres" id="916_f_sentinel_plate"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_lamplighters_hood.tres" id="917_f_lamplighters_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_revenant_gauntlets.tres" id="918_f_revenant_gauntlets"]
+[ext_resource type="Resource" path="res://src/resources/items/loot/entries/f_signet_of_the_archive.tres" id="919_f_signet_of_the_archive"]
 
 [sub_resource type="Resource" id="Resource_uo5at"]
 script = ExtResource("8_hgrw2")
@@ -87,7 +107,7 @@ min_depth = 3
 
 [resource]
 script = ExtResource("22_4p7ra")
-entries = Array[ExtResource("8_hgrw2")]([SubResource("Resource_uo5at"), SubResource("Resource_x7tva"), SubResource("Resource_fhxs0"), SubResource("Resource_q5fns"), SubResource("Resource_0cq6f"), SubResource("Resource_bstx3"), SubResource("Resource_6mry1"), SubResource("Resource_afqth"), SubResource("Resource_7jnb8"), SubResource("Resource_ocvlv"), SubResource("Resource_1u041"), SubResource("Resource_w47ud")])
+entries = Array[ExtResource("8_hgrw2")]([SubResource("Resource_uo5at"), SubResource("Resource_x7tva"), SubResource("Resource_fhxs0"), SubResource("Resource_q5fns"), SubResource("Resource_0cq6f"), SubResource("Resource_bstx3"), SubResource("Resource_6mry1"), SubResource("Resource_afqth"), SubResource("Resource_7jnb8"), SubResource("Resource_ocvlv"), SubResource("Resource_1u041"), SubResource("Resource_w47ud"), ExtResource("900_f_candlewick_hood"), ExtResource("901_f_rattling_charm"), ExtResource("902_f_sextons_buckler"), ExtResource("903_f_ratcatchers_gloves"), ExtResource("904_f_leech_thread_vest"), ExtResource("905_f_sewer_runner_boots"), ExtResource("906_f_siegebreaker_greaves"), ExtResource("907_f_bannermans_mantle"), ExtResource("908_f_crown_tower_shield"), ExtResource("909_f_crossbowmans_bracers"), ExtResource("910_f_silk_wrapped_leggings"), ExtResource("911_f_emberheart_pendant"), ExtResource("912_f_drakehide_cloak"), ExtResource("913_f_riftwalker_boots"), ExtResource("914_f_mask_of_the_hollow"), ExtResource("915_f_gloomweave_robe"), ExtResource("916_f_sentinel_plate"), ExtResource("917_f_lamplighters_hood"), ExtResource("918_f_revenant_gauntlets"), ExtResource("919_f_signet_of_the_archive")])
 nothing_weight = 0.8
 rolls_per_depth = 0.2
 affix_pool = Array[ExtResource("1_gs7yb")]([ExtResource("2_y4dqx"), ExtResource("3_vpevw"), ExtResource("4_d64if"), ExtResource("5_bbdba"), ExtResource("6_vedek"), ExtResource("7_i3pae")])

@@ -21,3 +21,4 @@ protection_scale_range = Vector2(0.8, 1.2)
 noise_multiplier = 1.10
 move_multiplier = 0.99
 stamina_multiplier = 1.02
+tags = Array[StringName]([&"iron"])

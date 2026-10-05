@@ -7,13 +7,19 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { startHarness, registerDevice, truncateAll, type Harness } from './helpers.js';
+import {
+  startHarness,
+  registerDevice,
+  truncateAll,
+  typicalFloor,
+  type Harness,
+} from './helpers.js';
 import { loadCatalogue, type Biome, type Catalogue } from '../src/content/catalogue.js';
-import { lootAt, manifestSize, mintRunSeed, sourceAt } from '../src/runs/manifest.js';
+import { checkFloor, claimSource, declareFloor, FloorRefused } from '../src/runs/floors.js';
+import { manifestSize } from '../src/runs/manifest.js';
 import {
   RunConflict,
   activeRun,
-  claimLoot,
   descend,
   endRun,
   runFor,
@@ -49,8 +55,16 @@ async function player(): Promise<string> {
   return (await registerDevice(harness.app)).accountId;
 }
 
+/** A run with a typical floor declared, as the game declares one on arriving. */
 async function runFor_(accountId: string): Promise<Run> {
-  return startRun(harness.db, accountId, BIOME, biome);
+  const run = await startRun(harness.db, accountId, BIOME, biome);
+  await declareFloor(harness.db, catalogue, run, typicalFloor(catalogue, BIOME));
+  return run;
+}
+
+/** How many sources the typical floor declares. */
+function sources(): number {
+  return typicalFloor(catalogue, BIOME).length;
 }
 
 describe('starting a run', () => {
@@ -131,7 +145,7 @@ describe('claiming loot', () => {
     // the point of nothing_weight.
     let minted = 0;
     for (let index = 0; index < 20 && minted === 0; index += 1) {
-      const claim = await claimLoot(harness.db, catalogue, run, biome, index);
+      const claim = await claimSource(harness.db, catalogue, run, index);
       minted += claim.items.length;
       for (const item of claim.items) {
         expect(catalogue.items.has(item.definition)).toBe(true);
@@ -148,14 +162,14 @@ describe('claiming loot', () => {
     const run = await runFor_(accountId);
 
     let index = 0;
-    let first = await claimLoot(harness.db, catalogue, run, biome, index);
+    let first = await claimSource(harness.db, catalogue, run, index);
     while (first.items.length === 0 && index < 20) {
       index += 1;
-      first = await claimLoot(harness.db, catalogue, run, biome, index);
+      first = await claimSource(harness.db, catalogue, run, index);
     }
     expect(first.items.length).toBeGreaterThan(0);
 
-    const again = await claimLoot(harness.db, catalogue, run, biome, index);
+    const again = await claimSource(harness.db, catalogue, run, index);
     expect(again.wasDuplicate).toBe(true);
     expect(again.items.map((item) => item.id)).toEqual(first.items.map((item) => item.id));
     expect(await runItems(harness.db, run.id)).toHaveLength(first.items.length);
@@ -167,10 +181,10 @@ describe('claiming loot', () => {
     const accountId = await player();
     const run = await runFor_(accountId);
 
-    await expect(claimLoot(harness.db, catalogue, run, biome, run.manifestSize)).rejects.toThrow(
-      /past this run/,
+    await expect(claimSource(harness.db, catalogue, run, sources())).rejects.toThrow(
+      /no_such_source/,
     );
-    await expect(claimLoot(harness.db, catalogue, run, biome, 10_000)).rejects.toThrow();
+    await expect(claimSource(harness.db, catalogue, run, 10_000)).rejects.toThrow();
   });
 
   it('refuses a claim against a run that has ended', async () => {
@@ -178,63 +192,102 @@ describe('claiming loot', () => {
     const run = await runFor_(accountId);
     await endRun(harness.db, accountId, run.id, 'extracted');
 
-    await expect(claimLoot(harness.db, catalogue, run, biome, 0)).rejects.toThrow(/not active/);
+    await expect(claimSource(harness.db, catalogue, run, 0)).rejects.toThrow(/not active/);
   });
 
   it('cannot exceed the budget however many times it is asked', async () => {
     const accountId = await player();
     const run = await runFor_(accountId);
 
-    for (let index = 0; index < run.manifestSize; index += 1) {
-      await claimLoot(harness.db, catalogue, run, biome, index);
+    for (let index = 0; index < sources(); index += 1) {
+      await claimSource(harness.db, catalogue, run, index);
     }
     // Every source, twice over. The second pass mints nothing.
     const after = (await runItems(harness.db, run.id)).length;
-    for (let index = 0; index < run.manifestSize; index += 1) {
-      await claimLoot(harness.db, catalogue, run, biome, index);
+    for (let index = 0; index < sources(); index += 1) {
+      await claimSource(harness.db, catalogue, run, index);
     }
     expect(await runItems(harness.db, run.id)).toHaveLength(after);
   });
 });
 
-describe('the manifest, which is derived rather than stored', () => {
-  it('gives the same index the same items every time', async () => {
-    const seed = mintRunSeed();
-    const first = lootAt(catalogue, biome, seed, 3, 7);
-    const second = lootAt(catalogue, biome, seed, 3, 7);
-    expect(second).toEqual(first);
+describe('a declared floor', () => {
+  it('is kept once, whatever a second declaration says', async () => {
+    const run = await runFor_(await player());
+    const again = await declareFloor(harness.db, catalogue, run, [{ kind: 'gold' }]);
+    expect(again).toHaveLength(sources());
   });
 
-  it('gives different indices different sources', () => {
-    const seed = 123_456n;
-    const container = sourceAt(biome, seed, 0);
-    const creature = sourceAt(biome, seed, biome.containerCount);
-
-    expect(container.kind).toBe('container');
-    expect(creature.kind).toBe('creature');
+  it('refuses more of a container than a floor of the biome holds', () => {
+    const cap = biome.containerCaps.get('tomb_loot') ?? 0;
+    const tombs = Array.from({ length: cap + 1 }, () => ({
+      kind: 'container' as const,
+      table: 'tomb_loot',
+    }));
+    expect(checkFloor(biome, tombs)).toBe('too_many_of_a_container');
   });
 
-  it('decides which creature it was, rather than the client', () => {
-    // Otherwise "I killed a hulk" is a sentence a client says about every urn.
-    const tables = new Set<string>();
-    for (let index = biome.containerCount; index < manifestSize(biome); index += 1) {
-      tables.add(sourceAt(biome, 99n, index).table);
-    }
-    expect(tables.size).toBeGreaterThan(1);
+  it('refuses every container at its most at once', () => {
+    const all = [...biome.containerCaps].flatMap(([table, cap]) =>
+      Array.from({ length: cap }, () => ({ kind: 'container' as const, table })),
+    );
+    expect(checkFloor(biome, all)).toBe('too_many_containers');
   });
 
-  it('refuses an index outside the floor', () => {
-    expect(() => sourceAt(biome, 1n, -1)).toThrow(RangeError);
-    expect(() => sourceAt(biome, 1n, manifestSize(biome))).toThrow(RangeError);
+  it('refuses a container or a creature the biome has none of', () => {
+    expect(checkFloor(biome, [{ kind: 'container', table: 'drake_loot' }])).toBe(
+      'unknown_container',
+    );
+    expect(checkFloor(biome, [{ kind: 'creature', creature: 'crypt_drake' }])).toBe(
+      'unknown_creature',
+    );
   });
 
-  it('does not let one source change another', () => {
-    // The same discipline the game's named streams keep: looting one corpse
-    // must not shift what the next one holds.
-    const seed = 555n;
-    const before = lootAt(catalogue, biome, seed, 1, 4);
-    lootAt(catalogue, biome, seed, 1, 3);
-    expect(lootAt(catalogue, biome, seed, 1, 4)).toEqual(before);
+  it('refuses more bodies or gold than the biome holds', () => {
+    const creature = biome.creatures[0]!.id;
+    const bodies = Array.from({ length: biome.bodyCap + 1 }, () => ({
+      kind: 'creature' as const,
+      creature,
+    }));
+    expect(checkFloor(biome, bodies)).toBe('too_many_bodies');
+    const piles = Array.from({ length: biome.goldPileCap + 1 }, () => ({ kind: 'gold' as const }));
+    expect(checkFloor(biome, piles)).toBe('too_much_gold');
+  });
+
+  it('refuses a floor over the wire as a conflict, and keeps nothing of it', async () => {
+    const accountId = await player();
+    const run = await startRun(harness.db, accountId, BIOME, biome);
+    await expect(
+      declareFloor(harness.db, catalogue, run, [{ kind: 'creature', creature: 'crypt_drake' }]),
+    ).rejects.toThrow(FloorRefused);
+    await expect(claimSource(harness.db, catalogue, run, 0)).rejects.toThrow(/floor_not_declared/);
+  });
+
+  it('claims the second floor apart from the first', async () => {
+    // Claims used to be keyed by source alone, so the second floor's first source answered
+    // with the first floor's items as a duplicate.
+    const accountId = await player();
+    const run = await runFor_(accountId);
+    const first = await claimSource(harness.db, catalogue, run, 0);
+    const deeper = (await descend(harness.db, accountId, run.id))!;
+    await declareFloor(harness.db, catalogue, deeper, typicalFloor(catalogue, BIOME));
+    const second = await claimSource(harness.db, catalogue, deeper, 0);
+    expect(second.wasDuplicate).toBe(false);
+    // Nothing the second floor yielded is an item the first floor already made.
+    const firstIds = new Set(first.items.map((item) => item.id));
+    expect(second.items.some((item) => firstIds.has(item.id))).toBe(false);
+  });
+
+  it('puts the gold a pile yields in the purse of the run, once', async () => {
+    const accountId = await player();
+    const run = await runFor_(accountId);
+    const pile = sources() - 1;
+    const claim = await claimSource(harness.db, catalogue, run, pile);
+    expect(claim.kind).toBe('gold');
+    expect(claim.gold).toBeGreaterThan(0);
+    const again = await claimSource(harness.db, catalogue, run, pile);
+    expect(again.gold).toBe(claim.gold);
+    expect((await runFor(harness.db, accountId, run.id))?.gold).toBe(claim.gold);
   });
 });
 
@@ -245,7 +298,7 @@ describe('a run nobody finished', () => {
     const accountId = await player();
     const run = await runFor_(accountId);
     for (let index = 0; index < 12; index += 1) {
-      await claimLoot(harness.db, catalogue, run, biome, index);
+      await claimSource(harness.db, catalogue, run, index);
     }
     expect((await runItems(harness.db, run.id)).length).toBeGreaterThan(0);
 

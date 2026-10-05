@@ -1,8 +1,38 @@
 {
   "biomes": {
     "ancient_city": {
+      "body_cap": 38,
+      "container_caps": {
+        "barrel_loot": 29,
+        "crate_loot": 29,
+        "potion_shelf_loot": 41,
+        "urn_loot": 29
+      },
       "container_count": 24,
+      "container_total_cap": 114,
+      "creatures": [
+        {
+          "id": "ancient_sentinel",
+          "loot_table": "sentinel_loot",
+          "pack_size": 1,
+          "weight": 1.0
+        },
+        {
+          "id": "lamplighter",
+          "loot_table": "lamplighter_loot",
+          "pack_size": 1,
+          "weight": 2.5
+        },
+        {
+          "id": "revenant_guard",
+          "loot_table": "revenant_loot",
+          "pack_size": 1,
+          "weight": 2.5
+        }
+      ],
       "enemy_count": 32,
+      "first_floor": 19,
+      "gold_pile_cap": 18,
       "gold_pile_count": 14,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -13,8 +43,39 @@
       "room_count": 48
     },
     "black_fortress": {
+      "body_cap": 57,
+      "container_caps": {
+        "armour_stand_loot": 33,
+        "barrel_loot": 47,
+        "crate_loot": 54,
+        "urn_loot": 24,
+        "weapon_rack_loot": 90
+      },
       "container_count": 20,
+      "container_total_cap": 234,
+      "creatures": [
+        {
+          "id": "royal_footman",
+          "loot_table": "footman_loot",
+          "pack_size": 2,
+          "weight": 3.0
+        },
+        {
+          "id": "fortress_crossbowman",
+          "loot_table": "crossbowman_loot",
+          "pack_size": 1,
+          "weight": 2.0
+        },
+        {
+          "id": "blacksteel_knight",
+          "loot_table": "knight_loot",
+          "pack_size": 1,
+          "weight": 0.7
+        }
+      ],
       "enemy_count": 24,
+      "first_floor": 7,
+      "gold_pile_cap": 13,
       "gold_pile_count": 10,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -25,8 +86,39 @@
       "room_count": 48
     },
     "dragon_crypt": {
+      "body_cap": 52,
+      "container_caps": {
+        "barrel_loot": 30,
+        "bone_shelf_loot": 38,
+        "crate_loot": 30,
+        "tomb_loot": 77,
+        "urn_loot": 27
+      },
       "container_count": 22,
+      "container_total_cap": 176,
+      "creatures": [
+        {
+          "id": "crypt_drakeling",
+          "loot_table": "drakeling_loot",
+          "pack_size": 2,
+          "weight": 3.0
+        },
+        {
+          "id": "crypt_salamander",
+          "loot_table": "salamander_loot",
+          "pack_size": 1,
+          "weight": 2.0
+        },
+        {
+          "id": "crypt_drake",
+          "loot_table": "drake_loot",
+          "pack_size": 1,
+          "weight": 0.35
+        }
+      ],
       "enemy_count": 22,
+      "first_floor": 13,
+      "gold_pile_cap": 18,
       "gold_pile_count": 14,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -37,8 +129,41 @@
       "room_count": 48
     },
     "forgotten_catacombs": {
+      "body_cap": 43,
+      "container_caps": {
+        "armour_stand_loot": 34,
+        "barrel_loot": 46,
+        "bone_shelf_loot": 45,
+        "crate_loot": 46,
+        "tomb_loot": 68,
+        "urn_loot": 24,
+        "weapon_rack_loot": 51
+      },
       "container_count": 20,
+      "container_total_cap": 258,
+      "creatures": [
+        {
+          "id": "skeleton_rattler",
+          "loot_table": "rattler_loot",
+          "pack_size": 1,
+          "weight": 4.0
+        },
+        {
+          "id": "skeleton_warrior",
+          "loot_table": "warrior_loot",
+          "pack_size": 1,
+          "weight": 3.0
+        },
+        {
+          "id": "bone_hulk",
+          "loot_table": "hulk_loot",
+          "pack_size": 1,
+          "weight": 0.6
+        }
+      ],
       "enemy_count": 36,
+      "first_floor": 1,
+      "gold_pile_cap": 11,
       "gold_pile_count": 8,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -49,8 +174,38 @@
       "room_count": 48
     },
     "plague_warrens": {
+      "body_cap": 64,
+      "container_caps": {
+        "barrel_loot": 79,
+        "crate_loot": 56,
+        "potion_shelf_loot": 47,
+        "urn_loot": 24
+      },
       "container_count": 20,
+      "container_total_cap": 202,
+      "creatures": [
+        {
+          "id": "plague_rat",
+          "loot_table": "rat_loot",
+          "pack_size": 3,
+          "weight": 3.0
+        },
+        {
+          "id": "warren_thief",
+          "loot_table": "thief_loot",
+          "pack_size": 1,
+          "weight": 2.0
+        },
+        {
+          "id": "plague_carrier",
+          "loot_table": "carrier_loot",
+          "pack_size": 1,
+          "weight": 0.8
+        }
+      ],
       "enemy_count": 18,
+      "first_floor": 4,
+      "gold_pile_cap": 11,
       "gold_pile_count": 8,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -61,8 +216,37 @@
       "room_count": 48
     },
     "spider_abyss": {
+      "body_cap": 57,
+      "container_caps": {
+        "barrel_loot": 29,
+        "crate_loot": 29,
+        "urn_loot": 24
+      },
       "container_count": 20,
+      "container_total_cap": 80,
+      "creatures": [
+        {
+          "id": "cave_spider",
+          "loot_table": "cave_spider_loot",
+          "pack_size": 2,
+          "weight": 3.0
+        },
+        {
+          "id": "web_weaver",
+          "loot_table": "weaver_loot",
+          "pack_size": 1,
+          "weight": 2.0
+        },
+        {
+          "id": "abyss_lurker",
+          "loot_table": "lurker_loot",
+          "pack_size": 1,
+          "weight": 0.8
+        }
+      ],
       "enemy_count": 24,
+      "first_floor": 10,
+      "gold_pile_cap": 11,
       "gold_pile_count": 8,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [
@@ -73,8 +257,38 @@
       "room_count": 48
     },
     "the_void": {
+      "body_cap": 41,
+      "container_caps": {
+        "barrel_loot": 33,
+        "crate_loot": 33,
+        "tomb_loot": 3,
+        "urn_loot": 27
+      },
       "container_count": 22,
+      "container_total_cap": 90,
+      "creatures": [
+        {
+          "id": "void_assassin",
+          "loot_table": "assassin_loot",
+          "pack_size": 1,
+          "weight": 3.0
+        },
+        {
+          "id": "hollow_witch",
+          "loot_table": "witch_loot",
+          "pack_size": 1,
+          "weight": 2.0
+        },
+        {
+          "id": "rift_horror",
+          "loot_table": "horror_loot",
+          "pack_size": 1,
+          "weight": 0.6
+        }
+      ],
       "enemy_count": 34,
+      "first_floor": 16,
+      "gold_pile_cap": 15,
       "gold_pile_count": 12,
       "gold_pile_per_depth": 0.25,
       "gold_pile_range": [

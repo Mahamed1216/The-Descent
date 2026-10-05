@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="LightItem" load_steps=4 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 2 light with its own abilities, drawn as bone_lantern until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/light_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_fumes"]
+script = ExtResource("2_ability")
+id = &"fumes"
+display_name = "Fumes"
+trigger = 1
+effect = 3
+amount = 5.0
+duration = 0.0
+chance = 0.3
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"miasma_censer"
+display_name = "Miasma Censer"
+description = "Burns rat-tallow and worse. What it lights, it chokes."
+slot = 9
+family = &"lantern"
+tier = 2
+grid_size = Vector2i(2, 2)
+weight = 1.6
+condition_range = Vector2(0.55, 1)
+light_radius = 190.0
+light_colour = Color(0.7, 1.0, 0.55, 1)
+light_energy = 1.1
+can_be_placed = false
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_fumes")])
+tags = Array[StringName]([&"venom", &"sun"])
+look = &"bone_lantern"
+look_tint = Color(0.65, 0.95, 0.5, 1)

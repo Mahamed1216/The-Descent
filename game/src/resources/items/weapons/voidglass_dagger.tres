@@ -24,3 +24,4 @@ attack_move_multiplier = 0.45
 block_move_multiplier = 0.6
 damage_scale_range = Vector2(0.9, 1.25)
 guard_break_range = Vector2(0.9, 1.0)
+tags = Array[StringName]([&"void", &"shadow"])

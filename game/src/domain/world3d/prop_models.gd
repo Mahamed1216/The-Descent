@@ -127,6 +127,14 @@ class PropModel:
 
 ## Whether [param kind] is built as a model.
 static func has_model(kind: StringName) -> bool:
+	if not _has_own_model(kind):
+		# An item drawn as another's model; see [ItemLooks].
+		var looks_like: StringName = ItemLooks.resolve(kind)
+		return looks_like != kind and _has_own_model(looks_like)
+	return true
+
+
+static func _has_own_model(kind: StringName) -> bool:
 	return (
 		KINDS.has(kind)
 		or FurnitureModels.KINDS.has(kind)
@@ -156,6 +164,8 @@ static func all_kinds() -> Array[StringName]:
 static func model_of(kind: StringName) -> PropModel:
 	if not has_model(kind):
 		return null
+	if not _has_own_model(kind):
+		kind = ItemLooks.resolve(kind)
 	if not _built.has(kind):
 		_built[kind] = _build(kind)
 	return _built[kind]

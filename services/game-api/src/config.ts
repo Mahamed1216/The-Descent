@@ -11,6 +11,8 @@
  * `.env.example` carries the names with empty values.
  */
 
+import type { TokenCaps } from './contracts/payout.js';
+
 export type Environment = 'local' | 'test' | 'testnet';
 
 export interface Config {
@@ -25,7 +27,15 @@ export interface Config {
   /** How long a device may stay signed in without playing. */
   readonly refreshTokenDays: number;
   readonly logLevel: string;
+  /** The daily caps on tokens contracts pay from the treasury, decision 0037. */
+  readonly contractTokenCaps: TokenCaps;
 }
+
+/**
+ * The most one account may draw from contracts in a day, in whole tokens. The owner set it on
+ * 2026-10-05 (decision 0038).
+ */
+export const OWNER_PER_ACCOUNT_CAP = '9999';
 
 /** Reads a required value, or explains exactly what is missing. */
 function required(name: string): string {
@@ -59,9 +69,32 @@ function readEnvironment(): Environment {
   );
 }
 
-export function loadConfig(): Config {
+function optionalWholeTokens(name: string): string | null {
+  const raw = process.env[name]?.trim();
+  if (raw === undefined || raw === '') return null;
+  if (!/^[1-9][0-9]{0,11}$/.test(raw)) {
+    throw new Error(`${name} must be a whole number of tokens, got ${JSON.stringify(raw)}.`);
+  }
+  return raw;
+}
+
+/**
+ * The per-account cap is the owner's number unless overridden. The cap for every account
+ * together has no default: the owner has not chosen one, and chose to leave contracts unfunded
+ * for now, so until `CONTRACT_TOKEN_CAP_TOTAL` is set no contract pays the token, in any
+ * environment.
+ */
+function readTokenCaps(): TokenCaps {
   return {
-    environment: readEnvironment(),
+    perAccount: optionalWholeTokens('CONTRACT_TOKEN_CAP_PER_ACCOUNT') ?? OWNER_PER_ACCOUNT_CAP,
+    total: optionalWholeTokens('CONTRACT_TOKEN_CAP_TOTAL'),
+  };
+}
+
+export function loadConfig(): Config {
+  const environment = readEnvironment();
+  return {
+    environment,
     port: optionalNumber('API_PORT', 8080),
     host: process.env['API_HOST']?.trim() || '0.0.0.0',
     databaseUrl: required('DATABASE_URL'),
@@ -69,5 +102,6 @@ export function loadConfig(): Config {
     accessTokenSeconds: optionalNumber('ACCESS_TOKEN_SECONDS', 15 * 60),
     refreshTokenDays: optionalNumber('REFRESH_TOKEN_DAYS', 90),
     logLevel: process.env['LOG_LEVEL']?.trim() || 'info',
+    contractTokenCaps: readTokenCaps(),
   };
 }

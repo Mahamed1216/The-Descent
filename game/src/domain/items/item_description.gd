@@ -78,6 +78,7 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	for affix in item.affixes:
 		if affix != null:
 			lines.append(Line.new(affix.display_name, Tone.GOOD))
+	_describe_abilities(base, lines)
 
 	lines.append(Line.new("Weight %.1f kg" % stats.weight, Tone.STAT))
 	# Wear is a fact about things that are used. A skull and a flask do not wear.
@@ -354,3 +355,35 @@ static func _set_name(set_id: StringName, sets: Array[ArmourSet]) -> String:
 		if candidate != null and candidate.id == set_id:
 			return candidate.display_name
 	return ""
+
+
+## What it does beyond its numbers, then its natures and what each wakes worn beside others that
+## share it; see [ItemAbility] and [Resonance].
+static func _describe_abilities(base: ItemDefinition, lines: Array[Line]) -> void:
+	for ability in base.abilities:
+		if ability != null:
+			lines.append(Line.new("%s. %s" % [ability.display_name, ability.describe()], Tone.GOOD))
+	if base.tags.is_empty():
+		return
+	var names: PackedStringArray = PackedStringArray()
+	for tag in base.tags:
+		names.append(String(tag).capitalize())
+	lines.append(Line.new("Nature: %s" % ", ".join(names), Tone.KIND))
+	var book: ResonanceBook = ResonanceBook.load_default()
+	if book == null:
+		return
+	for tag in base.tags:
+		for resonance in book.for_tag(tag):
+			lines.append(
+				Line.new(
+					(
+						"%s, %d worn: %s"
+						% [
+							resonance.display_name,
+							resonance.pieces_required,
+							resonance.ability.describe()
+						]
+					),
+					Tone.FLAVOUR
+				)
+			)

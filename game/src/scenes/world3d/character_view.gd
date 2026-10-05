@@ -211,12 +211,13 @@ static func holdings_of(actor: Node, id: StringName) -> Dictionary:
 	var found: Dictionary = CharacterModels.carried_by(id).duplicate()
 	if actor == null:
 		return found
+	# Drawn as their look when they have no model of their own; see [ItemLooks].
 	var weapon: ItemDefinition = actor.get(&"weapon") as ItemDefinition
-	if weapon != null and HeldModels.builds(weapon.id):
-		found[RIGHT] = weapon.id
+	if weapon != null and HeldModels.builds(ItemLooks.resolve(weapon.id)):
+		found[RIGHT] = ItemLooks.resolve(weapon.id)
 	var shield: ItemDefinition = actor.get(&"shield") as ItemDefinition
-	if shield != null and HeldModels.builds(shield.id):
-		found[LEFT] = shield.id
+	if shield != null and HeldModels.builds(ItemLooks.resolve(shield.id)):
+		found[LEFT] = ItemLooks.resolve(shield.id)
 	var light: LightItem = actor.get(&"light_item") as LightItem
 	var carrying: bool = actor.has_method(&"is_carrying_torch") and actor.call(&"is_carrying_torch")
 	if light != null and carrying and HeldModels.builds(light.id):

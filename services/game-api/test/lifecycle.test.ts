@@ -9,6 +9,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  declareTypicalFloor,
   asDevice,
   registerDevice,
   startHarness,
@@ -43,7 +44,7 @@ async function player(): Promise<RegisteredDevice> {
   // than sliced. Distinct per account, which is what the test needs.
   const wallet = `0x${device.accountId.replace(/-/g, '').padEnd(40, '0')}`;
   await linkWallet(harness.db, device.accountId, wallet);
-  await recordHolding(harness.db, wallet, String(10_000n * ONE), 'chain');
+  await recordHolding(harness.db, wallet, String(100_000n * ONE), 'chain');
   return device;
 }
 
@@ -55,7 +56,8 @@ async function startRun(device: RegisteredDevice): Promise<{ id: string; sources
     payload: { biome: BIOME },
   });
   expect(response.statusCode).toBe(201);
-  return (response.json() as { run: { id: string; sources: number } }).run;
+  const run = (response.json() as { run: { id: string } }).run;
+  return { id: run.id, sources: await declareTypicalFloor(harness.app, device, run.id, BIOME) };
 }
 
 async function claim(
@@ -116,7 +118,7 @@ describe('starting a run', () => {
     const device = await registerDevice(harness.app);
     const wallet = `0x${device.accountId.replace(/-/g, '').padEnd(40, '0')}`;
     await linkWallet(harness.db, device.accountId, wallet);
-    await recordHolding(harness.db, wallet, String(4_999n * ONE), 'chain');
+    await recordHolding(harness.db, wallet, String(49_999n * ONE), 'chain');
 
     const response = await harness.app.inject({
       method: 'POST',

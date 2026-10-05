@@ -28,3 +28,4 @@ block_move_multiplier = 0.55
 damage_scale_range = Vector2(1, 1)
 guard_break_range = Vector2(1, 1)
 gives_light = 210.0
+tags = Array[StringName]([&"sun"])

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=4 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 3 armour with its own abilities, drawn as knight_mantle until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_rally"]
+script = ExtResource("2_ability")
+id = &"rally"
+display_name = "Rally"
+trigger = 2
+effect = 6
+amount = 1.2
+duration = 5.0
+chance = 1.0
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"bannermans_mantle"
+display_name = "Bannerman's Mantle"
+description = "Torn from a fallen standard and worn across the shoulders."
+slot = 7
+family = &"knight"
+tier = 3
+grid_size = Vector2i(2, 2)
+weight = 2.8
+condition_range = Vector2(0.55, 1)
+reduction_slash = 0.374
+reduction_pierce = 0.346
+reduction_blunt = 0.288
+reduction_stagger = 0.115
+protection_scale_range = Vector2(0.85, 1.2)
+noise_multiplier = 0.9
+move_multiplier = 1.0
+stamina_multiplier = 1.0
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_rally")])
+tags = Array[StringName]([&"iron", &"sun"])
+look = &"knight_mantle"
+look_tint = Color(0.85, 0.35, 0.3, 1)

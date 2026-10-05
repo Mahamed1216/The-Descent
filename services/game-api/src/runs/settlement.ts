@@ -26,7 +26,10 @@ import type { Catalogue } from '../content/catalogue.js';
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
 import { firstFreeCell, footprintOf, type Occupant } from './stash.js';
+import { changeGold } from '../economy/gold.js';
 import type { Run } from './store.js';
+import type { ContractBook } from '../contracts/book.js';
+import { creditRun, factsOf, type ContractAdvance } from '../contracts/progress.js';
 
 /** How a run ended, matching `RunOutcome.Kind`. */
 export type Outcome = 'extracted' | 'died' | 'abandoned';
@@ -52,6 +55,10 @@ export interface SettlementResult {
   /** Items that came home to a stash with no room for them. They stay 'run'
    *  rather than being destroyed, and the player is told. */
   readonly noRoom: readonly string[];
+  /** Gold the run carried that was banked. Nought when a death took it. */
+  readonly goldBanked: number;
+  /** Contracts on the board this extraction moved. Empty for anything but an extraction. */
+  readonly contracts: readonly ContractAdvance[];
 }
 
 interface CarriedRow {
@@ -85,13 +92,15 @@ export async function settleRun(
   catalogue: Catalogue,
   run: Run,
   outcome: Outcome,
+  contracts: ContractBook | null = null,
+  now: Date = new Date(),
 ): Promise<SettlementResult> {
   return inTransaction(db, async (tx) => {
     // Locked before anything is read. Two requests settling one run is exactly
     // the race that duplicates loot, and the run row is the thing they both
     // have to go through.
-    const { rows: locked } = await tx.query<{ state: string }>(
-      `SELECT state FROM runs WHERE id = $1 AND account_id = $2 FOR UPDATE`,
+    const { rows: locked } = await tx.query<{ state: string; gold: number }>(
+      `SELECT state, gold FROM runs WHERE id = $1 AND account_id = $2 FOR UPDATE`,
       [run.id, run.accountId],
     );
     const current = locked[0];
@@ -135,6 +144,21 @@ export async function settleRun(
     const noRoom = await bankIntoStash(tx, catalogue, run.accountId, decided.toStash);
     const banked = decided.toStash.filter((id) => !noRoom.includes(id));
 
+    // The run's purse comes home through the gate, or under a relic that saved the run, and a
+    // death takes it: no policy covers gold. Keyed by the run, so it banks once.
+    let goldBanked = 0;
+    if ((!isLoss(outcome) || decided.protectedByRelic) && current.gold > 0) {
+      await changeGold(tx, run.accountId, current.gold, 'run', `run:${run.id}`, { runId: run.id });
+      goldBanked = current.gold;
+    }
+
+    // Contracts pay for proof brought home, so only an extraction moves them, and only here,
+    // where the run's state has just changed: settling it again returns before this.
+    const advances =
+      outcome === 'extracted' && contracts !== null
+        ? await creditRun(tx, contracts, run.accountId, await factsOf(tx, run.id, banked), now)
+        : [];
+
     return {
       toStash: banked,
       lost: decided.lost,
@@ -143,6 +167,8 @@ export async function settleRun(
       chargesSpent: decided.chargesSpent,
       protectedByRelic: decided.protectedByRelic,
       noRoom,
+      goldBanked,
+      contracts: advances,
     };
   });
 }
@@ -155,6 +181,8 @@ const EMPTY: SettlementResult = {
   chargesSpent: 0,
   protectedByRelic: false,
   noRoom: [],
+  goldBanked: 0,
+  contracts: [],
 };
 
 /**

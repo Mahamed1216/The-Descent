@@ -1,7 +1,7 @@
 /**
  * Who is allowed to play.
  *
- * The owner's rule: connect a wallet, hold at least 5,000 tokens in it. The
+ * The owner's rule: connect a wallet, hold at least 50,000 tokens in it. The
  * holding is never taken and never moves - it is a condition, not a payment.
  * What a player spends in game comes from a separate deposit, so no re-roll
  * ever puts a wallet prompt in front of somebody mid-dungeon.
@@ -20,8 +20,8 @@
 import type { Database } from '../db.js';
 import { ASSET } from './ledger.js';
 
-/** Whole tokens a wallet must hold. The owner set 5,000. */
-export const ENTRY_MINIMUM_TOKENS = 5_000n;
+/** Whole tokens a wallet must hold. The owner set 5,000 (decision 0014), then raised it to 50,000 (decision 0038). */
+export const ENTRY_MINIMUM_TOKENS = 50_000n;
 
 /**
  * How old an observed holding may be and still count.

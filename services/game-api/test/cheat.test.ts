@@ -21,6 +21,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  declareTypicalFloor,
   asDevice,
   registerDevice,
   startHarness,
@@ -48,7 +49,7 @@ beforeEach(async () => {
   await harness.cache.flushdb();
 });
 
-async function player(tokens = 10_000n): Promise<RegisteredDevice> {
+async function player(tokens = 100_000n): Promise<RegisteredDevice> {
   const device = await registerDevice(harness.app);
   const wallet = `0x${device.accountId.replace(/-/g, '').padEnd(40, '0')}`;
   await linkWallet(harness.db, device.accountId, wallet);
@@ -69,7 +70,8 @@ async function openRun(device: RegisteredDevice): Promise<{ id: string; sources:
     headers: asDevice(device),
     payload: { biome: BIOME },
   });
-  return (response.json() as { run: { id: string; sources: number } }).run;
+  const run = (response.json() as { run: { id: string } }).run;
+  return { id: run.id, sources: await declareTypicalFloor(harness.app, device, run.id, BIOME) };
 }
 
 async function balance(accountId: string): Promise<bigint> {

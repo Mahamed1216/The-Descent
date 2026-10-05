@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=6 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 1 weapon with its own abilities, drawn as bone_dagger until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/dagger_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/dagger_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_marrow_tap"]
+script = ExtResource("2_ability")
+id = &"marrow_tap"
+display_name = "Marrow Tap"
+trigger = 1
+effect = 0
+amount = 2.0
+duration = 0.0
+chance = 1.0
+cooldown = 0.4
+
+[resource]
+script = ExtResource("1_item")
+id = &"ossuary_shiv"
+display_name = "Ossuary Shiv"
+description = "A sliver of thighbone, sharpened. It drinks a little of every wound."
+slot = 0
+family = &"dagger"
+tier = 1
+grid_size = Vector2i(1, 2)
+weight = 1.1
+condition_range = Vector2(0.55, 1)
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.22
+attack_move_multiplier = 0.55
+block_move_multiplier = 0.70
+damage_scale_range = Vector2(0.85, 1.2)
+guard_break_range = Vector2(0.7, 0.85)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_marrow_tap")])
+tags = Array[StringName]([&"bone", &"blood"])
+look = &"bone_dagger"
+look_tint = Color(1.0, 0.92, 0.82, 1)

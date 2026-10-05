@@ -181,6 +181,19 @@ func _compose() -> EquipmentSummary:
 	for item in get_equipped():
 		summary.stats.absorb(item.get_stats())
 		summary.equipped_weight += item.get_weight()
+		if item.definition == null:
+			continue
+		for ability in item.definition.abilities:
+			if ability != null:
+				summary.abilities.append(ability)
+		for tag in item.definition.tags:
+			summary.tag_counts[tag] = int(summary.tag_counts.get(tag, 0)) + 1
+
+	var book: ResonanceBook = ResonanceBook.load_default()
+	if book != null:
+		summary.resonances = book.woken(summary.tag_counts)
+		for resonance in summary.resonances:
+			summary.abilities.append(resonance.ability)
 
 	summary.set_counts = _count_sets()
 	for tier in _earned_tiers(summary.set_counts):

@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 
 const ARMOUR_STAND: String = "res://src/resources/items/loot/armour_stand_loot.tres"
 const TOMB: String = "res://src/resources/items/loot/tomb_loot.tres"
-const URN: String = "res://src/resources/items/loot/urn_loot.tres"
+const WARRIOR: String = "res://src/resources/items/loot/warrior_loot.tres"
 const SWORD: String = "res://src/resources/items/weapons/iron_sword.tres"
 const RARITY: String = "res://src/resources/items/catacombs_rarity_table.tres"
 
@@ -37,7 +37,7 @@ func test_a_deep_row_is_left_out_rather_than_weighted_to_nothing() -> void:
 	# and the chance of nothing is untouched.
 	var table: LootTable = load(ARMOUR_STAND)
 	assert_int(table.weighted_entries(1).size()).is_less(table.weighted_entries(3).size())
-	assert_int(table.weighted_entries(3).size()).is_equal(table.entries.size())
+	assert_int(table.weighted_entries(99).size()).is_equal(table.entries.size())
 
 
 func test_a_guaranteed_row_waits_for_its_floor_too() -> void:
@@ -68,7 +68,7 @@ func test_deeper_floors_give_more() -> void:
 func test_tables_without_floors_roll_as_they_always_did() -> void:
 	# Every row of the older tables starts on the first floor, so asking by depth changes
 	# nothing about what they give at any depth.
-	var table: LootTable = load(URN)
+	var table: LootTable = load(WARRIOR)
 	for entry in table.entries:
 		assert_int(entry.min_depth).is_equal(1)
 	assert_int(table.weighted_entries(1).size()).is_equal(table.weighted_entries(9).size())

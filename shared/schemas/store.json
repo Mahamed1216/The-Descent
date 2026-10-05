@@ -1,0 +1,17 @@
+{
+  "offers": [
+    {
+      "definition": "healing_draught",
+      "price": 30
+    },
+    {
+      "definition": "skeleton_key",
+      "price": 60
+    },
+    {
+      "definition": "climbing_rope",
+      "price": 150
+    }
+  ],
+  "schema_version": 1
+}

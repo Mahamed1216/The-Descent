@@ -24,6 +24,13 @@ const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
 const RARITY_TABLE: String = "res://src/resources/items/catacombs_rarity_table.tres"
 const LOOT_DIR: String = "res://src/resources/items/loot"
 const DUNGEON_DIR: String = "res://src/resources/dungeon"
+const STORE: String = "res://src/resources/store/quartermaster.tres"
+const URN_TABLE: String = "urn_loot"
+
+## How many floors of each biome are generated to find the most of each source a floor of it
+## can hold, and how much headroom is allowed over the most seen, for a floor nobody sampled.
+const CAP_SAMPLES: int = 60
+const CAP_HEADROOM: float = 0.15
 
 const OUTPUT_DIR: String = "res://../shared/schemas"
 
@@ -41,6 +48,7 @@ func _initialize() -> void:
 	written.append(_write(out, "rarity.json", _rarity()))
 	written.append(_write(out, "loot.json", _loot()))
 	written.append(_write(out, "floors.json", _floors()))
+	written.append(_write(out, "store.json", _store()))
 
 	for path in written:
 		print("wrote %s" % path)
@@ -78,6 +86,8 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 		# affix. The server has to mint it the same way or the two disagree about
 		# what a skull is.
 		"wearable": definition.is_wearable(),
+		# One of a kind: always whole, at its best, and never with an affix; decision 0032.
+		"unique": definition.unique,
 	}
 
 	# What the server needs beyond the base, by kind. Only the fields it
@@ -241,7 +251,7 @@ func _floors() -> Dictionary:
 		var config: FloorConfig = load("%s/%s" % [DUNGEON_DIR, file]) as FloorConfig
 		if config == null:
 			continue
-		biomes[file.get_basename()] = {
+		var row: Dictionary = {
 			"room_count": config.room_count,
 			"container_count": config.container_count,
 			"enemy_count": config.enemy_count,
@@ -249,8 +259,104 @@ func _floors() -> Dictionary:
 			"gold_pile_count": config.gold_pile_count,
 			"gold_pile_range": [config.gold_pile_range.x, config.gold_pile_range.y],
 			"gold_pile_per_depth": config.gold_pile_per_depth,
+			"first_floor": config.first_floor,
+			"creatures": _creatures(config),
 		}
+		row.merge(_caps(config))
+		biomes[file.get_basename()] = row
 	return {"biomes": biomes}
+
+
+## The creatures a biome's floors are peopled with: each one's loot, how often it is chosen,
+## and how many come together.
+static func _creatures(config: FloorConfig) -> Array:
+	var rows: Array = []
+	for index in config.creatures.size():
+		var creature: EnemyDefinition = config.creatures[index]
+		if creature == null:
+			continue
+		(
+			rows
+			. append(
+				{
+					"id": String(creature.id),
+					"loot_table": _table_name(creature.loot_table),
+					"weight":
+					(
+						config.creature_weights[index]
+						if index < config.creature_weights.size()
+						else 1.0
+					),
+					"pack_size": maxi(1, creature.pack_size),
+				}
+			)
+		)
+	return rows
+
+
+## The most of each kind of loot source a floor of [param config] holds, found by generating
+## many and keeping the largest of each, with headroom. The server refuses a floor said to hold
+## more than this, so a client cannot claim a floor of nothing but tombs; see decision 0036.
+static func _caps(config: FloorConfig) -> Dictionary:
+	var containers: Dictionary = {}
+	var spawns_most: int = 0
+	var gold_most: int = 0
+	var total_most: int = 0
+	var biggest_pack: int = 1
+	for creature in config.creatures:
+		if creature != null:
+			biggest_pack = maxi(biggest_pack, creature.pack_size)
+	for sample in CAP_SAMPLES:
+		var result: FloorGenerator.Result = FloorGenerator.generate(
+			config, DeterministicRng.new(sample + 1), maxi(1, config.first_floor), sample + 1
+		)
+		if not result.is_ok():
+			continue
+		var counts: Dictionary = {}
+		var spawns: int = 0
+		var gold: int = 0
+		for room in result.plan.rooms:
+			counts[URN_TABLE] = int(counts.get(URN_TABLE, 0)) + room.containers.size()
+			for placement in room.definition.prop_points:
+				if placement.definition != null and placement.definition.holds_loot():
+					var table: String = _table_name(placement.definition.loot_table)
+					counts[table] = int(counts.get(table, 0)) + 1
+			spawns += room.enemy_spawns.size()
+			gold += room.gold_piles.size()
+		var total: int = 0
+		for table: String in counts:
+			containers[table] = maxi(int(containers.get(table, 0)), int(counts[table]))
+			total += int(counts[table])
+		total_most = maxi(total_most, total)
+		spawns_most = maxi(spawns_most, spawns)
+		gold_most = maxi(gold_most, gold)
+	var capped: Dictionary = {}
+	for table: String in containers:
+		capped[table] = _with_headroom(int(containers[table]))
+	return {
+		"container_caps": capped,
+		"container_total_cap": _with_headroom(total_most),
+		"body_cap": _with_headroom(spawns_most * biggest_pack),
+		"gold_pile_cap": _with_headroom(gold_most),
+	}
+
+
+static func _with_headroom(most: int) -> int:
+	return most + ceili(float(most) * CAP_HEADROOM) + 1
+
+
+static func _table_name(table: LootTable) -> String:
+	return "" if table == null else table.resource_path.get_file().get_basename()
+
+
+## What the quartermaster sells, and for how much gold.
+func _store() -> Dictionary:
+	var stock: StoreStock = load(STORE)
+	var offers: Array = []
+	for offer in stock.offers:
+		if offer != null and offer.definition != null:
+			offers.append({"definition": String(offer.definition.id), "price": offer.price})
+	return {"offers": offers}
 
 
 ## Writes one file, sorted and indented, so a diff is readable and an export

@@ -43,26 +43,26 @@ async function holder(tokens: bigint, wallet = WALLET): Promise<string> {
 }
 
 describe('the minimum', () => {
-  it('is five thousand', () => {
-    expect(ENTRY_MINIMUM_TOKENS).toEqual(5_000n);
-    expect(minimumInBaseUnits(ENTRY_MINIMUM_TOKENS, 18)).toEqual(String(5_000n * ONE));
+  it('is fifty thousand', () => {
+    expect(ENTRY_MINIMUM_TOKENS).toEqual(50_000n);
+    expect(minimumInBaseUnits(ENTRY_MINIMUM_TOKENS, 18)).toEqual(String(50_000n * ONE));
   });
 
   it('lets in a wallet holding exactly the minimum', async () => {
-    const account = await holder(5_000n);
+    const account = await holder(50_000n);
     await expect(mayPlay(harness.db, account)).resolves.toMatchObject({ allowed: true });
   });
 
   it('turns away a wallet one token short', async () => {
-    const account = await holder(4_999n);
+    const account = await holder(49_999n);
     const entitlement = await mayPlay(harness.db, account);
 
     expect(entitlement.allowed).toBe(false);
     expect(entitlement.reason).toEqual('holding_too_small');
     // The answer says what is held and what is needed, so the client can tell
     // somebody how far off they are rather than only that they were refused.
-    expect(entitlement.held).toEqual(String(4_999n * ONE));
-    expect(entitlement.required).toEqual(String(5_000n * ONE));
+    expect(entitlement.held).toEqual(String(49_999n * ONE));
+    expect(entitlement.required).toEqual(String(50_000n * ONE));
   });
 
   it('turns away a wallet short by a single base unit', async () => {
@@ -70,7 +70,7 @@ describe('the minimum', () => {
     // a rule somebody finds the edge of.
     const device = await registerDevice(harness.app);
     await linkWallet(harness.db, device.accountId, WALLET);
-    await recordHolding(harness.db, WALLET, String(5_000n * ONE - 1n), 'chain');
+    await recordHolding(harness.db, WALLET, String(50_000n * ONE - 1n), 'chain');
 
     await expect(mayPlay(harness.db, device.accountId)).resolves.toMatchObject({
       allowed: false,
@@ -94,7 +94,7 @@ describe('how fresh an observation has to be', () => {
   it('refuses a holding that has gone stale', async () => {
     // With login-only checking this is the only thing between the rule and a
     // balance that was true last week.
-    const account = await holder(10_000n);
+    const account = await holder(100_000n);
     await harness.db.query(`UPDATE wallet_holdings SET observed_at = now() - interval '2 hours'`);
 
     await expect(mayPlay(harness.db, account)).resolves.toMatchObject({
@@ -104,7 +104,7 @@ describe('how fresh an observation has to be', () => {
   });
 
   it('accepts one observed just now', async () => {
-    const account = await holder(10_000n);
+    const account = await holder(100_000n);
     await expect(mayPlay(harness.db, account)).resolves.toMatchObject({ allowed: true });
   });
 });
@@ -139,7 +139,7 @@ describe('what a wallet address may be', () => {
     await recordHolding(
       harness.db,
       WALLET.toUpperCase().replace('0X', '0x'),
-      String(9_000n * ONE),
+      String(90_000n * ONE),
       'chain',
     );
 

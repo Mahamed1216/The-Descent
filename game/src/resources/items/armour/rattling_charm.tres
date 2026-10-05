@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=4 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 1 armour with its own abilities, drawn as pallbearers_cord until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_death_rattle"]
+script = ExtResource("2_ability")
+id = &"death_rattle"
+display_name = "Death Rattle"
+trigger = 5
+effect = 7
+amount = 1.2
+duration = 2.0
+chance = 1.0
+cooldown = 6.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"rattling_charm"
+display_name = "Rattling Charm"
+description = "Finger bones on a string. When they rattle, run."
+slot = 8
+family = &"cord"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.6
+condition_range = Vector2(0.55, 1)
+protection_scale_range = Vector2(0.85, 1.2)
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 1.0
+carry_capacity_bonus = 3.0
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_death_rattle")])
+tags = Array[StringName]([&"bone"])
+look = &"pallbearers_cord"
+look_tint = Color(0.95, 0.9, 0.8, 1)

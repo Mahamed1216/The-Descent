@@ -25,3 +25,4 @@ attack_move_multiplier = 0.25
 block_move_multiplier = 0.5
 damage_scale_range = Vector2(0.9, 1.3)
 guard_break_range = Vector2(1.1, 1.3)
+tags = Array[StringName]([&"iron"])

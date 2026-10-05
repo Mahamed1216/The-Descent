@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/ui/hub_screen.gd" id="1_hub"]
 [ext_resource type="Script" path="res://src/scenes/ui/grid_view.gd" id="2_grid"]
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="9_pixel_label"]
 [ext_resource type="Script" path="res://src/scenes/ui/store_panel.gd" id="10_store"]
 [ext_resource type="Script" path="res://src/scenes/ui/item_tooltip.gd" id="11_tooltip"]
+[ext_resource type="Script" path="res://src/scenes/ui/contract_board.gd" id="12_contracts"]
 
 [node name="HubScreen" type="Control"]
 layout_mode = 3
@@ -147,6 +148,15 @@ offset_top = 30.0
 offset_right = 930.0
 offset_bottom = 290.0
 script = ExtResource("10_store")
+
+[node name="Contracts" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 40.0
+offset_top = 366.0
+offset_right = 930.0
+offset_bottom = 466.0
+script = ExtResource("12_contracts")
 
 [node name="Tooltip" type="Control" parent="."]
 unique_name_in_owner = true

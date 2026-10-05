@@ -16,8 +16,11 @@ import { registerObservability } from './observability.js';
 import { registerEconomyRoutes } from './economy/routes.js';
 import { registerSinkRoutes } from './economy/sink_routes.js';
 import { registerRunRoutes } from './runs/routes.js';
+import { registerGoldRoutes } from './economy/gold_routes.js';
 import { loadCatalogue, type Catalogue } from './content/catalogue.js';
 import { assetDecimals } from './economy/ledger.js';
+import { loadContractBook, type ContractBook } from './contracts/book.js';
+import { registerContractRoutes } from './contracts/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -26,6 +29,9 @@ export interface BuildOptions {
   /** Supplied by tests that want content of their own. Read from
    *  `shared/schemas/` when omitted, which is what production does. */
   readonly catalogue?: Catalogue;
+  /** Supplied by tests that want a board of their own. Read from `content/contracts.json`
+   *  when omitted. */
+  readonly contracts?: ContractBook;
 }
 
 export async function buildServer(options: BuildOptions): Promise<FastifyInstance> {
@@ -114,8 +120,17 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   // claim would be a file read and a query in the hot path for nothing.
   const catalogue = options.catalogue ?? (await loadCatalogue());
   const decimals = await assetDecimals(db);
-  registerRunRoutes(app, { db, cache, catalogue });
+  const contracts = options.contracts ?? (await loadContractBook(catalogue));
+  registerRunRoutes(app, { db, cache, catalogue, contracts });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
+  registerGoldRoutes(app, { db, cache, catalogue });
+  registerContractRoutes(app, {
+    db,
+    cache,
+    contracts,
+    caps: config.contractTokenCaps,
+    decimals,
+  });
 
   return app;
 }

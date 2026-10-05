@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "note": "Contracts and bounties, decisions 0037 and 0038. Every reward is a placeholder until the economy simulation (E5) and the owner set them. Token rewards are whole tokens, paid from the treasury within the daily caps, and nothing pays the token while contracts are unfunded. Goals are meant to be hard: many must be met in one run, or from deep floors only.",
+  "board": {
+    "daily": { "routine": 3, "hard": 1 },
+    "weekly": { "routine": 2, "hard": 2 }
+  },
+  "grace_days": 3,
+  "contracts": [
+    {
+      "id": "bone_tally",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Bone Tally",
+      "text": "Put down fifteen skeletons in a single descent and live to say so.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["skeleton_rattler", "skeleton_warrior"],
+        "count": 15,
+        "single_run": true
+      },
+      "reward": { "gold": 120 }
+    },
+    {
+      "id": "rat_catcher",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Rat Catcher",
+      "text": "Twelve plague rats, in one descent, before they breed again.",
+      "goal": { "kind": "slay", "creatures": ["plague_rat"], "count": 12, "single_run": true },
+      "reward": { "gold": 140 }
+    },
+    {
+      "id": "lamp_and_ledger",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Lamp and Ledger",
+      "text": "Search twenty-five containers on the third floor or deeper, and bring the count home.",
+      "goal": { "kind": "open", "count": 25, "min_depth": 3 },
+      "reward": { "gold": 110 }
+    },
+    {
+      "id": "home_alive",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Home Alive",
+      "text": "Come back through the gate three times, each from the third floor or deeper.",
+      "goal": { "kind": "extract", "count": 3, "min_depth": 3 },
+      "reward": { "gold": 130 }
+    },
+    {
+      "id": "fourth_stair",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "The Fourth Stair",
+      "text": "Reach the fourth floor, where the warrens begin, and come back up.",
+      "goal": { "kind": "reach", "depth": 4 },
+      "reward": { "gold": 120 }
+    },
+    {
+      "id": "into_the_warrens",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Into the Warrens",
+      "text": "Walk the Plague Warrens twice and return both times.",
+      "goal": { "kind": "explore", "biome": "plague_warrens", "count": 2 },
+      "reward": { "gold": 160 }
+    },
+    {
+      "id": "fortress_watch",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Fortress Watch",
+      "text": "Break ten of the Black Fortress garrison in a single descent.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["royal_footman", "fortress_crossbowman"],
+        "count": 10,
+        "single_run": true
+      },
+      "reward": { "gold": 200 }
+    },
+    {
+      "id": "web_cutter",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Web Cutter",
+      "text": "Cut down ten of the Abyss's spiders in a single descent.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["cave_spider", "web_weaver"],
+        "count": 10,
+        "single_run": true
+      },
+      "reward": { "gold": 220 }
+    },
+    {
+      "id": "worth_keeping",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "Worth Keeping",
+      "text": "Bring home three finds of rare make or better.",
+      "goal": { "kind": "find", "rarity": 3, "count": 3 },
+      "reward": { "gold": 150 }
+    },
+    {
+      "id": "seventh_stair",
+      "cadence": "daily",
+      "tier": "routine",
+      "title": "The Seventh Stair",
+      "text": "Reach the seventh floor, under the Black Fortress, and come back up.",
+      "goal": { "kind": "reach", "depth": 7 },
+      "reward": { "gold": 200 }
+    },
+    {
+      "id": "hulk_breaker",
+      "cadence": "daily",
+      "tier": "hard",
+      "title": "Hulk Breaker",
+      "text": "Fell two bone hulks in one descent and carry the proof home.",
+      "goal": { "kind": "slay", "creatures": ["bone_hulk"], "count": 2, "single_run": true },
+      "reward": { "token": "250" }
+    },
+    {
+      "id": "carrier_burner",
+      "cadence": "daily",
+      "tier": "hard",
+      "title": "Carrier Burner",
+      "text": "Three plague carriers, ended in one descent before they reach the stair.",
+      "goal": { "kind": "slay", "creatures": ["plague_carrier"], "count": 3, "single_run": true },
+      "reward": { "token": "300" }
+    },
+    {
+      "id": "knight_fall",
+      "cadence": "daily",
+      "tier": "hard",
+      "title": "Knight Fall",
+      "text": "Bring down two blacksteel knights in one descent.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["blacksteel_knight"],
+        "count": 2,
+        "single_run": true
+      },
+      "reward": { "token": "400" }
+    },
+    {
+      "id": "twelfth_stair",
+      "cadence": "daily",
+      "tier": "hard",
+      "title": "The Twelfth Stair",
+      "text": "Reach the twelfth floor, deep in the Spider Abyss, and live.",
+      "goal": { "kind": "reach", "depth": 12 },
+      "reward": { "token": "400" }
+    },
+    {
+      "id": "a_rare_thing",
+      "cadence": "daily",
+      "tier": "hard",
+      "title": "A Rare Thing",
+      "text": "Bring home one find of legendary make or better.",
+      "goal": { "kind": "find", "rarity": 5, "count": 1 },
+      "reward": { "token": "350" }
+    },
+    {
+      "id": "bone_census",
+      "cadence": "weekly",
+      "tier": "routine",
+      "title": "Bone Census",
+      "text": "A hundred of the catacomb dead, put down for good this week.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["skeleton_rattler", "skeleton_warrior", "bone_hulk"],
+        "count": 100
+      },
+      "reward": { "gold": 700 }
+    },
+    {
+      "id": "ten_returns",
+      "cadence": "weekly",
+      "tier": "routine",
+      "title": "Ten Returns",
+      "text": "Come home through the gate ten times this week, each from the fourth floor or deeper.",
+      "goal": { "kind": "extract", "count": 10, "min_depth": 4 },
+      "reward": { "gold": 650 }
+    },
+    {
+      "id": "hoarders_count",
+      "cadence": "weekly",
+      "tier": "routine",
+      "title": "Hoarder's Count",
+      "text": "Search a hundred and fifty containers this week and bring home what was in them.",
+      "goal": { "kind": "open", "count": 150 },
+      "reward": { "gold": 700 }
+    },
+    {
+      "id": "crypt_walk",
+      "cadence": "weekly",
+      "tier": "routine",
+      "title": "Crypt Walk",
+      "text": "Walk the Dragon Crypt twice and return.",
+      "goal": { "kind": "explore", "biome": "dragon_crypt", "count": 2 },
+      "reward": { "gold": 900 }
+    },
+    {
+      "id": "five_fine_things",
+      "cadence": "weekly",
+      "tier": "routine",
+      "title": "Five Fine Things",
+      "text": "Bring home five finds of epic make or better.",
+      "goal": { "kind": "find", "rarity": 4, "count": 5 },
+      "reward": { "gold": 800 }
+    },
+    {
+      "id": "drake_slayer",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "Drake Slayer",
+      "text": "Two crypt drakes in a single descent. Kill them and come home.",
+      "goal": { "kind": "slay", "creatures": ["crypt_drake"], "count": 2, "single_run": true },
+      "reward": { "token": "1500" }
+    },
+    {
+      "id": "lurker_bane",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "Lurker Bane",
+      "text": "Five abyss lurkers, hunted in their own dark, this week.",
+      "goal": { "kind": "slay", "creatures": ["abyss_lurker"], "count": 5, "min_depth": 10 },
+      "reward": { "token": "1200" }
+    },
+    {
+      "id": "horrors_end",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "Horror's End",
+      "text": "Two things from the rifts walk the Void. End both in one descent.",
+      "goal": { "kind": "slay", "creatures": ["rift_horror"], "count": 2, "single_run": true },
+      "reward": { "token": "2000" }
+    },
+    {
+      "id": "sentinel_toppled",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "Sentinel Toppled",
+      "text": "Topple two of the ancient sentinels in one descent.",
+      "goal": {
+        "kind": "slay",
+        "creatures": ["ancient_sentinel"],
+        "count": 2,
+        "single_run": true
+      },
+      "reward": { "token": "2500" }
+    },
+    {
+      "id": "the_deep_road",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "The Deep Road",
+      "text": "Reach the twentieth floor, inside the sleeping city, and come back.",
+      "goal": { "kind": "reach", "depth": 20 },
+      "reward": { "token": "2500" }
+    },
+    {
+      "id": "relic_of_the_deep",
+      "cadence": "weekly",
+      "tier": "hard",
+      "title": "Relic of the Deep",
+      "text": "Bring home one find of mythic make or better.",
+      "goal": { "kind": "find", "rarity": 6, "count": 1 },
+      "reward": { "token": "2000" }
+    }
+  ]
+}

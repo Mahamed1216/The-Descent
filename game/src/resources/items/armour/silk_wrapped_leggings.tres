@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=4 format=3]
+
+; Forged in the loot milestone (decision 0034): a tier 4 armour with its own abilities, drawn as assassin_leggings until it is given its own art.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_web_walker"]
+script = ExtResource("2_ability")
+id = &"web_walker"
+display_name = "Web-Walker"
+trigger = 6
+effect = 7
+amount = 1.25
+duration = 1.5
+chance = 1.0
+cooldown = 3.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"silk_wrapped_leggings"
+display_name = "Silk-Wrapped Leggings"
+description = "Bound in abyss silk. Nothing sticks to them, least of all their wearer."
+slot = 5
+family = &"assassin"
+tier = 4
+grid_size = Vector2i(2, 2)
+weight = 1.4
+condition_range = Vector2(0.55, 1)
+reduction_slash = 0.332
+reduction_pierce = 0.398
+reduction_blunt = 0.232
+reduction_stagger = 0.1
+protection_scale_range = Vector2(0.85, 1.2)
+noise_multiplier = 0.7
+move_multiplier = 1.03
+stamina_multiplier = 0.96
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_web_walker")])
+tags = Array[StringName]([&"shadow"])
+look = &"assassin_leggings"
+look_tint = Color(0.95, 0.95, 1.0, 1)

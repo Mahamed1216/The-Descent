@@ -106,6 +106,166 @@
           "guaranteed": false,
           "min_depth": 3,
           "weight": 1.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "candlewick_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rattling_charm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sextons_buckler",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "ratcatchers_gloves",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "leech_thread_vest",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sewer_runner_boots",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "siegebreaker_greaves",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bannermans_mantle",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crown_tower_shield",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crossbowmans_bracers",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "silk_wrapped_leggings",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "emberheart_pendant",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "drakehide_cloak",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "riftwalker_boots",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mask_of_the_hollow",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gloomweave_robe",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sentinel_plate",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "lamplighters_hood",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "revenant_gauntlets",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "signet_of_the_archive",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
         }
       ],
       "gold_chance": 0.0,
@@ -413,6 +573,22 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 0.6
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "miasma_censer",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "seers_lantern",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
         }
       ],
       "gold_chance": 0.3,
@@ -1749,6 +1925,230 @@
           "guaranteed": false,
           "min_depth": 3,
           "weight": 0.3
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gravediggers_spade",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "ossuary_shiv",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "candlewick_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rattling_charm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "plaguebite_cleaver",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "ratcatchers_gloves",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "leech_thread_vest",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "miasma_censer",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sewer_runner_boots",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "royal_warhammer",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "siegebreaker_greaves",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bannermans_mantle",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crossbowmans_bracers",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "widows_fang",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "silk_wrapped_leggings",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "emberheart_pendant",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "drakehide_cloak",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "cinder_maul",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "hexblade",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "riftwalker_boots",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mask_of_the_hollow",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gloomweave_robe",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "seers_lantern",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gilded_greatsword",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sentinel_plate",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "lamplighters_hood",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "revenant_gauntlets",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "signet_of_the_archive",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
         }
       ],
       "gold_chance": 0.85,
@@ -1979,6 +2379,150 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "candlewick_hood",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rattling_charm",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "ratcatchers_gloves",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "leech_thread_vest",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sewer_runner_boots",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "siegebreaker_greaves",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "bannermans_mantle",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crossbowmans_bracers",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "silk_wrapped_leggings",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "emberheart_pendant",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "drakehide_cloak",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "riftwalker_boots",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mask_of_the_hollow",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gloomweave_robe",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sentinel_plate",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "lamplighters_hood",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "revenant_gauntlets",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "signet_of_the_archive",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
         }
       ],
       "gold_chance": 0.5,
@@ -2289,6 +2833,86 @@
           "guaranteed": false,
           "min_depth": 3,
           "weight": 1.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gravediggers_spade",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "ossuary_shiv",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "sextons_buckler",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "plaguebite_cleaver",
+          "guaranteed": false,
+          "min_depth": 4,
+          "weight": 1.2
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "royal_warhammer",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "crown_tower_shield",
+          "guaranteed": false,
+          "min_depth": 7,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "widows_fang",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "cinder_maul",
+          "guaranteed": false,
+          "min_depth": 10,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "hexblade",
+          "guaranteed": false,
+          "min_depth": 16,
+          "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "gilded_greatsword",
+          "guaranteed": false,
+          "min_depth": 19,
+          "weight": 0.9
         }
       ],
       "gold_chance": 0.0,

@@ -43,21 +43,19 @@ func test_an_icon_is_exactly_the_space_the_item_takes_up() -> void:
 		if definition == null:
 			continue
 		var wanted: Vector2i = definition.grid_size * ItemPainter.CELL
+		# An item drawn as another's picture is held to that picture; see [ItemLooks].
+		var drawn: StringName = ItemLooks.resolve(definition.id)
 		(
-			assert_that(ItemPainter.region_of(definition.id).size)
+			assert_that(ItemPainter.region_of(drawn).size)
 			. override_failure_message(
 				(
 					"%s takes %s cells but its icon is %s"
-					% [
-						definition.id,
-						definition.grid_size,
-						ItemPainter.region_of(definition.id).size
-					]
+					% [definition.id, definition.grid_size, ItemPainter.region_of(drawn).size]
 				)
 			)
 			. is_equal(wanted)
 		)
-		assert_that(ItemPainter.cells_of(definition.id)).is_equal(definition.grid_size)
+		assert_that(ItemPainter.cells_of(drawn)).is_equal(definition.grid_size)
 
 
 func test_the_pack_draws_its_cells_at_the_size_the_icons_are_painted_at() -> void:

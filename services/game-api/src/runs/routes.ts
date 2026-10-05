@@ -24,15 +24,23 @@ import type { FastifyInstance } from 'fastify';
 import type { Catalogue } from '../content/catalogue.js';
 import type { Database } from '../db.js';
 import type { Cache } from '../redis.js';
+import type { ContractBook } from '../contracts/book.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
 import { mayPlay } from '../economy/entry.js';
 import { settleRun, type Outcome } from './settlement.js';
+import {
+  ClaimRefused,
+  claimSource,
+  declareFloor,
+  FloorRefused,
+  type DeclaredSource,
+} from './floors.js';
 import { SafeBoxRefused, setSafeBox } from './safe_box.js';
 import { InvalidPlacement, validatePlacements, STASH_HEIGHT, STASH_WIDTH } from './stash.js';
 import { inTransaction } from '../db.js';
 import {
   activeRun,
-  claimLoot,
+  CarryRefused,
   descend,
   RunConflict,
   runFor,
@@ -47,6 +55,7 @@ interface Dependencies {
   readonly db: Database;
   readonly cache: Cache;
   readonly catalogue: Catalogue;
+  readonly contracts: ContractBook | null;
 }
 
 /** A uuid, so a malformed id is a 400 rather than a database error. */
@@ -99,6 +108,10 @@ function publicRun(run: Run): Record<string, unknown> {
     sources: run.manifestSize,
     startedAt: run.startedAt,
     expiresAt: run.expiresAt,
+    // A decimal string, like every 64-bit number this API carries: a JSON number cannot hold
+    // one exactly.
+    layoutSeed: run.layoutSeed.toString(),
+    gold: run.gold,
   };
 }
 
@@ -116,7 +129,7 @@ function publicItem(item: StoredItem): Record<string, unknown> {
 }
 
 export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): void {
-  const { db, cache, catalogue } = deps;
+  const { db, cache, catalogue, contracts } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
 
   /**
@@ -143,13 +156,18 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
           type: 'object',
           additionalProperties: false,
           required: ['biome'],
-          properties: { biome: { type: 'string', maxLength: 64 } },
+          properties: {
+            biome: { type: 'string', maxLength: 64 },
+            // What the player packed: stash items, taken out and put at risk. The bag, what
+            // is worn and the safe box together never hold more than this.
+            carry: { type: 'array', maxItems: 96, uniqueItems: true, items: UUID },
+          },
         },
       },
     },
     async (request, reply) => {
       const accountId = accountOf(request);
-      const { biome } = request.body as { biome: string };
+      const { biome, carry } = request.body as { biome: string; carry?: string[] };
 
       // The entry gate, checked at the one moment it means anything. Decision
       // 0014: holding the token is what buys a descent.
@@ -162,9 +180,14 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       if (config === undefined) return reply.code(404).send({ error: 'no_such_biome' });
 
       try {
-        const run = await startRun(db, accountId, biome, config);
-        return reply.code(201).send({ run: publicRun(run) });
+        const run = await startRun(db, accountId, biome, config, carry ?? []);
+        return reply
+          .code(201)
+          .send({ run: publicRun(run), items: (await runItems(db, run.id)).map(publicItem) });
       } catch (error) {
+        if (error instanceof CarryRefused) {
+          return reply.code(409).send({ error: 'cannot_carry', items: error.itemIds });
+        }
         if (error instanceof RunConflict) {
           // Answered with the run they already have rather than only a refusal,
           // so a client that lost its connection mid-run can pick it back up.
@@ -192,6 +215,61 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
         run: publicRun(run),
         items: (await runItems(db, run.id)).map(publicItem),
       });
+    },
+  );
+
+  /**
+   * Says what is on the floor the run is on, once: so many of each container, these
+   * creatures, so many piles of gold. Checked against the most a floor of the biome holds and
+   * kept; asked again, it answers with what was kept. Decision 0036.
+   */
+  app.post(
+    '/v1/runs/:runId/floor',
+    {
+      ...authenticated,
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: {
+        params: RUN_PARAMS,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['sources'],
+          properties: {
+            sources: {
+              type: 'array',
+              maxItems: 1024,
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['kind'],
+                properties: {
+                  kind: { type: 'string', enum: ['container', 'creature', 'gold'] },
+                  table: { type: 'string', maxLength: 64 },
+                  creature: { type: 'string', maxLength: 64 },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accountId = accountOf(request);
+      const { runId } = request.params as { runId: string };
+      const { sources } = request.body as { sources: DeclaredSource[] };
+
+      const run = await runFor(db, accountId, runId);
+      if (run === null) return reply.code(404).send({ error: 'not_found' });
+      if (run.state !== 'active') return reply.code(409).send({ error: 'run_is_over' });
+      try {
+        const kept = await declareFloor(db, catalogue, run, sources);
+        return reply.send({ depth: run.depth, sources: kept });
+      } catch (error) {
+        if (error instanceof FloorRefused) {
+          return reply.code(409).send({ error: 'floor_refused', reason: error.refusal });
+        }
+        throw error;
+      }
     },
   );
 
@@ -235,20 +313,20 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       if (run === null) return reply.code(404).send({ error: 'not_found' });
       if (run.state !== 'active') return reply.code(409).send({ error: 'run_is_over' });
 
-      const biome = catalogue.biomes.get(run.biome);
-      if (biome === undefined) return reply.code(500).send({ error: 'internal' });
-      if (index >= run.manifestSize) {
-        return reply
-          .code(409)
-          .send({ error: 'past_the_floors_sources', sources: run.manifestSize });
+      try {
+        const claim = await claimSource(db, catalogue, run, index);
+        return reply.code(claim.wasDuplicate ? 200 : 201).send({
+          kind: claim.kind,
+          items: claim.items.map(publicItem),
+          gold: claim.gold,
+          duplicate: claim.wasDuplicate,
+        });
+      } catch (error) {
+        if (error instanceof ClaimRefused) {
+          return reply.code(409).send({ error: error.refusal });
+        }
+        throw error;
       }
-
-      const claim = await claimLoot(db, catalogue, run, biome, index);
-      return reply.code(claim.wasDuplicate ? 200 : 201).send({
-        kind: claim.kind,
-        items: claim.items.map(publicItem),
-        duplicate: claim.wasDuplicate,
-      });
     },
   );
 
@@ -342,7 +420,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
         const run = await runFor(db, accountId, runId);
         if (run === null) return reply.code(404).send({ error: 'not_found' });
 
-        const result = await settleRun(db, catalogue, run, outcome);
+        const result = await settleRun(db, catalogue, run, outcome, contracts);
         const settled = await runFor(db, accountId, runId);
         return reply.send({
           run: settled === null ? null : publicRun(settled),
@@ -355,6 +433,72 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       },
     );
   }
+
+  /**
+   * Something carried on the run was used up: a draught drunk, a rope climbed, a key broken
+   * in a lock. Gone from the run, so extraction cannot bank it a second time. Not erased: it
+   * moves to 'lost', like everything else that leaves a player.
+   */
+  app.post(
+    '/v1/runs/:runId/use',
+    {
+      ...authenticated,
+      config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
+      schema: {
+        params: RUN_PARAMS,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['itemId'],
+          properties: { itemId: UUID },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accountId = accountOf(request);
+      const { runId } = request.params as { runId: string };
+      const { itemId } = request.body as { itemId: string };
+      const used = await db.query(
+        `UPDATE items SET location = 'lost', run_id = NULL, updated_at = now()
+          WHERE id = $1 AND account_id = $2 AND run_id = $3 AND location = 'run'
+            AND EXISTS (SELECT 1 FROM runs WHERE id = $3 AND state = 'active')`,
+        [itemId, accountId, runId],
+      );
+      if (used.rowCount === 0) return reply.code(404).send({ error: 'not_carried' });
+      return reply.send({ used: itemId });
+    },
+  );
+
+  /**
+   * Throws an item in the stash away. Nothing in the camp catches it, so it is gone for good
+   * to the player; to the service it moves to 'lost' rather than being erased.
+   */
+  app.post(
+    '/v1/stash/discard',
+    {
+      ...authenticated,
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['itemId'],
+          properties: { itemId: UUID },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accountId = accountOf(request);
+      const { itemId } = request.body as { itemId: string };
+      const thrown = await db.query(
+        `UPDATE items SET location = 'lost', stash_x = NULL, stash_y = NULL, updated_at = now()
+          WHERE id = $1 AND account_id = $2 AND location = 'stash'`,
+        [itemId, accountId],
+      );
+      if (thrown.rowCount === 0) return reply.code(404).send({ error: 'not_in_stash' });
+      return reply.send({ discarded: itemId });
+    },
+  );
 
   /** The stash, and the shape of the grid it sits in. */
   app.get(

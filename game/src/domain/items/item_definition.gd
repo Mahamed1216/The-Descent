@@ -51,6 +51,18 @@ extends Resource
 ## best, and as it was made, never with a random affix on it: the Named Unique rung.
 @export var unique: bool = false
 
+## What it does beyond its numbers, whatever its roll: its own abilities. See [ItemAbility].
+@export var abilities: Array[ItemAbility] = []
+
+## Its natures, for resonance: worn beside other pieces that share one, they wake a power none
+## has alone. See [Resonance].
+@export var tags: Array[StringName] = []
+
+## For an item without its own picture or model: the item whose shape it is drawn with, and the
+## colour it is drawn in, so a new blade looks like a blade until it is given its own art.
+@export var look: StringName = &""
+@export var look_tint: Color = Color.WHITE
+
 
 ## Whether this is worn or held at all.
 ##
@@ -73,6 +85,11 @@ func describe_problems() -> PackedStringArray:
 		problems.append("%s: condition_range is inverted" % id)
 	if weight < 0.0:
 		problems.append("%s: negative weight" % id)
+	for ability in abilities:
+		if ability == null:
+			problems.append("%s: an ability is missing" % id)
+		else:
+			problems.append_array(ability.describe_problems())
 	return problems
 
 

@@ -57,6 +57,11 @@ var poison_taken: float = 1.0
 ## organ has opened to harm; see [OrganItem].
 var damage_taken: float = 1.0
 
+## How much of a blow still lands through what the gear wards off: below one while an ability
+## shields the body; see [ItemAbility]. Kept apart from [member damage_taken], which an organ
+## owns.
+var ward: float = 1.0
+
 ## The curse on this body, if any; see [Curse].
 var curse: Curse = Curse.new()
 
@@ -234,6 +239,7 @@ func receive(packet: DamagePacket, facing: Vector2, stamina: StaminaPool = null)
 		* outcome.damage_multiplier
 		* curse.damage_multiplier()
 		* maxf(0.0, damage_taken)
+		* maxf(0.0, ward)
 		* (packet.backstab if is_behind(packet.origin, facing) else 1.0)
 	)
 	var result: DamageResult = _health.apply(landed, resistances)

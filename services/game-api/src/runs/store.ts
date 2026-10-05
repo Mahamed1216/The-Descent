@@ -9,8 +9,8 @@
 
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
-import type { Biome, Catalogue } from '../content/catalogue.js';
-import { lootAt, manifestSize, mintRunSeed } from './manifest.js';
+import type { Biome } from '../content/catalogue.js';
+import { manifestSize, mintRunSeed } from './manifest.js';
 import type { RolledItem } from '../items/roll.js';
 
 /** How long a run may stay open before the sweeper closes it. */
@@ -28,6 +28,13 @@ export interface Run {
   readonly manifestSize: number;
   readonly startedAt: string;
   readonly expiresAt: string;
+  /**
+   * What the client builds the floor's layout from. Public, unlike [seed]: knowing where the
+   * rooms are tells nobody what anything holds, which the secret seed alone decides.
+   */
+  readonly layoutSeed: bigint;
+  /** Gold picked up on this run, at risk until the gate. */
+  readonly gold: number;
 }
 
 export interface StoredItem {
@@ -39,7 +46,7 @@ export interface StoredItem {
   readonly affixes: readonly string[];
   readonly chargesRemaining: number;
   readonly rerollCount: number;
-  readonly location: 'stash' | 'run' | 'lost';
+  readonly location: 'stash' | 'run' | 'lost' | 'sold';
 }
 
 export class RunConflict extends Error {
@@ -59,6 +66,8 @@ interface RunRow {
   manifest_size: number;
   started_at: Date;
   expires_at: Date;
+  layout_seed: string;
+  gold: number;
 }
 
 function toRun(row: RunRow): Run {
@@ -74,11 +83,21 @@ function toRun(row: RunRow): Run {
     manifestSize: row.manifest_size,
     startedAt: row.started_at.toISOString(),
     expiresAt: row.expires_at.toISOString(),
+    layoutSeed: BigInt(row.layout_seed),
+    gold: row.gold,
   };
 }
 
 const RUN_COLUMNS = `id, account_id, biome, seed::text AS seed, depth, state,
-                     manifest_size, started_at, expires_at`;
+                     manifest_size, started_at, expires_at, layout_seed::text AS layout_seed, gold`;
+
+/** Gear asked to be carried in that is not this account's, or not in its stash. */
+export class CarryRefused extends Error {
+  constructor(readonly itemIds: readonly string[]) {
+    super(`cannot carry ${itemIds.length} item(s) that are not in this account's stash`);
+    this.name = 'CarryRefused';
+  }
+}
 
 /**
  * Starts a run.
@@ -92,26 +111,53 @@ export async function startRun(
   accountId: string,
   biomeName: string,
   biome: Biome,
+  carry: readonly string[] = [],
 ): Promise<Run> {
-  const { rows } = await db
-    .query<RunRow>(
-      `INSERT INTO runs (account_id, biome, seed, depth, manifest_size, expires_at)
-     VALUES ($1, $2, $3, 1, $4, now() + ($5 || ' minutes')::interval)
-     RETURNING ${RUN_COLUMNS}`,
-      [accountId, biomeName, mintRunSeed().toString(), manifestSize(biome), RUN_LIFETIME_MINUTES],
-    )
-    .catch((error: unknown) => {
-      // The single-active-run index. Reported as a conflict rather than a 500,
-      // because "you already have a run open" is an answer, not a fault.
-      if (String(error).includes('runs_one_active_per_account')) {
-        throw new RunConflict('a run is already open for this account');
-      }
-      throw error;
-    });
+  return inTransaction(db, async (tx) => {
+    const { rows } = await tx
+      .query<RunRow>(
+        `INSERT INTO runs (account_id, biome, seed, layout_seed, depth, manifest_size, expires_at)
+       VALUES ($1, $2, $3, $4, 1, $5, now() + ($6 || ' minutes')::interval)
+       RETURNING ${RUN_COLUMNS}`,
+        [
+          accountId,
+          biomeName,
+          mintRunSeed().toString(),
+          mintRunSeed().toString(),
+          manifestSize(biome),
+          RUN_LIFETIME_MINUTES,
+        ],
+      )
+      .catch((error: unknown) => {
+        // The single-active-run index. Reported as a conflict rather than a 500,
+        // because "you already have a run open" is an answer, not a fault.
+        if (String(error).includes('runs_one_active_per_account')) {
+          throw new RunConflict('a run is already open for this account');
+        }
+        throw error;
+      });
 
-  const run = rows[0];
-  if (run === undefined) throw new Error('run insert returned nothing');
-  return toRun(run);
+    const run = rows[0];
+    if (run === undefined) throw new Error('run insert returned nothing');
+
+    // What the player packed, taken out of the stash and put at risk. Only their own, only
+    // from the stash, every one or none: a run that started with half its gear would be a run
+    // the player did not choose.
+    if (carry.length > 0) {
+      const moved = await tx.query<{ id: string }>(
+        `UPDATE items SET location = 'run', run_id = $1, stash_x = NULL, stash_y = NULL,
+                          updated_at = now()
+          WHERE id = ANY($2::uuid[]) AND account_id = $3 AND location = 'stash'
+          RETURNING id`,
+        [run.id, carry, accountId],
+      );
+      if (moved.rows.length !== new Set(carry).size) {
+        const found = new Set(moved.rows.map((row) => row.id));
+        throw new CarryRefused(carry.filter((id) => !found.has(id)));
+      }
+    }
+    return toRun(run);
+  });
 }
 
 /** The run this account currently has open, if any. */
@@ -193,72 +239,17 @@ export async function sweepExpiredRuns(db: Database): Promise<number> {
   });
 }
 
-export interface ClaimResult {
-  readonly items: StoredItem[];
-  /** True when this index had already been claimed and nothing new was minted. */
-  readonly wasDuplicate: boolean;
-  readonly kind: 'container' | 'creature';
-}
-
-/**
- * Opens one of a run's loot sources.
- *
- * Idempotent by `(run_id, claim_index)`: asking twice mints once and the second
- * answer is the first one. That matters more here than anywhere else in the
- * service, because a retry after a dropped connection is otherwise a duplicated
- * Legendary.
- */
-export async function claimLoot(
-  db: Database,
-  catalogue: Catalogue,
-  run: Run,
-  biome: Biome,
-  index: number,
-): Promise<ClaimResult> {
-  // Rolled outside the transaction because it is pure and reads nothing. The
-  // same call made again tomorrow produces the same items.
-  const { source, items: rolled } = lootAt(catalogue, biome, run.seed, run.depth, index);
-
-  return inTransaction(db, async (tx) => {
-    const claimed = await tx.query(
-      `INSERT INTO run_loot_claims (run_id, claim_index) VALUES ($1, $2)
-       ON CONFLICT (run_id, claim_index) DO NOTHING
-       RETURNING claim_index`,
-      [run.id, index],
-    );
-
-    if (claimed.rowCount === 0) {
-      return {
-        items: await itemsFromClaim(tx, run.id, index),
-        wasDuplicate: true,
-        kind: source.kind,
-      };
-    }
-
-    const stored: StoredItem[] = [];
-    for (const item of rolled) {
-      stored.push(await insertItem(tx, run.accountId, run.id, item, index));
-    }
-    return { items: stored, wasDuplicate: false, kind: source.kind };
-  });
-}
-
-/**
- * The items a repeated claim already produced.
- *
- * Read back rather than re-rolled, so the second answer is the same rows the
- * first one created rather than an equal-looking set of new ones.
- */
-async function itemsFromClaim(
+export async function itemsFromClaim(
   tx: Transaction,
   runId: string,
+  depth: number,
   index: number,
 ): Promise<StoredItem[]> {
   const { rows } = await tx.query<ItemRow>(
     `SELECT ${ITEM_COLUMNS} FROM items
       WHERE run_id = $1 AND minted_from = $2
       ORDER BY minted_at, id`,
-    [runId, `loot:${index}`],
+    [runId, mintedFrom(depth, index)],
   );
   return rows.map(toItem);
 }
@@ -272,7 +263,13 @@ interface ItemRow {
   affixes: string[];
   charges_remaining: number;
   reroll_count: number;
-  location: 'stash' | 'run' | 'lost';
+  location: 'stash' | 'run' | 'lost' | 'sold';
+}
+
+/** Which claim minted an item: the floor and the source. Before floors were part of a claim
+ *  it was the source alone, which made the second floor's sources answer with the first's. */
+function mintedFrom(depth: number, index: number): string {
+  return `loot:${depth}:${index}`;
 }
 
 const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
@@ -298,11 +295,12 @@ function toItem(row: ItemRow): StoredItem {
  * `minted_from` records which claim produced it, which is what lets a repeated
  * claim find the rows it made the first time instead of minting a second set.
  */
-async function insertItem(
+export async function insertItem(
   tx: Transaction,
   accountId: string,
   runId: string,
   item: RolledItem,
+  depth: number,
   claimIndex: number,
 ): Promise<StoredItem> {
   const { rows } = await tx.query<ItemRow>(
@@ -320,7 +318,7 @@ async function insertItem(
       JSON.stringify(item.affixes),
       item.charges,
       runId,
-      `loot:${claimIndex}`,
+      mintedFrom(depth, claimIndex),
     ],
   );
   const stored = rows[0];

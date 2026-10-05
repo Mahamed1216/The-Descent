@@ -45,6 +45,7 @@ var _summary: EquipmentSummary = null
 ## Guards against re-entry. Recomposing sets the carrying capacity, which the
 ## inventory reports as a change, which would recompose again.
 var _recomputing: bool = false
+var _abilities: ItemAbilities = null
 
 ## The actor's own resistance profile, captured before armour is composed on.
 var _base_resistances: Resistances = null
@@ -164,7 +165,9 @@ func take_draught() -> ItemInstance:
 			chosen = placement
 	if chosen == null:
 		return null
-	return _inventory.take(grid.index_at(chosen.origin))
+	var drunk: ItemInstance = _inventory.take(grid.index_at(chosen.origin))
+	_report_used(drunk)
+	return drunk
 
 
 ## The first thing in the bag [param matches] says yes to, or [code]null[/code].
@@ -181,8 +184,17 @@ func take_from_bag(item: ItemInstance) -> bool:
 	var grid: InventoryGrid = _inventory.get_grid()
 	for placement in grid.get_placements():
 		if placement.item == item:
-			return _inventory.take(grid.index_at(placement.origin)) != null
+			var taken: bool = _inventory.take(grid.index_at(placement.origin)) != null
+			if taken:
+				_report_used(item)
+			return taken
 	return false
+
+
+## Tells the server [param item] was used up, so extraction cannot bring it home.
+static func _report_used(item: ItemInstance) -> void:
+	if item != null and Online.is_online():
+		Online.use_item(item)
 
 
 ## How many draughts the bag holds.
@@ -300,6 +312,8 @@ func _apply_to_actor() -> void:
 	player.shield = shield
 	player.set_light_item(_loadout.get_light())
 
+	_feed_abilities(player)
+
 	var combat: Combatant = player.get_combatant()
 	if combat == null:
 		return
@@ -315,3 +329,20 @@ func _apply_to_actor() -> void:
 	# A shield in the off hand is how the actor guards while it is held, and
 	# putting it down gives the actor its own guard back.
 	combat.use_guard(null if shield == null else shield.guard)
+
+
+## Hands the abilities of everything worn, and of every resonance woken, to the delver's
+## [ItemAbilities], made the first time it is needed. Bound a frame later: the delver's own
+## body is not ready while its equipment is first counted.
+func _feed_abilities(player: Player) -> void:
+	if _abilities == null:
+		_abilities = ItemAbilities.new()
+		_abilities.name = "ItemAbilities"
+		player.add_child.call_deferred(_abilities)
+		_abilities.bind.call_deferred(player)
+	_abilities.set_abilities(_summary.abilities)
+
+
+## The delver's abilities in force, or null before any were counted.
+func get_abilities() -> ItemAbilities:
+	return _abilities
