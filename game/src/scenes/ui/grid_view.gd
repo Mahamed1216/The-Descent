@@ -152,8 +152,10 @@ func _draw_placement(placement: InventoryGrid.Placement) -> void:
 		return
 
 	var upright: Rect2 = Rect2(Vector2.ZERO, Vector2(ItemPainter.region_of(id).size))
+	# Worn in its dye's colour, when it has one; decision 0040.
+	var dyed: Color = DyeBook.tint_of(placement.item)
 	if not placement.rotated:
-		ItemArt.draw(self, id, Rect2(area.position, upright.size))
+		ItemArt.draw(self, id, Rect2(area.position, upright.size), dyed)
 		return
 
 	# Turned with the item, because turning one is how it was made to fit and a
@@ -161,7 +163,7 @@ func _draw_placement(placement: InventoryGrid.Placement) -> void:
 	# about the top right of the area, which is where an upright icon's own corner
 	# lands once it is on its side.
 	draw_set_transform(area.position + Vector2(area.size.x, 0.0), PI * 0.5, Vector2.ONE)
-	ItemArt.draw(self, id, upright)
+	ItemArt.draw(self, id, upright, dyed)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

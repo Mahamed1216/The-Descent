@@ -315,6 +315,26 @@ the wrong measure; pages and the recorded chance; refusals that cost nothing; a 
 once; copies minted within a cap and an exhausted book giving way to a page; the one of a kind
 made once; reagents banked at the gate and lost with a death.
 
+### T12 — Gaming the premium acts
+
+Added with decision 0040.
+
+- **Naming a price.** The client sends which act and which item, and for a dye which dye. The
+  server prices a binding from the item's own row and a dye from the exported dye book, so no
+  request says what anything costs.
+- **Paying in the cheaper currency.** The repair split is enforced on the server in both
+  directions: a coin repair below Epic and a gold repair at Epic and above are both refused.
+- **Spending gold that is not there.** `changeGold` takes a spend only from a wallet holding at
+  least as much, so an account with no gold record cannot spend any. Found while adding the
+  basic repair: the first spend from a new account used to succeed.
+- **Escaping death with binding.** A bound item is never forfeit, but it comes home broken, and
+  mending it costs a repair. It can never be dropped or traded, so binding cannot be used to
+  pass an item to anyone else.
+- **Buying power with cosmetics.** A dye is an id on the item and nothing else; a test proves a
+  dyed item's numbers are the undyed item's.
+
+**Checked by.** `premium.test.ts`; `premium_test.gd`; `repair_test.gd`.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered:

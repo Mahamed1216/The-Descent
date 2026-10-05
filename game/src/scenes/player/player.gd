@@ -120,6 +120,10 @@ var light_item: LightItem = null
 ## no torch in hand to light or to put down.
 var shield: ShieldItem = null
 
+## The dye each held thing is coloured with, as a colour, by &"weapon", &"shield" and &"light",
+## driven by [Equipment]: what the 3D view tints the held models by. Decision 0040.
+var held_dyes: Dictionary = {}
+
 ## What the held weapon's own roll does to a blow, driven by [Equipment].
 ##
 ## Quality, affixes and condition all end up here. Without it the rarity ladder

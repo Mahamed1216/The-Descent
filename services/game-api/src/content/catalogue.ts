@@ -122,6 +122,24 @@ export interface CraftingRules {
   readonly pages: number;
 }
 
+/** A dye: cosmetic only. Decision 0040. */
+export interface Dye {
+  readonly id: string;
+  readonly displayName: string;
+  readonly rarity: number;
+  readonly price: number;
+}
+
+/** The premium acts' numbers, exported from the game. Decision 0040. */
+export interface Premium {
+  readonly dyes: ReadonlyMap<string, Dye>;
+  /** Binding costs this share of an item's whole value, and never less than the minimum. */
+  readonly bindingValueFraction: number;
+  readonly bindingMinimumCost: number;
+  /** From this rarity up a repair is high-tier, in coin; below it a basic one, in gold. */
+  readonly highTierRepairFrom: number;
+}
+
 export interface Crafting {
   readonly rules: CraftingRules;
   readonly recipes: ReadonlyMap<string, Recipe>;
@@ -233,6 +251,7 @@ export interface Catalogue {
   readonly biomes: ReadonlyMap<string, Biome>;
   readonly store: readonly StoreOffer[];
   readonly crafting: Crafting;
+  readonly premium: Premium;
 }
 
 /**
@@ -365,6 +384,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const floorsDoc = await readSchema('floors.json');
   const storeDoc = await readSchema('store.json');
   const craftingDoc = await readSchema('crafting.json');
+  const premiumDoc = await readSchema('premium.json');
 
   const items = new Map<string, ItemDefinition>();
   for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
@@ -481,8 +501,33 @@ export async function loadCatalogue(): Promise<Catalogue> {
   }
 
   const crafting = readCrafting(craftingDoc, items);
+  const premium = readPremium(premiumDoc);
 
-  return { items, affixes, bands, loot, biomes, store, crafting };
+  return { items, affixes, bands, loot, biomes, store, crafting, premium };
+}
+
+/** The dyes, what binding costs and where the high-tier repair begins. */
+function readPremium(document: Json): Premium {
+  const dyes = new Map<string, Dye>();
+  for (const row of requireArray(document, 'dyes', 'premium.json')) {
+    const dye = row as Json;
+    const id = String(dye['id']);
+    if (dyes.has(id)) throw new Error(`two dyes share the id ${id}`);
+    dyes.set(id, {
+      id,
+      displayName: String(dye['display_name']),
+      rarity: Number(dye['rarity']),
+      price: Number(dye['price']),
+    });
+  }
+  const binding = requireObject(document, 'binding', 'premium.json');
+  const repair = requireObject(document, 'repair', 'premium.json');
+  return {
+    dyes,
+    bindingValueFraction: Number(binding['value_fraction']),
+    bindingMinimumCost: Number(binding['minimum_cost']),
+    highTierRepairFrom: Number(repair['high_tier_from']),
+  };
 }
 
 /** The crucible's rules and recipes, checked against the items they name. */

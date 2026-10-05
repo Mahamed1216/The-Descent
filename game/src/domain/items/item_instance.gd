@@ -87,6 +87,13 @@ var issued: bool = false
 ## nothing counts copies. Decision 0039.
 var serial: int = 0
 
+## Bound to its owner: it comes home from a death, broken, and can never be traded or dropped
+## for someone else to take. Permanent. Decision 0040.
+var bound: bool = false
+
+## The dye it is coloured with, by id, or empty for its own colours. Cosmetic only.
+var dye: StringName = &""
+
 var _stats: ItemStats = null
 
 
@@ -203,6 +210,8 @@ func to_dictionary() -> Dictionary:
 		"reroll_count": reroll_count,
 		"issued": issued,
 		"serial": serial,
+		"bound": bound,
+		"dye": String(dye),
 	}
 
 
@@ -242,6 +251,9 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 	instance.issued = bool(data.get("issued", false))
 	# Absent from every save before numbered copies existed.
 	instance.serial = maxi(0, int(data.get("serial", 0)))
+	# Absent from every save written before binding and dyes, when nothing was bound or dyed.
+	instance.bound = bool(data.get("bound", false))
+	instance.dye = StringName(str(data.get("dye", "")))
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 

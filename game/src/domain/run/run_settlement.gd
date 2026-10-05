@@ -65,6 +65,10 @@ class Result:
 	## Whether a relic stopped this run costing its gear.
 	var protected_by_relic: bool = false
 
+	## Bound items a death sent home broken rather than took; see [Binding]. Also on
+	## [member to_stash]. Decision 0040.
+	var returned_by_binding: Array[ItemInstance] = []
+
 	func describe() -> String:
 		return (
 			"%d to stash, %d lost, %d insured"
@@ -117,8 +121,13 @@ static func settle(
 	result.gold_lost = carried.gold
 	result.reagents_lost = _copy(carried.satchel)
 
-	# 3 and 4. Everything at risk is forfeit, then insurance buys some of it back.
+	# 3 and 4. Everything at risk is forfeit, then insurance buys some of it back. A bound
+	# item is never forfeit: it comes home, broken, and no policy is spent on it.
 	for item in at_risk:
+		if item.bound:
+			result.to_stash.append(item)
+			result.returned_by_binding.append(item)
+			continue
 		var policy: InsurancePolicy = _policy_for(policies, item)
 		if policy == null:
 			result.lost.append(item)

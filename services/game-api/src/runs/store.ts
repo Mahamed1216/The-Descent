@@ -51,6 +51,10 @@ export interface StoredItem {
   readonly serial: number | null;
   /** The recipe it was made from at the crucible, or null for a thing found. */
   readonly craftedFrom: string | null;
+  /** Bound to its owner; decision 0040. */
+  readonly bound: boolean;
+  /** The dye it is coloured with, or null. Cosmetic only. */
+  readonly dye: string | null;
 }
 
 export class RunConflict extends Error {
@@ -270,6 +274,8 @@ interface ItemRow {
   location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed';
   serial: number | null;
   crafted_from: string | null;
+  bound: boolean;
+  dye: string | null;
 }
 
 /** Which claim minted an item: the floor and the source. Before floors were part of a claim
@@ -279,7 +285,8 @@ function mintedFrom(depth: number, index: number): string {
 }
 
 const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
-                      charges_remaining, reroll_count, location, serial, crafted_from`;
+                      charges_remaining, reroll_count, location, serial, crafted_from,
+                      bound, dye`;
 
 function toItem(row: ItemRow): StoredItem {
   return {
@@ -294,6 +301,8 @@ function toItem(row: ItemRow): StoredItem {
     location: row.location,
     serial: row.serial,
     craftedFrom: row.crafted_from,
+    bound: row.bound,
+    dye: row.dye,
   };
 }
 

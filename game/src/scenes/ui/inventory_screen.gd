@@ -175,6 +175,19 @@ func drop_item() -> ItemInstance:
 	if _equipment == null:
 		return null
 	var item: ItemInstance = null
+	# Bound gear never leaves its owner: dropped, it could be picked up by someone else.
+	var bound: ItemInstance = _cursor.get_item() if _cursor.is_holding() else null
+	if bound == null:
+		var hovered: InventoryGrid.Placement = _hovered_placement()
+		bound = null if hovered == null else hovered.item
+	if bound != null and bound.bound:
+		show_message(
+			(
+				"The %s is bound to you. It will not leave your hands."
+				% bound.get_display_name().to_lower()
+			)
+		)
+		return null
 	if _cursor.is_holding():
 		item = _cursor.take_out_of_hand()
 	else:

@@ -1,0 +1,84 @@
+{
+  "binding": {
+    "minimum_cost": 25,
+    "value_fraction": 0.5
+  },
+  "dyes": [
+    {
+      "display_name": "Bone White",
+      "id": "bone_white",
+      "price": 40,
+      "rarity": 1
+    },
+    {
+      "display_name": "Ash Grey",
+      "id": "ash_grey",
+      "price": 40,
+      "rarity": 1
+    },
+    {
+      "display_name": "Rust Red",
+      "id": "rust_red",
+      "price": 40,
+      "rarity": 1
+    },
+    {
+      "display_name": "Moss Green",
+      "id": "moss_green",
+      "price": 40,
+      "rarity": 1
+    },
+    {
+      "display_name": "Plague Yellow",
+      "id": "plague_yellow",
+      "price": 80,
+      "rarity": 2
+    },
+    {
+      "display_name": "Crypt Blue",
+      "id": "crypt_blue",
+      "price": 80,
+      "rarity": 2
+    },
+    {
+      "display_name": "Bruise Violet",
+      "id": "bruise_violet",
+      "price": 80,
+      "rarity": 2
+    },
+    {
+      "display_name": "Blood Crimson",
+      "id": "blood_crimson",
+      "price": 160,
+      "rarity": 3
+    },
+    {
+      "display_name": "Abyss Teal",
+      "id": "abyss_teal",
+      "price": 160,
+      "rarity": 3
+    },
+    {
+      "display_name": "Ember Gold",
+      "id": "ember_gold",
+      "price": 320,
+      "rarity": 4
+    },
+    {
+      "display_name": "Void Black",
+      "id": "void_black",
+      "price": 640,
+      "rarity": 5
+    },
+    {
+      "display_name": "Sunlit Silver",
+      "id": "sunlit_silver",
+      "price": 640,
+      "rarity": 5
+    }
+  ],
+  "repair": {
+    "high_tier_from": 4
+  },
+  "schema_version": 1
+}

@@ -157,7 +157,7 @@ func _craft_here(fee: int) -> void:
 
 
 func _craft_on_server() -> void:
-	var answer: Dictionary = await Online.craft(_bench.mixture)
+	var answer: Dictionary = await CampApi.craft(_bench.mixture)
 	if not bool(answer.get("ok", false)):
 		_say(str(answer.get("words", "Could not reach the vault; try again.")), COLOUR_WARNING)
 		return

@@ -155,6 +155,14 @@ See [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md
 
 Major items retain provenance such as finder, dungeon depth, prior owners, player kills, and boss kills. Famous weapons can earn permanent names through play.
 
+### Binding, dyes, and the repair split
+
+Decision [0040](decisions/0040-binding-dyes-and-the-repair-split.md).
+
+- **Repair** is split by rarity. Rare and below is the basic repair, mended for gold; Epic and above is the high-tier repair, for coin.
+- **Binding** ties a piece of gear to its owner for coin, permanently. A death never takes a bound item; it comes home broken, needing a repair. A bound item can never be dropped or traded.
+- **Dyes** are the first cosmetics: twelve colours for gear, for coin, purely visual. Washing one out is free.
+
 ### The crucible
 
 Crafting is its own section of the main menu, apart from the quartermaster ([decision 0039](decisions/0039-the-crucible.md)). It costs tokens, which are burnt (decision 0038), so what it makes is good: nothing worn comes out below Uncommon, and the rarer recipes reach Mythic, Relic and Artifact, the rungs no drop reaches.

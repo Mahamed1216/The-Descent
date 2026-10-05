@@ -19,6 +19,11 @@ extends RefCounted
 ## authoritative server owns balances this needs no change beyond which provider
 ## it is handed. No token, no chain, no network.
 
+## From this rarity up a repair is high-tier, paid in coin; below it a repair is basic, paid in
+## gold at the quartermaster. The owner's split: gold for upkeep, the token for premium acts
+## (decisions 0035 and 0040).
+const HIGH_TIER_FROM: int = ItemRarity.Tier.EPIC
+
 ## Below this much wear, repairing is refused rather than sold.
 ##
 ## A player clicking repair on a nearly pristine sword is not making a decision,
@@ -54,6 +59,12 @@ class Result:
 		if is_ok():
 			return "repaired %s for %d" % [repaired.get_display_name(), spent]
 		return EconomyResult.REASONS[reason] if reason < EconomyResult.REASONS.size() else "refused"
+
+
+## Whether mending [param item] is a high-tier repair, paid in coin, rather than a basic one
+## paid in gold.
+static func is_high_tier(item: ItemInstance) -> bool:
+	return item != null and item.rarity >= HIGH_TIER_FROM
 
 
 ## Whether [param item] is worn enough to be worth repairing.
@@ -97,6 +108,10 @@ static func repair(item: ItemInstance, economy: EconomyProvider, key: String) ->
 	if not can_repair(item):
 		result.reason = EconomyResult.Reason.INVALID_AMOUNT
 		return result
+	# Coin buys only the high-tier repair; anything below it is mended for gold.
+	if not is_high_tier(item):
+		result.reason = EconomyResult.Reason.REFUSED
+		return result
 
 	var price: int = cost_of(item)
 	var payment: EconomyResult = await economy.spend(price, &"repair", key).settled()
@@ -104,6 +119,30 @@ static func repair(item: ItemInstance, economy: EconomyProvider, key: String) ->
 		result.reason = payment.reason
 		return result
 
+	result.restored = wear_of(item)
+	item.set_condition(Condition.repaired(item.condition, result.restored))
+	result.repaired = item
+	result.spent = price
+	return result
+
+
+## Mends [param item] for gold from [param profile]: the basic repair, for anything below
+## [constant HIGH_TIER_FROM], priced as a coin repair is but paid in gold. Decision 0040.
+static func repair_for_gold(item: ItemInstance, profile: PlayerProfile) -> Result:
+	var result: Result = Result.new()
+	if profile == null:
+		result.reason = EconomyResult.Reason.NO_PROVIDER
+		return result
+	if not can_repair(item):
+		result.reason = EconomyResult.Reason.INVALID_AMOUNT
+		return result
+	if is_high_tier(item):
+		result.reason = EconomyResult.Reason.REFUSED
+		return result
+	var price: int = cost_of(item)
+	if not profile.try_spend_gold(price):
+		result.reason = EconomyResult.Reason.INSUFFICIENT_FUNDS
+		return result
 	result.restored = wear_of(item)
 	item.set_condition(Condition.repaired(item.condition, result.restored))
 	result.repaired = item

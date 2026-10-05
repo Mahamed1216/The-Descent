@@ -289,6 +289,16 @@ func _recompute() -> void:
 	recomputed.emit(_summary)
 
 
+## The light being carried, as the item it is: the body's before the hand's, as the loadout
+## chooses it.
+func _held_light() -> ItemInstance:
+	for slot in [ItemSlot.Slot.LIGHT, ItemSlot.Slot.OFFHAND]:
+		var held: ItemInstance = _loadout.get_item(slot)
+		if held != null and held.definition is LightItem:
+			return held
+	return null
+
+
 ## Pushes the totals out to the actor that owns this.
 func _apply_to_actor() -> void:
 	var player: Player = get_parent() as Player
@@ -319,6 +329,11 @@ func _apply_to_actor() -> void:
 	var shield: ShieldItem = null if held_off == null else held_off.definition as ShieldItem
 	player.shield = shield
 	player.set_light_item(_loadout.get_light())
+	player.held_dyes = {
+		&"weapon": DyeBook.tint_of(held),
+		&"shield": DyeBook.tint_of(held_off) if shield != null else Color.WHITE,
+		&"light": DyeBook.tint_of(_held_light()),
+	}
 
 	_feed_abilities(player)
 

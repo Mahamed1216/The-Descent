@@ -14,6 +14,7 @@ import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
 import type { Catalogue } from '../content/catalogue.js';
 import { firstFreeCell, footprintOf, type Occupant } from '../runs/stash.js';
+import { canRepair, repairCost } from './pricing.js';
 
 /** What worn gear fetches for each rung of rarity, against a common piece. The game's
  *  `Store.RARITY_WORTH`. */
@@ -53,21 +54,39 @@ export async function changeGold(
     [accountId, delta, reason, key, JSON.stringify(detail)],
   );
   if (recorded.rowCount === 0) return { applied: false, gold: await goldOf(tx, accountId) };
+  if (delta < 0) {
+    // Taken only from gold that is there. An account with no wallet has no gold, and a spend
+    // from it is refused rather than written against a balance of nothing; the throw rolls
+    // back the entry above with everything else in the caller's transaction.
+    const { rows } = await tx.query<{ gold: string }>(
+      `UPDATE gold_wallets SET gold = gold + $2::bigint, updated_at = now()
+        WHERE account_id = $1 AND gold >= $3::bigint
+       RETURNING gold::text AS gold`,
+      [accountId, delta, -delta],
+    );
+    if (rows[0] === undefined) throw new GoldRefused('too_poor');
+    return { applied: true, gold: Number(rows[0].gold) };
+  }
   const { rows } = await tx.query<{ gold: string }>(
-    `INSERT INTO gold_wallets (account_id, gold) VALUES ($1, GREATEST($2::bigint, 0))
+    `INSERT INTO gold_wallets (account_id, gold) VALUES ($1, $2::bigint)
      ON CONFLICT (account_id) DO UPDATE
         SET gold = gold_wallets.gold + $2::bigint, updated_at = now()
      RETURNING gold::text AS gold`,
     [accountId, delta],
   );
-  const gold = Number(rows[0]?.gold ?? 0);
-  if (gold < 0 || (delta < 0 && rows[0] === undefined)) throw new GoldRefused('too_poor');
-  return { applied: true, gold };
+  return { applied: true, gold: Number(rows[0]?.gold ?? 0) };
 }
 
 export class GoldRefused extends Error {
   constructor(
-    readonly refusal: 'too_poor' | 'not_for_sale' | 'no_room' | 'not_in_stash' | 'not_bought',
+    readonly refusal:
+      | 'too_poor'
+      | 'not_for_sale'
+      | 'no_room'
+      | 'not_in_stash'
+      | 'not_bought'
+      | 'nothing_to_repair'
+      | 'high_tier_is_coin',
   ) {
     super(refusal);
     this.name = 'GoldRefused';
@@ -175,6 +194,47 @@ export async function sell(
       [itemId],
     );
     const { gold } = await changeGold(tx, accountId, price, 'sell', key, { itemId });
+    return { price, gold, duplicate: false };
+  });
+}
+
+/**
+ * The basic repair: mends an item below Epic for gold, as the quartermaster does, priced as a
+ * coin repair is. Epic and above is the high-tier repair, paid in coin. Decision 0040.
+ */
+export async function repairForGold(
+  db: Database,
+  catalogue: Catalogue,
+  accountId: string,
+  itemId: string,
+  key: string,
+): Promise<{ price: number; gold: number; duplicate: boolean }> {
+  return inTransaction(db, async (tx) => {
+    const earlier = await tx.query<{ delta: string }>(
+      `SELECT delta::text AS delta FROM gold_entries WHERE idempotency_key = $1`,
+      [key],
+    );
+    if (earlier.rows[0] !== undefined) {
+      return {
+        price: -Number(earlier.rows[0].delta),
+        gold: await goldOf(tx, accountId),
+        duplicate: true,
+      };
+    }
+    const { rows } = await tx.query<{ rarity: number; quality: number; condition: number }>(
+      `SELECT rarity, quality, condition FROM items
+        WHERE id = $1 AND account_id = $2 AND location = 'stash' FOR UPDATE`,
+      [itemId, accountId],
+    );
+    const item = rows[0];
+    if (item === undefined) throw new GoldRefused('not_in_stash');
+    if (item.rarity >= catalogue.premium.highTierRepairFrom) {
+      throw new GoldRefused('high_tier_is_coin');
+    }
+    if (!canRepair(item)) throw new GoldRefused('nothing_to_repair');
+    const price = repairCost(item);
+    const { gold } = await changeGold(tx, accountId, -price, 'repair', key, { itemId });
+    await tx.query(`UPDATE items SET condition = 1.0, updated_at = now() WHERE id = $1`, [itemId]);
     return { price, gold, duplicate: false };
   });
 }

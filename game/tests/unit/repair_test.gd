@@ -5,8 +5,10 @@ const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
 const SWORD: String = "res://src/resources/items/weapons/iron_sword.tres"
 
 
-func _item(condition: float) -> ItemInstance:
+## An Epic sword: the coin repair is the high-tier one, for Epic and above (decision 0040).
+func _item(condition: float, rarity: int = ItemRarity.Tier.EPIC) -> ItemInstance:
 	var item: ItemInstance = ItemInstance.new(load(SWORD))
+	item.rarity = rarity
 	item.set_condition(condition)
 	return item
 
@@ -97,3 +99,37 @@ func test_a_repair_with_no_economy_behind_it_changes_nothing() -> void:
 	var result: Repair.Result = await Repair.repair(item, null, "mend:1")
 	assert_bool(result.is_ok()).is_false()
 	assert_float(item.condition).is_equal_approx(0.3, 0.0001)
+
+
+func test_coin_buys_only_the_high_tier_repair() -> void:
+	var rare: ItemInstance = _item(0.3, ItemRarity.Tier.RARE)
+	var economy: LocalEconomyProvider = _economy(1000)
+	var result: Repair.Result = await Repair.repair(rare, economy, "mend:rare")
+	assert_bool(result.is_ok()).is_false()
+	assert_int(result.reason).is_equal(EconomyResult.Reason.REFUSED)
+	assert_int(economy.get_balance()).is_equal(1000)
+	assert_bool(Repair.is_high_tier(_item(0.3, ItemRarity.Tier.EPIC))).is_true()
+	assert_bool(Repair.is_high_tier(rare)).is_false()
+
+
+func test_gold_mends_anything_below_epic_at_the_coin_price() -> void:
+	var rare: ItemInstance = _item(0.3, ItemRarity.Tier.RARE)
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.gold = 500
+	var price: int = Repair.cost_of(rare)
+	var result: Repair.Result = Repair.repair_for_gold(rare, profile)
+	assert_bool(result.is_ok()).is_true()
+	assert_int(profile.gold).is_equal(500 - price)
+	assert_float(rare.condition).is_equal_approx(1.0, 0.0001)
+
+
+func test_gold_will_not_mend_epic_and_above_or_what_it_cannot_afford() -> void:
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.gold = 1
+	var epic: Repair.Result = Repair.repair_for_gold(_item(0.3), profile)
+	assert_int(epic.reason).is_equal(EconomyResult.Reason.REFUSED)
+	var rare: ItemInstance = _item(0.1, ItemRarity.Tier.RARE)
+	var poor: Repair.Result = Repair.repair_for_gold(rare, profile)
+	assert_int(poor.reason).is_equal(EconomyResult.Reason.INSUFFICIENT_FUNDS)
+	assert_float(rare.condition).is_equal_approx(0.1, 0.0001)
+	assert_int(profile.gold).is_equal(1)

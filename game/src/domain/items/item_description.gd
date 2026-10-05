@@ -96,6 +96,15 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 			)
 	if item.issued:
 		lines.append(Line.new("Issued for this run, and handed back at its end", Tone.FLAVOUR))
+	# Binding and dyes, decision 0040.
+	if item.bound:
+		lines.append(Line.new("Bound to you: a death sends it home broken", Tone.GOOD))
+		lines.append(Line.new("It can never be dropped or traded", Tone.BAD))
+	if item.dye != &"":
+		var book: DyeBook = DyeBook.load_default()
+		var dye: DyeDefinition = null if book == null else book.find_dye(item.dye)
+		if dye != null:
+			lines.append(Line.new("Dyed %s" % dye.display_name, Tone.FLAVOUR))
 
 	var set_name: String = _set_name(base.set_id, sets)
 	if set_name != "":

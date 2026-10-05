@@ -37,6 +37,8 @@ import type { Cache } from '../redis.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
 import { balanceOf, purseFor } from './ledger.js';
 import {
+  bind,
+  dye,
   insure,
   installOrgan,
   removeOrgan,
@@ -44,6 +46,7 @@ import {
   reroll,
   SinkRefused,
   upgradeLight,
+  wash,
   type SinkName,
   type SinkOutcome,
   type SinkRequest,
@@ -74,24 +77,41 @@ const CODES: Record<string, number> = {
   organ_already_installed: 409,
   no_organ_installed: 409,
   insufficient_funds: 402,
+  basic_repair_is_gold: 409,
+  already_bound: 409,
+  no_such_dye: 404,
+  already_that_dye: 409,
+};
+
+/** A body that says nothing, for every act that needs only its item. */
+const NO_BODY = { type: 'object', additionalProperties: false, properties: {} };
+
+/** A dye's body: which dye, and nothing about what it costs. Decision 0040. */
+const DYE_BODY = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['dye'],
+  properties: { dye: { type: 'string', pattern: '^[a-z0-9_]{1,48}$' } },
 };
 
 type Sink = (db: Database, catalogue: Catalogue, request: SinkRequest) => Promise<SinkOutcome>;
 
-const SINKS: readonly [string, SinkName, Sink][] = [
-  ['repair', 'repair', repair],
-  ['insure', 'insure', insure],
-  ['upgrade-light', 'light_upgrade', upgradeLight],
-  ['install-organ', 'organ_surgery', installOrgan],
-  ['remove-organ', 'organ_removal', removeOrgan],
-  ['reroll', 'reroll', reroll],
+const SINKS: readonly [string, SinkName, Sink, Record<string, unknown>][] = [
+  ['repair', 'repair', repair, NO_BODY],
+  ['insure', 'insure', insure, NO_BODY],
+  ['upgrade-light', 'light_upgrade', upgradeLight, NO_BODY],
+  ['install-organ', 'organ_surgery', installOrgan, NO_BODY],
+  ['remove-organ', 'organ_removal', removeOrgan, NO_BODY],
+  ['reroll', 'reroll', reroll, NO_BODY],
+  ['bind', 'bind', bind, NO_BODY],
+  ['dye', 'dye', dye, DYE_BODY],
 ];
 
 export function registerSinkRoutes(app: FastifyInstance, deps: Dependencies): void {
   const { db, cache, catalogue, decimals } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
 
-  for (const [path, name, run] of SINKS) {
+  for (const [path, name, run, body] of SINKS) {
     app.post(
       `/v1/items/:itemId/${path}`,
       {
@@ -121,7 +141,7 @@ export function registerSinkRoutes(app: FastifyInstance, deps: Dependencies): vo
           // price or a rarity is then refused outright instead of silently
           // ignored, which is the difference between a client bug that is
           // noticed and one that sits there looking like it works.
-          body: { type: 'object', additionalProperties: false, properties: {} },
+          body,
         },
       },
       async (request, reply) => {
@@ -136,6 +156,7 @@ export function registerSinkRoutes(app: FastifyInstance, deps: Dependencies): vo
             decimals,
             // Scoped, so the client's key can only collide with its own.
             idempotencyKey: `${accountId}:${name}:${clientKey}`,
+            detail: (request.body ?? {}) as Record<string, unknown>,
           });
 
           const purse = await purseFor(db, accountId);
@@ -151,4 +172,27 @@ export function registerSinkRoutes(app: FastifyInstance, deps: Dependencies): vo
       },
     );
   }
+
+  /** Washes an item's dye out, for nothing. Decision 0040. */
+  app.post(
+    '/v1/items/:itemId/wash',
+    {
+      ...authenticated,
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      schema: {
+        params: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['itemId'],
+          properties: { itemId: UUID },
+        },
+        body: { type: ['object', 'null'], additionalProperties: false, properties: {} },
+      },
+    },
+    async (request, reply) => {
+      const { itemId } = request.params as { itemId: string };
+      const washed = await wash(db, accountOf(request), itemId);
+      return washed ? reply.send({ washed: true }) : reply.code(409).send({ error: 'no_dye' });
+    },
+  );
 }

@@ -107,7 +107,7 @@ func _check_home(stash_before: int, gold_before: int, found: int, gold_taken: in
 
 ## Reads the contract board after the run, and collects whatever the run finished.
 func _check_contracts() -> String:
-	var body: Dictionary = await Online.fetch_contracts()
+	var body: Dictionary = await CampApi.fetch_contracts()
 	if body.is_empty():
 		return "could not read the contract board"
 	var entries: Array[ContractEntry] = ContractEntry.list_from(body.get("daily", {}))
@@ -117,7 +117,7 @@ func _check_contracts() -> String:
 	for entry in entries:
 		print("  %-22s %-8s %s" % [entry.title, entry.progress_text(), entry.reward_text()])
 		if entry.is_collectable():
-			var paid: GameApi.Response = await Online.collect_contract(entry.id, entry.period)
+			var paid: GameApi.Response = await CampApi.collect_contract(entry.id, entry.period)
 			print("    collected: %d %s" % [paid.status, paid.error_code()])
 	print("tokens: %s" % str(body.get("tokens", {})))
 	return ""
@@ -137,7 +137,7 @@ func _check_crucible() -> String:
 	var coin_before: int = 0 if economy == null else await economy.refresh()
 	var reagent: StringName = held[0]
 	var before: int = Profile.data.satchel.count(reagent)
-	var answer: Dictionary = await Online.craft({reagent: 1})
+	var answer: Dictionary = await CampApi.craft({reagent: 1})
 	if not bool(answer.get("ok", false)):
 		return "the crucible refused: %s" % str(answer.get("words", ""))
 	await Online.pull_stash(Profile.data)

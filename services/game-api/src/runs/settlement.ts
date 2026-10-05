@@ -71,6 +71,8 @@ interface CarriedRow {
   rotated: boolean;
   /** True for the safe box, which comes home whatever happened. */
   banked: boolean;
+  /** Bound to its owner: never forfeit, sent home broken. Decision 0040. */
+  bound?: boolean;
 }
 
 interface PolicyRow {
@@ -141,6 +143,14 @@ export async function settleRun(
                           in_safe_box = false, updated_at = now()
           WHERE id = ANY($1::uuid[])`,
         [decided.lost],
+      );
+    }
+
+    // What binding saved from a death comes home broken; see `decide`.
+    if (decided.returnedByBinding.length > 0) {
+      await tx.query(
+        `UPDATE items SET condition = 0, updated_at = now() WHERE id = ANY($1::uuid[])`,
+        [decided.returnedByBinding],
       );
     }
 
@@ -217,11 +227,13 @@ export function decide(
   chargesSpent: number;
   protectedByRelic: boolean;
   relicId: string | null;
+  returnedByBinding: string[];
 } {
   const result = {
     toStash: [] as string[],
     lost: [] as string[],
     returnedByInsurance: [] as string[],
+    returnedByBinding: [] as string[],
     policiesUsed: [] as string[],
     chargesSpent: 0,
     protectedByRelic: false,
@@ -262,6 +274,12 @@ export function decide(
   // 3 and 4. Everything at risk is forfeit, then insurance buys some of it back.
   const byItem = new Map(policies.map((policy) => [policy.item_id, policy]));
   for (const item of atRisk) {
+    // A bound item is never forfeit: it comes home broken, and no policy is spent on it.
+    if (item.bound === true) {
+      result.toStash.push(item.id);
+      result.returnedByBinding.push(item.id);
+      continue;
+    }
     const policy = byItem.get(item.id);
     if (policy === undefined) {
       result.lost.push(item.id);
@@ -284,7 +302,7 @@ export function decide(
 
 async function carriedItems(tx: Transaction, runId: string): Promise<CarriedRow[]> {
   const { rows } = await tx.query<CarriedRow>(
-    `SELECT id, definition, charges_remaining, rotated, in_safe_box AS banked
+    `SELECT id, definition, charges_remaining, rotated, in_safe_box AS banked, bound
        FROM items
       WHERE run_id = $1 AND location = 'run'
       ORDER BY minted_at, id

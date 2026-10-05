@@ -61,7 +61,14 @@ export const MAX_REROLLS = 2;
 export const REROLL_FRACTIONS = [0.6, 1.4] as const;
 
 export type SinkName =
-  'repair' | 'insure' | 'light_upgrade' | 'organ_surgery' | 'organ_removal' | 'reroll';
+  | 'repair'
+  | 'insure'
+  | 'light_upgrade'
+  | 'organ_surgery'
+  | 'organ_removal'
+  | 'reroll'
+  | 'bind'
+  | 'dye';
 
 export type SinkRefusal =
   | 'not_found'
@@ -73,7 +80,11 @@ export type SinkRefusal =
   | 'out_of_rerolls'
   | 'organ_already_installed'
   | 'no_organ_installed'
-  | 'insufficient_funds';
+  | 'insufficient_funds'
+  | 'basic_repair_is_gold'
+  | 'already_bound'
+  | 'no_such_dye'
+  | 'already_that_dye';
 
 export class SinkRefused extends Error {
   constructor(readonly refusal: SinkRefusal) {
@@ -104,6 +115,8 @@ interface ItemRow {
   reroll_count: number;
   location: string;
   version: number;
+  bound: boolean;
+  dye: string | null;
 }
 
 /**
@@ -117,7 +130,7 @@ interface ItemRow {
 async function lockItem(tx: Transaction, accountId: string, itemId: string): Promise<ItemRow> {
   const { rows } = await tx.query<ItemRow>(
     `SELECT id, definition, rarity, quality, condition, affixes,
-            charges_remaining, reroll_count, location, version
+            charges_remaining, reroll_count, location, version, bound, dye
        FROM items WHERE id = $1 AND account_id = $2 FOR UPDATE`,
     [itemId, accountId],
   );
@@ -222,6 +235,8 @@ export interface SinkRequest {
    * idempotency is for. An unscoped key would let one account claim another's.
    */
   readonly idempotencyKey: string;
+  /** Anything else the act needs beyond the item: which dye, for a dye. Never a price. */
+  readonly detail?: Readonly<Record<string, unknown>>;
 }
 
 function publicItem(row: ItemRow): Record<string, unknown> {
@@ -237,6 +252,8 @@ function publicItem(row: ItemRow): Record<string, unknown> {
     // How many times this row has changed. The client caches items and this is
     // how it knows its copy is stale without comparing every field.
     version: row.version,
+    ...(row.bound ? { bound: true } : {}),
+    ...(row.dye === null || row.dye === undefined ? {} : { dye: row.dye }),
   };
 }
 
@@ -250,6 +267,10 @@ export async function repair(
     if (row.location !== 'stash') throw new SinkRefused('not_in_stash');
     definitionOf(catalogue, row);
     if (!canRepair(priced(row))) throw new SinkRefused('nothing_to_repair');
+    // Coin buys only the high-tier repair; below it the quartermaster mends for gold.
+    if (row.rarity < catalogue.premium.highTierRepairFrom) {
+      throw new SinkRefused('basic_repair_is_gold');
+    }
 
     const tokens = repairCost(priced(row));
     const paid = await charge(tx, request.accountId, 'repair', tokens, request.decimals, key, {
@@ -266,6 +287,89 @@ export async function repair(
     if (mended === undefined) throw new Error('repair updated nothing');
     return { paid, extra: { item: publicItem(mended) } };
   });
+}
+
+/**
+ * Binds an item to its owner: never forfeit to a death, sent home broken instead, and never
+ * traded. Permanent. Priced on what the item is worth whole. Decision 0040.
+ */
+export async function bind(
+  db: Database,
+  catalogue: Catalogue,
+  request: SinkRequest,
+): Promise<SinkOutcome> {
+  return runSink(db, request, 'bind', async (tx, row, key) => {
+    if (row.location !== 'stash') throw new SinkRefused('not_in_stash');
+    const definition = definitionOf(catalogue, row);
+    if (!definition.wearable || definition.kind === 'organ') throw new SinkRefused('wrong_kind');
+    if (row.bound) throw new SinkRefused('already_bound');
+
+    const tokens = bindingCost(catalogue, row);
+    const paid = await charge(tx, request.accountId, 'bind', tokens, request.decimals, key, {
+      itemId: row.id,
+    });
+    const { rows } = await tx.query<ItemRow>(
+      `UPDATE items SET bound = true, version = version + 1, updated_at = now() WHERE id = $1
+       RETURNING id, definition, rarity, quality, condition, affixes,
+                 charges_remaining, reroll_count, location, version, bound, dye`,
+      [row.id],
+    );
+    const boundRow = rows[0];
+    if (boundRow === undefined) throw new Error('binding updated nothing');
+    return { paid, extra: { item: publicItem(boundRow) } };
+  });
+}
+
+/** What binding an item costs, in whole tokens: a share of what it is worth whole. */
+export function bindingCost(catalogue: Catalogue, row: PricedItem): number {
+  const whole = marketValue({ ...row, condition: 1 });
+  return Math.max(
+    catalogue.premium.bindingMinimumCost,
+    Math.round(whole * catalogue.premium.bindingValueFraction),
+  );
+}
+
+/**
+ * Colours an item with a dye: cosmetic only, and never anything else. Priced by the dye.
+ * Decision 0040.
+ */
+export async function dye(
+  db: Database,
+  catalogue: Catalogue,
+  request: SinkRequest,
+): Promise<SinkOutcome> {
+  return runSink(db, request, 'dye', async (tx, row, key) => {
+    if (row.location !== 'stash') throw new SinkRefused('not_in_stash');
+    const definition = definitionOf(catalogue, row);
+    if (!definition.wearable || definition.kind === 'organ') throw new SinkRefused('wrong_kind');
+    const chosen = catalogue.premium.dyes.get(String(request.detail?.['dye'] ?? ''));
+    if (chosen === undefined) throw new SinkRefused('no_such_dye');
+    if (row.dye === chosen.id) throw new SinkRefused('already_that_dye');
+
+    const paid = await charge(tx, request.accountId, 'dye', chosen.price, request.decimals, key, {
+      itemId: row.id,
+      dye: chosen.id,
+    });
+    const { rows } = await tx.query<ItemRow>(
+      `UPDATE items SET dye = $2, version = version + 1, updated_at = now() WHERE id = $1
+       RETURNING id, definition, rarity, quality, condition, affixes,
+                 charges_remaining, reroll_count, location, version, bound, dye`,
+      [row.id, chosen.id],
+    );
+    const dyed = rows[0];
+    if (dyed === undefined) throw new Error('dyeing updated nothing');
+    return { paid, extra: { item: publicItem(dyed) } };
+  });
+}
+
+/** Washes an item's dye out, for nothing. Whether there was a dye to wash. */
+export async function wash(db: Database, accountId: string, itemId: string): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `UPDATE items SET dye = NULL, version = version + 1, updated_at = now()
+      WHERE id = $1 AND account_id = $2 AND location = 'stash' AND dye IS NOT NULL`,
+    [itemId, accountId],
+  );
+  return (rowCount ?? 0) > 0;
 }
 
 /**

@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/ui/hub_screen.gd" id="1_hub"]
 [ext_resource type="Script" path="res://src/scenes/ui/grid_view.gd" id="2_grid"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://src/scenes/ui/store_panel.gd" id="10_store"]
 [ext_resource type="Script" path="res://src/scenes/ui/item_tooltip.gd" id="11_tooltip"]
 [ext_resource type="Script" path="res://src/scenes/ui/contract_board.gd" id="12_contracts"]
+[ext_resource type="Script" path="res://src/scenes/ui/dye_panel.gd" id="13_dyes"]
 
 [node name="HubScreen" type="Control"]
 layout_mode = 3
@@ -138,7 +139,7 @@ mouse_filter = 2
 script = ExtResource("9_pixel_label")
 ink = Color(0.52, 0.5, 0.48, 1)
 text = "LMB take and place   R turn   RMB back to stash   buy and sell on the right
-Q insure  C mend  U upgrade  O surgery  Del throw away  E descend"
+Q insure  C mend  B bind  Y dye  U upgrade  O surgery  Del throw  E descend"
 
 [node name="Store" type="Control" parent="."]
 unique_name_in_owner = true
@@ -157,6 +158,16 @@ offset_top = 366.0
 offset_right = 930.0
 offset_bottom = 466.0
 script = ExtResource("12_contracts")
+
+[node name="Dyes" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 300.0
+offset_top = 40.0
+offset_right = 660.0
+offset_bottom = 360.0
+script = ExtResource("13_dyes")
 
 [node name="Tooltip" type="Control" parent="."]
 unique_name_in_owner = true

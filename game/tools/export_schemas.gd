@@ -53,6 +53,7 @@ func _initialize() -> void:
 	written.append(_write(out, "floors.json", _floors()))
 	written.append(_write(out, "store.json", _store()))
 	written.append(_write(out, "crafting.json", _crafting()))
+	written.append(_write(out, "premium.json", _premium()))
 
 	for path in written:
 		print("wrote %s" % path)
@@ -199,6 +200,30 @@ func _crafting() -> Dictionary:
 			"pages": RecipeDefinition.PAGES,
 		},
 		"recipes": recipes,
+	}
+
+
+## The premium acts' numbers: the dyes and their prices, what binding costs, and where the
+## high-tier repair begins. Decision 0040.
+func _premium() -> Dictionary:
+	var dyes: Array = []
+	for dye in DyeBook.load_default().dyes:
+		if dye != null:
+			(
+				dyes
+				. append(
+					{
+						"id": String(dye.id),
+						"display_name": dye.display_name,
+						"rarity": dye.rarity,
+						"price": dye.price,
+					}
+				)
+			)
+	return {
+		"dyes": dyes,
+		"binding": {"value_fraction": Binding.VALUE_FRACTION, "minimum_cost": Binding.MINIMUM_COST},
+		"repair": {"high_tier_from": Repair.HIGH_TIER_FROM},
 	}
 
 

@@ -88,6 +88,22 @@ func _run() -> void:
 	_hub.refresh()
 	await _capture("07_quartermaster")
 
+	# The dyer's tray over a bound, dyed blade in hand (decision 0040).
+	_hub._return_held()
+	Profile.data.stash.clear()
+	var blade: ItemInstance = _rolled("blacksteel_longsword", ItemRarity.Tier.LEGENDARY)
+	blade.bound = true
+	blade.dye = &"blood_crimson"
+	Profile.data.stash.place_auto(blade)
+	var plain: ItemInstance = _rolled("iron_sword", ItemRarity.Tier.RARE)
+	plain.dye = &"abyss_teal"
+	Profile.data.stash.place_auto(plain)
+	_hub.get_node("%StashView").cell_pressed.emit(Vector2i.ZERO)
+	_hub.refresh()
+	await _capture("08_bound_and_dyed")
+	_hub.open_dyes()
+	await _capture("09_the_dyer")
+
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
 

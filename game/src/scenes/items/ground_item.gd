@@ -162,4 +162,4 @@ func _on_visual_draw() -> void:
 		# A tied bundle in the colour of what is in it, for an item with no icon.
 		FixtureArt.draw(_visual, &"drop", ItemRarity.colour_for(_item.rarity))
 		return
-	ItemArt.draw(_visual, art, floor_rect(art))
+	ItemArt.draw(_visual, art, floor_rect(art), DyeBook.tint_of(_item))

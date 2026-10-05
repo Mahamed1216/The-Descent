@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="DyeBook" load_steps=15 format=3]
+
+; The game's first cosmetics (decision 0040): dyes for gear, bought for coin and purely visual.
+; Every price is a placeholder until the economy simulation (E5) and the owner set them.
+
+[ext_resource type="Script" path="res://src/domain/cosmetics/dye_book.gd" id="1_book"]
+[ext_resource type="Script" path="res://src/domain/cosmetics/dye_definition.gd" id="2_dye"]
+
+[sub_resource type="Resource" id="Dye_bone_white"]
+script = ExtResource("2_dye")
+id = &"bone_white"
+display_name = "Bone White"
+description = "The colour of what the catacombs are built from."
+colour = Color(1.15, 1.1, 1.0, 1)
+rarity = 1
+price = 40
+
+[sub_resource type="Resource" id="Dye_ash_grey"]
+script = ExtResource("2_dye")
+id = &"ash_grey"
+display_name = "Ash Grey"
+description = "Grey as a cold hearth."
+colour = Color(0.7, 0.7, 0.72, 1)
+rarity = 1
+price = 40
+
+[sub_resource type="Resource" id="Dye_rust_red"]
+script = ExtResource("2_dye")
+id = &"rust_red"
+display_name = "Rust Red"
+description = "The colour iron goes when it has been down here long enough."
+colour = Color(0.95, 0.55, 0.45, 1)
+rarity = 1
+price = 40
+
+[sub_resource type="Resource" id="Dye_moss_green"]
+script = ExtResource("2_dye")
+id = &"moss_green"
+display_name = "Moss Green"
+description = "Pressed from the moss that grows on the dead."
+colour = Color(0.65, 0.85, 0.6, 1)
+rarity = 1
+price = 40
+
+[sub_resource type="Resource" id="Dye_plague_yellow"]
+script = ExtResource("2_dye")
+id = &"plague_yellow"
+display_name = "Plague Yellow"
+description = "A sickly yellow the plague doctors wore, to be seen coming."
+colour = Color(1.0, 0.95, 0.55, 1)
+rarity = 2
+price = 80
+
+[sub_resource type="Resource" id="Dye_crypt_blue"]
+script = ExtResource("2_dye")
+id = &"crypt_blue"
+display_name = "Crypt Blue"
+description = "Cold blue, like the light through crypt glass."
+colour = Color(0.6, 0.75, 1.05, 1)
+rarity = 2
+price = 80
+
+[sub_resource type="Resource" id="Dye_bruise_violet"]
+script = ExtResource("2_dye")
+id = &"bruise_violet"
+display_name = "Bruise Violet"
+description = "The colour of a wound a day after."
+colour = Color(0.8, 0.6, 1.0, 1)
+rarity = 2
+price = 80
+
+[sub_resource type="Resource" id="Dye_blood_crimson"]
+script = ExtResource("2_dye")
+id = &"blood_crimson"
+display_name = "Blood Crimson"
+description = "Deep red that will not wash out of anything."
+colour = Color(1.1, 0.35, 0.35, 1)
+rarity = 3
+price = 160
+
+[sub_resource type="Resource" id="Dye_abyss_teal"]
+script = ExtResource("2_dye")
+id = &"abyss_teal"
+display_name = "Abyss Teal"
+description = "The glow of the deep pools, caught in a vat."
+colour = Color(0.45, 0.95, 0.95, 1)
+rarity = 3
+price = 160
+
+[sub_resource type="Resource" id="Dye_ember_gold"]
+script = ExtResource("2_dye")
+id = &"ember_gold"
+display_name = "Ember Gold"
+description = "Gold with fire under it."
+colour = Color(1.25, 0.95, 0.45, 1)
+rarity = 4
+price = 320
+
+[sub_resource type="Resource" id="Dye_void_black"]
+script = ExtResource("2_dye")
+id = &"void_black"
+display_name = "Void Black"
+description = "A black that seems to go on behind the cloth."
+colour = Color(0.35, 0.32, 0.4, 1)
+rarity = 5
+price = 640
+
+[sub_resource type="Resource" id="Dye_sunlit_silver"]
+script = ExtResource("2_dye")
+id = &"sunlit_silver"
+display_name = "Sunlit Silver"
+description = "Silver as the city's towers were, when there was a sun."
+colour = Color(1.3, 1.3, 1.35, 1)
+rarity = 5
+price = 640
+
+[resource]
+script = ExtResource("1_book")
+dyes = Array[ExtResource("2_dye")]([SubResource("Dye_bone_white"), SubResource("Dye_ash_grey"), SubResource("Dye_rust_red"), SubResource("Dye_moss_green"), SubResource("Dye_plague_yellow"), SubResource("Dye_crypt_blue"), SubResource("Dye_bruise_violet"), SubResource("Dye_blood_crimson"), SubResource("Dye_abyss_teal"), SubResource("Dye_ember_gold"), SubResource("Dye_void_black"), SubResource("Dye_sunlit_silver")])

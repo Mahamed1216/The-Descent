@@ -33,7 +33,9 @@ func _catalogue() -> ItemCatalogue:
 func test_every_schema_is_present_and_versioned() -> void:
 	# The version is what lets the server refuse a file it does not understand
 	# rather than misreading one.
-	for name in ["items.json", "rarity.json", "loot.json", "floors.json", "crafting.json"]:
+	for name in [
+		"items.json", "rarity.json", "loot.json", "floors.json", "crafting.json", "premium.json"
+	]:
 		var document: Dictionary = _read(name)
 		(
 			assert_bool(document.has("schema_version"))
@@ -257,3 +259,17 @@ func test_every_recipe_exports_what_it_takes_and_what_it_is_capped_at() -> void:
 		assert_int(int(row["page_cap"])).is_equal(recipe.page_cap)
 		assert_int(int(row["outcome_cap"])).is_equal(recipe.outcome_cap)
 		assert_str(str(row["outcome"])).is_equal(String(recipe.outcome.id))
+
+
+func test_the_dyes_and_premium_numbers_are_exported_as_the_game_has_them() -> void:
+	var premium: Dictionary = _read("premium.json")
+	var book: DyeBook = DyeBook.load_default()
+	assert_int((premium["dyes"] as Array).size()).override_failure_message(REEXPORT).is_equal(
+		book.dyes.size()
+	)
+	for row: Variant in premium["dyes"]:
+		var dye: DyeDefinition = book.find_dye(StringName(str((row as Dictionary)["id"])))
+		assert_object(dye).override_failure_message(REEXPORT).is_not_null()
+		assert_int(int(row["price"])).is_equal(dye.price)
+	assert_int(int(premium["repair"]["high_tier_from"])).is_equal(Repair.HIGH_TIER_FROM)
+	assert_int(int(premium["binding"]["minimum_cost"])).is_equal(Binding.MINIMUM_COST)

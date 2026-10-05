@@ -23,11 +23,21 @@ if (-not $targets) {
     exit 0
 }
 
+# In batches: Windows refuses a command line past about 32,000 characters, and the project
+# passed that at around 480 files.
 if ($Check) {
     Write-Host "Checking formatting of $($targets.Count) file(s)..."
-    & $gdformat --check @targets
 } else {
     Write-Host "Formatting $($targets.Count) file(s)..."
-    & $gdformat @targets
 }
-exit $LASTEXITCODE
+$failed = 0
+for ($start = 0; $start -lt $targets.Count; $start += 100) {
+    $batch = @($targets[$start..([Math]::Min($start + 99, $targets.Count - 1))])
+    if ($Check) {
+        & $gdformat --check @batch
+    } else {
+        & $gdformat @batch
+    }
+    if ($LASTEXITCODE -ne 0) { $failed = $LASTEXITCODE }
+}
+exit $failed

@@ -33,6 +33,9 @@ const COLOUR_WARNING: Color = Color(0.88, 0.52, 0.30, 1.0)
 ## How long after the first press a second one throws the thing away.
 const DISCARD_SECONDS: float = 3.0
 
+## Binding cannot be undone, so it too takes a second press within this long.
+const BIND_SECONDS: float = 3.0
+
 ## What the quartermaster sells, for gold.
 const STOCK: String = "res://src/resources/store/quartermaster.tres"
 
@@ -58,6 +61,8 @@ var _offer_samples: Dictionary = {}
 # What a first press offered to throw away, and until when a second press does it.
 var _discarding: ItemInstance = null
 var _discard_until: float = 0.0
+var _binding: ItemInstance = null
+var _bind_until: float = 0.0
 
 @onready var _stash_view: GridView = %StashView
 @onready var _bag_view: GridView = %BagView
@@ -69,6 +74,7 @@ var _discard_until: float = 0.0
 @onready var _store: StorePanel = %Store
 @onready var _contracts: ContractBoard = %Contracts
 @onready var _tooltip: ItemTooltip = %Tooltip
+@onready var _dyes: DyePanel = %Dyes
 
 
 func _ready() -> void:
@@ -99,6 +105,9 @@ func _ready() -> void:
 	_store.buy_requested.connect(buy)
 	_store.sell_requested.connect(sell_held)
 
+	_dyes.dye_chosen.connect(_on_dye_chosen)
+	_dyes.wash_chosen.connect(_on_wash_chosen)
+
 	_contracts.collect_requested.connect(collect_contract)
 	_contracts.hovered_changed.connect(_on_contract_hovered)
 	if not GameApi.enabled:
@@ -128,7 +137,7 @@ func collect_contract(entry: ContractEntry) -> void:
 	if _busy or entry == null or not entry.is_collectable():
 		return
 	_busy = true
-	var answer: GameApi.Response = await Online.collect_contract(entry.id, entry.period)
+	var answer: GameApi.Response = await CampApi.collect_contract(entry.id, entry.period)
 	_busy = false
 	if answer.is_ok():
 		_say("%s: paid %s." % [entry.title, entry.reward_text()])
@@ -141,7 +150,7 @@ func collect_contract(entry: ContractEntry) -> void:
 ## Reads the board again. Arriving, it also collects anything an earlier board still owes,
 ## which would otherwise have nowhere on this one to be clicked.
 func _refresh_contracts(collect_owed: bool) -> void:
-	var body: Dictionary = await Online.fetch_contracts()
+	var body: Dictionary = await CampApi.fetch_contracts()
 	if body.is_empty():
 		_contracts.show_note("The contract board could not be read; try again later.")
 		return
@@ -149,10 +158,10 @@ func _refresh_contracts(collect_owed: bool) -> void:
 	if collect_owed and not owed.is_empty():
 		for row: Variant in owed:
 			var entry: ContractEntry = ContractEntry.from_dictionary(row as Dictionary)
-			await Online.collect_contract(entry.id, entry.period)
+			await CampApi.collect_contract(entry.id, entry.period)
 		_say("Paid what earlier contracts were owed.")
 		await _after_payment()
-		body = await Online.fetch_contracts()
+		body = await CampApi.fetch_contracts()
 	_contracts.show_board(body, Time.get_unix_time_from_system())
 
 
@@ -231,7 +240,7 @@ func sell_held() -> int:
 
 ## Buys from the quartermaster through the server, which takes the gold and places the item.
 func _buy_on_server(offer: StoreOffer) -> void:
-	var answer: GameApi.Response = await Online.buy(offer.definition.id)
+	var answer: GameApi.Response = await CampApi.buy(offer.definition.id)
 	if answer.is_ok():
 		_say("Bought a %s." % offer.definition.display_name.to_lower())
 		await Online.pull_stash(Profile.data)
@@ -246,7 +255,7 @@ func _buy_on_server(offer: StoreOffer) -> void:
 
 ## Sells through the server, which pays the gold. A refusal puts the item back where it was.
 func _sell_on_server(item: ItemInstance) -> void:
-	var answer: GameApi.Response = await Online.sell(item)
+	var answer: GameApi.Response = await CampApi.sell(item)
 	if answer.is_ok():
 		_say("Sold for %d gold." % int(answer.body.get("price", 0)))
 	else:
@@ -259,6 +268,10 @@ func _sell_on_server(item: ItemInstance) -> void:
 ## the quartermaster's shelf.
 func _update_tooltip() -> void:
 	if _tooltip == null:
+		return
+	# The dyer's tray covers the screen's middle; a description over it would hide the dyes.
+	if _dyes != null and _dyes.is_open():
+		_tooltip.clear()
 		return
 	var pointer: Vector2 = get_local_mouse_position()
 	var held: ItemInstance = _cursor.get_item()
@@ -352,6 +365,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("organ_surgery"):
 		operate()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("bind_item"):
+		bind_held()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("dye_item"):
+		open_dyes()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("drop_item"):
 		throw_away()
 		get_viewport().set_input_as_handled()
@@ -407,7 +426,7 @@ func throw_away() -> bool:
 	else:
 		grid.take(index)
 	if Online.is_online() and not item.issued:
-		Online.discard(item)
+		CampApi.discard(item)
 	AudioService.play(&"ui_back")
 	_say("Thrown away: the %s." % item.get_display_name().to_lower())
 	Profile.save_profile()
@@ -487,6 +506,9 @@ func repair_held() -> bool:
 	if not Repair.can_repair(item):
 		_say("nothing in hand worth mending")
 		return false
+	# Rare and below is the basic repair, for gold; Epic and above the high-tier one, for coin.
+	if not Repair.is_high_tier(item):
+		return await _repair_for_gold(item)
 	if not _begin(item):
 		return false
 
@@ -500,6 +522,111 @@ func repair_held() -> bool:
 	_say(result.describe())
 	refresh()
 	return true
+
+
+## The basic repair: mends the item in hand for gold, as the quartermaster does.
+func _repair_for_gold(item: ItemInstance) -> bool:
+	var price: int = Repair.cost_of(item)
+	if Online.is_online():
+		var answer: GameApi.Response = await CampApi.repair_for_gold(item)
+		if not answer.is_ok():
+			_say(
+				(
+					"cannot afford %d gold to mend that" % price
+					if answer.status == 402
+					else "the quartermaster could not mend that"
+				)
+			)
+			return false
+		item.set_condition(1.0)
+		Profile.data.gold = maxi(0, int(answer.body.get("gold", Profile.data.gold)))
+	else:
+		var result: Repair.Result = Repair.repair_for_gold(item, Profile.data)
+		if not result.is_ok():
+			_say("cannot afford %d gold to mend that" % price)
+			return false
+	_say("mended %s for %d gold" % [item.get_display_name(), price])
+	refresh()
+	return true
+
+
+## Binds the item in hand to its owner, for coin: a death then sends it home broken instead of
+## taking it, and it can never be dropped or traded. It cannot be undone, so the first press only
+## says so, and a second press on the same item within [constant BIND_SECONDS] does it.
+func bind_held() -> bool:
+	var item: ItemInstance = _cursor.get_item()
+	if item != null and item.bound:
+		_say("%s is already bound to you" % item.get_display_name())
+		return false
+	if not Binding.can_bind(item):
+		_say("hold a piece of gear to bind it")
+		return false
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if _binding != item or now > _bind_until:
+		_binding = item
+		_bind_until = now + BIND_SECONDS
+		_say(
+			(
+				"B again to bind %s for %d coin. It cannot be undone."
+				% [item.get_display_name(), Binding.cost_of(item)]
+			)
+		)
+		return false
+	_binding = null
+	if not _begin(item):
+		return false
+	var price: int = Binding.cost_of(item)
+	var result: Binding.Result = await Binding.bind(item, _economy, GameApi.new_key())
+	_busy = false
+	if not result.is_ok():
+		_say(_refusal(EconomyResult.new(result.reason, 0), "%d to bind that" % price))
+		return false
+	_say(
+		"bound %s for %d coin: a death will send it home broken" % [item.get_display_name(), price]
+	)
+	refresh()
+	return true
+
+
+## Opens the dyer's tray for the item in hand.
+func open_dyes() -> bool:
+	var item: ItemInstance = _cursor.get_item()
+	if not DyeBook.can_dye(item):
+		_say("hold a piece of gear to dye it")
+		return false
+	_dyes.open(item, DyeBook.load_default())
+	return true
+
+
+func _on_dye_chosen(dye: DyeDefinition) -> void:
+	var item: ItemInstance = _cursor.get_item()
+	if item == null or not _begin(item):
+		return
+	var remote: RemoteEconomyProvider = _economy as RemoteEconomyProvider
+	if remote != null:
+		remote.target_detail = {"dye": String(dye.id)}
+	var payment: EconomyResult = await DyeBook.apply(item, dye, _economy, GameApi.new_key())
+	if remote != null:
+		remote.target_detail = {}
+	_busy = false
+	if not payment.is_ok():
+		_say(_refusal(payment, "%d to dye that" % dye.price))
+		return
+	_say("dyed %s %s for %d coin" % [item.get_display_name(), dye.display_name, dye.price])
+	refresh()
+
+
+func _on_wash_chosen() -> void:
+	var item: ItemInstance = _cursor.get_item()
+	if item == null or item.dye == &"":
+		_say("nothing to wash out")
+		return
+	if Online.is_online() and not await CampApi.wash(item):
+		_say("could not reach the vault; try again")
+		return
+	DyeBook.wash(item)
+	_say("washed %s back to its own colours" % item.get_display_name())
+	refresh()
 
 
 ## Installs the organ in hand, or takes out the one already fitted.

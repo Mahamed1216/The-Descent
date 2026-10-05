@@ -158,8 +158,9 @@ func update(
 		Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * CharacterModels.SCALE), feet
 	)
 	var holdings: Dictionary = holdings_of(actor, _id)
+	var dyes: Dictionary = dyes_of(actor)
 	for place: StringName in [RIGHT, LEFT, HIP]:
-		_hold(place, holdings.get(place, &""))
+		_hold(place, holdings.get(place, &""), dyes.get(place, Color.WHITE))
 	var clip: StringName = _clip_for(pose, holdings)
 	_animate(delta, clip, actor)
 	var guarded: bool = clip == &"attack" and _is_shielded(holdings) and _guards(actor)
@@ -225,6 +226,21 @@ static func holdings_of(actor: Node, id: StringName) -> Dictionary:
 			found[HIP] = light.id
 		elif not found.has(LEFT):
 			found[LEFT] = light.id
+	return found
+
+
+## The colour each held thing is dyed, by where it is held: the weapon in the right hand, the
+## shield or else the light in the left, the light at the hip. White for undyed. Decision 0040.
+static func dyes_of(actor: Node) -> Dictionary:
+	var found: Dictionary = {}
+	var dyes: Variant = null if actor == null else actor.get(&"held_dyes")
+	if not dyes is Dictionary:
+		return found
+	var held: Dictionary = dyes as Dictionary
+	var light: Color = held.get(&"light", Color.WHITE)
+	found[RIGHT] = held.get(&"weapon", Color.WHITE)
+	found[LEFT] = held.get(&"shield", Color.WHITE) if actor.get(&"shield") != null else light
+	found[HIP] = light
 	return found
 
 
@@ -341,9 +357,9 @@ func _turn(facing: Vector2, delta: float) -> void:
 	_yaw = wrapf(_yaw + clampf(gap, -TURN_RATE * delta, TURN_RATE * delta), -PI, PI)
 
 
-## Holds [param kind] at [param place], or nothing there for no kind.
-func _hold(place: StringName, kind: StringName) -> void:
-	if held_at(place) == kind:
+## Holds [param kind] at [param place], dyed [param dye], or nothing there for no kind.
+func _hold(place: StringName, kind: StringName, dye: Color = Color.WHITE) -> void:
+	if held_at(place) == kind and (not _held.has(place) or _held[place][3] == dye):
 		return
 	if _held.has(place):
 		(_held[place][1] as Node).queue_free()
@@ -358,13 +374,13 @@ func _hold(place: StringName, kind: StringName) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for surface in model.finishes.size():
 		node.set_surface_override_material(
-			surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface])
+			surface, WorldMaterials.prop(model.finishes[surface], model.tints[surface] * dye)
 		)
 	add_child(node)
 	var grip: Transform3D = Transform3D.IDENTITY
 	if model.carry == HeldModels.Carry.GRIPPED:
 		grip = _grip_in(_hand_of(place), model, TILTS.get(kind, BLADE_TILT))
-	_held[place] = [kind, node, grip]
+	_held[place] = [kind, node, grip, dye]
 
 
 ## Stands everything held where this frame's pose puts it.

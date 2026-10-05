@@ -1395,6 +1395,14 @@ daily caps: `CONTRACT_TOKEN_CAP_PER_ACCOUNT` (the owner's 9,999 unless overridde
 `CONTRACT_TOKEN_CAP_TOTAL`, which has no default. The owner left contracts unfunded, so with no
 total no contract pays coin, locally included; set a total to play hard contracts end to end.
 
+### Binding, dyes and repairs
+
+Decision 0040. The dyes live in `src/resources/cosmetics/dyes.tres`. The binding price
+(`Binding.VALUE_FRACTION`, `MINIMUM_COST`) and where the high-tier repair begins
+(`Repair.HIGH_TIER_FROM`) are constants in the game, exported with the dyes to
+`shared/schemas/premium.json`; re-export after changing any of them. In the camp, C mends (gold
+below Epic, coin from Epic), B binds (pressed twice: it cannot be undone) and Y opens the dyer.
+
 ### The crucible
 
 Decision 0039. The content lives in resources, and nothing about it is authored twice:

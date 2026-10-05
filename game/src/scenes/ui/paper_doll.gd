@@ -161,7 +161,7 @@ func _draw_worn(worn: ItemInstance, box: Rect2) -> void:
 	var rarity: Color = ItemRarity.colour_for(worn.rarity)
 	rarity.a = COLOUR_RARITY_ALPHA
 	draw_rect(area, rarity, true)
-	ItemArt.draw(self, worn.definition.id, area)
+	ItemArt.draw(self, worn.definition.id, area, DyeBook.tint_of(worn))
 
 
 func _draw_icon(id: StringName, box: Rect2, tint: Color) -> void:

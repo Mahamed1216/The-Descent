@@ -78,7 +78,8 @@ async function give(
     [
       accountId,
       definition,
-      overrides.rarity ?? 3,
+      // Epic by default: the coin repair is only for the high tier now (decision 0040).
+      overrides.rarity ?? 4,
       overrides.quality ?? 0.5,
       overrides.condition ?? 1.0,
       corner % 10,
@@ -394,7 +395,7 @@ describe('what every sink takes', () => {
 
   it('never lets a client name the price', async () => {
     const device = await funded();
-    const cheap = await give(device.accountId, someWeapon(), { rarity: 0, condition: 0.3 });
+    const cheap = await give(device.accountId, someWeapon(), { rarity: 4, condition: 0.3 });
     const dear = await give(device.accountId, someWeapon(), { rarity: 8, condition: 0.3 });
 
     const first = await post(device, cheap, 'repair');

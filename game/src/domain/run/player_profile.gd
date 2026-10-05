@@ -88,6 +88,9 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 
 	_settled_runs[run_id] = true
 
+	# What binding saved from a death comes home broken; see [Binding].
+	for item in result.returned_by_binding:
+		item.set_condition(0.0)
 	for item in result.to_stash:
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)

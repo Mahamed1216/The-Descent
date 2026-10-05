@@ -38,6 +38,9 @@ func _initialize() -> void:
 		"upgrade_item": [KEY_U],
 		"organ_surgery": [KEY_O],
 		"repair_item": [KEY_C],
+		# Premium acts on the item in hand, decision 0040: binding, and the dyer's tray.
+		"bind_item": [KEY_B],
+		"dye_item": [KEY_Y],
 		"map": [KEY_M],
 		# Held to write the name over every item in sight, not only the near ones.
 		"show_labels": [KEY_ALT],

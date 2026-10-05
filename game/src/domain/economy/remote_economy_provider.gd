@@ -31,6 +31,8 @@ const SINKS: Dictionary = {
 	&"surgery": "install-organ",
 	&"organ_removal": "remove-organ",
 	&"reroll": "reroll",
+	&"bind": "bind",
+	&"dye": "dye",
 }
 
 ## Decimal places the token has. Matches the asset row the service reads.
@@ -48,6 +50,10 @@ const DECIMALS: int = 18
 ## that needs it. Named rather than hidden, because a value set on one line and
 ## read on the next is the kind of thing that rots quietly.
 var target_item_id: String = ""
+
+## Anything else the act needs beyond the item, sent as the body: which dye, for a dye. Never a
+## price or a value. Set immediately before the spend, like [member target_item_id].
+var target_detail: Dictionary = {}
 
 ## Whole tokens the server last said this account holds.
 var _balance: int = 0
@@ -120,7 +126,7 @@ func _spend_on_server(request: EconomyRequest, reason_id: StringName, key: Strin
 		return
 
 	var path: String = "/v1/items/%s/%s" % [target_item_id, sink]
-	var response: GameApi.Response = await _api.post(path, {}, key)
+	var response: GameApi.Response = await _api.post(path, target_detail, key)
 	request.complete(_read(response))
 
 

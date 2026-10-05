@@ -127,6 +127,8 @@ export function publicItem(item: StoredItem): Record<string, unknown> {
     rerolls: item.rerollCount,
     ...(item.serial === null ? {} : { serial: item.serial }),
     ...(item.craftedFrom === null ? {} : { craftedFrom: item.craftedFrom }),
+    ...(item.bound ? { bound: true } : {}),
+    ...(item.dye === null ? {} : { dye: item.dye }),
   };
 }
 

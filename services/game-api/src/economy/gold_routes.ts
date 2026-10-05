@@ -11,7 +11,7 @@ import type { Database } from '../db.js';
 import type { Cache } from '../redis.js';
 import type { Catalogue } from '../content/catalogue.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
-import { buy, GoldRefused, goldOf, sell } from './gold.js';
+import { buy, GoldRefused, goldOf, repairForGold, sell } from './gold.js';
 
 interface Dependencies {
   readonly db: Database;
@@ -36,6 +36,8 @@ const CODES: Record<string, number> = {
   no_room: 409,
   not_in_stash: 409,
   not_bought: 409,
+  nothing_to_repair: 409,
+  high_tier_is_coin: 409,
 };
 
 export function registerGoldRoutes(app: FastifyInstance, deps: Dependencies): void {
@@ -107,6 +109,44 @@ export function registerGoldRoutes(app: FastifyInstance, deps: Dependencies): vo
       try {
         const sold = await sell(db, catalogue, accountId, itemId, `${accountId}:sell:${key}`);
         return reply.send(sold);
+      } catch (error) {
+        if (error instanceof GoldRefused) {
+          return reply.code(CODES[error.refusal] ?? 409).send({ error: error.refusal });
+        }
+        throw error;
+      }
+    },
+  );
+
+  /** The basic repair, for gold: anything below Epic. Decision 0040. */
+  app.post(
+    '/v1/store/repair',
+    {
+      ...authenticated,
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      schema: {
+        headers: KEYED,
+        body: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['itemId'],
+          properties: { itemId: UUID },
+        },
+      },
+    },
+    async (request, reply) => {
+      const accountId = accountOf(request);
+      const { itemId } = request.body as { itemId: string };
+      const key = (request.headers as Record<string, string>)['idempotency-key'];
+      try {
+        const mended = await repairForGold(
+          db,
+          catalogue,
+          accountId,
+          itemId,
+          `${accountId}:repair:${key}`,
+        );
+        return reply.send(mended);
       } catch (error) {
         if (error instanceof GoldRefused) {
           return reply.code(CODES[error.refusal] ?? 409).send({ error: error.refusal });
