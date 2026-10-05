@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"rat_fat"
+display_name = "Rat Fat"
+description = "Rendered fat, rank and slick. It burns, and it binds."
+family = &"reagent"
+tier = 2
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 1
+look = &"reagent_vial"
+look_tint = Color(1, 0.95, 0.7, 1)
+found_in = Array[StringName]([&"rat_loot", &"thief_loot"])
+find_weight = 9
+min_depth = 4
+max_depth = 6
+count_min = 1
+count_max = 2

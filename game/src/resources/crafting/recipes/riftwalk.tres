@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/riftwalker_boots.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/rift_ichor.tres" id="10_rift_ichor"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/shadowsilk.tres" id="11_shadowsilk"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/null_salt.tres" id="12_null_salt"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/hollow_ash.tres" id="13_hollow_ash"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_rift_ichor")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_shadowsilk")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_null_salt")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_hollow_ash")
+quantity = 2
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"riftwalk"
+title = "Riftwalk"
+description = "Boots soled with something that is not quite there, for a step that is not quite here."
+tier = 5
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(4, 5, 6, 7)
+chance_weights = PackedFloat32Array(20, 50, 25, 5)
+min_depth = 16
+max_depth = 19
+find_weight = 1.2
+book_cap = 100
+page_cap = 300
+outcome_cap = 0

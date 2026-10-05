@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=7 format=3]
+
+; Made only at the crucible, from The Eclipse (decision 0039): a Relic recipe of ten copies.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_unlit_wrath"]
+script = ExtResource("2_ability")
+id = &"unlit_wrath"
+display_name = "Unlit Wrath"
+trigger = 8
+effect = 6
+amount = 1.3
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[sub_resource type="Resource" id="Ability_eclipse"]
+script = ExtResource("2_ability")
+id = &"eclipse"
+display_name = "Eclipse"
+trigger = 1
+effect = 4
+amount = 6.0
+duration = 0.0
+chance = 0.2
+cooldown = 4.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"eclipse_edge"
+display_name = "Eclipse Edge"
+description = "Half of it is not there. That half cuts deeper."
+slot = 0
+family = &"sword"
+tier = 6
+grid_size = Vector2i(1, 3)
+weight = 3.4
+condition_range = Vector2(0.9, 1)
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.32
+attack_move_multiplier = 0.28
+block_move_multiplier = 0.52
+damage_scale_range = Vector2(1.5, 1.9)
+guard_break_range = Vector2(1.15, 1.35)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_unlit_wrath"), SubResource("Ability_eclipse")])
+tags = Array[StringName]([&"void", &"sun"])
+look = &"blacksteel_longsword"
+look_tint = Color(0.55, 0.45, 0.9, 1)

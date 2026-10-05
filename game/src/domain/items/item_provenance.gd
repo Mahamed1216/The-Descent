@@ -32,6 +32,9 @@ var boss_kills: int = 0
 ## A name earned through play, once it has one.
 var earned_name: String = ""
 
+## The recipe it was made from at the crucible, or empty for a thing found. Decision 0039.
+var crafted_from: StringName = &""
+
 
 ## Records a kill.
 func record_kill(was_boss: bool = false) -> void:
@@ -61,6 +64,7 @@ func to_dictionary() -> Dictionary:
 		"kills": kills,
 		"boss_kills": boss_kills,
 		"earned_name": earned_name,
+		"crafted_from": String(crafted_from),
 	}
 
 
@@ -72,6 +76,8 @@ static func from_dictionary(data: Dictionary) -> ItemProvenance:
 	provenance.kills = int(data.get("kills", 0))
 	provenance.boss_kills = int(data.get("boss_kills", 0))
 	provenance.earned_name = str(data.get("earned_name", ""))
+	# Absent from everything saved before the crucible, when nothing had been made.
+	provenance.crafted_from = StringName(str(data.get("crafted_from", "")))
 
 	for owner: Variant in data.get("prior_owners", []):
 		provenance.prior_owners.append(StringName(str(owner)))

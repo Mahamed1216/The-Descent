@@ -147,6 +147,14 @@ func get_load_ratio() -> float:
 
 ## Tries to pick something up.
 func try_pick_up(item: ItemInstance) -> bool:
+	# A reagent goes into the satchel, counted, never into the pack: it takes no cell, so it is
+	# never refused for want of room. Decision 0039.
+	if item != null and item.definition is ReagentItem:
+		var carried: CarriedLoadout = RunState.carried
+		if carried == null:
+			return false
+		carried.satchel.add(item.definition.id, 1)
+		return true
 	return _inventory.try_add(item)
 
 

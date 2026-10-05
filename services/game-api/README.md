@@ -72,6 +72,7 @@ src/
   economy/        the token ledger, entry, sinks, and gold
   runs/           runs, declared floors, claims, settlement, the stash
   contracts/      the daily and weekly board, progress, and payouts (decision 0037)
+  crafting/       reagents, capped supplies, and the crucible's attempts (decision 0039)
   observability.ts  /health, /ready, /metrics
 test/           integration tests against real PostgreSQL and Redis
 ```

@@ -1385,13 +1385,35 @@ npm run dev:grant -- <account id>
 
 `tools/online_smoke.tscn` plays a run through the game's own code against the server, end to
 end: run it with `-- --phase=register`, grant the printed account, then `-- --phase=run`.
-It ends by reading the contract board and collecting whatever the run finished.
+It ends by reading the contract board and collecting whatever the run finished, then makes one
+attempt at the crucible with a reagent the run brought home. `npm run dev:grant` also moves
+20,000 coin into the account's purse, once, so the crucible can be played locally.
 
 **Contracts (decisions 0037, 0038).** The board's pool is `services/game-api/content/contracts.json`,
 checked against the game's content when the service starts. Hard contracts pay coin within two
 daily caps: `CONTRACT_TOKEN_CAP_PER_ACCOUNT` (the owner's 9,999 unless overridden) and
 `CONTRACT_TOKEN_CAP_TOTAL`, which has no default. The owner left contracts unfunded, so with no
 total no contract pays coin, locally included; set a total to play hard contracts end to end.
+
+### The crucible
+
+Decision 0039. The content lives in resources, and nothing about it is authored twice:
+
+- `src/resources/items/reagents/` holds the 42 reagents. Each names the loot tables it turns up
+  in, its floors, its find weight and how many one find gives; a loot table's `reagent_chance`
+  says only how often it gives up any reagent.
+- `src/resources/crafting/recipes/` holds the 37 recipes and `library.tres` lists them, with
+  `rules.tres` (fees, chances, burn share, book shares). Books and torn pages are made from the
+  recipes at runtime by `RecipeLibrary`, and `ItemCatalogue.find_definition` and
+  `all_definitions` include them, so a recipe is the one place a book's content lives. A loot
+  table's `library_chance` says how often it gives up a book or page.
+- `crucible_rarity_table.tres` adds the Mythic, Relic and Artifact bands, reached only by a
+  recipe.
+
+After changing a reagent or a recipe, re-export the schemas (the server mints from
+`crafting.json` and `items.json`) and, for a new look, repaint the icons with
+`tools/art/paint_items.gd`. `tools/capture_crucible.tscn` captures the crucible screen in its
+states; run it windowed.
 
 ### Trailer
 

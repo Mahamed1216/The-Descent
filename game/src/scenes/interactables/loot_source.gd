@@ -102,10 +102,29 @@ func _finish_search(actor: Node, dropped: Array[ItemInstance], gold: int) -> voi
 	looted.emit(actor, dropped)
 
 
-## What this source holds. Deterministic, and safe to call without searching.
+## What this source holds: its items, any reagent, and any recipe book or torn page.
+## Deterministic, and safe to call without searching. Each part has its own stream, so a reagent
+## or a book never changes which items a source held.
 func roll_loot() -> Array[ItemInstance]:
 	var stream: DeterministicRng = RunState.rng_for_floor("loot").derive(String(loot_kind))
-	return LootRoller.roll_for_source(loot_table, RunState.floor_number, source_id, stream)
+	var depth: int = RunState.floor_number
+	var dropped: Array[ItemInstance] = LootRoller.roll_for_source(
+		loot_table, depth, source_id, stream
+	)
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	if catalogue != null and loot_table != null:
+		var table_name: StringName = StringName(loot_table.resource_path.get_file().get_basename())
+		dropped.append_array(
+			LootRoller.reagents_for_source(
+				loot_table, table_name, catalogue.reagents(), depth, source_id, stream
+			)
+		)
+		var found: ItemInstance = LootRoller.library_find_for_source(
+			loot_table, catalogue.library, depth, source_id, stream
+		)
+		if found != null:
+			dropped.append(found)
+	return dropped
 
 
 ## How much gold this source holds. Deterministic, from a stream of its own, so the

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/miasma_censer.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/plague_spores.tres" id="10_plague_spores"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/tallow_stub.tres" id="11_tallow_stub"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/carrier_bile.tres" id="12_carrier_bile"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/thieves_vinegar.tres" id="13_thieves_vinegar"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_plague_spores")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_tallow_stub")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_carrier_bile")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_thieves_vinegar")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"miasma_censer"
+title = "The Miasma Censer"
+description = "It burns what the warrens breathe out, and the rats keep away from it."
+tier = 2
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(3, 4, 5)
+chance_weights = PackedFloat32Array(50, 35, 15)
+min_depth = 4
+max_depth = 8
+find_weight = 7
+book_cap = 0
+page_cap = 0
+outcome_cap = 0

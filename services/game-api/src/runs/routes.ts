@@ -115,7 +115,7 @@ function publicRun(run: Run): Record<string, unknown> {
   };
 }
 
-function publicItem(item: StoredItem): Record<string, unknown> {
+export function publicItem(item: StoredItem): Record<string, unknown> {
   return {
     id: item.id,
     definition: item.definition,
@@ -125,6 +125,8 @@ function publicItem(item: StoredItem): Record<string, unknown> {
     affixes: item.affixes,
     charges: item.chargesRemaining,
     rerolls: item.rerollCount,
+    ...(item.serial === null ? {} : { serial: item.serial }),
+    ...(item.craftedFrom === null ? {} : { craftedFrom: item.craftedFrom }),
   };
 }
 
@@ -319,6 +321,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
           kind: claim.kind,
           items: claim.items.map(publicItem),
           gold: claim.gold,
+          reagents: claim.reagents,
           duplicate: claim.wasDuplicate,
         });
       } catch (error) {
@@ -521,9 +524,15 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       );
       const placedBy = new Map(rows.map((row) => [row.id, row]));
 
+      // The reagents at home, counted beside the stash; decision 0039.
+      const wallet = await db.query<{ reagent: string; count: number }>(
+        `SELECT reagent, count FROM reagent_wallets WHERE account_id = $1 AND count > 0`,
+        [accountId],
+      );
       return reply.send({
         width: STASH_WIDTH,
         height: STASH_HEIGHT,
+        reagents: Object.fromEntries(wallet.rows.map((row) => [row.reagent, row.count])),
         items: (await stashItems(db, accountId)).map((item) => {
           const place = placedBy.get(item.id);
           return {

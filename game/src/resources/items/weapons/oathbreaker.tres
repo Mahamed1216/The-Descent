@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=8 format=3]
+
+; The one thing the crucible can make only once (decision 0039): The Last Vow, a book of one copy.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_last_vow"]
+script = ExtResource("2_ability")
+id = &"last_vow"
+display_name = "The Last Vow"
+trigger = 0
+effect = 6
+amount = 1.2
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[sub_resource type="Resource" id="Ability_unbroken"]
+script = ExtResource("2_ability")
+id = &"unbroken"
+display_name = "Unbroken"
+trigger = 2
+effect = 1
+amount = 30.0
+duration = 0.0
+chance = 1.0
+cooldown = 1.0
+
+[sub_resource type="Resource" id="Ability_parting_light"]
+script = ExtResource("2_ability")
+id = &"parting_light"
+display_name = "Parting Light"
+trigger = 4
+effect = 10
+amount = 160.0
+duration = 0.0
+chance = 1.0
+cooldown = 6.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"oathbreaker"
+display_name = "Oathbreaker"
+description = "There is one. You are holding it."
+slot = 0
+family = &"sword"
+tier = 6
+grid_size = Vector2i(1, 3)
+weight = 3.8
+condition_range = Vector2(1, 1)
+unique = true
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.32
+attack_move_multiplier = 0.28
+block_move_multiplier = 0.52
+damage_scale_range = Vector2(1.9, 1.9)
+guard_break_range = Vector2(1.3, 1.3)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_last_vow"), SubResource("Ability_unbroken"), SubResource("Ability_parting_light")])
+tags = Array[StringName]([&"sun", &"void"])
+look = &"blacksteel_longsword"
+look_tint = Color(0.95, 0.95, 1, 1)

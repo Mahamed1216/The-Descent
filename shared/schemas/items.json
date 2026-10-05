@@ -225,6 +225,129 @@
         "quiet"
       ],
       "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "sword"
+      ],
+      "allowed_slots": [],
+      "display_name": "Heartseeker",
+      "excludes_tags": [],
+      "group": "edge_trait",
+      "id": "heartseeker",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "keen"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "axe"
+      ],
+      "allowed_slots": [],
+      "display_name": "Sundering",
+      "excludes_tags": [],
+      "group": "edge_trait",
+      "id": "sundering",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "heavy"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "shield"
+      ],
+      "allowed_slots": [],
+      "display_name": "Bulwark",
+      "excludes_tags": [],
+      "group": "guard_trait",
+      "id": "bulwark",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "sturdy"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "torch",
+        "lantern"
+      ],
+      "allowed_slots": [],
+      "display_name": "Steady Flame",
+      "excludes_tags": [],
+      "group": "flame_trait",
+      "id": "steady_flame",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "light"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "display_name": "Unyielding",
+      "excludes_tags": [],
+      "group": "plate_trait",
+      "id": "unyielding",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "sturdy"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [],
+      "allowed_slots": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "display_name": "Shadowed",
+      "excludes_tags": [],
+      "group": "plate_trait",
+      "id": "shadowed",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "quiet"
+      ],
+      "weight": 1.0
+    },
+    {
+      "allowed_families": [
+        "cord",
+        "seal"
+      ],
+      "allowed_slots": [
+        8
+      ],
+      "display_name": "Ward of the Deep",
+      "excludes_tags": [],
+      "group": "charm_trait",
+      "id": "ward_of_the_deep",
+      "kind": 2,
+      "min_rarity": 5,
+      "tags": [
+        "ward"
+      ],
+      "weight": 1.0
     }
   ],
   "definitions": [
@@ -235,6 +358,7 @@
       ],
       "display_name": "Iron Sword",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -255,6 +379,7 @@
       ],
       "display_name": "Bone Dagger",
       "family": "dagger",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -275,6 +400,7 @@
       ],
       "display_name": "Rusted Axe",
       "family": "axe",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -295,6 +421,7 @@
       ],
       "display_name": "Iron Hammer",
       "family": "hammer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -315,6 +442,7 @@
       ],
       "display_name": "Knight's Helm",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -335,6 +463,7 @@
       ],
       "display_name": "Knight's Cuirass",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -355,6 +484,7 @@
       ],
       "display_name": "Knight's Gauntlets",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -375,6 +505,7 @@
       ],
       "display_name": "Knight's Greaves",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -395,6 +526,7 @@
       ],
       "display_name": "Knight's Sabatons",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -415,6 +547,7 @@
       ],
       "display_name": "Knight's Mantle",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -435,6 +568,7 @@
       ],
       "display_name": "Assassin's Hood",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -455,6 +589,7 @@
       ],
       "display_name": "Assassin's Jerkin",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -475,6 +610,7 @@
       ],
       "display_name": "Assassin's Wraps",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -495,6 +631,7 @@
       ],
       "display_name": "Assassin's Leggings",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -515,6 +652,7 @@
       ],
       "display_name": "Assassin's Boots",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -535,6 +673,7 @@
       ],
       "display_name": "Assassin's Cloak",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -555,6 +694,7 @@
       ],
       "display_name": "Archer's Hood",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -575,6 +715,7 @@
       ],
       "display_name": "Archer's Jerkin",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -595,6 +736,7 @@
       ],
       "display_name": "Archer's Bracers",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -615,6 +757,7 @@
       ],
       "display_name": "Archer's Leggings",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -635,6 +778,7 @@
       ],
       "display_name": "Archer's Boots",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -655,6 +799,7 @@
       ],
       "display_name": "Archer's Cloak",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -675,6 +820,7 @@
       ],
       "display_name": "Pallbearer's Cord",
       "family": "cord",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -695,6 +841,7 @@
       ],
       "display_name": "Pitch Torch",
       "family": "torch",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -717,6 +864,7 @@
       ],
       "display_name": "Bone Lantern",
       "family": "lantern",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -740,6 +888,7 @@
       ],
       "display_name": "Pallid Seal",
       "family": "seal",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -761,6 +910,7 @@
       ],
       "display_name": "Eye of Cthulhu",
       "family": "organ",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -783,6 +933,7 @@
       ],
       "display_name": "Bone Buckler",
       "family": "shield",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -803,6 +954,7 @@
       ],
       "display_name": "Grave Shield",
       "family": "shield",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -823,6 +975,7 @@
       ],
       "display_name": "Knucklebones",
       "family": "trophy",
+      "fixed_rarity": 1,
       "grid_size": [
         1,
         1
@@ -844,6 +997,7 @@
       ],
       "display_name": "Rattler Skull",
       "family": "trophy",
+      "fixed_rarity": 1,
       "grid_size": [
         1,
         1
@@ -865,6 +1019,7 @@
       ],
       "display_name": "Hulk Jawbone",
       "family": "trophy",
+      "fixed_rarity": 2,
       "grid_size": [
         2,
         1
@@ -886,6 +1041,7 @@
       ],
       "display_name": "Healing Draught",
       "family": "draught",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -907,6 +1063,7 @@
       ],
       "display_name": "Skeleton Key",
       "family": "key",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -928,6 +1085,7 @@
       ],
       "display_name": "Climbing Rope",
       "family": "rope",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -948,6 +1106,7 @@
       ],
       "display_name": "Antidote",
       "family": "draught",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -969,6 +1128,7 @@
       ],
       "display_name": "Plague Mask",
       "family": "warrens",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -989,6 +1149,7 @@
       ],
       "display_name": "Rat Tail",
       "family": "trophy",
+      "fixed_rarity": 1,
       "grid_size": [
         1,
         1
@@ -1010,6 +1171,7 @@
       ],
       "display_name": "Carrier's Bile",
       "family": "trophy",
+      "fixed_rarity": 2,
       "grid_size": [
         1,
         1
@@ -1031,6 +1193,7 @@
       ],
       "display_name": "Spider Silk",
       "family": "trophy",
+      "fixed_rarity": 3,
       "grid_size": [
         1,
         1
@@ -1052,6 +1215,7 @@
       ],
       "display_name": "Venom Sac",
       "family": "trophy",
+      "fixed_rarity": 3,
       "grid_size": [
         1,
         1
@@ -1073,6 +1237,7 @@
       ],
       "display_name": "Spider Spine",
       "family": "organ",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -1095,6 +1260,7 @@
       ],
       "display_name": "Blacksteel Helm",
       "family": "blacksteel",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1115,6 +1281,7 @@
       ],
       "display_name": "Blacksteel Cuirass",
       "family": "blacksteel",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1135,6 +1302,7 @@
       ],
       "display_name": "Blacksteel Gauntlets",
       "family": "blacksteel",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -1155,6 +1323,7 @@
       ],
       "display_name": "Blacksteel Longsword",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -1175,6 +1344,7 @@
       ],
       "display_name": "Royal Insignia",
       "family": "trophy",
+      "fixed_rarity": 3,
       "grid_size": [
         1,
         1
@@ -1196,6 +1366,7 @@
       ],
       "display_name": "Dragonscale Helm",
       "family": "dragonscale",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1216,6 +1387,7 @@
       ],
       "display_name": "Dragonscale Cuirass",
       "family": "dragonscale",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1236,6 +1408,7 @@
       ],
       "display_name": "Dragonscale Gauntlets",
       "family": "dragonscale",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -1256,6 +1429,7 @@
       ],
       "display_name": "Dragonscale Greaves",
       "family": "dragonscale",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1276,6 +1450,7 @@
       ],
       "display_name": "Drakefang Blade",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -1296,6 +1471,7 @@
       ],
       "display_name": "Dragon Scale",
       "family": "trophy",
+      "fixed_rarity": 4,
       "grid_size": [
         1,
         1
@@ -1317,6 +1493,7 @@
       ],
       "display_name": "Blessed Water",
       "family": "draught",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1338,6 +1515,7 @@
       ],
       "display_name": "Void Shard",
       "family": "trophy",
+      "fixed_rarity": 5,
       "grid_size": [
         1,
         1
@@ -1359,6 +1537,7 @@
       ],
       "display_name": "Oracle Brain",
       "family": "organ",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1381,6 +1560,7 @@
       ],
       "display_name": "Voidglass Dagger",
       "family": "dagger",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -1401,6 +1581,7 @@
       ],
       "display_name": "Gilded Idol",
       "family": "trophy",
+      "fixed_rarity": 6,
       "grid_size": [
         1,
         1
@@ -1422,6 +1603,7 @@
       ],
       "display_name": "Crown of the Last King",
       "family": "crown",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1442,6 +1624,7 @@
       ],
       "display_name": "Sunblade",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -1462,6 +1645,7 @@
       ],
       "display_name": "Lamp of the Ancients",
       "family": "lantern",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1484,6 +1668,7 @@
       ],
       "display_name": "Gravedigger's Spade",
       "family": "axe",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1504,6 +1689,7 @@
       ],
       "display_name": "Ossuary Shiv",
       "family": "dagger",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -1524,6 +1710,7 @@
       ],
       "display_name": "Candlewick Hood",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1544,6 +1731,7 @@
       ],
       "display_name": "Rattling Charm",
       "family": "cord",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1564,6 +1752,7 @@
       ],
       "display_name": "Sexton's Buckler",
       "family": "shield",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1584,6 +1773,7 @@
       ],
       "display_name": "Plaguebite Cleaver",
       "family": "axe",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1604,6 +1794,7 @@
       ],
       "display_name": "Ratcatcher's Gloves",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1624,6 +1815,7 @@
       ],
       "display_name": "Leech-Thread Vest",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1644,6 +1836,7 @@
       ],
       "display_name": "Miasma Censer",
       "family": "lantern",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1666,6 +1859,7 @@
       ],
       "display_name": "Sewer-Runner Boots",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1686,6 +1880,7 @@
       ],
       "display_name": "Royal Warhammer",
       "family": "hammer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1706,6 +1901,7 @@
       ],
       "display_name": "Siegebreaker Greaves",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1726,6 +1922,7 @@
       ],
       "display_name": "Bannerman's Mantle",
       "family": "knight",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1746,6 +1943,7 @@
       ],
       "display_name": "Tower Shield of the Crown",
       "family": "shield",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1766,6 +1964,7 @@
       ],
       "display_name": "Crossbowman's Bracers",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1786,6 +1985,7 @@
       ],
       "display_name": "Widow's Fang",
       "family": "dagger",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         2
@@ -1806,6 +2006,7 @@
       ],
       "display_name": "Silk-Wrapped Leggings",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1826,6 +2027,7 @@
       ],
       "display_name": "Emberheart Pendant",
       "family": "cord",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1846,6 +2048,7 @@
       ],
       "display_name": "Drakehide Cloak",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1866,6 +2069,7 @@
       ],
       "display_name": "Cinder Maul",
       "family": "hammer",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -1886,6 +2090,7 @@
       ],
       "display_name": "Hexblade",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -1906,6 +2111,7 @@
       ],
       "display_name": "Riftwalker Boots",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1926,6 +2132,7 @@
       ],
       "display_name": "Mask of the Hollow",
       "family": "warrens",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -1946,6 +2153,7 @@
       ],
       "display_name": "Gloomweave Robe",
       "family": "assassin",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1966,6 +2174,7 @@
       ],
       "display_name": "Seer's Lantern",
       "family": "lantern",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         2
@@ -1988,6 +2197,7 @@
       ],
       "display_name": "Gilded Greatsword",
       "family": "sword",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         3
@@ -2008,6 +2218,7 @@
       ],
       "display_name": "Sentinel Plate",
       "family": "blacksteel",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         3
@@ -2028,6 +2239,7 @@
       ],
       "display_name": "Lamplighter's Hood",
       "family": "archer",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -2048,6 +2260,7 @@
       ],
       "display_name": "Revenant Gauntlets",
       "family": "blacksteel",
+      "fixed_rarity": -1,
       "grid_size": [
         2,
         1
@@ -2068,6 +2281,7 @@
       ],
       "display_name": "Signet of the Archive",
       "family": "cord",
+      "fixed_rarity": -1,
       "grid_size": [
         1,
         1
@@ -2080,6 +2294,4754 @@
       "unique": false,
       "wearable": true,
       "weight": 0.6
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Grave Dust",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "urn_loot",
+        "tomb_loot",
+        "bone_shelf_loot",
+        "rattler_loot",
+        "warrior_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "grave_dust",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Tallow Stub",
+      "family": "reagent",
+      "find_weight": 9.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "crate_loot",
+        "barrel_loot",
+        "bone_shelf_loot",
+        "tomb_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "tallow_stub",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Corpse Moss",
+      "family": "reagent",
+      "find_weight": 8.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "tomb_loot",
+        "barrel_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "corpse_moss",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Crypt Salt",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "tomb_loot",
+        "urn_loot",
+        "bone_shelf_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "crypt_salt",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Marrow Paste",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "warrior_loot",
+        "hulk_loot",
+        "rattler_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "marrow_paste",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Embalming Resin",
+      "family": "reagent",
+      "find_weight": 2.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "tomb_loot",
+        "bone_shelf_loot",
+        "hulk_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "embalming_resin",
+      "kind": "reagent",
+      "max_depth": 3,
+      "min_depth": 1,
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Sewer Fungus",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "urn_loot",
+        "rat_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "sewer_fungus",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Rat Fat",
+      "family": "reagent",
+      "find_weight": 9.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "rat_loot",
+        "thief_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "rat_fat",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Feverwort",
+      "family": "reagent",
+      "find_weight": 6.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "potion_shelf_loot",
+        "crate_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "feverwort",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Plague Spores",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "carrier_loot",
+        "barrel_loot",
+        "potion_shelf_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "plague_spores",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Leech Oil",
+      "family": "reagent",
+      "find_weight": 2.5,
+      "fixed_rarity": 3,
+      "found_in": [
+        "potion_shelf_loot",
+        "thief_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "leech_oil",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Thieves' Vinegar",
+      "family": "reagent",
+      "find_weight": 2.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "thief_loot",
+        "potion_shelf_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "thieves_vinegar",
+      "kind": "reagent",
+      "max_depth": 6,
+      "min_depth": 4,
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Iron Filings",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "weapon_rack_loot",
+        "armour_stand_loot",
+        "crate_loot",
+        "footman_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "iron_filings",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Saltpetre",
+      "family": "reagent",
+      "find_weight": 8.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "crossbowman_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "saltpetre",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Whetstone Grit",
+      "family": "reagent",
+      "find_weight": 6.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "weapon_rack_loot",
+        "footman_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "whetstone_grit",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Sealing Wax",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "crate_loot",
+        "armour_stand_loot",
+        "urn_loot",
+        "footman_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "sealing_wax",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Blacksteel Shavings",
+      "family": "reagent",
+      "find_weight": 2.5,
+      "fixed_rarity": 3,
+      "found_in": [
+        "knight_loot",
+        "weapon_rack_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "blacksteel_shavings",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Banner Thread",
+      "family": "reagent",
+      "find_weight": 2.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "armour_stand_loot",
+        "crossbowman_loot",
+        "knight_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "banner_thread",
+      "kind": "reagent",
+      "max_depth": 9,
+      "min_depth": 7,
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Glowmoss",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "glowmoss",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Chitin Flake",
+      "family": "reagent",
+      "find_weight": 9.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "cave_spider_loot",
+        "weaver_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "chitin_flake",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Spider Egg",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "weaver_loot",
+        "urn_loot",
+        "lurker_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "spider_egg",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Weaver's Resin",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "weaver_loot",
+        "crate_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "weavers_resin",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Lurker Eye",
+      "family": "reagent",
+      "find_weight": 3.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "lurker_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "lurker_eye",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Abyssal Ichor",
+      "family": "reagent",
+      "find_weight": 1.0,
+      "fixed_rarity": 4,
+      "found_in": [
+        "lurker_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "abyssal_ichor",
+      "kind": "reagent",
+      "max_depth": 12,
+      "min_depth": 10,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Brimstone",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "tomb_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "brimstone",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Ember Ash",
+      "family": "reagent",
+      "find_weight": 9.0,
+      "fixed_rarity": 1,
+      "found_in": [
+        "salamander_loot",
+        "bone_shelf_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "ember_ash",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Drake Blood",
+      "family": "reagent",
+      "find_weight": 6.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "drakeling_loot",
+        "drake_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "drake_blood",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Salamander Tail",
+      "family": "reagent",
+      "find_weight": 5.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "salamander_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "salamander_tail",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Crypt Gold Leaf",
+      "family": "reagent",
+      "find_weight": 2.5,
+      "fixed_rarity": 3,
+      "found_in": [
+        "tomb_loot",
+        "bone_shelf_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "crypt_gold_leaf",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Wyrmheart Cinder",
+      "family": "reagent",
+      "find_weight": 1.5,
+      "fixed_rarity": 4,
+      "found_in": [
+        "drake_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "wyrmheart_cinder",
+      "kind": "reagent",
+      "max_depth": 15,
+      "min_depth": 13,
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Hollow Ash",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "hollow_ash",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Witch Hair",
+      "family": "reagent",
+      "find_weight": 7.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "witch_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "witch_hair",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Rift Ichor",
+      "family": "reagent",
+      "find_weight": 4.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "horror_loot",
+        "assassin_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "rift_ichor",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Shadowsilk",
+      "family": "reagent",
+      "find_weight": 4.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "assassin_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "shadowsilk",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Null Salt",
+      "family": "reagent",
+      "find_weight": 1.5,
+      "fixed_rarity": 4,
+      "found_in": [
+        "urn_loot",
+        "tomb_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "null_salt",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Eclipse Pearl",
+      "family": "reagent",
+      "find_weight": 0.8,
+      "fixed_rarity": 5,
+      "found_in": [
+        "horror_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "eclipse_pearl",
+      "kind": "reagent",
+      "max_depth": 18,
+      "min_depth": 16,
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 3,
+      "count_min": 1,
+      "display_name": "Lamp Oil",
+      "family": "reagent",
+      "find_weight": 10.0,
+      "fixed_rarity": 2,
+      "found_in": [
+        "barrel_loot",
+        "crate_loot",
+        "lamplighter_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "lamp_oil",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Archive Ink",
+      "family": "reagent",
+      "find_weight": 6.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "potion_shelf_loot",
+        "crate_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "archive_ink",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 2,
+      "count_min": 1,
+      "display_name": "Revenant Ash",
+      "family": "reagent",
+      "find_weight": 6.0,
+      "fixed_rarity": 3,
+      "found_in": [
+        "revenant_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "revenant_ash",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Sentinel Core",
+      "family": "reagent",
+      "find_weight": 3.0,
+      "fixed_rarity": 4,
+      "found_in": [
+        "sentinel_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "sentinel_core",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Star Glass",
+      "family": "reagent",
+      "find_weight": 1.0,
+      "fixed_rarity": 5,
+      "found_in": [
+        "potion_shelf_loot",
+        "urn_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "star_glass",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "count_max": 1,
+      "count_min": 1,
+      "display_name": "Sunstone",
+      "family": "reagent",
+      "find_weight": 0.4,
+      "fixed_rarity": 6,
+      "found_in": [
+        "sentinel_loot"
+      ],
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "sunstone",
+      "kind": "reagent",
+      "max_depth": 0,
+      "min_depth": 19,
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        0.899999976158142,
+        1.0
+      ],
+      "display_name": "Eclipse Edge",
+      "family": "sword",
+      "fixed_rarity": -1,
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "eclipse_edge",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": true,
+      "weight": 3.4
+    },
+    {
+      "condition_range": [
+        0.899999976158142,
+        1.0
+      ],
+      "display_name": "Kingsbane",
+      "family": "sword",
+      "fixed_rarity": -1,
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "kingsbane",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": true,
+      "weight": 4.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Oathbreaker",
+      "family": "sword",
+      "fixed_rarity": -1,
+      "grid_size": [
+        1,
+        3
+      ],
+      "id": "oathbreaker",
+      "kind": "weapon",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": true,
+      "wearable": true,
+      "weight": 3.8
+    },
+    {
+      "condition_range": [
+        0.899999976158142,
+        1.0
+      ],
+      "display_name": "Heart of the Drake",
+      "family": "cord",
+      "fixed_rarity": -1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "heart_of_the_drake",
+      "kind": "armour",
+      "set_id": "",
+      "slot": 8,
+      "tier": 6,
+      "unique": false,
+      "wearable": true,
+      "weight": 0.7
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Greater Healing Draught",
+      "family": "draught",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "heal_ratio": 1.0,
+      "id": "greater_healing_draught",
+      "kind": "draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.3
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Field Dressing",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_field_dressing",
+      "kind": "recipe_book",
+      "recipe": "field_dressing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bitter Remedy",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_bitter_remedy",
+      "kind": "recipe_book",
+      "recipe": "bitter_remedy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sexton's Key",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_sextons_key",
+      "kind": "recipe_book",
+      "recipe": "sextons_key",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Ratgut Rope",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_ratgut_rope",
+      "kind": "recipe_book",
+      "recipe": "ratgut_rope",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Pitch and Tallow",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_pitch_and_tallow",
+      "kind": "recipe_book",
+      "recipe": "pitch_and_tallow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Ossuary Buckler",
+      "family": "recipe_book",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_ossuary_buckler",
+      "kind": "recipe_book",
+      "recipe": "ossuary_buckler",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Greater Draught",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_greater_draught",
+      "kind": "recipe_book",
+      "recipe": "greater_draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Salt and Blessing",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_salt_and_blessing",
+      "kind": "recipe_book",
+      "recipe": "salt_and_blessing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Plaguebite",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_plaguebite",
+      "kind": "recipe_book",
+      "recipe": "plaguebite",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Leech-Thread",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_leech_thread",
+      "kind": "recipe_book",
+      "recipe": "leech_thread",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Doctor's Mask",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_doctors_mask",
+      "kind": "recipe_book",
+      "recipe": "doctors_mask",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Miasma Censer",
+      "family": "recipe_book",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_miasma_censer",
+      "kind": "recipe_book",
+      "recipe": "miasma_censer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Blacksteel",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_blacksteel",
+      "kind": "recipe_book",
+      "recipe": "blacksteel",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Siegebreaker",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_siegebreaker",
+      "kind": "recipe_book",
+      "recipe": "siegebreaker",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Bannerman's Oath",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_bannermans_oath",
+      "kind": "recipe_book",
+      "recipe": "bannermans_oath",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bowstring and Bracer",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_bowstring_and_bracer",
+      "kind": "recipe_book",
+      "recipe": "bowstring_and_bracer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Crown Tower",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_crown_tower",
+      "kind": "recipe_book",
+      "recipe": "crown_tower",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Widow's Fang",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_widows_fang",
+      "kind": "recipe_book",
+      "recipe": "widows_fang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Silk and Shadow",
+      "family": "recipe_book",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_silk_and_shadow",
+      "kind": "recipe_book",
+      "recipe": "silk_and_shadow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Emberheart",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_emberheart",
+      "kind": "recipe_book",
+      "recipe": "the_emberheart",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Drakehide",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_drakehide",
+      "kind": "recipe_book",
+      "recipe": "drakehide",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Cinder Maul",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_cinder_maul",
+      "kind": "recipe_book",
+      "recipe": "the_cinder_maul",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Scale upon Scale",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_scale_upon_scale",
+      "kind": "recipe_book",
+      "recipe": "scale_upon_scale",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Drakefang",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_drakefang",
+      "kind": "recipe_book",
+      "recipe": "the_drakefang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Seer's Lantern",
+      "family": "recipe_book",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_seers_lantern",
+      "kind": "recipe_book",
+      "recipe": "the_seers_lantern",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hex",
+      "family": "recipe_book",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_hex",
+      "kind": "recipe_book",
+      "recipe": "the_hex",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Riftwalk",
+      "family": "recipe_book",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_riftwalk",
+      "kind": "recipe_book",
+      "recipe": "riftwalk",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hollow Face",
+      "family": "recipe_book",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_hollow_face",
+      "kind": "recipe_book",
+      "recipe": "the_hollow_face",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Gloomweave",
+      "family": "recipe_book",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_gloomweave",
+      "kind": "recipe_book",
+      "recipe": "gloomweave",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Voidglass",
+      "family": "recipe_book",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_voidglass",
+      "kind": "recipe_book",
+      "recipe": "voidglass",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Gilded Edge",
+      "family": "recipe_book",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_gilded_edge",
+      "kind": "recipe_book",
+      "recipe": "the_gilded_edge",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sentinel's Shell",
+      "family": "recipe_book",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_sentinels_shell",
+      "kind": "recipe_book",
+      "recipe": "the_sentinels_shell",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Archivist's Signet",
+      "family": "recipe_book",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_archivists_signet",
+      "kind": "recipe_book",
+      "recipe": "the_archivists_signet",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Eclipse",
+      "family": "recipe_book",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_eclipse",
+      "kind": "recipe_book",
+      "recipe": "the_eclipse",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Heart of the Drake",
+      "family": "recipe_book",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_heart_of_the_drake",
+      "kind": "recipe_book",
+      "recipe": "heart_of_the_drake",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Kingsbane",
+      "family": "recipe_book",
+      "fixed_rarity": 8,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_kingsbane",
+      "kind": "recipe_book",
+      "recipe": "kingsbane",
+      "set_id": "",
+      "slot": 0,
+      "tier": 8,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Last Vow",
+      "family": "recipe_book",
+      "fixed_rarity": 9,
+      "grid_size": [
+        1,
+        2
+      ],
+      "id": "book_the_last_vow",
+      "kind": "recipe_book",
+      "recipe": "the_last_vow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 9,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.8
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Field Dressing, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_field_dressing_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "field_dressing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Field Dressing, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_field_dressing_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "field_dressing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Field Dressing, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_field_dressing_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "field_dressing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bitter Remedy, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bitter_remedy_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "bitter_remedy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bitter Remedy, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bitter_remedy_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "bitter_remedy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bitter Remedy, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bitter_remedy_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "bitter_remedy",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sexton's Key, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_sextons_key_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "sextons_key",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sexton's Key, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_sextons_key_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "sextons_key",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sexton's Key, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_sextons_key_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "sextons_key",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Ratgut Rope, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ratgut_rope_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "ratgut_rope",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Ratgut Rope, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ratgut_rope_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "ratgut_rope",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Ratgut Rope, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ratgut_rope_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "ratgut_rope",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Pitch and Tallow, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_pitch_and_tallow_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "pitch_and_tallow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Pitch and Tallow, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_pitch_and_tallow_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "pitch_and_tallow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Pitch and Tallow, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_pitch_and_tallow_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "pitch_and_tallow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Ossuary Buckler, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ossuary_buckler_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "ossuary_buckler",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Ossuary Buckler, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ossuary_buckler_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "ossuary_buckler",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Ossuary Buckler, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 1,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_ossuary_buckler_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "ossuary_buckler",
+      "set_id": "",
+      "slot": 0,
+      "tier": 1,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Greater Draught, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_greater_draught_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "greater_draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Greater Draught, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_greater_draught_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "greater_draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Greater Draught, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_greater_draught_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "greater_draught",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Salt and Blessing, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_salt_and_blessing_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "salt_and_blessing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Salt and Blessing, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_salt_and_blessing_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "salt_and_blessing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Salt and Blessing, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_salt_and_blessing_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "salt_and_blessing",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Plaguebite, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_plaguebite_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "plaguebite",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Plaguebite, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_plaguebite_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "plaguebite",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Plaguebite, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_plaguebite_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "plaguebite",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Leech-Thread, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_leech_thread_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "leech_thread",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Leech-Thread, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_leech_thread_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "leech_thread",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Leech-Thread, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_leech_thread_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "leech_thread",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Doctor's Mask, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_doctors_mask_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "doctors_mask",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Doctor's Mask, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_doctors_mask_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "doctors_mask",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Doctor's Mask, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_doctors_mask_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "doctors_mask",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Miasma Censer, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_miasma_censer_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "miasma_censer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Miasma Censer, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_miasma_censer_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "miasma_censer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Miasma Censer, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 2,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_miasma_censer_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "miasma_censer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 2,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Blacksteel, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_blacksteel_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "blacksteel",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Blacksteel, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_blacksteel_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "blacksteel",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Blacksteel, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_blacksteel_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "blacksteel",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Siegebreaker, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_siegebreaker_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "siegebreaker",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Siegebreaker, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_siegebreaker_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "siegebreaker",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Siegebreaker, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_siegebreaker_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "siegebreaker",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Bannerman's Oath, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bannermans_oath_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "bannermans_oath",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Bannerman's Oath, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bannermans_oath_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "bannermans_oath",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Bannerman's Oath, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bannermans_oath_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "bannermans_oath",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bowstring and Bracer, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bowstring_and_bracer_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "bowstring_and_bracer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bowstring and Bracer, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bowstring_and_bracer_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "bowstring_and_bracer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Bowstring and Bracer, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_bowstring_and_bracer_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "bowstring_and_bracer",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Crown Tower, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_crown_tower_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "crown_tower",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Crown Tower, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_crown_tower_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "crown_tower",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Crown Tower, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_crown_tower_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "crown_tower",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Widow's Fang, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_widows_fang_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "widows_fang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Widow's Fang, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_widows_fang_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "widows_fang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Widow's Fang, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_widows_fang_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "widows_fang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Silk and Shadow, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_silk_and_shadow_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "silk_and_shadow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Silk and Shadow, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_silk_and_shadow_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "silk_and_shadow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Silk and Shadow, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 3,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_silk_and_shadow_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "silk_and_shadow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 3,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Emberheart, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_emberheart_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_emberheart",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Emberheart, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_emberheart_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_emberheart",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Emberheart, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_emberheart_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_emberheart",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Drakehide, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_drakehide_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "drakehide",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Drakehide, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_drakehide_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "drakehide",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Drakehide, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_drakehide_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "drakehide",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Cinder Maul, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_cinder_maul_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_cinder_maul",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Cinder Maul, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_cinder_maul_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_cinder_maul",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Cinder Maul, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_cinder_maul_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_cinder_maul",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Scale upon Scale, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_scale_upon_scale_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "scale_upon_scale",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Scale upon Scale, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_scale_upon_scale_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "scale_upon_scale",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Scale upon Scale, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_scale_upon_scale_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "scale_upon_scale",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Drakefang, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_drakefang_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_drakefang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Drakefang, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_drakefang_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_drakefang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Drakefang, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_drakefang_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_drakefang",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Seer's Lantern, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_seers_lantern_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_seers_lantern",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Seer's Lantern, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_seers_lantern_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_seers_lantern",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Seer's Lantern, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 4,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_seers_lantern_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_seers_lantern",
+      "set_id": "",
+      "slot": 0,
+      "tier": 4,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hex, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hex_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_hex",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hex, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hex_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_hex",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hex, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hex_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_hex",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Riftwalk, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_riftwalk_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "riftwalk",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Riftwalk, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_riftwalk_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "riftwalk",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Riftwalk, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_riftwalk_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "riftwalk",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hollow Face, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hollow_face_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_hollow_face",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hollow Face, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hollow_face_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_hollow_face",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Hollow Face, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_hollow_face_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_hollow_face",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Gloomweave, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_gloomweave_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "gloomweave",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Gloomweave, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_gloomweave_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "gloomweave",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Gloomweave, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_gloomweave_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "gloomweave",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Voidglass, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_voidglass_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "voidglass",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Voidglass, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_voidglass_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "voidglass",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Voidglass, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 5,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_voidglass_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "voidglass",
+      "set_id": "",
+      "slot": 0,
+      "tier": 5,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Gilded Edge, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_gilded_edge_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_gilded_edge",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Gilded Edge, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_gilded_edge_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_gilded_edge",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Gilded Edge, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_gilded_edge_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_gilded_edge",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sentinel's Shell, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_sentinels_shell_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_sentinels_shell",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sentinel's Shell, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_sentinels_shell_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_sentinels_shell",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Sentinel's Shell, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_sentinels_shell_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_sentinels_shell",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Archivist's Signet, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_archivists_signet_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_archivists_signet",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Archivist's Signet, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_archivists_signet_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_archivists_signet",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Archivist's Signet, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 6,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_archivists_signet_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_archivists_signet",
+      "set_id": "",
+      "slot": 0,
+      "tier": 6,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Eclipse, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_eclipse_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_eclipse",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Eclipse, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_eclipse_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_eclipse",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Eclipse, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_eclipse_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_eclipse",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Heart of the Drake, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_heart_of_the_drake_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "heart_of_the_drake",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Heart of the Drake, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_heart_of_the_drake_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "heart_of_the_drake",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Heart of the Drake, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 7,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_heart_of_the_drake_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "heart_of_the_drake",
+      "set_id": "",
+      "slot": 0,
+      "tier": 7,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Kingsbane, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 8,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_kingsbane_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "kingsbane",
+      "set_id": "",
+      "slot": 0,
+      "tier": 8,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Kingsbane, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 8,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_kingsbane_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "kingsbane",
+      "set_id": "",
+      "slot": 0,
+      "tier": 8,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "Kingsbane, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 8,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_kingsbane_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "kingsbane",
+      "set_id": "",
+      "slot": 0,
+      "tier": 8,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Last Vow, page 1",
+      "family": "recipe_page",
+      "fixed_rarity": 9,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_last_vow_1",
+      "kind": "recipe_page",
+      "page": 1,
+      "recipe": "the_last_vow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 9,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Last Vow, page 2",
+      "family": "recipe_page",
+      "fixed_rarity": 9,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_last_vow_2",
+      "kind": "recipe_page",
+      "page": 2,
+      "recipe": "the_last_vow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 9,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
+    },
+    {
+      "condition_range": [
+        1.0,
+        1.0
+      ],
+      "display_name": "The Last Vow, page 3",
+      "family": "recipe_page",
+      "fixed_rarity": 9,
+      "grid_size": [
+        1,
+        1
+      ],
+      "id": "page_the_last_vow_3",
+      "kind": "recipe_page",
+      "page": 3,
+      "recipe": "the_last_vow",
+      "set_id": "",
+      "slot": 0,
+      "tier": 9,
+      "unique": false,
+      "wearable": false,
+      "weight": 0.05
     }
   ],
   "schema_version": 1

@@ -25,6 +25,7 @@ import type {
   Catalogue,
   ItemDefinition,
   RarityBand,
+  Recipe,
 } from '../content/catalogue.js';
 import type { Rng } from '../content/rng.js';
 
@@ -227,7 +228,9 @@ export function rollItem(
       .range(definition.conditionRange[0], definition.conditionRange[1]);
     return {
       definition: definitionId,
-      rarity: RARITY_COMMON,
+      // How hard it is to come by, for a reagent, a trophy or a recipe book; Common for a
+      // thing that does not say. Decision 0039.
+      rarity: definition.fixedRarity >= 0 ? definition.fixedRarity : RARITY_COMMON,
       quality: 0.5,
       condition: Math.min(1, Math.max(0, condition)),
       affixes: [],
@@ -355,4 +358,104 @@ export function rollGoldPile(biome: Biome, depth: number, rng: Rng): number {
   const high = Math.max(low, Math.max(biome.goldPileRange[0], biome.goldPileRange[1]));
   const base = rng.int(low, high);
   return Math.max(1, Math.round(base * (1 + biome.goldPilePerDepth * Math.max(0, depth - 1))));
+}
+
+/**
+ * The reagents a source gives up, by id and count: at most one kind, by the table's chance,
+ * chosen among the reagents that say they turn up in this table at this depth. The game's
+ * `LootRoller.reagents_for_source`. Decision 0039.
+ */
+export function rollReagents(
+  catalogue: Catalogue,
+  tableName: string,
+  depth: number,
+  rng: Rng,
+): Map<string, number> {
+  const found = new Map<string, number>();
+  const table = catalogue.loot.get(tableName);
+  if (table === undefined || table.reagentChance <= 0) return found;
+  if (!rng.derive('chance').chance(table.reagentChance)) return found;
+  const here = [...catalogue.items.values()].filter(
+    (item) =>
+      item.reagent !== undefined &&
+      item.reagent.foundIn.includes(tableName) &&
+      depth >= item.reagent.minDepth &&
+      (item.reagent.maxDepth === 0 || depth <= item.reagent.maxDepth),
+  );
+  if (here.length === 0) return found;
+  const chosen =
+    here[rng.derive('which').weightedIndex(here.map((item) => item.reagent?.findWeight ?? 0))];
+  if (chosen?.reagent === undefined) return found;
+  const count = rng.derive('count').int(chosen.reagent.countMin, chosen.reagent.countMax);
+  if (count > 0) found.set(chosen.id, count);
+  return found;
+}
+
+/**
+ * The recipe book or torn page a source gives up, as an item id, or null: by the table's
+ * library chance, a recipe found at this depth by its find weight, then the whole book or one
+ * of its pages by the recipe's tier. The game's `RecipeLibrary.roll_find`. Whether a copy is
+ * left to mint is the supply's to say, not this.
+ */
+export function rollLibraryFind(
+  catalogue: Catalogue,
+  tableName: string,
+  depth: number,
+  rng: Rng,
+): { recipe: Recipe; item: string; isBook: boolean } | null {
+  const table = catalogue.loot.get(tableName);
+  if (table === undefined || table.libraryChance <= 0) return null;
+  if (!rng.derive('found').chance(table.libraryChance)) return null;
+  const here = [...catalogue.crafting.recipes.values()].filter(
+    (recipe) => depth >= recipe.minDepth && (recipe.maxDepth === 0 || depth <= recipe.maxDepth),
+  );
+  if (here.length === 0) return null;
+  const recipe = here[rng.derive('recipe').weightedIndex(here.map((entry) => entry.findWeight))];
+  if (recipe === undefined) return null;
+  const share = catalogue.crafting.rules.bookShare[recipe.tier] ?? 0;
+  if (rng.derive('book').chance(share)) return { recipe, item: recipe.book, isBook: true };
+  const page = rng.derive('page').int(1, recipe.pages.length);
+  return { recipe, item: recipe.pages[page - 1] ?? recipe.book, isBook: false };
+}
+
+/**
+ * What a recipe makes: its outcome, as many as it makes, each at a rarity its chances choose,
+ * fresh from the crucible. The game's `Crafting.make`.
+ */
+export function rollCrafted(catalogue: Catalogue, recipe: Recipe, rng: Rng): RolledItem[] {
+  const made: RolledItem[] = [];
+  const definition = catalogue.items.get(recipe.outcome);
+  if (definition === undefined) throw new Error(`no such item ${recipe.outcome}`);
+  const pool = [...catalogue.affixes.keys()];
+  for (let index = 0; index < recipe.outcomeCount; index += 1) {
+    const stream = rng.derive(`item:${index}`);
+    if (!recipe.rollsRarity) {
+      made.push({
+        ...rollItem(catalogue, recipe.outcome, recipe.minDepth, pool, stream),
+        condition: 1,
+      });
+      continue;
+    }
+    const rarity = chooseRarity(recipe, stream.derive('rarity'));
+    const band = bandFor(catalogue, rarity);
+    const quality = stream.derive('quality').range(band.qualityMin, band.qualityMax);
+    made.push({
+      definition: recipe.outcome,
+      rarity,
+      quality: Math.min(1, Math.max(0, quality)),
+      condition: 1,
+      affixes: rollAffixes(catalogue, definition, rarity, pool, band, stream.derive('affixes')),
+      charges: definition.charges ?? -1,
+    });
+  }
+  return made;
+}
+
+function chooseRarity(recipe: Recipe, rng: Rng): number {
+  let roll = rng.float();
+  for (const chance of recipe.rarityChances) {
+    roll -= chance.share;
+    if (roll <= 0) return chance.rarity;
+  }
+  return recipe.rarityChances[recipe.rarityChances.length - 1]?.rarity ?? RARITY_COMMON;
 }

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/heart_of_the_drake.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/wyrmheart_cinder.tres" id="10_wyrmheart_cinder"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/dragon_scale.tres" id="11_dragon_scale"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sunstone.tres" id="12_sunstone"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/star_glass.tres" id="13_star_glass"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_wyrmheart_cinder")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_dragon_scale")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_sunstone")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_star_glass")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"heart_of_the_drake"
+title = "The Heart of the Drake"
+description = "How to keep a wyrm's heart beating outside the wyrm, and wear it."
+tier = 7
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(6, 7, 8)
+chance_weights = PackedFloat32Array(45, 40, 15)
+min_depth = 19
+max_depth = 0
+find_weight = 0.25
+book_cap = 10
+page_cap = 30
+outcome_cap = 50

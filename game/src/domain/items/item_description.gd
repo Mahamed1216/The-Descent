@@ -54,10 +54,11 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	var base: ItemDefinition = item.definition
 	var stats: ItemStats = item.get_stats()
 	lines.append(Line.new(item.get_display_name(), Tone.NAME))
-	# Rarity only where it means something. A thing never worn is always common, and
-	# saying so of a skull is noise.
+	# Rarity only where it means something: on what is worn, and on a thing never worn
+	# that says how hard it is to come by (a reagent, a recipe book). Saying a flask is
+	# common is noise.
 	var kind: String = kind_of(base)
-	if base.is_wearable():
+	if base.is_wearable() or base.fixed_rarity >= 0:
 		lines.append(Line.new("%s %s" % [ItemRarity.to_name(item.rarity), kind], Tone.KIND))
 	else:
 		lines.append(Line.new(kind.capitalize(), Tone.KIND))
@@ -74,6 +75,7 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	_describe_trophy(base as TrophyItem, lines)
 	_describe_draught(base as DraughtItem, lines)
 	_describe_supply(base, lines)
+	CraftDescription.describe_into(item, lines)
 
 	for affix in item.affixes:
 		if affix != null:
@@ -106,6 +108,9 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 ## What sort of thing [param base] is, in a word or two: the weapon's family, the
 ## armour's place, or what an unusual item is for.
 static func kind_of(base: ItemDefinition) -> String:
+	var crafted: String = CraftDescription.kind_of(base)
+	if crafted != "":
+		return crafted
 	if base is OrganItem:
 		return "organ"
 	if base is RelicItem:
@@ -137,6 +142,9 @@ static func where_it_goes(base: ItemDefinition) -> String:
 		return "Installed by surgery"
 	if base is DraughtItem:
 		return "Carried in the pack, and drunk"
+	var crafted: String = CraftDescription.where_it_goes(base)
+	if crafted != "":
+		return crafted
 	if not base.is_wearable():
 		return "Carried in the pack, never worn"
 	match base.slot:

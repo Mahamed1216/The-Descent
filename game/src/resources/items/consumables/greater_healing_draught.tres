@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DraughtItem" load_steps=2 format=3]
+
+; Made only at the crucible, from The Greater Draught (decision 0039): every wound, closed.
+
+[ext_resource type="Script" path="res://src/domain/items/draught_item.gd" id="1_draught"]
+
+[resource]
+script = ExtResource("1_draught")
+id = &"greater_healing_draught"
+display_name = "Greater Healing Draught"
+description = "Thin as water and black as leech oil. It finds every wound."
+family = &"draught"
+tier = 3
+grid_size = Vector2i(1, 1)
+weight = 0.3
+condition_range = Vector2(1, 1)
+fixed_rarity = 3
+heal_ratio = 1.0
+look = &"healing_draught"
+look_tint = Color(0.8, 0.6, 1, 1)

@@ -49,6 +49,54 @@ static func gold_for_source(
 	return table.roll_gold(depth, floor_rng.derive("source:%d" % source_id).derive("gold"))
 
 
+## The reagent the identified source gives up, as one item per unit found, or nothing. Its own
+## stream, so a reagent never changes what items or gold a source held. [param table_name] is
+## the loot table's file name, which is what a reagent says it is found in.
+static func reagents_for_source(
+	table: LootTable,
+	table_name: StringName,
+	reagents: Array[ReagentItem],
+	depth: int,
+	source_id: int,
+	floor_rng: DeterministicRng
+) -> Array[ItemInstance]:
+	var found: Array[ItemInstance] = []
+	if table == null or table.reagent_chance <= 0.0:
+		return found
+	var rng: DeterministicRng = floor_rng.derive("source:%d" % source_id).derive("reagent")
+	if not rng.derive("chance").chance(table.reagent_chance):
+		return found
+	var here: Array[ReagentItem] = []
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	for reagent in reagents:
+		if reagent != null and reagent.found_at(table_name, depth):
+			here.append(reagent)
+			weights.append(reagent.find_weight)
+	if here.is_empty():
+		return found
+	var chosen: ReagentItem = here[rng.derive("which").pick_weighted_index(weights)]
+	for index in chosen.roll_count(rng.derive("count")):
+		found.append(ItemFactory.roll(chosen, 0, depth, [], null, rng.derive("unit:%d" % index)))
+	return found
+
+
+## The recipe book or torn page the identified source gives up, or null. Its own stream.
+static func library_find_for_source(
+	table: LootTable,
+	library: RecipeLibrary,
+	depth: int,
+	source_id: int,
+	floor_rng: DeterministicRng
+) -> ItemInstance:
+	if table == null or library == null or table.library_chance <= 0.0:
+		return null
+	var rng: DeterministicRng = floor_rng.derive("source:%d" % source_id).derive("library")
+	var found: ItemDefinition = library.roll_find(table.library_chance, depth, rng)
+	if found == null:
+		return null
+	return ItemFactory.roll(found, 0, depth, [], null, rng.derive("item"))
+
+
 static func _add_from(
 	dropped: Array[ItemInstance],
 	entry: LootEntry,

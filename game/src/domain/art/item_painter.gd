@@ -116,6 +116,21 @@ const LAYOUT: Dictionary = {
 	&"gilded_idol": Rect2i(132, 286, 22, 22),
 	&"sunblade": Rect2i(0, 308, 22, 66),
 	&"lamp_of_the_ancients": Rect2i(22, 308, 44, 44),
+	# The crucible's shapes: what every reagent, recipe book and torn page is drawn as, in its
+	# own colour. Decision 0039.
+	&"reagent_dust": Rect2i(66, 308, 22, 22),
+	&"reagent_herb": Rect2i(88, 308, 22, 22),
+	&"reagent_fungus": Rect2i(110, 308, 22, 22),
+	&"reagent_vial": Rect2i(132, 308, 22, 22),
+	&"reagent_crystal": Rect2i(154, 308, 22, 22),
+	&"reagent_orb": Rect2i(176, 308, 22, 22),
+	&"reagent_candle": Rect2i(198, 308, 22, 22),
+	&"reagent_thread": Rect2i(220, 308, 22, 22),
+	&"reagent_metal": Rect2i(242, 308, 22, 22),
+	&"reagent_scale": Rect2i(66, 330, 22, 22),
+	&"reagent_ember": Rect2i(88, 330, 22, 22),
+	&"recipe_page": Rect2i(110, 330, 22, 22),
+	&"recipe_book": Rect2i(132, 330, 22, 44),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -253,6 +268,9 @@ static func drawn() -> Array[StringName]:
 
 
 static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Dictionary) -> void:
+	if CraftItemPainter.paints(id):
+		CraftItemPainter.paint(canvas, id, inks)
+		return
 	if SOFT.has(id):
 		var set_id: StringName = &"archer" if id.begins_with("archer") else &"assassin"
 		_paint_soft(canvas, SOFT[id], kits[set_id])

@@ -16,6 +16,7 @@ signal scene_changed(to_path: String)
 const BOOT: String = "res://src/scenes/boot/boot.tscn"
 const MAIN_MENU: String = "res://src/scenes/ui/main_menu.tscn"
 const HUB: String = "res://src/scenes/ui/hub_screen.tscn"
+const CRUCIBLE: String = "res://src/scenes/ui/crucible_screen.tscn"
 const DUNGEON: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 
 var current_path: String = ""
@@ -69,6 +70,11 @@ func goto_boot() -> bool:
 ## Returns to the hub, which is where a finished run lands.
 func goto_hub() -> bool:
 	return goto(HUB)
+
+
+## Goes to the crucible, where recipes are made. Decision 0039.
+func goto_crucible() -> bool:
+	return goto(CRUCIBLE)
 
 
 ## Goes to the main menu, where the game starts and a player can always go back to.

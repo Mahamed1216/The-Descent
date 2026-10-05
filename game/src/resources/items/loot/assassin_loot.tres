@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=25 format=3]
 
 ; A void assassin carries its blade, a shard of the place it came from, and blessed water off
 ; whoever it last opened.
@@ -18,6 +18,13 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="19_padded"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="20_featherlight"]
 
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heartseeker.tres" id="950_heartseeker"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/sundering.tres" id="951_sundering"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bulwark.tres" id="952_bulwark"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/steady_flame.tres" id="953_steady_flame"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
 [sub_resource type="Resource" id="Entry_voidglass_dagger"]
 script = ExtResource("2_entry")
 definition = ExtResource("10_voidglass_dagger")
@@ -49,8 +56,10 @@ nothing_weight = 4.0
 rolls_min = 1
 rolls_max = 1
 rolls_per_depth = 0.1
-affix_pool = [ExtResource("16_keen"), ExtResource("17_honed"), ExtResource("18_silent_edge"), ExtResource("19_padded"), ExtResource("20_featherlight")]
+affix_pool = [ExtResource("16_keen"), ExtResource("17_honed"), ExtResource("18_silent_edge"), ExtResource("19_padded"), ExtResource("20_featherlight"), ExtResource("950_heartseeker"), ExtResource("951_sundering"), ExtResource("952_bulwark"), ExtResource("953_steady_flame"), ExtResource("954_unyielding"), ExtResource("955_shadowed"), ExtResource("956_ward_of_the_deep")]
 rarity_table = ExtResource("3_rarity")
 gold_chance = 0.6
 gold_range = Vector2i(20, 45)
 gold_per_depth = 0.25
+reagent_chance = 0.55
+library_chance = 0.02

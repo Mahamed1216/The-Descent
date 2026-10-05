@@ -34,11 +34,14 @@ static func roll(
 		instance.provenance.found_in_seed = rng.get_seed()
 		return instance
 
-	# Something that is never worn has no rarity to speak of and no affix to carry:
-	# a Legendary skull or a Keen draught would be a stat line on a thing that has
-	# no stats. It is always common, and always plain.
+	# Something that is never worn has no affix to carry: a Keen draught would be a
+	# stat line on a thing that has no stats. Its rarity is how hard it is to come
+	# by, fixed by its definition (a Mythic reagent, a Legendary recipe book), or
+	# Common for a thing that does not say.
 	if not definition.is_wearable():
-		instance.rarity = ItemRarity.Tier.COMMON
+		instance.rarity = (
+			definition.fixed_rarity if definition.fixed_rarity >= 0 else ItemRarity.Tier.COMMON
+		)
 		instance.condition = definition.roll_condition(rng.derive("condition"))
 		instance.provenance.found_on_depth = depth
 		instance.provenance.found_in_seed = rng.get_seed()

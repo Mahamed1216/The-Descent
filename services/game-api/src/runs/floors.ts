@@ -18,8 +18,16 @@ import type { Database } from '../db.js';
 import { inTransaction } from '../db.js';
 import { biomeForDepth, type Biome, type Catalogue } from '../content/catalogue.js';
 import { Rng } from '../content/rng.js';
-import { rollGold, rollGoldPile, rollLoot } from '../items/roll.js';
+import {
+  rollGold,
+  rollGoldPile,
+  rollItem,
+  rollLibraryFind,
+  rollLoot,
+  rollReagents,
+} from '../items/roll.js';
 import { insertItem, itemsFromClaim, type Run, type StoredItem } from './store.js';
+import { mintFind } from '../crafting/supply.js';
 
 export type SourceKind = 'container' | 'creature' | 'gold';
 
@@ -158,6 +166,8 @@ function tableFor(biome: Biome, source: DeclaredSource): string | null {
 export interface ClaimResult {
   readonly items: StoredItem[];
   readonly gold: number;
+  /** Reagents the source gave up, by id and count: counted on the run, not minted. */
+  readonly reagents: Record<string, number>;
   readonly kind: SourceKind;
   /** True when this source had already been claimed and nothing new was made. */
   readonly wasDuplicate: boolean;
@@ -201,28 +211,44 @@ export async function claimSource(
   // Rolled before the transaction, because it is pure: the same run, floor and source always
   // hold the same things.
   const rng = new Rng(run.seed).derive(`loot:${run.depth}:${index}`);
-  const items =
-    source.loot_table === null ? [] : rollLoot(catalogue, source.loot_table, run.depth, rng);
+  const table = source.loot_table;
+  const items = table === null ? [] : rollLoot(catalogue, table, run.depth, rng);
   const gold =
-    source.loot_table === null
+    table === null
       ? rollGoldPile(biome, run.depth, rng.derive('pile'))
-      : rollGold(catalogue, source.loot_table, run.depth, rng.derive('gold'));
+      : rollGold(catalogue, table, run.depth, rng.derive('gold'));
+  // Reagents, counted rather than minted, and the library's book or page; each from a stream
+  // of its own, so neither changes what items or gold a source held. Decision 0039.
+  const reagents =
+    table === null
+      ? new Map<string, number>()
+      : rollReagents(catalogue, table, run.depth, rng.derive('reagent'));
+  const find =
+    table === null ? null : rollLibraryFind(catalogue, table, run.depth, rng.derive('library'));
+  const fallbackPage = rng
+    .derive('library')
+    .derive('fallback')
+    .int(1, catalogue.crafting.rules.pages);
 
   return inTransaction(db, async (tx) => {
+    const counted = Object.fromEntries(reagents);
     const claimed = await tx.query(
-      `INSERT INTO run_loot_claims (run_id, depth, claim_index, gold) VALUES ($1, $2, $3, $4)
+      `INSERT INTO run_loot_claims (run_id, depth, claim_index, gold, reagents)
+       VALUES ($1, $2, $3, $4, $5::jsonb)
        ON CONFLICT (run_id, depth, claim_index) DO NOTHING
        RETURNING claim_index`,
-      [run.id, run.depth, index, gold],
+      [run.id, run.depth, index, gold, JSON.stringify(counted)],
     );
     if (claimed.rowCount === 0) {
-      const earlier = await tx.query<{ gold: number }>(
-        `SELECT gold FROM run_loot_claims WHERE run_id = $1 AND depth = $2 AND claim_index = $3`,
+      const earlier = await tx.query<{ gold: number; reagents: Record<string, number> }>(
+        `SELECT gold, reagents FROM run_loot_claims
+          WHERE run_id = $1 AND depth = $2 AND claim_index = $3`,
         [run.id, run.depth, index],
       );
       return {
         items: await itemsFromClaim(tx, run.id, run.depth, index),
         gold: earlier.rows[0]?.gold ?? 0,
+        reagents: earlier.rows[0]?.reagents ?? {},
         kind: source.kind,
         wasDuplicate: true,
       };
@@ -231,9 +257,32 @@ export async function claimSource(
     for (const item of items) {
       stored.push(await insertItem(tx, run.accountId, run.id, item, run.depth, index));
     }
+    // A capped book or page is minted against its supply, numbered, or gives way.
+    if (find !== null) {
+      const minted = await mintFind(tx, find.recipe, find, fallbackPage);
+      if (minted !== null) {
+        const rolled = rollItem(
+          catalogue,
+          minted.item,
+          run.depth,
+          [],
+          rng.derive('library').derive('item'),
+        );
+        stored.push(
+          await insertItem(tx, run.accountId, run.id, rolled, run.depth, index, minted.serial),
+        );
+      }
+    }
+    for (const [reagent, count] of reagents) {
+      await tx.query(
+        `INSERT INTO run_reagents (run_id, reagent, count) VALUES ($1, $2, $3)
+         ON CONFLICT (run_id, reagent) DO UPDATE SET count = run_reagents.count + EXCLUDED.count`,
+        [run.id, reagent, count],
+      );
+    }
     if (gold > 0) {
       await tx.query(`UPDATE runs SET gold = gold + $2 WHERE id = $1`, [run.id, gold]);
     }
-    return { items: stored, gold, kind: source.kind, wasDuplicate: false };
+    return { items: stored, gold, reagents: counted, kind: source.kind, wasDuplicate: false };
   });
 }

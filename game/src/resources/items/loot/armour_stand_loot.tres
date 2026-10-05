@@ -113,3 +113,5 @@ rolls_per_depth = 0.2
 affix_pool = Array[ExtResource("1_gs7yb")]([ExtResource("2_y4dqx"), ExtResource("3_vpevw"), ExtResource("4_d64if"), ExtResource("5_bbdba"), ExtResource("6_vedek"), ExtResource("7_i3pae")])
 rarity_table = ExtResource("21_4lxm0")
 gold_per_depth = 0.0
+reagent_chance = 0.25
+library_chance = 0.012

@@ -33,6 +33,10 @@ var safe_box: InventoryGrid
 ## the gate and gone with a death. Never the token; see decision 0019.
 var gold: int = 0
 
+## Reagents picked up on this run, counted rather than carried in cells, and at risk like
+## gold. See [Satchel] and decision 0039.
+var satchel: Satchel = Satchel.new()
+
 ## What the run has learned: the inscriptions of the Ancient City read on the way, carried home
 ## in the head like loot in the bag. Brought out through the gate it is kept for good; a death
 ## takes it with everything else. See [LoreBook].
@@ -109,6 +113,7 @@ func clear() -> void:
 	worn.clear()
 	safe_box.clear()
 	gold = 0
+	satchel.clear()
 	discoveries.clear()
 
 
@@ -118,6 +123,7 @@ func to_dictionary() -> Dictionary:
 		"worn": worn.to_dictionary(),
 		"safe_box": safe_box.to_dictionary(),
 		"gold": gold,
+		"satchel": satchel.to_dictionary(),
 		"discoveries": discoveries.map(func(id: StringName) -> String: return String(id)),
 	}
 
@@ -133,6 +139,8 @@ static func from_dictionary(
 	carried.safe_box = InventoryGrid.from_dictionary(data.get("safe_box", {}), catalogue)
 	carried.worn.from_dictionary(data.get("worn", {}), catalogue)
 	carried.gold = maxi(0, int(data.get("gold", 0)))
+	# Absent from every run saved before the crucible, when there were no reagents.
+	carried.satchel = Satchel.from_dictionary(data.get("satchel", {}))
 	# Absent from every run saved before the Ancient City, when nothing had been read.
 	for discovery: Variant in data.get("discoveries", []):
 		var id: StringName = StringName(str(discovery))

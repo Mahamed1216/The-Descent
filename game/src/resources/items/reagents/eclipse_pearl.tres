@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"eclipse_pearl"
+display_name = "Eclipse Pearl"
+description = "A pearl with no reflection."
+family = &"reagent"
+tier = 5
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 5
+look = &"reagent_orb"
+look_tint = Color(0.6, 0.45, 0.85, 1)
+found_in = Array[StringName]([&"horror_loot"])
+find_weight = 0.8
+min_depth = 16
+max_depth = 18
+count_min = 1
+count_max = 1

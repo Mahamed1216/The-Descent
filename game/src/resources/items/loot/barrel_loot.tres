@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=22 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=29 format=3]
 
 ; A barrel: whatever was kept in it has mostly soured, and what has not is worth
 ; drinking. Draughts, or nothing.
@@ -24,6 +24,13 @@
 [ext_resource type="Resource" path="res://src/resources/items/consumables/healing_draught.tres" id="96_draught"]
 [ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="97_knucklebones"]
 
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heartseeker.tres" id="950_heartseeker"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/sundering.tres" id="951_sundering"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bulwark.tres" id="952_bulwark"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/steady_flame.tres" id="953_steady_flame"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
 [sub_resource type="Resource" id="Entry_draught"]
 script = ExtResource("95_entry")
 definition = ExtResource("96_draught")
@@ -47,8 +54,10 @@ nothing_weight = 8.0
 rolls_min = 1
 rolls_max = 1
 rolls_per_depth = 0.1
-affix_pool = [ExtResource("2_keen"), ExtResource("3_honed"), ExtResource("4_heavy_head"), ExtResource("5_balanced"), ExtResource("6_wrapped"), ExtResource("7_notched"), ExtResource("8_silent_edge"), ExtResource("9_bellringer"), ExtResource("10_reinforced"), ExtResource("11_boiled"), ExtResource("12_padded"), ExtResource("13_rusted"), ExtResource("14_featherlight"), ExtResource("15_gravewalker")]
+affix_pool = [ExtResource("2_keen"), ExtResource("3_honed"), ExtResource("4_heavy_head"), ExtResource("5_balanced"), ExtResource("6_wrapped"), ExtResource("7_notched"), ExtResource("8_silent_edge"), ExtResource("9_bellringer"), ExtResource("10_reinforced"), ExtResource("11_boiled"), ExtResource("12_padded"), ExtResource("13_rusted"), ExtResource("14_featherlight"), ExtResource("15_gravewalker"), ExtResource("950_heartseeker"), ExtResource("951_sundering"), ExtResource("952_bulwark"), ExtResource("953_steady_flame"), ExtResource("954_unyielding"), ExtResource("955_shadowed"), ExtResource("956_ward_of_the_deep")]
 rarity_table = ExtResource("33_rarity")
 gold_chance = 0.2
 gold_range = Vector2i(2, 8)
 gold_per_depth = 0.25
+reagent_chance = 0.5
+library_chance = 0.02

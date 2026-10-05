@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=10 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/antidote.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/feverwort.tres" id="10_feverwort"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/rat_fat.tres" id="11_rat_fat"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sewer_fungus.tres" id="12_sewer_fungus"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_feverwort")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_rat_fat")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_sewer_fungus")
+quantity = 2
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"bitter_remedy"
+title = "Bitter Remedy"
+description = "The warrens' own cure for the warrens' own poison."
+tier = 1
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2")])
+outcome = ExtResource("3_outcome")
+outcome_count = 2
+chance_rarities = PackedInt32Array(2, 3, 4)
+chance_weights = PackedFloat32Array(45, 40, 15)
+min_depth = 3
+max_depth = 8
+find_weight = 10
+book_cap = 0
+page_cap = 0
+outcome_cap = 0

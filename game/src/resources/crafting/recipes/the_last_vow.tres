@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=14 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/oathbreaker.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sunstone.tres" id="10_sunstone"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/eclipse_pearl.tres" id="11_eclipse_pearl"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/gilded_idol.tres" id="12_gilded_idol"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/void_shard.tres" id="13_void_shard"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/wyrmheart_cinder.tres" id="14_wyrmheart_cinder"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_sunstone")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_eclipse_pearl")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_gilded_idol")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_void_shard")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+ingredient = ExtResource("14_wyrmheart_cinder")
+quantity = 2
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"the_last_vow"
+title = "The Last Vow"
+description = "There is one copy of this book. What it makes can be made once."
+tier = 9
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array()
+chance_weights = PackedFloat32Array()
+min_depth = 21
+max_depth = 0
+find_weight = 0.05
+book_cap = 1
+page_cap = 3
+outcome_cap = 1

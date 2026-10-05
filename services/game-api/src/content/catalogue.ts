@@ -57,6 +57,84 @@ export interface ItemDefinition {
   readonly charges?: number;
   /** A relic that spends a charge to save a run's gear. Settlement turns on it. */
   readonly protectsGearOnDeath?: boolean;
+  /**
+   * How rare a thing never worn is: a reagent, a trophy, a recipe book. -1 when it does not
+   * say, which is Common. Decision 0039.
+   */
+  readonly fixedRarity: number;
+  /** For a reagent: where it turns up. */
+  readonly reagent?: ReagentSource;
+  /** For a recipe book or torn page: the recipe it holds, and which page. */
+  readonly recipe?: string;
+  readonly page?: number;
+}
+
+/** Where a reagent turns up: the loot tables, the floors, how likely, and how many. */
+export interface ReagentSource {
+  readonly foundIn: readonly string[];
+  readonly findWeight: number;
+  readonly minDepth: number;
+  /** 0 for no deepest floor. */
+  readonly maxDepth: number;
+  readonly countMin: number;
+  readonly countMax: number;
+}
+
+/** One line of a recipe. */
+export interface RecipeLine {
+  readonly ingredient: string;
+  readonly quantity: number;
+}
+
+/** What the crucible can make and exactly what it takes. Decision 0039. */
+export interface Recipe {
+  readonly id: string;
+  readonly title: string;
+  readonly tier: number;
+  readonly lines: readonly RecipeLine[];
+  readonly outcome: string;
+  readonly outcomeCount: number;
+  readonly rollsRarity: boolean;
+  readonly rarityChances: readonly { readonly rarity: number; readonly share: number }[];
+  readonly minDepth: number;
+  readonly maxDepth: number;
+  readonly findWeight: number;
+  /** The most copies of its book, and of each page, that will ever exist; 0 is no limit. */
+  readonly bookCap: number;
+  readonly pageCap: number;
+  /** The most of what it makes that will ever be made; 0 is no limit. */
+  readonly outcomeCap: number;
+  readonly book: string;
+  readonly pages: readonly string[];
+}
+
+/** The crucible's numbers. Every price a placeholder for E5. */
+export interface CraftingRules {
+  readonly feeBase: number;
+  readonly feePerRarity: readonly number[];
+  readonly chanceUnknown: number;
+  readonly chancePerPage: number;
+  readonly burnShare: number;
+  readonly bookShare: readonly number[];
+  readonly maxLines: number;
+  readonly maxQuantity: number;
+  readonly room: readonly [number, number];
+  readonly pages: number;
+}
+
+export interface Crafting {
+  readonly rules: CraftingRules;
+  readonly recipes: ReadonlyMap<string, Recipe>;
+  /** Each recipe by its mixture, as `mixtureKey` writes it. */
+  readonly byMixture: ReadonlyMap<string, Recipe>;
+}
+
+/** A mixture as text, the same for the same ingredients in any order. */
+export function mixtureKey(lines: readonly RecipeLine[]): string {
+  return lines
+    .map((line) => `${line.ingredient}=${line.quantity}`)
+    .sort()
+    .join(',');
 }
 
 export interface AffixDefinition {
@@ -107,6 +185,9 @@ export interface LootTable {
   readonly goldRange: readonly [number, number];
   /** How much more gold each floor deeper holds, as a share. */
   readonly goldPerDepth: number;
+  /** How likely a source drawing on it is to give up a reagent, and a recipe book or page. */
+  readonly reagentChance: number;
+  readonly libraryChance: number;
 }
 
 /** A creature a biome's floors are peopled with. */
@@ -151,6 +232,7 @@ export interface Catalogue {
   readonly loot: ReadonlyMap<string, LootTable>;
   readonly biomes: ReadonlyMap<string, Biome>;
   readonly store: readonly StoreOffer[];
+  readonly crafting: Crafting;
 }
 
 /**
@@ -240,6 +322,21 @@ function toItem(row: Json): ItemDefinition {
     ...(row['protects_gear_on_death'] !== undefined
       ? { protectsGearOnDeath: row['protects_gear_on_death'] === true }
       : {}),
+    fixedRarity: Number(row['fixed_rarity'] ?? -1),
+    ...(row['kind'] === 'reagent'
+      ? {
+          reagent: {
+            foundIn: (row['found_in'] as string[]) ?? [],
+            findWeight: Number(row['find_weight']),
+            minDepth: Number(row['min_depth'] ?? 1),
+            maxDepth: Number(row['max_depth'] ?? 0),
+            countMin: Number(row['count_min'] ?? 1),
+            countMax: Number(row['count_max'] ?? 1),
+          },
+        }
+      : {}),
+    ...(row['recipe'] !== undefined ? { recipe: String(row['recipe']) } : {}),
+    ...(row['page'] !== undefined ? { page: Number(row['page']) } : {}),
   };
   if (item.id === '' || item.id === 'undefined') throw new Error('an item has no id');
   return item;
@@ -267,6 +364,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const lootDoc = await readSchema('loot.json');
   const floorsDoc = await readSchema('floors.json');
   const storeDoc = await readSchema('store.json');
+  const craftingDoc = await readSchema('crafting.json');
 
   const items = new Map<string, ItemDefinition>();
   for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
@@ -333,6 +431,8 @@ export async function loadCatalogue(): Promise<Catalogue> {
       goldChance: Number(table['gold_chance'] ?? 0),
       goldRange: pair(table['gold_range'], [0, 0]),
       goldPerDepth: Number(table['gold_per_depth'] ?? 0),
+      reagentChance: Number(table['reagent_chance'] ?? 0),
+      libraryChance: Number(table['library_chance'] ?? 0),
     });
   }
 
@@ -380,5 +480,73 @@ export async function loadCatalogue(): Promise<Catalogue> {
     store.push({ definition, price: Number(offer['price']) });
   }
 
-  return { items, affixes, bands, loot, biomes, store };
+  const crafting = readCrafting(craftingDoc, items);
+
+  return { items, affixes, bands, loot, biomes, store, crafting };
+}
+
+/** The crucible's rules and recipes, checked against the items they name. */
+function readCrafting(document: Json, items: ReadonlyMap<string, ItemDefinition>): Crafting {
+  const raw = requireObject(document, 'rules', 'crafting.json');
+  const rules: CraftingRules = {
+    feeBase: Number(raw['fee_base']),
+    feePerRarity: (raw['fee_per_rarity'] as number[]).map(Number),
+    chanceUnknown: Number(raw['chance_unknown']),
+    chancePerPage: Number(raw['chance_per_page']),
+    burnShare: Number(raw['burn_share']),
+    bookShare: (raw['book_share'] as number[]).map(Number),
+    maxLines: Number(raw['max_lines']),
+    maxQuantity: Number(raw['max_quantity']),
+    room: pair(raw['room'], [2, 3]),
+    pages: Number(raw['pages'] ?? 3),
+  };
+  if (rules.burnShare < 0 || rules.burnShare > 1) throw new Error('crafting burn_share is a share');
+  const recipes = new Map<string, Recipe>();
+  const byMixture = new Map<string, Recipe>();
+  for (const row of requireArray(document, 'recipes', 'crafting.json')) {
+    const recipe = toRecipe(row as Json);
+    for (const line of recipe.lines) {
+      const kind = items.get(line.ingredient)?.kind;
+      if (kind !== 'reagent' && kind !== 'trophy') {
+        throw new Error(
+          `recipe ${recipe.id} takes ${line.ingredient}, which the crucible will not`,
+        );
+      }
+    }
+    for (const id of [recipe.outcome, recipe.book, ...recipe.pages]) {
+      if (!items.has(id)) throw new Error(`recipe ${recipe.id} names unknown item ${id}`);
+    }
+    const key = mixtureKey(recipe.lines);
+    if (byMixture.has(key)) throw new Error(`two recipes take the mixture ${key}`);
+    recipes.set(recipe.id, recipe);
+    byMixture.set(key, recipe);
+  }
+  return { rules, recipes, byMixture };
+}
+
+function toRecipe(row: Json): Recipe {
+  return {
+    id: String(row['id']),
+    title: String(row['title']),
+    tier: Number(row['tier']),
+    lines: ((row['lines'] as Json[]) ?? []).map((line) => ({
+      ingredient: String(line['ingredient']),
+      quantity: Number(line['quantity']),
+    })),
+    outcome: String(row['outcome']),
+    outcomeCount: Number(row['outcome_count'] ?? 1),
+    rollsRarity: row['rolls_rarity'] === true,
+    rarityChances: ((row['rarity_chances'] as Json[]) ?? []).map((chance) => ({
+      rarity: Number(chance['rarity']),
+      share: Number(chance['share']),
+    })),
+    minDepth: Number(row['min_depth'] ?? 1),
+    maxDepth: Number(row['max_depth'] ?? 0),
+    findWeight: Number(row['find_weight'] ?? 1),
+    bookCap: Number(row['book_cap'] ?? 0),
+    pageCap: Number(row['page_cap'] ?? 0),
+    outcomeCap: Number(row['outcome_cap'] ?? 0),
+    book: String(row['book']),
+    pages: ((row['pages'] as string[]) ?? []).map(String),
+  };
 }

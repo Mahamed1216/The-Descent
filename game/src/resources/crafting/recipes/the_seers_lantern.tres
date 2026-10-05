@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/seers_lantern.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/lurker_eye.tres" id="10_lurker_eye"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/glowmoss.tres" id="11_glowmoss"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/hollow_ash.tres" id="12_hollow_ash"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/abyssal_ichor.tres" id="13_abyssal_ichor"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_lurker_eye")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_glowmoss")
+quantity = 3
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_hollow_ash")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_abyssal_ichor")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"the_seers_lantern"
+title = "The Seer's Lantern"
+description = "A lantern with a lurker's eye for a wick. It shows more than it lights."
+tier = 4
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(4, 5, 6)
+chance_weights = PackedFloat32Array(45, 40, 15)
+min_depth = 12
+max_depth = 17
+find_weight = 2.5
+book_cap = 500
+page_cap = 1500
+outcome_cap = 0

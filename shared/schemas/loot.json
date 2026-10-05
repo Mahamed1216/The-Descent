@@ -274,7 +274,9 @@
         0,
         0
       ],
+      "library_chance": 0.012,
       "nothing_weight": 0.8,
+      "reagent_chance": 0.25,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.2
@@ -285,7 +287,14 @@
         "honed",
         "silent_edge",
         "padded",
-        "featherlight"
+        "featherlight",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -343,7 +352,9 @@
         20,
         45
       ],
+      "library_chance": 0.02,
       "nothing_weight": 4.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -363,7 +374,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -389,7 +407,9 @@
         2,
         8
       ],
+      "library_chance": 0.02,
       "nothing_weight": 8.0,
+      "reagent_chance": 0.5,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -428,7 +448,9 @@
         2,
         10
       ],
+      "library_chance": 0.12,
       "nothing_weight": 1.5,
+      "reagent_chance": 0.4,
       "rolls_max": 2,
       "rolls_min": 1,
       "rolls_per_depth": 0.2
@@ -438,7 +460,14 @@
         "reinforced",
         "boiled",
         "padded",
-        "rusted"
+        "rusted",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -472,7 +501,9 @@
         4,
         14
       ],
+      "library_chance": 0.08,
       "nothing_weight": 4.0,
+      "reagent_chance": 0.8,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -503,7 +534,9 @@
         2,
         6
       ],
+      "library_chance": 0.0,
       "nothing_weight": 10.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -523,7 +556,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -597,7 +637,9 @@
         3,
         12
       ],
+      "library_chance": 0.025,
       "nothing_weight": 6.0,
+      "reagent_chance": 0.45,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -608,7 +650,14 @@
         "honed",
         "padded",
         "featherlight",
-        "silent_edge"
+        "silent_edge",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -666,7 +715,9 @@
         10,
         26
       ],
+      "library_chance": 0.0,
       "nothing_weight": 5.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -682,7 +733,14 @@
         "boiled",
         "padded",
         "rusted",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -740,7 +798,9 @@
         60,
         140
       ],
+      "library_chance": 0.08,
       "nothing_weight": 0.5,
+      "reagent_chance": 0.85,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -756,7 +816,14 @@
         "boiled",
         "padded",
         "rusted",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -806,7 +873,9 @@
         12,
         30
       ],
+      "library_chance": 0.0,
       "nothing_weight": 5.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -822,7 +891,14 @@
         "boiled",
         "padded",
         "rusted",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -880,7 +956,9 @@
         8,
         24
       ],
+      "library_chance": 0.0,
       "nothing_weight": 5.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -892,7 +970,14 @@
         "heavy_head",
         "reinforced",
         "boiled",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -950,7 +1035,9 @@
         60,
         140
       ],
+      "library_chance": 0.08,
       "nothing_weight": 1.0,
+      "reagent_chance": 0.85,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -970,7 +1057,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1196,7 +1290,9 @@
         18,
         40
       ],
+      "library_chance": 0.08,
       "nothing_weight": 0.0,
+      "reagent_chance": 0.8,
       "rolls_max": 3,
       "rolls_min": 2,
       "rolls_per_depth": 0.3
@@ -1212,7 +1308,14 @@
         "boiled",
         "padded",
         "rusted",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1278,7 +1381,9 @@
         25,
         60
       ],
+      "library_chance": 0.08,
       "nothing_weight": 1.0,
+      "reagent_chance": 0.8,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1317,7 +1422,9 @@
         20,
         50
       ],
+      "library_chance": 0.05,
       "nothing_weight": 4.0,
+      "reagent_chance": 0.6,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1331,7 +1438,14 @@
         "reinforced",
         "boiled",
         "padded",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1421,7 +1535,9 @@
         20,
         50
       ],
+      "library_chance": 0.08,
       "nothing_weight": 2.0,
+      "reagent_chance": 0.8,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1444,7 +1560,9 @@
         2,
         8
       ],
+      "library_chance": 0.1,
       "nothing_weight": 2.0,
+      "reagent_chance": 0.6,
       "rolls_max": 2,
       "rolls_min": 1,
       "rolls_per_depth": 0.15
@@ -1475,7 +1593,9 @@
         1,
         4
       ],
+      "library_chance": 0.0,
       "nothing_weight": 12.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1495,7 +1615,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1593,7 +1720,9 @@
         2,
         9
       ],
+      "library_chance": 0.0,
       "nothing_weight": 10.0,
+      "reagent_chance": 0.5,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1605,7 +1734,14 @@
         "balanced",
         "reinforced",
         "boiled",
-        "padded"
+        "padded",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1671,7 +1807,9 @@
         40,
         90
       ],
+      "library_chance": 0.02,
       "nothing_weight": 3.0,
+      "reagent_chance": 0.6,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1681,7 +1819,14 @@
         "keen",
         "honed",
         "padded",
-        "featherlight"
+        "featherlight",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1715,7 +1860,9 @@
         14,
         34
       ],
+      "library_chance": 0.0,
       "nothing_weight": 6.0,
+      "reagent_chance": 0.6,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1727,7 +1874,14 @@
         "heavy_head",
         "reinforced",
         "boiled",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1785,7 +1939,9 @@
         70,
         160
       ],
+      "library_chance": 0.08,
       "nothing_weight": 1.0,
+      "reagent_chance": 0.85,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -1797,7 +1953,14 @@
         "notched",
         "padded",
         "rusted",
-        "featherlight"
+        "featherlight",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -1847,7 +2010,9 @@
         6,
         20
       ],
+      "library_chance": 0.02,
       "nothing_weight": 6.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -2157,7 +2322,9 @@
         8,
         20
       ],
+      "library_chance": 0.06,
       "nothing_weight": 1.5,
+      "reagent_chance": 0.5,
       "rolls_max": 2,
       "rolls_min": 1,
       "rolls_per_depth": 0.25
@@ -2177,7 +2344,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -2531,7 +2705,9 @@
         6,
         20
       ],
+      "library_chance": 0.03,
       "nothing_weight": 9.0,
+      "reagent_chance": 0.5,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.15
@@ -2551,7 +2727,14 @@
         "padded",
         "rusted",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -2769,7 +2952,9 @@
         5,
         16
       ],
+      "library_chance": 0.0,
       "nothing_weight": 6.0,
+      "reagent_chance": 0.55,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.2
@@ -2921,7 +3106,9 @@
         0,
         0
       ],
+      "library_chance": 0.012,
       "nothing_weight": 1.0,
+      "reagent_chance": 0.3,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.2
@@ -2932,7 +3119,14 @@
         "honed",
         "padded",
         "featherlight",
-        "gravewalker"
+        "gravewalker",
+        "heartseeker",
+        "sundering",
+        "bulwark",
+        "steady_flame",
+        "unyielding",
+        "shadowed",
+        "ward_of_the_deep"
       ],
       "entries": [
         {
@@ -2990,7 +3184,9 @@
         6,
         18
       ],
+      "library_chance": 0.02,
       "nothing_weight": 5.0,
+      "reagent_chance": 0.6,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1
@@ -3021,7 +3217,9 @@
         16,
         40
       ],
+      "library_chance": 0.05,
       "nothing_weight": 4.0,
+      "reagent_chance": 0.65,
       "rolls_max": 1,
       "rolls_min": 1,
       "rolls_per_depth": 0.1

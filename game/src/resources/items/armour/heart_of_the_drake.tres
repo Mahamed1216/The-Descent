@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=5 format=3]
+
+; Made only at the crucible, from The Heart of the Drake (decision 0039): a Relic recipe of ten copies.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+
+[sub_resource type="Resource" id="Ability_wyrmfire"]
+script = ExtResource("2_ability")
+id = &"wyrmfire"
+display_name = "Wyrmfire"
+trigger = 1
+effect = 2
+amount = 10.0
+duration = 0.0
+chance = 0.35
+cooldown = 3.0
+
+[sub_resource type="Resource" id="Ability_old_heart"]
+script = ExtResource("2_ability")
+id = &"old_heart"
+display_name = "Old Heart"
+trigger = 7
+effect = 8
+amount = 0.75
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"heart_of_the_drake"
+display_name = "Heart of the Drake"
+description = "It beats against your chest, slower than your own, and warmer."
+slot = 8
+family = &"cord"
+tier = 6
+grid_size = Vector2i(1, 1)
+weight = 0.7
+condition_range = Vector2(0.9, 1)
+protection_scale_range = Vector2(1.0, 1.35)
+noise_multiplier = 1.0
+move_multiplier = 1.0
+stamina_multiplier = 1.0
+carry_capacity_bonus = 4.0
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_wyrmfire"), SubResource("Ability_old_heart")])
+tags = Array[StringName]([&"ember"])
+look = &"pallbearers_cord"
+look_tint = Color(1, 0.45, 0.2, 1)

@@ -21,6 +21,7 @@ import { loadCatalogue, type Catalogue } from './content/catalogue.js';
 import { assetDecimals } from './economy/ledger.js';
 import { loadContractBook, type ContractBook } from './contracts/book.js';
 import { registerContractRoutes } from './contracts/routes.js';
+import { registerCraftingRoutes } from './crafting/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -124,6 +125,7 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   registerRunRoutes(app, { db, cache, catalogue, contracts });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
   registerGoldRoutes(app, { db, cache, catalogue });
+  registerCraftingRoutes(app, { db, cache, catalogue, decimals });
   registerContractRoutes(app, {
     db,
     cache,

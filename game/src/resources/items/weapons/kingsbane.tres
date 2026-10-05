@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="WeaponItem" load_steps=8 format=3]
+
+; Made only at the crucible, from Kingsbane (decision 0039): an Artifact recipe of three copies, made fifteen times at most.
+
+[ext_resource type="Script" path="res://src/domain/items/weapon_item.gd" id="1_item"]
+[ext_resource type="Script" path="res://src/domain/items/item_ability.gd" id="2_ability"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_light.tres" id="3_light"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/blacksteel_heavy.tres" id="4_heavy"]
+
+[sub_resource type="Resource" id="Ability_regicide"]
+script = ExtResource("2_ability")
+id = &"regicide"
+display_name = "Regicide"
+trigger = 2
+effect = 0
+amount = 25.0
+duration = 0.0
+chance = 1.0
+cooldown = 1.0
+
+[sub_resource type="Resource" id="Ability_toppling"]
+script = ExtResource("2_ability")
+id = &"toppling"
+display_name = "Toppling"
+trigger = 1
+effect = 5
+amount = 1.0
+duration = 0.0
+chance = 0.3
+cooldown = 2.0
+
+[sub_resource type="Resource" id="Ability_crowned"]
+script = ExtResource("2_ability")
+id = &"crowned"
+display_name = "Crowned"
+trigger = 0
+effect = 6
+amount = 1.15
+duration = 0.0
+chance = 1.0
+cooldown = 0.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"kingsbane"
+display_name = "Kingsbane"
+description = "The blade that ended the last king. It remembers how."
+slot = 0
+family = &"sword"
+tier = 6
+grid_size = Vector2i(1, 3)
+weight = 4.8
+condition_range = Vector2(0.9, 1)
+light = ExtResource("3_light")
+heavy = ExtResource("4_heavy")
+heavy_hold_time = 0.32
+attack_move_multiplier = 0.28
+block_move_multiplier = 0.52
+damage_scale_range = Vector2(1.6, 2.0)
+guard_break_range = Vector2(1.2, 1.4)
+abilities = Array[ExtResource("2_ability")]([SubResource("Ability_regicide"), SubResource("Ability_toppling"), SubResource("Ability_crowned")])
+tags = Array[StringName]([&"sun", &"iron"])
+look = &"blacksteel_longsword"
+look_tint = Color(1, 0.9, 0.55, 1)

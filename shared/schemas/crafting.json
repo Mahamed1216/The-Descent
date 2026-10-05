@@ -1,0 +1,1914 @@
+{
+  "recipes": [
+    {
+      "book": "book_field_dressing",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "field_dressing",
+      "lines": [
+        {
+          "ingredient": "corpse_moss",
+          "quantity": 2
+        },
+        {
+          "ingredient": "tallow_stub",
+          "quantity": 1
+        },
+        {
+          "ingredient": "grave_dust",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 4,
+      "min_depth": 1,
+      "outcome": "healing_draught",
+      "outcome_cap": 0,
+      "outcome_count": 3,
+      "page_cap": 0,
+      "pages": [
+        "page_field_dressing_1",
+        "page_field_dressing_2",
+        "page_field_dressing_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 1,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 1,
+      "title": "Field Dressing"
+    },
+    {
+      "book": "book_bitter_remedy",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "bitter_remedy",
+      "lines": [
+        {
+          "ingredient": "feverwort",
+          "quantity": 1
+        },
+        {
+          "ingredient": "rat_fat",
+          "quantity": 1
+        },
+        {
+          "ingredient": "sewer_fungus",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 8,
+      "min_depth": 3,
+      "outcome": "antidote",
+      "outcome_cap": 0,
+      "outcome_count": 2,
+      "page_cap": 0,
+      "pages": [
+        "page_bitter_remedy_1",
+        "page_bitter_remedy_2",
+        "page_bitter_remedy_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 1,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 1,
+      "title": "Bitter Remedy"
+    },
+    {
+      "book": "book_sextons_key",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "sextons_key",
+      "lines": [
+        {
+          "ingredient": "knucklebones",
+          "quantity": 2
+        },
+        {
+          "ingredient": "marrow_paste",
+          "quantity": 1
+        },
+        {
+          "ingredient": "tallow_stub",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 5,
+      "min_depth": 1,
+      "outcome": "skeleton_key",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_sextons_key_1",
+        "page_sextons_key_2",
+        "page_sextons_key_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 1,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 1,
+      "title": "The Sexton's Key"
+    },
+    {
+      "book": "book_ratgut_rope",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "ratgut_rope",
+      "lines": [
+        {
+          "ingredient": "rat_tail",
+          "quantity": 3
+        },
+        {
+          "ingredient": "rat_fat",
+          "quantity": 1
+        },
+        {
+          "ingredient": "sewer_fungus",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 8,
+      "min_depth": 3,
+      "outcome": "climbing_rope",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_ratgut_rope_1",
+        "page_ratgut_rope_2",
+        "page_ratgut_rope_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 1,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 1,
+      "title": "Ratgut Rope"
+    },
+    {
+      "book": "book_pitch_and_tallow",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "pitch_and_tallow",
+      "lines": [
+        {
+          "ingredient": "tallow_stub",
+          "quantity": 3
+        },
+        {
+          "ingredient": "grave_dust",
+          "quantity": 1
+        },
+        {
+          "ingredient": "corpse_moss",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 4,
+      "min_depth": 1,
+      "outcome": "pitch_torch",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_pitch_and_tallow_1",
+        "page_pitch_and_tallow_2",
+        "page_pitch_and_tallow_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 2,
+          "share": 0.45
+        },
+        {
+          "rarity": 3,
+          "share": 0.4
+        },
+        {
+          "rarity": 4,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 1,
+      "title": "Pitch and Tallow"
+    },
+    {
+      "book": "book_ossuary_buckler",
+      "book_cap": 0,
+      "find_weight": 10.0,
+      "id": "ossuary_buckler",
+      "lines": [
+        {
+          "ingredient": "knucklebones",
+          "quantity": 2
+        },
+        {
+          "ingredient": "rattler_skull",
+          "quantity": 1
+        },
+        {
+          "ingredient": "marrow_paste",
+          "quantity": 1
+        },
+        {
+          "ingredient": "grave_dust",
+          "quantity": 2
+        },
+        {
+          "ingredient": "hulk_jawbone",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 4,
+      "min_depth": 1,
+      "outcome": "bone_buckler",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_ossuary_buckler_1",
+        "page_ossuary_buckler_2",
+        "page_ossuary_buckler_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 2,
+          "share": 0.45
+        },
+        {
+          "rarity": 3,
+          "share": 0.4
+        },
+        {
+          "rarity": 4,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 1,
+      "title": "The Ossuary Buckler"
+    },
+    {
+      "book": "book_greater_draught",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "greater_draught",
+      "lines": [
+        {
+          "ingredient": "feverwort",
+          "quantity": 2
+        },
+        {
+          "ingredient": "leech_oil",
+          "quantity": 1
+        },
+        {
+          "ingredient": "corpse_moss",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 9,
+      "min_depth": 4,
+      "outcome": "greater_healing_draught",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_greater_draught_1",
+        "page_greater_draught_2",
+        "page_greater_draught_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 2,
+      "title": "The Greater Draught"
+    },
+    {
+      "book": "book_salt_and_blessing",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "salt_and_blessing",
+      "lines": [
+        {
+          "ingredient": "crypt_salt",
+          "quantity": 2
+        },
+        {
+          "ingredient": "embalming_resin",
+          "quantity": 1
+        },
+        {
+          "ingredient": "tallow_stub",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 8,
+      "min_depth": 2,
+      "outcome": "blessed_water",
+      "outcome_cap": 0,
+      "outcome_count": 2,
+      "page_cap": 0,
+      "pages": [
+        "page_salt_and_blessing_1",
+        "page_salt_and_blessing_2",
+        "page_salt_and_blessing_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 1,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 2,
+      "title": "Salt and Blessing"
+    },
+    {
+      "book": "book_plaguebite",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "plaguebite",
+      "lines": [
+        {
+          "ingredient": "plague_spores",
+          "quantity": 2
+        },
+        {
+          "ingredient": "rat_tail",
+          "quantity": 2
+        },
+        {
+          "ingredient": "carrier_bile",
+          "quantity": 1
+        },
+        {
+          "ingredient": "sewer_fungus",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 7,
+      "min_depth": 4,
+      "outcome": "plaguebite_cleaver",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_plaguebite_1",
+        "page_plaguebite_2",
+        "page_plaguebite_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.5
+        },
+        {
+          "rarity": 4,
+          "share": 0.35
+        },
+        {
+          "rarity": 5,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 2,
+      "title": "Plaguebite"
+    },
+    {
+      "book": "book_leech_thread",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "leech_thread",
+      "lines": [
+        {
+          "ingredient": "leech_oil",
+          "quantity": 1
+        },
+        {
+          "ingredient": "rat_fat",
+          "quantity": 2
+        },
+        {
+          "ingredient": "feverwort",
+          "quantity": 1
+        },
+        {
+          "ingredient": "carrier_bile",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 7,
+      "min_depth": 4,
+      "outcome": "leech_thread_vest",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_leech_thread_1",
+        "page_leech_thread_2",
+        "page_leech_thread_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.5
+        },
+        {
+          "rarity": 4,
+          "share": 0.35
+        },
+        {
+          "rarity": 5,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 2,
+      "title": "Leech-Thread"
+    },
+    {
+      "book": "book_doctors_mask",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "doctors_mask",
+      "lines": [
+        {
+          "ingredient": "feverwort",
+          "quantity": 2
+        },
+        {
+          "ingredient": "thieves_vinegar",
+          "quantity": 1
+        },
+        {
+          "ingredient": "sewer_fungus",
+          "quantity": 1
+        },
+        {
+          "ingredient": "corpse_moss",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 7,
+      "min_depth": 4,
+      "outcome": "plague_mask",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_doctors_mask_1",
+        "page_doctors_mask_2",
+        "page_doctors_mask_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.5
+        },
+        {
+          "rarity": 4,
+          "share": 0.35
+        },
+        {
+          "rarity": 5,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 2,
+      "title": "The Doctor's Mask"
+    },
+    {
+      "book": "book_miasma_censer",
+      "book_cap": 0,
+      "find_weight": 7.0,
+      "id": "miasma_censer",
+      "lines": [
+        {
+          "ingredient": "plague_spores",
+          "quantity": 2
+        },
+        {
+          "ingredient": "tallow_stub",
+          "quantity": 2
+        },
+        {
+          "ingredient": "carrier_bile",
+          "quantity": 1
+        },
+        {
+          "ingredient": "thieves_vinegar",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 8,
+      "min_depth": 4,
+      "outcome": "miasma_censer",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 0,
+      "pages": [
+        "page_miasma_censer_1",
+        "page_miasma_censer_2",
+        "page_miasma_censer_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.5
+        },
+        {
+          "rarity": 4,
+          "share": 0.35
+        },
+        {
+          "rarity": 5,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 2,
+      "title": "The Miasma Censer"
+    },
+    {
+      "book": "book_blacksteel",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "blacksteel",
+      "lines": [
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 2
+        },
+        {
+          "ingredient": "iron_filings",
+          "quantity": 3
+        },
+        {
+          "ingredient": "whetstone_grit",
+          "quantity": 2
+        },
+        {
+          "ingredient": "saltpetre",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 10,
+      "min_depth": 7,
+      "outcome": "blacksteel_longsword",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_blacksteel_1",
+        "page_blacksteel_2",
+        "page_blacksteel_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "Blacksteel"
+    },
+    {
+      "book": "book_siegebreaker",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "siegebreaker",
+      "lines": [
+        {
+          "ingredient": "iron_filings",
+          "quantity": 4
+        },
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 1
+        },
+        {
+          "ingredient": "sealing_wax",
+          "quantity": 1
+        },
+        {
+          "ingredient": "royal_insignia",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 10,
+      "min_depth": 7,
+      "outcome": "siegebreaker_greaves",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_siegebreaker_1",
+        "page_siegebreaker_2",
+        "page_siegebreaker_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "Siegebreaker"
+    },
+    {
+      "book": "book_bannermans_oath",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "bannermans_oath",
+      "lines": [
+        {
+          "ingredient": "banner_thread",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sealing_wax",
+          "quantity": 2
+        },
+        {
+          "ingredient": "royal_insignia",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 10,
+      "min_depth": 7,
+      "outcome": "bannermans_mantle",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_bannermans_oath_1",
+        "page_bannermans_oath_2",
+        "page_bannermans_oath_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "The Bannerman's Oath"
+    },
+    {
+      "book": "book_bowstring_and_bracer",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "bowstring_and_bracer",
+      "lines": [
+        {
+          "ingredient": "whetstone_grit",
+          "quantity": 2
+        },
+        {
+          "ingredient": "saltpetre",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sealing_wax",
+          "quantity": 1
+        },
+        {
+          "ingredient": "iron_filings",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 10,
+      "min_depth": 7,
+      "outcome": "crossbowmans_bracers",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_bowstring_and_bracer_1",
+        "page_bowstring_and_bracer_2",
+        "page_bowstring_and_bracer_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "Bowstring and Bracer"
+    },
+    {
+      "book": "book_crown_tower",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "crown_tower",
+      "lines": [
+        {
+          "ingredient": "iron_filings",
+          "quantity": 3
+        },
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sealing_wax",
+          "quantity": 1
+        },
+        {
+          "ingredient": "royal_insignia",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 11,
+      "min_depth": 7,
+      "outcome": "crown_tower_shield",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_crown_tower_1",
+        "page_crown_tower_2",
+        "page_crown_tower_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "The Crown Tower"
+    },
+    {
+      "book": "book_widows_fang",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "widows_fang",
+      "lines": [
+        {
+          "ingredient": "venom_sac",
+          "quantity": 2
+        },
+        {
+          "ingredient": "chitin_flake",
+          "quantity": 3
+        },
+        {
+          "ingredient": "weavers_resin",
+          "quantity": 1
+        },
+        {
+          "ingredient": "spider_egg",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 13,
+      "min_depth": 10,
+      "outcome": "widows_fang",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_widows_fang_1",
+        "page_widows_fang_2",
+        "page_widows_fang_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "The Widow's Fang"
+    },
+    {
+      "book": "book_silk_and_shadow",
+      "book_cap": 2000,
+      "find_weight": 4.0,
+      "id": "silk_and_shadow",
+      "lines": [
+        {
+          "ingredient": "spider_silk",
+          "quantity": 3
+        },
+        {
+          "ingredient": "weavers_resin",
+          "quantity": 2
+        },
+        {
+          "ingredient": "glowmoss",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 13,
+      "min_depth": 10,
+      "outcome": "silk_wrapped_leggings",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 6000,
+      "pages": [
+        "page_silk_and_shadow_1",
+        "page_silk_and_shadow_2",
+        "page_silk_and_shadow_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 3,
+          "share": 0.3
+        },
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.25
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 3,
+      "title": "Silk and Shadow"
+    },
+    {
+      "book": "book_the_emberheart",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "the_emberheart",
+      "lines": [
+        {
+          "ingredient": "ember_ash",
+          "quantity": 3
+        },
+        {
+          "ingredient": "drake_blood",
+          "quantity": 2
+        },
+        {
+          "ingredient": "crypt_gold_leaf",
+          "quantity": 1
+        },
+        {
+          "ingredient": "dragon_scale",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 16,
+      "min_depth": 13,
+      "outcome": "emberheart_pendant",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_the_emberheart_1",
+        "page_the_emberheart_2",
+        "page_the_emberheart_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "The Emberheart"
+    },
+    {
+      "book": "book_drakehide",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "drakehide",
+      "lines": [
+        {
+          "ingredient": "dragon_scale",
+          "quantity": 2
+        },
+        {
+          "ingredient": "salamander_tail",
+          "quantity": 2
+        },
+        {
+          "ingredient": "brimstone",
+          "quantity": 2
+        },
+        {
+          "ingredient": "drake_blood",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 16,
+      "min_depth": 13,
+      "outcome": "drakehide_cloak",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_drakehide_1",
+        "page_drakehide_2",
+        "page_drakehide_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "Drakehide"
+    },
+    {
+      "book": "book_the_cinder_maul",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "the_cinder_maul",
+      "lines": [
+        {
+          "ingredient": "brimstone",
+          "quantity": 3
+        },
+        {
+          "ingredient": "ember_ash",
+          "quantity": 2
+        },
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 2
+        },
+        {
+          "ingredient": "salamander_tail",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 16,
+      "min_depth": 13,
+      "outcome": "cinder_maul",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_the_cinder_maul_1",
+        "page_the_cinder_maul_2",
+        "page_the_cinder_maul_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "The Cinder Maul"
+    },
+    {
+      "book": "book_scale_upon_scale",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "scale_upon_scale",
+      "lines": [
+        {
+          "ingredient": "dragon_scale",
+          "quantity": 3
+        },
+        {
+          "ingredient": "drake_blood",
+          "quantity": 2
+        },
+        {
+          "ingredient": "iron_filings",
+          "quantity": 2
+        },
+        {
+          "ingredient": "crypt_gold_leaf",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 16,
+      "min_depth": 13,
+      "outcome": "dragonscale_cuirass",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_scale_upon_scale_1",
+        "page_scale_upon_scale_2",
+        "page_scale_upon_scale_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "Scale upon Scale"
+    },
+    {
+      "book": "book_the_drakefang",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "the_drakefang",
+      "lines": [
+        {
+          "ingredient": "dragon_scale",
+          "quantity": 1
+        },
+        {
+          "ingredient": "wyrmheart_cinder",
+          "quantity": 1
+        },
+        {
+          "ingredient": "whetstone_grit",
+          "quantity": 2
+        },
+        {
+          "ingredient": "drake_blood",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 16,
+      "min_depth": 13,
+      "outcome": "drakefang_blade",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_the_drakefang_1",
+        "page_the_drakefang_2",
+        "page_the_drakefang_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "The Drakefang"
+    },
+    {
+      "book": "book_the_seers_lantern",
+      "book_cap": 500,
+      "find_weight": 2.5,
+      "id": "the_seers_lantern",
+      "lines": [
+        {
+          "ingredient": "lurker_eye",
+          "quantity": 1
+        },
+        {
+          "ingredient": "glowmoss",
+          "quantity": 3
+        },
+        {
+          "ingredient": "hollow_ash",
+          "quantity": 1
+        },
+        {
+          "ingredient": "abyssal_ichor",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 17,
+      "min_depth": 12,
+      "outcome": "seers_lantern",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 1500,
+      "pages": [
+        "page_the_seers_lantern_1",
+        "page_the_seers_lantern_2",
+        "page_the_seers_lantern_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.45
+        },
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 4,
+      "title": "The Seer's Lantern"
+    },
+    {
+      "book": "book_the_hex",
+      "book_cap": 100,
+      "find_weight": 1.2,
+      "id": "the_hex",
+      "lines": [
+        {
+          "ingredient": "rift_ichor",
+          "quantity": 2
+        },
+        {
+          "ingredient": "witch_hair",
+          "quantity": 2
+        },
+        {
+          "ingredient": "void_shard",
+          "quantity": 1
+        },
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 19,
+      "min_depth": 16,
+      "outcome": "hexblade",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 300,
+      "pages": [
+        "page_the_hex_1",
+        "page_the_hex_2",
+        "page_the_hex_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.2
+        },
+        {
+          "rarity": 5,
+          "share": 0.5
+        },
+        {
+          "rarity": 6,
+          "share": 0.25
+        },
+        {
+          "rarity": 7,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 5,
+      "title": "The Hex"
+    },
+    {
+      "book": "book_riftwalk",
+      "book_cap": 100,
+      "find_weight": 1.2,
+      "id": "riftwalk",
+      "lines": [
+        {
+          "ingredient": "rift_ichor",
+          "quantity": 1
+        },
+        {
+          "ingredient": "shadowsilk",
+          "quantity": 2
+        },
+        {
+          "ingredient": "null_salt",
+          "quantity": 1
+        },
+        {
+          "ingredient": "hollow_ash",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 19,
+      "min_depth": 16,
+      "outcome": "riftwalker_boots",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 300,
+      "pages": [
+        "page_riftwalk_1",
+        "page_riftwalk_2",
+        "page_riftwalk_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.2
+        },
+        {
+          "rarity": 5,
+          "share": 0.5
+        },
+        {
+          "rarity": 6,
+          "share": 0.25
+        },
+        {
+          "rarity": 7,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 5,
+      "title": "Riftwalk"
+    },
+    {
+      "book": "book_the_hollow_face",
+      "book_cap": 100,
+      "find_weight": 1.2,
+      "id": "the_hollow_face",
+      "lines": [
+        {
+          "ingredient": "witch_hair",
+          "quantity": 2
+        },
+        {
+          "ingredient": "hollow_ash",
+          "quantity": 3
+        },
+        {
+          "ingredient": "void_shard",
+          "quantity": 1
+        },
+        {
+          "ingredient": "lurker_eye",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 19,
+      "min_depth": 16,
+      "outcome": "mask_of_the_hollow",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 300,
+      "pages": [
+        "page_the_hollow_face_1",
+        "page_the_hollow_face_2",
+        "page_the_hollow_face_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.2
+        },
+        {
+          "rarity": 5,
+          "share": 0.5
+        },
+        {
+          "rarity": 6,
+          "share": 0.25
+        },
+        {
+          "rarity": 7,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 5,
+      "title": "The Hollow Face"
+    },
+    {
+      "book": "book_gloomweave",
+      "book_cap": 100,
+      "find_weight": 1.2,
+      "id": "gloomweave",
+      "lines": [
+        {
+          "ingredient": "shadowsilk",
+          "quantity": 3
+        },
+        {
+          "ingredient": "spider_silk",
+          "quantity": 2
+        },
+        {
+          "ingredient": "witch_hair",
+          "quantity": 1
+        },
+        {
+          "ingredient": "null_salt",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 19,
+      "min_depth": 16,
+      "outcome": "gloomweave_robe",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 300,
+      "pages": [
+        "page_gloomweave_1",
+        "page_gloomweave_2",
+        "page_gloomweave_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.2
+        },
+        {
+          "rarity": 5,
+          "share": 0.5
+        },
+        {
+          "rarity": 6,
+          "share": 0.25
+        },
+        {
+          "rarity": 7,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 5,
+      "title": "Gloomweave"
+    },
+    {
+      "book": "book_voidglass",
+      "book_cap": 100,
+      "find_weight": 1.2,
+      "id": "voidglass",
+      "lines": [
+        {
+          "ingredient": "void_shard",
+          "quantity": 2
+        },
+        {
+          "ingredient": "null_salt",
+          "quantity": 1
+        },
+        {
+          "ingredient": "rift_ichor",
+          "quantity": 1
+        },
+        {
+          "ingredient": "chitin_flake",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 19,
+      "min_depth": 16,
+      "outcome": "voidglass_dagger",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 300,
+      "pages": [
+        "page_voidglass_1",
+        "page_voidglass_2",
+        "page_voidglass_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 4,
+          "share": 0.2
+        },
+        {
+          "rarity": 5,
+          "share": 0.5
+        },
+        {
+          "rarity": 6,
+          "share": 0.25
+        },
+        {
+          "rarity": 7,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 5,
+      "title": "Voidglass"
+    },
+    {
+      "book": "book_the_gilded_edge",
+      "book_cap": 25,
+      "find_weight": 0.5,
+      "id": "the_gilded_edge",
+      "lines": [
+        {
+          "ingredient": "sunstone",
+          "quantity": 1
+        },
+        {
+          "ingredient": "star_glass",
+          "quantity": 2
+        },
+        {
+          "ingredient": "crypt_gold_leaf",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sentinel_core",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 19,
+      "outcome": "gilded_greatsword",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 75,
+      "pages": [
+        "page_the_gilded_edge_1",
+        "page_the_gilded_edge_2",
+        "page_the_gilded_edge_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.4
+        },
+        {
+          "rarity": 7,
+          "share": 0.15
+        },
+        {
+          "rarity": 8,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 6,
+      "title": "The Gilded Edge"
+    },
+    {
+      "book": "book_the_sentinels_shell",
+      "book_cap": 25,
+      "find_weight": 0.5,
+      "id": "the_sentinels_shell",
+      "lines": [
+        {
+          "ingredient": "sentinel_core",
+          "quantity": 2
+        },
+        {
+          "ingredient": "revenant_ash",
+          "quantity": 2
+        },
+        {
+          "ingredient": "blacksteel_shavings",
+          "quantity": 3
+        },
+        {
+          "ingredient": "gilded_idol",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 19,
+      "outcome": "sentinel_plate",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 75,
+      "pages": [
+        "page_the_sentinels_shell_1",
+        "page_the_sentinels_shell_2",
+        "page_the_sentinels_shell_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.4
+        },
+        {
+          "rarity": 7,
+          "share": 0.15
+        },
+        {
+          "rarity": 8,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 6,
+      "title": "The Sentinel's Shell"
+    },
+    {
+      "book": "book_the_archivists_signet",
+      "book_cap": 25,
+      "find_weight": 0.5,
+      "id": "the_archivists_signet",
+      "lines": [
+        {
+          "ingredient": "lamp_oil",
+          "quantity": 3
+        },
+        {
+          "ingredient": "star_glass",
+          "quantity": 1
+        },
+        {
+          "ingredient": "archive_ink",
+          "quantity": 2
+        },
+        {
+          "ingredient": "gilded_idol",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 19,
+      "outcome": "signet_of_the_archive",
+      "outcome_cap": 0,
+      "outcome_count": 1,
+      "page_cap": 75,
+      "pages": [
+        "page_the_archivists_signet_1",
+        "page_the_archivists_signet_2",
+        "page_the_archivists_signet_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 5,
+          "share": 0.4
+        },
+        {
+          "rarity": 6,
+          "share": 0.4
+        },
+        {
+          "rarity": 7,
+          "share": 0.15
+        },
+        {
+          "rarity": 8,
+          "share": 0.05
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 6,
+      "title": "The Archivist's Signet"
+    },
+    {
+      "book": "book_the_eclipse",
+      "book_cap": 10,
+      "find_weight": 0.25,
+      "id": "the_eclipse",
+      "lines": [
+        {
+          "ingredient": "eclipse_pearl",
+          "quantity": 1
+        },
+        {
+          "ingredient": "void_shard",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sunstone",
+          "quantity": 1
+        },
+        {
+          "ingredient": "archive_ink",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 19,
+      "outcome": "eclipse_edge",
+      "outcome_cap": 50,
+      "outcome_count": 1,
+      "page_cap": 30,
+      "pages": [
+        "page_the_eclipse_1",
+        "page_the_eclipse_2",
+        "page_the_eclipse_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 6,
+          "share": 0.45
+        },
+        {
+          "rarity": 7,
+          "share": 0.4
+        },
+        {
+          "rarity": 8,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 7,
+      "title": "The Eclipse"
+    },
+    {
+      "book": "book_heart_of_the_drake",
+      "book_cap": 10,
+      "find_weight": 0.25,
+      "id": "heart_of_the_drake",
+      "lines": [
+        {
+          "ingredient": "wyrmheart_cinder",
+          "quantity": 2
+        },
+        {
+          "ingredient": "dragon_scale",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sunstone",
+          "quantity": 1
+        },
+        {
+          "ingredient": "star_glass",
+          "quantity": 1
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 19,
+      "outcome": "heart_of_the_drake",
+      "outcome_cap": 50,
+      "outcome_count": 1,
+      "page_cap": 30,
+      "pages": [
+        "page_heart_of_the_drake_1",
+        "page_heart_of_the_drake_2",
+        "page_heart_of_the_drake_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 6,
+          "share": 0.45
+        },
+        {
+          "rarity": 7,
+          "share": 0.4
+        },
+        {
+          "rarity": 8,
+          "share": 0.15
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 7,
+      "title": "The Heart of the Drake"
+    },
+    {
+      "book": "book_kingsbane",
+      "book_cap": 3,
+      "find_weight": 0.12,
+      "id": "kingsbane",
+      "lines": [
+        {
+          "ingredient": "gilded_idol",
+          "quantity": 2
+        },
+        {
+          "ingredient": "sunstone",
+          "quantity": 2
+        },
+        {
+          "ingredient": "eclipse_pearl",
+          "quantity": 1
+        },
+        {
+          "ingredient": "wyrmheart_cinder",
+          "quantity": 1
+        },
+        {
+          "ingredient": "royal_insignia",
+          "quantity": 3
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 20,
+      "outcome": "kingsbane",
+      "outcome_cap": 15,
+      "outcome_count": 1,
+      "page_cap": 9,
+      "pages": [
+        "page_kingsbane_1",
+        "page_kingsbane_2",
+        "page_kingsbane_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 7,
+          "share": 0.5
+        },
+        {
+          "rarity": 8,
+          "share": 0.5
+        }
+      ],
+      "rolls_rarity": true,
+      "tier": 8,
+      "title": "Kingsbane"
+    },
+    {
+      "book": "book_the_last_vow",
+      "book_cap": 1,
+      "find_weight": 0.05,
+      "id": "the_last_vow",
+      "lines": [
+        {
+          "ingredient": "sunstone",
+          "quantity": 2
+        },
+        {
+          "ingredient": "eclipse_pearl",
+          "quantity": 2
+        },
+        {
+          "ingredient": "gilded_idol",
+          "quantity": 2
+        },
+        {
+          "ingredient": "void_shard",
+          "quantity": 2
+        },
+        {
+          "ingredient": "wyrmheart_cinder",
+          "quantity": 2
+        }
+      ],
+      "max_depth": 0,
+      "min_depth": 21,
+      "outcome": "oathbreaker",
+      "outcome_cap": 1,
+      "outcome_count": 1,
+      "page_cap": 3,
+      "pages": [
+        "page_the_last_vow_1",
+        "page_the_last_vow_2",
+        "page_the_last_vow_3"
+      ],
+      "rarity_chances": [
+        {
+          "rarity": 9,
+          "share": 1.0
+        }
+      ],
+      "rolls_rarity": false,
+      "tier": 9,
+      "title": "The Last Vow"
+    }
+  ],
+  "rules": {
+    "book_share": [
+      0.0,
+      0.400000005960464,
+      0.349999994039536,
+      0.300000011920929,
+      0.25,
+      0.200000002980232,
+      0.150000005960464,
+      0.119999997317791,
+      0.100000001490116,
+      0.0799999982118607
+    ],
+    "burn_share": 1.0,
+    "chance_per_page": 0.2,
+    "chance_unknown": 0.25,
+    "fee_base": 25,
+    "fee_per_rarity": [
+      0,
+      5,
+      12,
+      30,
+      75,
+      180,
+      450,
+      1000,
+      2250,
+      5000
+    ],
+    "max_lines": 5,
+    "max_quantity": 9,
+    "pages": 3,
+    "room": [
+      2,
+      3
+    ]
+  },
+  "schema_version": 1
+}

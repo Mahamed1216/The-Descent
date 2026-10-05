@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=14 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/bone_buckler.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/knucklebones.tres" id="10_knucklebones"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/rattler_skull.tres" id="11_rattler_skull"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/marrow_paste.tres" id="12_marrow_paste"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/grave_dust.tres" id="13_grave_dust"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/hulk_jawbone.tres" id="14_hulk_jawbone"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_knucklebones")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_rattler_skull")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_marrow_paste")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_grave_dust")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("2_line")
+ingredient = ExtResource("14_hulk_jawbone")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"ossuary_buckler"
+title = "The Ossuary Buckler"
+description = "Ribs and a skull, lashed and set hard. The dead will not mind."
+tier = 1
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(2, 3, 4)
+chance_weights = PackedFloat32Array(45, 40, 15)
+min_depth = 1
+max_depth = 4
+find_weight = 10
+book_cap = 0
+page_cap = 0
+outcome_cap = 0

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; Armour that gives up nothing, whatever strikes it.
+; A trait (decision 0039): Legendary and above must carry one, and before these only daggers,
+; hammers and boots had any to carry.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"unyielding"
+display_name = "Unyielding"
+kind = 2
+group = &"plate_trait"
+tags = [&"sturdy"]
+excludes_tags = []
+allowed_slots = [2, 3, 4, 5, 7]
+allowed_families = []
+min_rarity = 5
+weight = 1.0
+damage_scale = 1.0
+protection_scale = 1.15
+weight_scale = 1.0
+noise_scale = 1.0
+move_scale = 0.98
+stamina_scale = 1.0

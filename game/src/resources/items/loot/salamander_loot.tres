@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=19 format=3]
 
 ; A salamander has little worth taking but the gold of whoever it burned, and now and then a
 ; drake's scale it had been sleeping on.
@@ -14,6 +14,13 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/padded.tres" id="15_padded"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/featherlight.tres" id="16_featherlight"]
 
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heartseeker.tres" id="950_heartseeker"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/sundering.tres" id="951_sundering"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bulwark.tres" id="952_bulwark"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/steady_flame.tres" id="953_steady_flame"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
 [sub_resource type="Resource" id="Entry_dragon_scale"]
 script = ExtResource("2_entry")
 definition = ExtResource("10_dragon_scale")
@@ -29,8 +36,10 @@ nothing_weight = 6.0
 rolls_min = 1
 rolls_max = 1
 rolls_per_depth = 0.1
-affix_pool = [ExtResource("13_keen"), ExtResource("14_honed"), ExtResource("15_padded"), ExtResource("16_featherlight")]
+affix_pool = [ExtResource("13_keen"), ExtResource("14_honed"), ExtResource("15_padded"), ExtResource("16_featherlight"), ExtResource("950_heartseeker"), ExtResource("951_sundering"), ExtResource("952_bulwark"), ExtResource("953_steady_flame"), ExtResource("954_unyielding"), ExtResource("955_shadowed"), ExtResource("956_ward_of_the_deep")]
 rarity_table = ExtResource("3_rarity")
 gold_chance = 0.7
 gold_range = Vector2i(14, 34)
 gold_per_depth = 0.25
+reagent_chance = 0.6
+library_chance = 0.0

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; An axe that splits what it bites, and is the heavier for it.
+; A trait (decision 0039): Legendary and above must carry one, and before these only daggers,
+; hammers and boots had any to carry.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"sundering"
+display_name = "Sundering"
+kind = 2
+group = &"edge_trait"
+tags = [&"heavy"]
+excludes_tags = []
+allowed_slots = []
+allowed_families = [&"axe"]
+min_rarity = 5
+weight = 1.0
+damage_scale = 1.18
+protection_scale = 1.0
+weight_scale = 1.05
+noise_scale = 1.0
+move_scale = 1.0
+stamina_scale = 1.0

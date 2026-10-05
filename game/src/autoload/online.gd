@@ -19,6 +19,14 @@ const SESSION_PATH: String = "user://session.cfg"
 ## The biome every run starts in, as the server names it.
 const FIRST_BIOME: String = "forgotten_catacombs"
 
+## What the server says an attempt at the crucible came to.
+const CRAFT_RESULTS: Dictionary = {
+	"crafted": Crafting.Result.CRAFTED,
+	"method_failed": Crafting.Result.METHOD_FAILED,
+	"wrong_measure": Crafting.Result.WRONG_MEASURE,
+	"nothing_stirs": Crafting.Result.NOTHING_STIRS,
+}
+
 ## The run the server has open, while one is.
 var run_id: String = ""
 
@@ -104,6 +112,8 @@ func pull_stash(profile: PlayerProfile) -> bool:
 		if profile.stash.place(item, origin, bool(data.get("rotated", false))) < 0:
 			profile.stash.place_auto(item)
 	profile.gold = maxi(0, int(gold.body.get("gold", 0)))
+	# The reagents at home, counted beside the stash; decision 0039.
+	profile.satchel.replace(stash.body.get("reagents", {}) as Dictionary)
 	profile.changed.emit()
 	return true
 
@@ -223,7 +233,61 @@ func claim(index: int) -> Dictionary:
 		if item != null:
 			item.provenance.found_on_depth = RunState.floor_number
 			items.append(item)
+	# Reagents are counted on the server, not minted as items: shown here as one on the floor
+	# for each, so picking them up looks like picking up anything else. Decision 0039.
+	var reagents: Dictionary = answer.body.get("reagents", {}) as Dictionary
+	for id: Variant in reagents.keys():
+		var reagent: ItemDefinition = catalogue.find_definition(StringName(str(id)))
+		if reagent == null:
+			continue
+		for unit in clampi(int(reagents[id]), 0, 9):
+			items.append(
+				ItemFactory.roll(reagent, 0, RunState.floor_number, [], null, _unit_rng(unit))
+			)
 	return {"ok": true, "items": items, "gold": int(answer.body.get("gold", 0))}
+
+
+## Makes one attempt at the crucible on the server, which rolls it, burns its fee and puts what
+## it made in the stash. {"ok", "result" as [enum Crafting.Result], "items", "words"}. Decision
+## 0039.
+func craft(mixture: Dictionary) -> Dictionary:
+	var lines: Array = []
+	for id: Variant in mixture.keys():
+		lines.append({"ingredient": String(id), "quantity": int(mixture[id])})
+	var answer: GameApi.Response = await GameApi.post(
+		"/v1/crafting/attempt", {"mixture": lines}, GameApi.new_key()
+	)
+	if not answer.is_ok():
+		return {"ok": false, "words": _craft_refusal(answer)}
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var items: Array[ItemInstance] = []
+	for row: Variant in answer.body.get("items", []):
+		var item: ItemInstance = item_from_server(row as Dictionary, catalogue)
+		if item != null:
+			items.append(item)
+	return {
+		"ok": true,
+		"result":
+		CRAFT_RESULTS.get(str(answer.body.get("result", "")), Crafting.Result.NOTHING_STIRS),
+		"items": items,
+	}
+
+
+static func _craft_refusal(answer: GameApi.Response) -> String:
+	if answer.was_unreachable():
+		return "Could not reach the vault; try again."
+	var words: Dictionary = {
+		"too_poor": "Not enough coin for the fee.",
+		"not_enough": "You do not have that much of it.",
+		"no_room": "Make room in the stash first: two cells wide and three tall.",
+		"made_out": "That has been made as many times as it ever will be.",
+		"invalid_mixture": "The crucible will not take that.",
+	}
+	return str(words.get(answer.error_code(), "The crucible would not take it."))
+
+
+static func _unit_rng(unit: int) -> DeterministicRng:
+	return DeterministicRng.new(unit + 1)
 
 
 ## Tells the server [param item] was used up, so it cannot come home.
@@ -301,6 +365,8 @@ static func item_from_server(row: Dictionary, catalogue: ItemCatalogue) -> ItemI
 				"affixes": row.get("affixes", []),
 				"charges_remaining": int(row.get("charges", -1)),
 				"reroll_count": int(row.get("rerolls", 0)),
+				"serial": int(row.get("serial", 0)),
+				"provenance": {"crafted_from": str(row.get("craftedFrom", ""))},
 			},
 			catalogue
 		)

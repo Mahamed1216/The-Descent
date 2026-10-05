@@ -16,6 +16,7 @@ const FLOOR_SCENE: String = "res://src/scenes/dungeon/dungeon_floor.tscn"
 const URNS_OPENED: int = 12
 
 var _phase: String = "register"
+var _reagents_found: int = 0
 
 
 func _ready() -> void:
@@ -36,6 +37,8 @@ func _run() -> void:
 	var failure: String = await _play()
 	if failure.is_empty():
 		failure = await _check_contracts()
+	if failure.is_empty():
+		failure = await _check_crucible()
 	if not failure.is_empty():
 		_fail(failure)
 		return
@@ -81,9 +84,20 @@ func _check_home(stash_before: int, gold_before: int, found: int, gold_taken: in
 	if not await Online.pull_stash(Profile.data):
 		return "could not read the stash after extracting"
 	var stash_after: int = Profile.data.stash.get_count()
-	print("stash after: %d items, %d gold" % [stash_after, Profile.data.gold])
+	print(
+		(
+			"stash after: %d items, %d gold, %d reagents"
+			% [stash_after, Profile.data.gold, Profile.data.satchel.total()]
+		)
+	)
 	if stash_after - stash_before != found:
 		return "%d items came home but %d were found" % [stash_after - stash_before, found]
+	# Every reagent a claim gave up comes home through the gate, as the gold does.
+	if Profile.data.satchel.total() < _reagents_found:
+		return (
+			"%d reagents came home but %d were found"
+			% [Profile.data.satchel.total(), _reagents_found]
+		)
 	# The server banks every coin a claim yielded, the gold an urn scattered as well as the
 	# piles taken, as it banks every item a claim made: what was claimed was carried.
 	if Profile.data.gold - gold_before < gold_taken:
@@ -109,6 +123,45 @@ func _check_contracts() -> String:
 	return ""
 
 
+## Makes one attempt at the crucible with a reagent the run brought home: the server burns the
+## fee and uses the reagent up, whatever comes of it. Decision 0039.
+func _check_crucible() -> String:
+	if not await Online.pull_stash(Profile.data):
+		return "could not read the stash before the crucible"
+	var held: Array[StringName] = Profile.data.satchel.ids()
+	print("satchel: %s" % str(Profile.data.satchel.to_dictionary()))
+	if held.is_empty():
+		print("no reagents came home; the crucible is not tried")
+		return ""
+	var economy: RemoteEconomyProvider = Economy.provider() as RemoteEconomyProvider
+	var coin_before: int = 0 if economy == null else await economy.refresh()
+	var reagent: StringName = held[0]
+	var before: int = Profile.data.satchel.count(reagent)
+	var answer: Dictionary = await Online.craft({reagent: 1})
+	if not bool(answer.get("ok", false)):
+		return "the crucible refused: %s" % str(answer.get("words", ""))
+	await Online.pull_stash(Profile.data)
+	var coin_after: int = 0 if economy == null else await economy.refresh()
+	print(
+		(
+			"crucible: %s, coin %d -> %d, %s %d -> %d"
+			% [
+				Crafting.SAYS.get(int(answer.get("result", 0)), "?"),
+				coin_before,
+				coin_after,
+				reagent,
+				before,
+				Profile.data.satchel.count(reagent)
+			]
+		)
+	)
+	if Profile.data.satchel.count(reagent) != before - 1:
+		return "the crucible did not use up what went in"
+	if coin_after >= coin_before:
+		return "the crucible burnt no fee"
+	return ""
+
+
 func _open_urns(level: Node, player: Node, built: FloorBuilder.Built) -> int:
 	var opened: int = 0
 	for urn in built.urns.slice(0, URNS_OPENED):
@@ -119,11 +172,21 @@ func _open_urns(level: Node, player: Node, built: FloorBuilder.Built) -> int:
 			await get_tree().process_frame
 		opened += 1
 	await _settle_frames()
+	# Items go to the stash; reagents to the satchel, counted, so they are counted apart.
 	var found: int = 0
+	_reagents_found = 0
 	for child in level.get_node("Geometry").get_children():
 		if child is GroundItem:
-			found += 1
-	print("opened %d urns through the server, %d items on the floor" % [opened, found])
+			if (child as GroundItem).get_item().definition is ReagentItem:
+				_reagents_found += 1
+			else:
+				found += 1
+	print(
+		(
+			"opened %d urns through the server, %d items and %d reagents on the floor"
+			% [opened, found, _reagents_found]
+		)
+	)
 	return found
 
 

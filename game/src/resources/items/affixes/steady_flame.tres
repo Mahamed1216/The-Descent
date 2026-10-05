@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AffixDefinition" load_steps=2 format=3]
+
+; A flame that burns low and steady, and weighs almost nothing to carry.
+; A trait (decision 0039): Legendary and above must carry one, and before these only daggers,
+; hammers and boots had any to carry.
+
+[ext_resource type="Script" path="res://src/domain/items/affix_definition.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+id = &"steady_flame"
+display_name = "Steady Flame"
+kind = 2
+group = &"flame_trait"
+tags = [&"light"]
+excludes_tags = []
+allowed_slots = []
+allowed_families = [&"torch", &"lantern"]
+min_rarity = 5
+weight = 1.0
+damage_scale = 1.0
+protection_scale = 1.0
+weight_scale = 0.7
+noise_scale = 1.0
+move_scale = 1.0
+stamina_scale = 0.95

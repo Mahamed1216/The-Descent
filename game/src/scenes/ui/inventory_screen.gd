@@ -395,6 +395,10 @@ func _refresh() -> void:
 	_weight.ink = COLOUR_WARNING if inventory.is_overloaded() else COLOUR_TEXT
 	var gold: int = 0 if RunState.carried == null else RunState.carried.gold
 	_gold.text = "%d gold" % gold
+	# The satchel beside the purse: reagents are at risk the same way. Decision 0039.
+	var reagents: int = 0 if RunState.carried == null else RunState.carried.satchel.total()
+	if reagents > 0:
+		_gold.text += "   %d reagents" % reagents
 
 	var item: ItemInstance = _cursor.get_item()
 	_held.text = "" if item == null else "holding %s" % item.get_display_name()

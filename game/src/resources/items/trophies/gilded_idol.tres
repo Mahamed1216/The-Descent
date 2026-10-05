@@ -16,3 +16,4 @@ grid_size = Vector2i(1, 1)
 weight = 0.4
 condition_range = Vector2(1, 1)
 value = 90
+fixed_rarity = 6

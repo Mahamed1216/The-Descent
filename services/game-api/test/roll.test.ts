@@ -92,14 +92,21 @@ describe('the same seed mints the same item', () => {
 });
 
 describe('what a rolled item may be', () => {
-  it('is always common and plain when it is never worn', () => {
-    // A trophy or a draught has no stats for a rarity or an affix to change. The
+  it('is always plain, and as rare as it says, when it is never worn', () => {
+    // A trophy or a draught has no stats for an affix to change. Its rarity is how hard it is
+    // to come by, fixed by its definition, or Common when it does not say (decision 0039). The
     // game mints them the same way, so the two agree about what a skull is.
-    for (const id of ['rattler_skull', 'hulk_jawbone', 'healing_draught']) {
+    const expected: Record<string, number> = {
+      rattler_skull: RARITY_COMMON,
+      hulk_jawbone: 2,
+      healing_draught: RARITY_COMMON,
+      star_glass: 5,
+    };
+    for (const [id, rarity] of Object.entries(expected)) {
       expect(catalogue.items.get(id)?.wearable, id).toBe(false);
       for (let seed = 1; seed <= 40; seed += 1) {
         const item = rollItem(catalogue, id, 6, [...catalogue.affixes.keys()], new Rng(seed));
-        expect(item.rarity, `${id} seed ${seed}`).toBe(RARITY_COMMON);
+        expect(item.rarity, `${id} seed ${seed}`).toBe(rarity);
         expect(item.affixes, `${id} seed ${seed}`).toEqual([]);
       }
     }

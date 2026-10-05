@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/cinder_maul.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/brimstone.tres" id="10_brimstone"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/ember_ash.tres" id="11_ember_ash"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/blacksteel_shavings.tres" id="12_blacksteel_shavings"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/salamander_tail.tres" id="13_salamander_tail"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_brimstone")
+quantity = 3
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_ember_ash")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_blacksteel_shavings")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_salamander_tail")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"the_cinder_maul"
+title = "The Cinder Maul"
+description = "A maul whose head is never quite cold, and sets alight what it breaks."
+tier = 4
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(4, 5, 6)
+chance_weights = PackedFloat32Array(45, 40, 15)
+min_depth = 13
+max_depth = 16
+find_weight = 2.5
+book_cap = 500
+page_cap = 1500
+outcome_cap = 0

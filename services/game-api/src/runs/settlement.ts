@@ -30,6 +30,7 @@ import { changeGold } from '../economy/gold.js';
 import type { Run } from './store.js';
 import type { ContractBook } from '../contracts/book.js';
 import { creditRun, factsOf, type ContractAdvance } from '../contracts/progress.js';
+import { bankRunReagents } from '../crafting/reagents.js';
 
 /** How a run ended, matching `RunOutcome.Kind`. */
 export type Outcome = 'extracted' | 'died' | 'abandoned';
@@ -57,6 +58,8 @@ export interface SettlementResult {
   readonly noRoom: readonly string[];
   /** Gold the run carried that was banked. Nought when a death took it. */
   readonly goldBanked: number;
+  /** Reagents the run carried that were banked, by id. Empty when a death took them. */
+  readonly reagentsBanked: Readonly<Record<string, number>>;
   /** Contracts on the board this extraction moved. Empty for anything but an extraction. */
   readonly contracts: readonly ContractAdvance[];
 }
@@ -152,6 +155,13 @@ export async function settleRun(
       goldBanked = current.gold;
     }
 
+    // Reagents come home the way gold does: through the gate, or under a relic that saved the
+    // run. A death takes them. Keyed by the run, so they bank once. Decision 0039.
+    const reagentsBanked =
+      !isLoss(outcome) || decided.protectedByRelic
+        ? await bankRunReagents(tx, run.accountId, run.id)
+        : {};
+
     // Contracts pay for proof brought home, so only an extraction moves them, and only here,
     // where the run's state has just changed: settling it again returns before this.
     const advances =
@@ -168,6 +178,7 @@ export async function settleRun(
       protectedByRelic: decided.protectedByRelic,
       noRoom,
       goldBanked,
+      reagentsBanked,
       contracts: advances,
     };
   });
@@ -182,6 +193,7 @@ const EMPTY: SettlementResult = {
   protectedByRelic: false,
   noRoom: [],
   goldBanked: 0,
+  reagentsBanked: {},
   contracts: [],
 };
 

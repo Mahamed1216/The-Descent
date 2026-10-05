@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=10 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/greater_healing_draught.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/feverwort.tres" id="10_feverwort"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/leech_oil.tres" id="11_leech_oil"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/corpse_moss.tres" id="12_corpse_moss"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_feverwort")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_leech_oil")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_corpse_moss")
+quantity = 2
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"greater_draught"
+title = "The Greater Draught"
+description = "Leech oil thins the blood; feverwort calls it home. All of it."
+tier = 2
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(3, 4, 5)
+chance_weights = PackedFloat32Array(50, 35, 15)
+min_depth = 4
+max_depth = 9
+find_weight = 7
+book_cap = 0
+page_cap = 0
+outcome_cap = 0

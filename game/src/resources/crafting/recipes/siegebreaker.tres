@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/siegebreaker_greaves.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/iron_filings.tres" id="10_iron_filings"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/blacksteel_shavings.tres" id="11_blacksteel_shavings"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sealing_wax.tres" id="12_sealing_wax"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/royal_insignia.tres" id="13_royal_insignia"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_iron_filings")
+quantity = 4
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_blacksteel_shavings")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_sealing_wax")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_royal_insignia")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"siegebreaker"
+title = "Siegebreaker"
+description = "Greaves for walking through a breach while it is still being made."
+tier = 3
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(3, 4, 5)
+chance_weights = PackedFloat32Array(30, 45, 25)
+min_depth = 7
+max_depth = 10
+find_weight = 4
+book_cap = 2000
+page_cap = 6000
+outcome_cap = 0

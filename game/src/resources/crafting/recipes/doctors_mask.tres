@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/plague_mask.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/feverwort.tres" id="10_feverwort"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/thieves_vinegar.tres" id="11_thieves_vinegar"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sewer_fungus.tres" id="12_sewer_fungus"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/corpse_moss.tres" id="13_corpse_moss"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_feverwort")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_thieves_vinegar")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_sewer_fungus")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_corpse_moss")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"doctors_mask"
+title = "The Doctor's Mask"
+description = "The beak is stuffed with herbs and vinegar. Breathe through it."
+tier = 2
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(3, 4, 5)
+chance_weights = PackedFloat32Array(50, 35, 15)
+min_depth = 4
+max_depth = 7
+find_weight = 7
+book_cap = 0
+page_cap = 0
+outcome_cap = 0

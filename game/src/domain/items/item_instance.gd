@@ -82,6 +82,11 @@ var reroll_count: int = 0
 ## it; see [RunProvisions].
 var issued: bool = false
 
+## Which copy it is, for a thing that exists in a fixed number: the seventh of twenty five
+## copies of a recipe book. 0 for everything else, and for anything minted offline, where
+## nothing counts copies. Decision 0039.
+var serial: int = 0
+
 var _stats: ItemStats = null
 
 
@@ -197,6 +202,7 @@ func to_dictionary() -> Dictionary:
 		"charges_remaining": charges_remaining,
 		"reroll_count": reroll_count,
 		"issued": issued,
+		"serial": serial,
 	}
 
 
@@ -234,6 +240,8 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 	# Absent from every save written before issued supplies existed, and those
 	# items were all found or bought, so absent is not issued.
 	instance.issued = bool(data.get("issued", false))
+	# Absent from every save before numbered copies existed.
+	instance.serial = maxi(0, int(data.get("serial", 0)))
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 

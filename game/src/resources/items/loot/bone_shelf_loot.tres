@@ -36,3 +36,5 @@ rolls_per_depth = 0.2
 rarity_table = ExtResource("6_w8rwy")
 gold_chance = 0.25
 gold_range = Vector2i(2, 10)
+reagent_chance = 0.4
+library_chance = 0.12

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"star_glass"
+display_name = "Star Glass"
+description = "Glass that remembers the sky."
+family = &"reagent"
+tier = 6
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 5
+look = &"reagent_crystal"
+look_tint = Color(0.75, 0.9, 1, 1)
+found_in = Array[StringName]([&"potion_shelf_loot", &"urn_loot"])
+find_weight = 1
+min_depth = 19
+max_depth = 0
+count_min = 1
+count_max = 1

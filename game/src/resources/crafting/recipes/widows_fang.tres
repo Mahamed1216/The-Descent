@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/widows_fang.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/venom_sac.tres" id="10_venom_sac"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/chitin_flake.tres" id="11_chitin_flake"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/weavers_resin.tres" id="12_weavers_resin"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/spider_egg.tres" id="13_spider_egg"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_venom_sac")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_chitin_flake")
+quantity = 3
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_weavers_resin")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_spider_egg")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"widows_fang"
+title = "The Widow's Fang"
+description = "A dagger with the venom grooved into it, as the widows carry theirs."
+tier = 3
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(3, 4, 5)
+chance_weights = PackedFloat32Array(30, 45, 25)
+min_depth = 10
+max_depth = 13
+find_weight = 4
+book_cap = 2000
+page_cap = 6000
+outcome_cap = 0

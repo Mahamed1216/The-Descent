@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/sentinel_plate.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/sentinel_core.tres" id="10_sentinel_core"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/revenant_ash.tres" id="11_revenant_ash"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/blacksteel_shavings.tres" id="12_blacksteel_shavings"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/gilded_idol.tres" id="13_gilded_idol"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_sentinel_core")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_revenant_ash")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_blacksteel_shavings")
+quantity = 3
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_gilded_idol")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"the_sentinels_shell"
+title = "The Sentinel's Shell"
+description = "Plate made the way the city made its sentinels, for a body that does not tire."
+tier = 6
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(5, 6, 7, 8)
+chance_weights = PackedFloat32Array(40, 40, 15, 5)
+min_depth = 19
+max_depth = 0
+find_weight = 0.5
+book_cap = 25
+page_cap = 75
+outcome_cap = 0

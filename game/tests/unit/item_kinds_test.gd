@@ -57,17 +57,24 @@ func test_a_shield_with_no_guard_is_reported() -> void:
 # --- What never rolls ------------------------------------------------------------
 
 
-func test_a_thing_never_worn_is_always_common_and_plain() -> void:
-	# A Legendary skull or a Keen draught would be a stat line on a thing that has
-	# no stats.
+func test_a_thing_never_worn_is_plain_and_as_rare_as_it_says() -> void:
+	# A Keen draught would be a stat line on a thing that has no stats, so a thing never
+	# worn carries no affix. Its rarity is how hard it is to come by: what its definition
+	# fixes (the jawbone is an Uncommon ingredient now), or Common when it says nothing.
+	# Decision 0039.
 	var catalogue: ItemCatalogue = load(CATALOGUE)
 	var table: RarityTable = load(RARITY_TABLE)
-	for path in [SKULL, JAWBONE, DRAUGHT]:
+	var expected: Dictionary = {
+		SKULL: ItemRarity.Tier.COMMON,
+		JAWBONE: ItemRarity.Tier.UNCOMMON,
+		DRAUGHT: ItemRarity.Tier.COMMON,
+	}
+	for path: String in expected.keys():
 		for seed_value in 60:
 			var item: ItemInstance = ItemFactory.roll_any(
 				load(path), 8, catalogue.affixes, table, DeterministicRng.new(seed_value)
 			)
-			assert_int(item.rarity).is_equal(ItemRarity.Tier.COMMON)
+			assert_int(item.rarity).is_equal(int(expected[path]))
 			assert_array(item.affixes).is_empty()
 
 

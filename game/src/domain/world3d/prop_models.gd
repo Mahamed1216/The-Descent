@@ -143,6 +143,7 @@ static func _has_own_model(kind: StringName) -> bool:
 		or RemainsModels.KINDS.has(kind)
 		or LootModels.builds(kind)
 		or FixtureModels.builds(kind)
+		or CraftModels.builds(kind)
 	)
 
 
@@ -155,6 +156,7 @@ static func all_kinds() -> Array[StringName]:
 	kinds.append_array(HeldModels.all_kinds())
 	kinds.append_array(RemainsModels.KINDS)
 	kinds.append_array(LootModels.kinds())
+	kinds.append_array(CraftModels.KINDS)
 	kinds.append_array(FixtureModels.KINDS)
 	kinds.append_array(FixtureModels.bolt_kinds())
 	return kinds
@@ -225,6 +227,9 @@ static func _build(kind: StringName) -> PropModel:
 				made.lying = true
 			elif LootModels.builds(kind):
 				LootModels.build(kind, builder)
+				made.lying = true
+			elif CraftModels.builds(kind):
+				CraftModels.build(kind, builder)
 				made.lying = true
 			elif FixtureModels.builds(kind):
 				FixtureModels.build(kind, builder, made)

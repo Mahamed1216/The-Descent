@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=12 format=3]
+
+; A recipe of the crucible (decision 0039). Its book and three torn pages are made from this.
+
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_definition.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://src/domain/crafting/recipe_line.gd" id="2_line"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/mask_of_the_hollow.tres" id="3_outcome"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/witch_hair.tres" id="10_witch_hair"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/hollow_ash.tres" id="11_hollow_ash"]
+[ext_resource type="Resource" path="res://src/resources/items/trophies/void_shard.tres" id="12_void_shard"]
+[ext_resource type="Resource" path="res://src/resources/items/reagents/lurker_eye.tres" id="13_lurker_eye"]
+
+[sub_resource type="Resource" id="Line_0"]
+script = ExtResource("2_line")
+ingredient = ExtResource("10_witch_hair")
+quantity = 2
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("2_line")
+ingredient = ExtResource("11_hollow_ash")
+quantity = 3
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("2_line")
+ingredient = ExtResource("12_void_shard")
+quantity = 1
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("2_line")
+ingredient = ExtResource("13_lurker_eye")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"the_hollow_face"
+title = "The Hollow Face"
+description = "A mask with nothing behind its eyes, and so nothing for the dark to find."
+tier = 5
+lines = Array[ExtResource("2_line")]([SubResource("Line_0"), SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3")])
+outcome = ExtResource("3_outcome")
+outcome_count = 1
+chance_rarities = PackedInt32Array(4, 5, 6, 7)
+chance_weights = PackedFloat32Array(20, 50, 25, 5)
+min_depth = 16
+max_depth = 19
+find_weight = 1.2
+book_cap = 100
+page_cap = 300
+outcome_cap = 0

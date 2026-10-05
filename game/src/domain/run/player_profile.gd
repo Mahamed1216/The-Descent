@@ -37,6 +37,10 @@ var balance: int = 0
 ## See decision 0019.
 var gold: int = 0
 
+## Reagents at home, beside the stash: what the crucible draws on, with the trophies in the
+## stash. See [Satchel] and decision 0039.
+var satchel: Satchel = Satchel.new()
+
 ## What the balance was before the ledger's first entry.
 ##
 ## Zero for a new player and for every profile created since Phase 8. It exists
@@ -88,6 +92,8 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 		if stash.place_auto(item) != InventoryGrid.NONE:
 			gained.append(item)
 	gold += maxi(0, result.gold_to_stash)
+	if result.reagents_to_stash != null:
+		satchel.absorb(Satchel.from_dictionary(result.reagents_to_stash.to_dictionary()))
 	for discovery in result.discoveries:
 		if not discoveries.has(discovery):
 			discoveries.append(discovery)
@@ -184,6 +190,7 @@ func to_dictionary() -> Dictionary:
 		"stash": stash.to_dictionary(),
 		"balance": balance,
 		"gold": gold,
+		"satchel": satchel.to_dictionary(),
 		"opening_balance": opening_balance,
 		"ledger": ledger.to_array(),
 		"policies": saved_policies,
@@ -198,6 +205,8 @@ func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 	balance = maxi(0, int(data.get("balance", 0)))
 	# Absent from every save written before gold existed, when there was none.
 	gold = maxi(0, int(data.get("gold", 0)))
+	# Absent from every save written before the crucible, when there were no reagents.
+	satchel = Satchel.from_dictionary(data.get("satchel", {}))
 	opening_balance = maxi(0, int(data.get("opening_balance", 0)))
 	ledger = Ledger.from_array(data.get("ledger", []))
 

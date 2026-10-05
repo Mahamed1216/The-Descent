@@ -51,6 +51,11 @@ extends Resource
 ## best, and as it was made, never with a random affix on it: the Named Unique rung.
 @export var unique: bool = false
 
+## For something never worn, how rare it is: a reagent, a trophy, a recipe book or a torn page.
+## Not a power level, since such a thing has no stats, but how hard it is to come by. -1 keeps
+## the old rule that a thing never worn is Common. Decision 0039.
+@export_range(-1, 9, 1) var fixed_rarity: int = -1
+
 ## What it does beyond its numbers, whatever its roll: its own abilities. See [ItemAbility].
 @export var abilities: Array[ItemAbility] = []
 

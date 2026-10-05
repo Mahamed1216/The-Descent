@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RarityTable" load_steps=11 format=3]
+
+; Every rung the crucible can make, Worn to Artifact: the catacombs' bands and the three above
+; them that only a recipe reaches. A craft never rolls its rarity from the loot weights here;
+; its recipe chooses the rarity, and this table supplies the band (quality, affixes, the trait)
+; for it. Decision 0039.
+
+[ext_resource type="Script" path="res://src/domain/items/rarity_table.gd" id="1_table"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/worn.tres" id="2_worn"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/common.tres" id="3_common"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/uncommon.tres" id="4_uncommon"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/rare.tres" id="5_rare"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/epic.tres" id="6_epic"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/legendary.tres" id="7_legendary"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/mythic.tres" id="8_mythic"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/relic.tres" id="9_relic"]
+[ext_resource type="Resource" path="res://src/resources/items/rarities/artifact.tres" id="10_artifact"]
+
+[resource]
+script = ExtResource("1_table")
+bands = [ExtResource("2_worn"), ExtResource("3_common"), ExtResource("4_uncommon"), ExtResource("5_rare"), ExtResource("6_epic"), ExtResource("7_legendary"), ExtResource("8_mythic"), ExtResource("9_relic"), ExtResource("10_artifact")]

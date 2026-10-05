@@ -13,13 +13,34 @@ extends Resource
 @export var definitions: Array[ItemDefinition] = []
 @export var affixes: Array[AffixDefinition] = []
 
+## The recipes, whose books and torn pages are items made from them rather than authored here.
+## Asked for any id this catalogue does not hold itself. Decision 0039.
+@export var library: RecipeLibrary
+
 
 ## The base item called [param id], or [code]null[/code].
 func find_definition(id: StringName) -> ItemDefinition:
 	for definition in definitions:
 		if definition != null and definition.id == id:
 			return definition
-	return null
+	return null if library == null else library.find_item(id)
+
+
+## Every item there is: those authored here, then every recipe book and torn page.
+func all_definitions() -> Array[ItemDefinition]:
+	var everything: Array[ItemDefinition] = definitions.duplicate()
+	if library != null:
+		everything.append_array(library.item_definitions())
+	return everything
+
+
+## Every reagent, for the loot roller, which picks one by where and how deep a source is.
+func reagents() -> Array[ReagentItem]:
+	var found: Array[ReagentItem] = []
+	for definition in definitions:
+		if definition is ReagentItem:
+			found.append(definition as ReagentItem)
+	return found
 
 
 ## The affix called [param id], or [code]null[/code].
@@ -44,6 +65,13 @@ func describe_problems() -> PackedStringArray:
 			problems.append("duplicate item id '%s'" % definition.id)
 		seen[definition.id] = true
 		problems.append_array(definition.describe_problems())
+
+	if library != null:
+		problems.append_array(library.describe_problems())
+		for made in library.item_definitions():
+			if seen.has(made.id):
+				problems.append("recipe item '%s' shares an id with an item" % made.id)
+			problems.append_array(made.describe_problems())
 
 	var affix_ids: Dictionary = {}
 	for affix in affixes:

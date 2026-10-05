@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"lamp_oil"
+display_name = "Lamp Oil"
+description = "The old city's oil. It burns blue, and it never smokes."
+family = &"reagent"
+tier = 6
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 2
+look = &"reagent_vial"
+look_tint = Color(0.6, 0.75, 1, 1)
+found_in = Array[StringName]([&"barrel_loot", &"crate_loot", &"lamplighter_loot"])
+find_weight = 10
+min_depth = 19
+max_depth = 0
+count_min = 1
+count_max = 3

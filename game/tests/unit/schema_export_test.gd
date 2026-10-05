@@ -33,7 +33,7 @@ func _catalogue() -> ItemCatalogue:
 func test_every_schema_is_present_and_versioned() -> void:
 	# The version is what lets the server refuse a file it does not understand
 	# rather than misreading one.
-	for name in ["items.json", "rarity.json", "loot.json", "floors.json"]:
+	for name in ["items.json", "rarity.json", "loot.json", "floors.json", "crafting.json"]:
 		var document: Dictionary = _read(name)
 		(
 			assert_bool(document.has("schema_version"))
@@ -51,7 +51,7 @@ func test_every_item_in_the_catalogue_was_exported() -> void:
 		exported[str((row as Dictionary)["id"])] = row
 
 	var missing: Array[String] = []
-	for definition in _catalogue().definitions:
+	for definition in _catalogue().all_definitions():
 		if definition != null and not exported.has(String(definition.id)):
 			missing.append(String(definition.id))
 
@@ -66,7 +66,7 @@ func test_nothing_was_exported_that_is_not_in_the_catalogue() -> void:
 	# The other direction. An item removed from the game but left in the export
 	# is one the server would happily still mint.
 	var known: Dictionary = {}
-	for definition in _catalogue().definitions:
+	for definition in _catalogue().all_definitions():
 		if definition != null:
 			known[String(definition.id)] = true
 
@@ -152,7 +152,7 @@ func test_every_affix_was_exported() -> void:
 
 
 func test_the_rarity_bands_match_the_table() -> void:
-	var table: RarityTable = load("res://src/resources/items/catacombs_rarity_table.tres")
+	var table: RarityTable = load("res://src/resources/items/crucible_rarity_table.tres")
 	var bands: Array = _read("rarity.json")["bands"]
 
 	assert_int(bands.size()).override_failure_message(REEXPORT).is_equal(table.bands.size())
@@ -232,3 +232,28 @@ func test_every_biome_reports_what_bounds_a_floor() -> void:
 		assert_int(int(row["container_count"])).is_equal(config.container_count)
 		assert_int(int(row["enemy_count"])).is_equal(config.enemy_count)
 		assert_int(int(row["room_count"])).is_equal(config.room_count)
+
+
+func test_every_recipe_exports_what_it_takes_and_what_it_is_capped_at() -> void:
+	# The server checks every craft against these lines and mints every book against these
+	# caps, so a recipe changed and not re-exported would be a craft the two disagree about.
+	var exported: Dictionary = {}
+	for row: Variant in _read("crafting.json")["recipes"]:
+		exported[str((row as Dictionary)["id"])] = row as Dictionary
+	var library: RecipeLibrary = RecipeLibrary.load_default()
+	assert_int(exported.size()).override_failure_message(REEXPORT).is_equal(library.recipes.size())
+	for recipe in library.recipes:
+		var row: Dictionary = exported.get(String(recipe.id), {})
+		(
+			assert_bool(row.is_empty())
+			. override_failure_message("%s; %s" % [recipe.id, REEXPORT])
+			. is_false()
+		)
+		var wanted: Dictionary = {}
+		for line: Variant in row.get("lines", []):
+			wanted[StringName(str((line as Dictionary)["ingredient"]))] = int(line["quantity"])
+		assert_dict(wanted).override_failure_message(REEXPORT).is_equal(recipe.mixture())
+		assert_int(int(row["book_cap"])).is_equal(recipe.book_cap)
+		assert_int(int(row["page_cap"])).is_equal(recipe.page_cap)
+		assert_int(int(row["outcome_cap"])).is_equal(recipe.outcome_cap)
+		assert_str(str(row["outcome"])).is_equal(String(recipe.outcome.id))

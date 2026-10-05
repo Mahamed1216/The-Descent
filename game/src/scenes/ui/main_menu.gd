@@ -4,19 +4,23 @@ extends Control
 ## everything else.
 ##
 ## Play and the stash both lead to the camp, where a bag is packed and the quartermaster
-## keeps shop; the party and the settings open over the menu itself. Driven by the keys a
+## keeps shop; the crucible is a section of its own, apart from him (decision 0039); the party
+## and the settings open over the menu itself. Driven by the keys a
 ## menu is always driven by, and by the mouse.
 ##
 ## Drawn rather than built from controls, in the painted font, like the rest of the
 ## interface.
 
 ## What the menu offers, in order.
-enum Entry { PLAY, STASH, PARTY, SETTINGS, QUIT }
+enum Entry { PLAY, STASH, CRUCIBLE, PARTY, SETTINGS, QUIT }
 
-const ENTRIES: Array[String] = ["PLAY", "STASH AND QUARTERMASTER", "PARTY", "SETTINGS", "QUIT"]
+const ENTRIES: Array[String] = [
+	"PLAY", "STASH AND QUARTERMASTER", "THE CRUCIBLE", "PARTY", "SETTINGS", "QUIT"
+]
 const HINTS: Array[String] = [
 	"Pack a bag in the camp, and go down",
 	"What you own, and what the quartermaster will sell you",
+	"Craft from recipe books, torn pages and what you brought home",
 	"Who goes down with you",
 	"The window, the sound and the keys",
 	"Leave the game",
@@ -62,6 +66,8 @@ func choose(entry: int) -> void:
 	match entry:
 		Entry.PLAY, Entry.STASH:
 			SceneRouter.goto_hub()
+		Entry.CRUCIBLE:
+			SceneRouter.goto_crucible()
 		Entry.PARTY:
 			_party.open()
 		Entry.SETTINGS:

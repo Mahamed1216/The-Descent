@@ -705,6 +705,10 @@ func refresh() -> void:
 		return
 
 	_balance.text = "%d coin" % _economy.get_balance()
+	# The satchel at home: what the crucible draws on beside the stash. Decision 0039.
+	var reagents: int = Profile.data.satchel.total()
+	if reagents > 0:
+		_balance.text += "   %d reagents" % reagents
 	# The chronicle: how much of the Ancient City's history has been read and brought out.
 	var learned: int = Profile.data.discoveries.size()
 	if learned > 0:

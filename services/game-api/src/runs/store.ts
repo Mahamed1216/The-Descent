@@ -46,7 +46,11 @@ export interface StoredItem {
   readonly affixes: readonly string[];
   readonly chargesRemaining: number;
   readonly rerollCount: number;
-  readonly location: 'stash' | 'run' | 'lost' | 'sold';
+  readonly location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed';
+  /** Which copy it is, for a thing that exists in a fixed number. Decision 0039. */
+  readonly serial: number | null;
+  /** The recipe it was made from at the crucible, or null for a thing found. */
+  readonly craftedFrom: string | null;
 }
 
 export class RunConflict extends Error {
@@ -263,7 +267,9 @@ interface ItemRow {
   affixes: string[];
   charges_remaining: number;
   reroll_count: number;
-  location: 'stash' | 'run' | 'lost' | 'sold';
+  location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed';
+  serial: number | null;
+  crafted_from: string | null;
 }
 
 /** Which claim minted an item: the floor and the source. Before floors were part of a claim
@@ -273,7 +279,7 @@ function mintedFrom(depth: number, index: number): string {
 }
 
 const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
-                      charges_remaining, reroll_count, location`;
+                      charges_remaining, reroll_count, location, serial, crafted_from`;
 
 function toItem(row: ItemRow): StoredItem {
   return {
@@ -286,6 +292,8 @@ function toItem(row: ItemRow): StoredItem {
     chargesRemaining: row.charges_remaining,
     rerollCount: row.reroll_count,
     location: row.location,
+    serial: row.serial,
+    craftedFrom: row.crafted_from,
   };
 }
 
@@ -302,12 +310,13 @@ export async function insertItem(
   item: RolledItem,
   depth: number,
   claimIndex: number,
+  serial: number | null = null,
 ): Promise<StoredItem> {
   const { rows } = await tx.query<ItemRow>(
     `INSERT INTO items
          (account_id, definition, rarity, quality, condition, affixes,
-          charges_remaining, location, run_id, minted_from)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, 'run', $8, $9)
+          charges_remaining, location, run_id, minted_from, serial)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, 'run', $8, $9, $10)
      RETURNING ${ITEM_COLUMNS}`,
     [
       accountId,
@@ -319,11 +328,29 @@ export async function insertItem(
       item.charges,
       runId,
       mintedFrom(depth, claimIndex),
+      serial,
     ],
   );
   const stored = rows[0];
   if (stored === undefined) throw new Error('item insert returned nothing');
   return toItem(stored);
+}
+
+/** The items called `ids`, in the order asked for. */
+export async function itemsById(
+  db: Database | Transaction,
+  ids: readonly string[],
+): Promise<StoredItem[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<ItemRow>(
+    `SELECT ${ITEM_COLUMNS} FROM items WHERE id = ANY($1::uuid[])`,
+    [ids],
+  );
+  const byId = new Map(rows.map((row) => [row.id, toItem(row)]));
+  return ids.flatMap((id) => {
+    const item = byId.get(id);
+    return item === undefined ? [] : [item];
+  });
 }
 
 /** Everything this account is carrying on a run. */

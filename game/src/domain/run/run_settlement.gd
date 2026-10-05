@@ -54,6 +54,11 @@ class Result:
 	var gold_to_stash: int = 0
 	var gold_lost: int = 0
 
+	## Reagents the run carried that reach the satchel at home, and those gone with it: carried
+	## like gold, banked through the gate or under a relic, gone with a death. Decision 0039.
+	var reagents_to_stash: Satchel = Satchel.new()
+	var reagents_lost: Satchel = Satchel.new()
+
 	## What the run learned and brought out alive; see [member CarriedLoadout.discoveries].
 	var discoveries: Array[StringName] = []
 
@@ -93,6 +98,7 @@ static func settle(
 		# 5. Extraction. Everything comes home.
 		result.to_stash.append_array(at_risk)
 		result.gold_to_stash = carried.gold
+		result.reagents_to_stash = _copy(carried.satchel)
 		result.discoveries = carried.discoveries.duplicate()
 		return result
 
@@ -104,10 +110,12 @@ static func settle(
 		result.protected_by_relic = true
 		result.to_stash.append_array(at_risk)
 		result.gold_to_stash = carried.gold
+		result.reagents_to_stash = _copy(carried.satchel)
 		return result
 
-	# 3. Gold is forfeit with everything else, and no policy covers it.
+	# 3. Gold and reagents are forfeit with everything else, and no policy covers them.
 	result.gold_lost = carried.gold
+	result.reagents_lost = _copy(carried.satchel)
 
 	# 3 and 4. Everything at risk is forfeit, then insurance buys some of it back.
 	for item in at_risk:
@@ -156,3 +164,8 @@ static func _policy_for(policies: Array[InsurancePolicy], item: ItemInstance) ->
 		if policy != null and policy.covers(item):
 			return policy
 	return null
+
+
+## A copy of [param satchel], so settling never empties the run's own.
+static func _copy(satchel: Satchel) -> Satchel:
+	return Satchel.from_dictionary(null if satchel == null else satchel.to_dictionary())

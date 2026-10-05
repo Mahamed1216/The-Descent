@@ -275,6 +275,46 @@ whatever happens.
 entry holding, or to leave token contracts unfunded until Phase 11, when the server simulates
 the run and this closes.
 
+### T11 — Cheating the crucible
+
+Added with decision 0039, when crafting became a token sink and the rarer recipe books a fixed
+number of things worth owning.
+
+**Attack, and answer, one at a time.**
+- **Choosing the result.** A modified client reports a craft as having taken, or at a better
+  rarity. *Answer:* online the client says only what goes in. The server finds the recipe, rolls
+  whether it takes and what it comes out as from a fresh random seed the client never sees, and
+  puts the item in the stash itself.
+- **Free ingredients.** The client claims reagents or trophies it does not have. *Answer:* the
+  server locks the wallet rows and the stash rows it uses up and refuses an attempt that is
+  short, before charging anything.
+- **Minting past a cap.** A twenty-sixth copy of a book of twenty-five, or a second of the one of
+  a kind. *Answer:* every capped book, page and outcome is minted against `item_supply`, whose
+  check constraint is the cap. No update can take a count past it. Copies are numbered as minted.
+- **Paying once, crafting twice.** A retried request with the same key. *Answer:* every attempt
+  is recorded in `crafts` with its idempotency key, under a lock on the purse; a retry is told
+  what happened the first time and charged nothing.
+- **Brute-forcing recipes.** Trying mixtures until something takes. *Answer:* every attempt
+  costs its fee, burnt, and uses up what went in, so discovering a recipe this way costs real
+  tokens and real ingredients. The crucible does say how close a failure came, deliberately: that
+  is the game of discovery, and it is priced.
+- **A recipe made public.** Once one player reads a recipe it can be posted anywhere. *Answer:*
+  this is expected rather than prevented. Without the book an exact mixture takes a quarter of
+  the time, or 85% with every page, so the book keeps its value as the method.
+
+**What leaks.** Refusing a capped outcome that has been made as often as it ever will be says
+the mixture was that recipe; this is limited to the Relic, Artifact and one of a kind recipes,
+whose outcomes are public history anyway. The room check and the fee are the same for every
+attempt, so neither says what an experiment would make.
+
+**Offline.** Nothing is counted against a cap and nothing is numbered. Offline items never reach
+the server, so this cannot mint a copy that counts.
+
+**Checked by.** `crafting.test.ts`: a craft from the book; trophies used up; nothing stirs;
+the wrong measure; pages and the recorded chance; refusals that cost nothing; a retry charged
+once; copies minted within a cap and an exhausted book giving way to a page; the one of a kind
+made once; reagents banked at the gate and lost with a death.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered:

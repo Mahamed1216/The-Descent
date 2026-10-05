@@ -30,7 +30,7 @@ static func _read_catalogue() -> void:
 	var catalogue: ItemCatalogue = load(CATALOGUE_PATH) as ItemCatalogue
 	if catalogue == null:
 		return
-	for definition in catalogue.definitions:
+	for definition in catalogue.all_definitions():
 		if definition == null or definition.look == &"":
 			continue
 		_looks[definition.id] = definition.look

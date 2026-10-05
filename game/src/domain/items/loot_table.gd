@@ -37,6 +37,14 @@ extends Resource
 ## How much more gold each floor deeper holds, as a share of the first floor's.
 @export_range(0.0, 2.0, 0.05) var gold_per_depth: float = 0.25
 
+## The chance this gives up a reagent, from 0 to 1. Which one is the reagents' own data: each
+## names the tables it turns up in and the floors it turns up on. See [ReagentItem].
+@export_range(0.0, 1.0, 0.01) var reagent_chance: float = 0.0
+
+## The chance this gives up a recipe book or a torn page, from 0 to 1. Which recipe is the
+## library's to say, by depth. See [RecipeLibrary].
+@export_range(0.0, 1.0, 0.005) var library_chance: float = 0.0
+
 
 ## How much gold this gives up at [param depth], drawn from [param rng]. Zero when
 ## the chance says none.

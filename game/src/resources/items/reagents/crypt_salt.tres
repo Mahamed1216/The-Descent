@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"crypt_salt"
+display_name = "Crypt Salt"
+description = "Salt that wept out of the crypt walls. It keeps what it touches."
+family = &"reagent"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 2
+look = &"reagent_crystal"
+look_tint = Color(0.95, 0.95, 1, 1)
+found_in = Array[StringName]([&"tomb_loot", &"urn_loot", &"bone_shelf_loot"])
+find_weight = 5
+min_depth = 1
+max_depth = 3
+count_min = 1
+count_max = 2

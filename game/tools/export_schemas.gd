@@ -21,7 +21,10 @@ extends SceneTree
 ##       --script res://tools/export_schemas.gd
 
 const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
-const RARITY_TABLE: String = "res://src/resources/items/catacombs_rarity_table.tres"
+## Every rarity band, Worn to Artifact. A superset of the catacombs' table: the three above
+## Legendary have no loot weight, so the server never rolls them from a table, but it needs
+## their bands for what the crucible makes. Decision 0039.
+const RARITY_TABLE: String = "res://src/resources/items/crucible_rarity_table.tres"
 const LOOT_DIR: String = "res://src/resources/items/loot"
 const DUNGEON_DIR: String = "res://src/resources/dungeon"
 const STORE: String = "res://src/resources/store/quartermaster.tres"
@@ -49,17 +52,18 @@ func _initialize() -> void:
 	written.append(_write(out, "loot.json", _loot()))
 	written.append(_write(out, "floors.json", _floors()))
 	written.append(_write(out, "store.json", _store()))
+	written.append(_write(out, "crafting.json", _crafting()))
 
 	for path in written:
 		print("wrote %s" % path)
 	quit(0)
 
 
-## Everything in the catalogue, plus the affixes it admits.
+## Everything in the catalogue, every recipe book and torn page, and the affixes it admits.
 func _items() -> Dictionary:
 	var catalogue: ItemCatalogue = load(CATALOGUE)
 	var definitions: Array = []
-	for definition in catalogue.definitions:
+	for definition in catalogue.all_definitions():
 		if definition != null:
 			definitions.append(_definition(definition))
 
@@ -88,7 +92,10 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 		"wearable": definition.is_wearable(),
 		# One of a kind: always whole, at its best, and never with an affix; decision 0032.
 		"unique": definition.unique,
+		# How rare a thing never worn is: a reagent, a trophy, a recipe book. -1 is Common.
+		"fixed_rarity": definition.fixed_rarity,
 	}
+	row.merge(_crucible_fields(definition))
 
 	# What the server needs beyond the base, by kind. Only the fields it
 	# actually uses: prices, and the light a torch upgrades into.
@@ -135,6 +142,95 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 		)
 
 	return row
+
+
+## What the server needs of the crucible's things: where a reagent turns up, and which
+## recipe a book or a page holds. Decision 0039.
+static func _crucible_fields(definition: ItemDefinition) -> Dictionary:
+	var reagent: ReagentItem = definition as ReagentItem
+	if reagent != null:
+		var tables: Array = []
+		for table: StringName in reagent.found_in:
+			tables.append(String(table))
+		return {
+			"kind": "reagent",
+			"found_in": tables,
+			"find_weight": reagent.find_weight,
+			"min_depth": reagent.min_depth,
+			"max_depth": reagent.max_depth,
+			"count_min": reagent.count_min,
+			"count_max": reagent.count_max,
+		}
+	var book: RecipeBookItem = definition as RecipeBookItem
+	if book != null:
+		return {"kind": "recipe_book", "recipe": String(book.recipe.id)}
+	var page: RecipePageItem = definition as RecipePageItem
+	if page != null:
+		return {"kind": "recipe_page", "recipe": String(page.recipe.id), "page": page.page}
+	return {}
+
+
+## The crucible: its rules and every recipe. Decision 0039.
+func _crafting() -> Dictionary:
+	var library: RecipeLibrary = RecipeLibrary.load_default()
+	var rules: CraftingRules = library.rules
+	var recipes: Array = []
+	for recipe in library.recipes:
+		if recipe != null:
+			recipes.append(_recipe(recipe))
+	var book_share: Array = []
+	for share in rules.book_share:
+		book_share.append(share)
+	var fees: Array = []
+	for fee in rules.fee_per_rarity:
+		fees.append(fee)
+	return {
+		"rules":
+		{
+			"fee_base": rules.fee_base,
+			"fee_per_rarity": fees,
+			"chance_unknown": rules.chance_unknown,
+			"chance_per_page": rules.chance_per_page,
+			"burn_share": rules.burn_share,
+			"book_share": book_share,
+			"max_lines": rules.max_lines,
+			"max_quantity": rules.max_quantity,
+			"room": [rules.room.x, rules.room.y],
+			"pages": RecipeDefinition.PAGES,
+		},
+		"recipes": recipes,
+	}
+
+
+static func _recipe(recipe: RecipeDefinition) -> Dictionary:
+	var lines: Array = []
+	for line in recipe.lines:
+		if line != null and line.ingredient != null:
+			lines.append({"ingredient": String(line.ingredient.id), "quantity": line.quantity})
+	var chances: Array = []
+	for chance in recipe.rarity_chances():
+		chances.append({"rarity": int(chance.x), "share": snappedf(chance.y, 0.0001)})
+	var pages: Array = []
+	for page in range(1, RecipeDefinition.PAGES + 1):
+		pages.append(String(recipe.page_id(page)))
+	return {
+		"id": String(recipe.id),
+		"title": recipe.title,
+		"tier": recipe.tier,
+		"lines": lines,
+		"outcome": String(recipe.outcome.id),
+		"outcome_count": recipe.outcome_count,
+		"rolls_rarity": recipe.rolls_rarity(),
+		"rarity_chances": chances,
+		"min_depth": recipe.min_depth,
+		"max_depth": recipe.max_depth,
+		"find_weight": recipe.find_weight,
+		"book_cap": recipe.book_cap,
+		"page_cap": recipe.page_cap,
+		"outcome_cap": recipe.outcome_cap,
+		"book": String(recipe.book_id()),
+		"pages": pages,
+	}
 
 
 func _affix(affix: AffixDefinition) -> Dictionary:
@@ -234,6 +330,10 @@ func _loot() -> Dictionary:
 			"gold_chance": table.gold_chance,
 			"gold_range": [table.gold_range.x, table.gold_range.y],
 			"gold_per_depth": table.gold_per_depth,
+			# How often it gives up a reagent and a recipe book or page; the reagents and the
+			# library say which. Decision 0039.
+			"reagent_chance": table.reagent_chance,
+			"library_chance": table.library_chance,
 		}
 	return {"tables": tables}
 

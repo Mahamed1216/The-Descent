@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=28 format=3]
 
 ; A drakeling is worth its scales, and whatever it had dragged back to the crypt to gnaw.
 
@@ -21,6 +21,13 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/rusted.tres" id="23_rusted"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/gravewalker.tres" id="24_gravewalker"]
 
+[ext_resource type="Resource" path="res://src/resources/items/affixes/heartseeker.tres" id="950_heartseeker"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/sundering.tres" id="951_sundering"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/bulwark.tres" id="952_bulwark"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/steady_flame.tres" id="953_steady_flame"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
+[ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
 [sub_resource type="Resource" id="Entry_dragon_scale"]
 script = ExtResource("2_entry")
 definition = ExtResource("10_dragon_scale")
@@ -44,8 +51,10 @@ nothing_weight = 5.0
 rolls_min = 1
 rolls_max = 1
 rolls_per_depth = 0.1
-affix_pool = [ExtResource("15_keen"), ExtResource("16_honed"), ExtResource("17_heavy_head"), ExtResource("18_balanced"), ExtResource("19_notched"), ExtResource("20_reinforced"), ExtResource("21_boiled"), ExtResource("22_padded"), ExtResource("23_rusted"), ExtResource("24_gravewalker")]
+affix_pool = [ExtResource("15_keen"), ExtResource("16_honed"), ExtResource("17_heavy_head"), ExtResource("18_balanced"), ExtResource("19_notched"), ExtResource("20_reinforced"), ExtResource("21_boiled"), ExtResource("22_padded"), ExtResource("23_rusted"), ExtResource("24_gravewalker"), ExtResource("950_heartseeker"), ExtResource("951_sundering"), ExtResource("952_bulwark"), ExtResource("953_steady_flame"), ExtResource("954_unyielding"), ExtResource("955_shadowed"), ExtResource("956_ward_of_the_deep")]
 rarity_table = ExtResource("3_rarity")
 gold_chance = 0.5
 gold_range = Vector2i(12, 30)
 gold_per_depth = 0.25
+reagent_chance = 0.55
+library_chance = 0.0

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"salamander_tail"
+display_name = "Salamander Tail"
+description = "It would have grown back. This one did not get the chance."
+family = &"reagent"
+tier = 4
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 2
+look = &"reagent_scale"
+look_tint = Color(1, 0.55, 0.3, 1)
+found_in = Array[StringName]([&"salamander_loot"])
+find_weight = 5
+min_depth = 13
+max_depth = 15
+count_min = 1
+count_max = 1

@@ -155,6 +155,18 @@ See [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md
 
 Major items retain provenance such as finder, dungeon depth, prior owners, player kills, and boss kills. Famous weapons can earn permanent names through play.
 
+### The crucible
+
+Crafting is its own section of the main menu, apart from the quartermaster ([decision 0039](decisions/0039-the-crucible.md)). It costs tokens, which are burnt (decision 0038), so what it makes is good: nothing worn comes out below Uncommon, and the rarer recipes reach Mythic, Relic and Artifact, the rungs no drop reaches.
+
+**What goes in** is found in the dungeon. Forty two reagents, six to a biome, from creatures' bodies and containers, are kept in a satchel and counted like gold: at risk on a run, banked through the gate, lost with a death. The game's eleven trophies are ingredients too, taken from the stash.
+
+**What is known** comes from recipe books and torn pages, found in the dungeon (bone shelves and potion shelves above all) and banked like any other loot. Thirty seven recipes run from six basic books, which can be found forever, to one book that exists once. The rarer books exist in a fixed number of numbered copies: 2,000 of each Rare, 500 Epic, 100 Legendary, 25 Mythic, 10 Relic, 3 Artifact, 1 Named Unique, with each page capped at three times its book.
+
+**Whether it takes**: a mixture makes something only when it is exactly a recipe. The book makes it certain. Each page held makes it likelier (a quarter of the time with none, 85% with all three). The crucible shows the rarity chances, how likely it is to take and the fee before anything is spent, and every attempt burns its fee and uses up what went in, whether it takes or not.
+
+**Pay to win.** Tokens alone make nothing: every recipe needs what only the dungeon gives, the deepest of it from the deepest floors. The edge to watch is the marketplace, where books and crafted gear will sell for tokens; the rarest outcomes are capped (50 Relic, 15 Artifact, one of a kind once) partly for that reason, and the marketplace's design is an owner decision before it is built.
+
 ## Seasons
 
 Do not wipe valuable player items each season. Seasons introduce wings, monsters, bosses, organs, item families, environmental rules, and events. Examples include Blood Moon, Golden Depth, Dragon Hunt, Plague, Eclipse, and Goblin Market.

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CraftingRules" load_steps=3 format=3]
+
+; The crucible's numbers (decision 0039). Every price is a placeholder until the economy
+; simulation (E5) and the owner set them. The fee is in tokens, and burnt (decision 0038).
+
+[ext_resource type="Script" path="res://src/domain/crafting/crafting_rules.gd" id="1_rules"]
+[ext_resource type="Resource" path="res://src/resources/items/crucible_rarity_table.tres" id="2_rarity"]
+
+[resource]
+script = ExtResource("1_rules")
+fee_base = 25
+fee_per_rarity = PackedInt32Array(0, 5, 12, 30, 75, 180, 450, 1000, 2250, 5000)
+chance_unknown = 0.25
+chance_per_page = 0.2
+burn_share = 1.0
+book_share = PackedFloat32Array(0, 0.4, 0.35, 0.3, 0.25, 0.2, 0.15, 0.12, 0.1, 0.08)
+max_lines = 5
+max_quantity = 9
+rarity_table = ExtResource("2_rarity")
+room = Vector2i(2, 3)

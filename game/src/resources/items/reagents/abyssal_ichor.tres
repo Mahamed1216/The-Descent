@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ReagentItem" load_steps=2 format=3]
+
+; A reagent of the crucible (decision 0039): kept in the satchel, never in the pack.
+
+[ext_resource type="Script" path="res://src/domain/items/reagent_item.gd" id="1_reagent"]
+
+[resource]
+script = ExtResource("1_reagent")
+id = &"abyssal_ichor"
+display_name = "Abyssal Ichor"
+description = "Ichor from the deepest pools, where the lurkers go to drink."
+family = &"reagent"
+tier = 4
+grid_size = Vector2i(1, 1)
+weight = 0.05
+condition_range = Vector2(1, 1)
+fixed_rarity = 4
+look = &"reagent_vial"
+look_tint = Color(0.35, 0.45, 0.9, 1)
+found_in = Array[StringName]([&"lurker_loot", &"urn_loot"])
+find_weight = 1
+min_depth = 10
+max_depth = 12
+count_min = 1
+count_max = 1
