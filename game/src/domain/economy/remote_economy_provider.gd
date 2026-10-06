@@ -55,6 +55,10 @@ var target_item_id: String = ""
 ## price or a value. Set immediately before the spend, like [member target_item_id].
 var target_detail: Dictionary = {}
 
+## What the server said of the last spend it took, or empty when it refused or was not reached.
+## A re-roll's answer carries the item as the server drew it, which only the server can know.
+var last_answer: Dictionary = {}
+
 ## Whole tokens the server last said this account holds.
 var _balance: int = 0
 
@@ -126,7 +130,10 @@ func _spend_on_server(request: EconomyRequest, reason_id: StringName, key: Strin
 		return
 
 	var path: String = "/v1/items/%s/%s" % [target_item_id, sink]
+	last_answer = {}
 	var response: GameApi.Response = await _api.post(path, target_detail, key)
+	if response.is_ok():
+		last_answer = response.body
 	request.complete(_read(response))
 
 

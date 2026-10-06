@@ -14,7 +14,8 @@ signal closed
 
 const ROW: float = 20.0
 const TOP: float = 46.0
-const COLOUR_PANEL: Color = Color(0.07, 0.065, 0.085, 0.97)
+## Opaque: at 0.97 the camp's brightest words showed through the tray.
+const COLOUR_PANEL: Color = Color(0.07, 0.065, 0.085, 1.0)
 const COLOUR_FRAME: Color = Color(0.52, 0.44, 0.30, 1.0)
 const COLOUR_ROW: Color = Color(0.13, 0.12, 0.15, 1.0)
 const COLOUR_ROW_HOVER: Color = Color(0.2, 0.19, 0.23, 1.0)

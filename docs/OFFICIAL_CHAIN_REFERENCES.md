@@ -26,3 +26,61 @@ Native gas token: ETH
 
 Treat current official documentation as authoritative if these details later change.
 
+## Verified on 6 October 2026
+
+Read from the pages above for Phase 10 planning. Re-check them before deploying anything.
+
+### Testnet: Robinhood Chain Testnet
+
+| | Value | Source |
+|---|---|---|
+| Chain ID | 46630 | connecting, add-network-to-wallet |
+| Native currency | ETH | connecting |
+| Public RPC | `https://rpc.testnet.chain.robinhood.com`: rate limited, not for production | connecting |
+| Alchemy RPC | `https://robinhood-testnet.g.alchemy.com/v2/{API_KEY}` (needs a key) | connecting |
+| Alchemy WebSocket | `wss://robinhood-testnet.g.alchemy.com/v2/{API_KEY}` | connecting |
+| Sequencer feed | `wss://feed.testnet.chain.robinhood.com` | connecting |
+| Sequencer | `https://sequencer.testnet.chain.robinhood.com` | connecting |
+| Explorer | `https://explorer.testnet.chain.robinhood.com` (Blockscout) | connecting |
+| Verification API | `https://explorer.testnet.chain.robinhood.com/api/`, Foundry `--verifier blockscout` | deploy-smart-contracts |
+| Faucet | `faucet.testnet.chain.robinhood.com` | support article |
+
+### Mainnet: Robinhood Chain
+
+Recorded for reference only. No mainnet action is authorised.
+
+| | Value | Source |
+|---|---|---|
+| Chain ID | 4663 | connecting, support article |
+| Public RPC | `https://rpc.mainnet.chain.robinhood.com`: rate limited, not for production | connecting |
+| Explorer | `https://robinhoodchain.blockscout.com` | connecting |
+| Verification API | `https://robinhoodchain.blockscout.com/api/` | deploy-smart-contracts |
+
+### What the pages say about the chain
+
+- **Status:** the overview says "Robinhood Chain is live". The support article says the testnet remains available for development and testing, and that testnet tokens have no real-world value.
+- **Stack:** built on Arbitrum's framework for dedicated chains. It is EVM compatible and works with standard tooling: Foundry, Hardhat, ethers.js, viem.
+- **Sequencing:** first come, first served, by arrival time at the sequencer.
+- **Account abstraction:** first-class ERC-4337 support, including gas sponsorship, batching and session keys.
+- **Fees:**
+  - Every transaction pays an L2 execution fee plus an L1 data fee, in one gas payment.
+  - `eth_estimateGas` covers both.
+- **Bridging to and from Ethereum** (mainnet): deposits take about 10 minutes and withdrawals about 7 days (the challenge period). Routes are the Arbitrum canonical bridge and partner bridges.
+- **Not stated anywhere in the docs:** block time, finality, how many confirmations to wait, and token decimals for testnet ETH.
+
+### Measured on the testnet's public RPC
+
+Read-only JSON-RPC calls made at about 12:20 UTC on 6 October 2026. These are single readings, not guarantees.
+
+| Measure | Reading |
+|---|---|
+| `eth_chainId` | `0xb626` (46630) |
+| Mean time per block, over the last 1,000 blocks | 0.145 s |
+| `safe` block behind `latest` | 4,912 blocks, 680 s |
+| `finalized` block behind `latest` | 7,204 blocks, 990 s |
+| Gas price | 0.01 gwei |
+
+**What follows from these readings:**
+- Blocks come in fractions of a second, so a confirmation count means little here. The 12 confirmations in `.env.example` (`DEPOSIT_CONFIRMATIONS`) last under two seconds.
+- The RPC answers the `safe` and `finalized` block tags. A deposit can therefore wait for its batch to be final on the parent chain, which took about 16 minutes in this reading.
+- The `l1BlockNumber` the blocks report is consistent with Ethereum Sepolia as the parent chain. The docs do not say so.

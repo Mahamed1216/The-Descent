@@ -157,6 +157,89 @@ See [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md
 
 Major items retain provenance such as finder, dungeon depth, prior owners, player kills, and boss kills. Famous weapons can earn permanent names through play.
 
+### Tokenomics: supply, custody and flow
+
+**Sources:**
+- the supply: [decision 0013](decisions/0013-one-hard-capped-currency-and-a-closed-loop.md);
+- the entry holding: decisions 0014 and 0038;
+- the sinks: decisions 0035 and 0038;
+- the contract caps: decision 0042;
+- how the token lives on Robinhood Chain: the [Phase 10 plan](PHASE_10_PLAN.md). The owner made its four choices on 6 October 2026.
+
+Nothing here is on mainnet. No token sale, liquidity or mainnet deployment is authorised.
+
+**Supply.**
+- **The token:** one ERC-20 on Robinhood Chain.
+  - It is hard capped at **1,000,000,000** by the contract itself.
+  - It has 18 decimals, the ERC-20 norm, which the ledger already assumes.
+- **The treasury:** **100,000,000**, a tenth of the cap, is minted at deployment straight into the game's vault. That matches the genesis the ledger already holds.
+- **The other 900,000,000 is not minted.**
+  - On testnet, a mint role held by the owner's admin wallet can mint up to the cap and no further. That is how testers are given the 50,000 their wallets need to play.
+  - Whether any of the rest is ever minted on mainnet, for what, and to whom, is the owner's decision, taken separately and after an audit.
+- **Name and symbol:** placeholders, `tDESCENT` on testnet, until the owner names the token.
+
+**Two pools for every player** (decision 0014).
+- **The wallet** holds the 50,000 that buys entry. The game reads it from the chain, and never takes or moves it.
+- **The vault** holds what the player deposited to spend.
+- Emptying the wallet into the vault would stop a player starting runs, so the game warns before a deposit that would.
+
+**Inside the vault, the ledger keeps the books.**
+- **What it holds:** every balance in the game is an entry in the server's double-entry ledger. That covers players, the treasury, bids held at the market, and fees.
+- **No friction:** spending, trading and contract payouts are instant, cost no gas, and never show a wallet prompt.
+- **What the chain sees:** only what crosses the vault's edge, which is deposits, withdrawals and burns.
+
+**In and out.**
+- **Depositing** is a plain transfer from the linked wallet to the vault, made from any wallet app.
+  - It is credited once, when its block is final on the parent chain, about 16 minutes on testnet.
+  - Tokens from an address no account owns are held aside for a person to resolve.
+- **Withdrawing** goes to the linked wallet only, and that wallet signs each withdrawal. The testnet limits:
+  - 100,000 per withdrawal, and 100,000 per account per day;
+  - 1,000,000 a day for all players together, which the vault contract also enforces;
+  - a 72-hour hold after a wallet changes;
+  - a person reviews anything over 25,000.
+
+  All of these are placeholders until the owner sets mainnet values.
+
+**Earned only two ways** (decisions 0013, 0037 and 0042).
+- **Hard contracts and bounties** pay from the treasury: at most 9,999 per account a day, and 250,000 for everyone together. At that cap, the treasury pays out at most about 91 million a year.
+- **Selling to another player** at the Night Market.
+- A run pays loot, never tokens, and gold never becomes tokens.
+
+**Spent, and partly burnt** (decisions 0035, 0038, 0040 and 0043).
+
+| Where tokens go | Burnt | To the treasury |
+|---|---|---|
+| Re-rolls, high-tier repair, insurance, light upgrades, organ surgery and removal, binding, dyes | half | half |
+| The crucible | all | none |
+| The Night Market's 5% fee on each sale | half | half |
+
+- **Burns are auditable.** They are written to the ledger at once, then burnt on chain by the vault in daily batches. Each batch has an explorer link, so anyone can check the burnt total.
+- **The split is settled.** The owner kept it in [decision 0043](decisions/0043-the-night-market.md).
+
+**The loop.** The treasury pays contracts and bounties, and the sinks' other half refills it. Burns only ever shrink the supply, so unless the owner mints more, supply only falls.
+
+**What the simulation says** ([decision 0042](decisions/0042-treasure-by-the-floor.md)):
+- With 10,000 players, the treasury loses about 115,000 a day, which is about two years of runway.
+- With three times as many players, the sinks return more than the cap pays out, and the treasury grows.
+
+**The entry holding and the supply pull against each other.**
+- **The cap:** every player's wallet must hold 50,000, so a billion tokens caps concurrent players at about 18,000 (decision 0042).
+- **What exists today:** the only tokens minted are the 100 million of treasury, inside the vault.
+- **The consequence:** on mainnet, nobody could meet the entry holding until tokens reached wallets some other way. Playing is the only route to earning, and playing needs the holding first.
+- **The decision a launch hangs on:** whether the other 900 million reaches players at all, and how. That decision is the owner's, with legal review.
+
+**Who holds what power** (testnet).
+- **The vault** releases withdrawals and burns only when the server's signer key asks. That key lives on the server, never in the game, and the vault never goes past its own limits.
+- **The owner's admin wallet** sets those limits and can pause the vault.
+- **The token itself** cannot be paused, frozen, blocklisted or upgraded. A power to freeze a token everyone holds is one nobody should have to trust.
+- **On mainnet**, the admin would be a multisig behind a timelock, after an audit.
+
+**Still the owner's, before any mainnet:**
+- the 900 million;
+- the mainnet withdrawal limits;
+- whether withdrawals need identity checks;
+- legal review of the entry holding, the market, paid re-rolls, and contract rewards, which can now leave the game as tokens.
+
 ### Binding, dyes, and the repair split
 
 Decision [0040](decisions/0040-binding-dyes-and-the-repair-split.md).
@@ -331,33 +414,24 @@ quartermaster in the hub. It is carried at risk and banked at the gate. The quar
 sells draughts, skeleton keys that open any one locked door, and climbing ropes that get a
 player out from anywhere after six seconds standing still. See decision 0019.
 
-### Built and proven, but the game does not use most of it yet
+### The server, and what the game hands it
 
-Read this section and the next one together. The server is finished and
-demonstrably works; the client is wired to a fraction of it. Saying "Phase 9 is
-done" without that sentence would be misleading.
+**The authoritative server** (`services/game-api/`) owns identity, the balance,
+the ledger, item rows, gold, runs, loot claims, the whole run lifecycle — start,
+claim, descend, extract, die, abandon — settlement, the stash, the contract
+board, the crucible, the premium acts, the Night Market and every currency sink.
+It mints loot from the game's own content, exported to `shared/schemas/`.
+372 tests, against a real PostgreSQL and a real Redis rather than fakes,
+because half of what makes it trustworthy is enforced by database constraints.
 
-**The authoritative server** (`services/game-api/`) is complete for Phase 9. It
-owns identity, the balance, the ledger, item rows, runs, loot claims, the whole
-run lifecycle — start, claim, descend, extract, die, abandon — settlement, the
-stash, and the six things currency is spent on. It mints loot from the game's
-own content, exported to `shared/schemas/`. 218 tests, against a real PostgreSQL
-and a real Redis rather than fakes, because half of what makes it trustworthy is
-enforced by database constraints.
-
-**The client has the seam, and uses it for spending only.** `EconomyProvider`
-is asynchronous, `RemoteEconomyProvider` speaks to the service, and `Economy`
-chooses one provider for the session. Set `DESCENT_API_URL` and the server
-prices and applies every purchase; leave it unset and the game runs entirely
-offline, which is how the 1,496-test Godot suite runs and what `CLAUDE.md`
+**The game hands it everything it owns whenever it has an address** (decision
+0036 onwards). Set `DESCENT_API_URL` and the game signs in with a device account,
+the server issues each run its seeds, the client declares each floor's
+containers, bodies and gold and the server decides what they hold, and
+settlement, the stash, the quartermaster, contracts, crafting, the market and
+every purchase are the server's. Leave it unset and the game runs entirely
+offline, which is how the 1,810-test Godot suite runs and what `CLAUDE.md`
 requires of the slice.
-
-That is the *whole* of what the client sends today. `RunState` and `Profile`
-never call the service: starting a run, opening a container, descending,
-extracting and the stash itself are all still decided on the player's machine,
-against the local save. There is also no sign-in flow — nothing calls
-`GameApi.set_session`, so in practice the offline provider is always the one
-chosen. See the next section.
 
 **The currency ledger**: one hard-capped token, double entry, append-only at the
 database privilege level, with the treasury allocation minted and the rest
@@ -378,18 +452,20 @@ re-roll, read somebody else's stash. Every one is refused.
 
 ### Known gaps, and they are the interesting ones
 
-**The token is earned only through hard contracts, and their numbers are not set.**
-Decision 0037 built the contract board: routine contracts pay gold, and hard ones
-pay a little coin from the treasury, within daily caps per account and in total.
-The owner has not chosen those caps, so local play runs on a labelled placeholder,
-and a testnet server pays no coin from contracts until they are configured. The
-rewards are placeholders until the simulation (E5). The Night Market (decision 0043),
-the other way coin moves, moves it between players and creates none.
+**The token is earned only through hard contracts.** Decision 0037 built the
+contract board: routine contracts pay gold, and hard ones pay a little coin from
+the treasury, within daily caps the owner set at 9,999 per account and 250,000
+for every account together (decisions 0038 and 0042). The rewards themselves are
+still placeholders. The Night Market (decision 0043), the other way coin moves,
+moves it between players and creates none.
 
-**Re-rolling exists on the server and has no interface.** The act is written,
-priced and capped at two per item — enforced in the service *and* by a database
-constraint, because it is the load-bearing anti pay-to-win rule. What is missing
-is a screen to do it from, and the currency to do it with.
+**Re-rolling has a bench in the camp** (decision 0045). The act is priced and
+capped at two per item — enforced in the service *and* by a database
+constraint, because it is the load-bearing anti pay-to-win rule. X with gear in
+hand opens the bench: it shows the price, takes two clicks, and shows the item
+before and after. Only gear that is worn or held, and not a named unique, can be
+re-rolled. A paid random outcome is flagged for the owner's legal review with
+the entry holding and the market.
 
 **Its price is a guess and is flagged as one.** Every other price here was
 carried over from the game's existing balance numbers. The re-roll never had
@@ -401,18 +477,14 @@ document asks for, and owner approval before they mean anything in real value.
 **The client still simulates its own run.** Movement, combat and death are
 decided on the player's machine. The server owning outcomes means a modified
 client cannot create an item or alter a balance, but it can still claim a
-container it never walked to. That buys time, not value — the loot for a run is
-decided before the client can ask for any of it. Closing the rest is Phase 11.
+container it never walked to, and it declares each floor's containers, which the
+server holds to the biome's limits (threat model T5a). That buys time, not value —
+the loot for a run is decided before the client can ask for any of it — but since
+the Night Market gives items a price, time is worth more than it was. Closing the
+rest is Phase 11.
 
-**The server does not know the furniture holds anything.** Its manifest of what a floor
-can pay out counts the generator's urns and creatures, and rolls every container on the
-urn table. Crates and barrels, and now the searchable furniture, are placed by the room
-templates and have tables of their own, so the manifest must learn them, with their tables
-and the depths their rows start at, before containers are claimed through the server. It
-is harmless today only because the client does not claim loot through the server yet;
-wiring that up (item 1 below) has to include it.
-
-**No wallet login yet.** Phase 10. Accounts are device-based for development,
+**No wallet login yet.** Phase 10, planned in [PHASE_10_PLAN.md](PHASE_10_PLAN.md).
+Accounts are device-based for development,
 and an account with no wallet is currently admitted — the flag that allows it is
 on for CI and goes off when Phase 10 makes a wallet the only way to get an
 account at all.
@@ -421,54 +493,41 @@ account at all.
 immediately after starting a run keeps playing until the next one. Raised with
 the owner, who chose this.
 
-## What needs to be done — as at 24 September 2026
+## What needs to be done — as at 6 October 2026
 
-Ordered by what blocks what, not by size. The first two items are the ones that
-stand between this build and something a stranger could play.
+Ordered by what blocks what, not by size.
 
-### 1. Sign in, and let the client use the server it already has
+**Done since 24 September:** the game wired to the server (decision 0036);
+contracts and bounties as the token's only source (0037), with the owner's caps
+(0038, 0042); the crucible, binding, dyes and the repair split (0039, 0040); the
+economy simulation and its retune (0041, 0042); the Night Market with price
+history and no trading between one player's accounts (0043, 0044); and the
+re-roll bench (0045).
 
-**Engineering. Nothing blocks it.** The endpoints exist, are tested and were
-driven end to end over HTTP by hand. What is missing is the client half:
+### 1. Phase 10 — Robinhood Chain testnet
 
-- a sign-in screen that registers or restores a device and calls
-  `GameApi.set_session`, with the refresh token in the OS keyring;
-- `RunState` calling `/v1/runs`, `/claims`, `/descend`, `/extract`, `/die` and
-  `/abandon` instead of deciding those itself;
-- the server's floor manifest taught the template-placed containers (crates,
-  barrels and the searchable furniture) and their own tables, which it does not
-  know about yet;
-- `Profile` reading `/v1/stash` and proposing placements to
-  `/v1/stash/placements` instead of owning the stash;
-- `SaveService` demoted to a cache, which its docstring already claims it is.
+**Planned, and next.** [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts
+from reviewed libraries, a testnet deployment, wallet sign-in through the
+browser, deposits read from the chain and credited once, withdrawals through a
+vault with limits on chain, burns settled on chain, reconciliation, and a vault
+page in the game. The owner settled its four decisions on 6 October 2026: a
+capped token with 100M minted to the vault, browser wallets first, guarded
+withdrawal limits, and deposits credited at `finalized`. The deployment still
+needs a testnet wallet that only the owner holds. It is also what turns
+`allowAccountsWithoutWallet` off and makes a wallet the only way to obtain an
+account.
 
-Until this is done the acceptance criterion — *the client cannot manufacture
-loot* — is true of the **service** and not yet of the **game**.
-
-### 2. Decide how a player earns currency
-
-**Owner decision, then engineering.** This is the single biggest gap in the
-design, and it has been open since decision 0013 removed the extraction faucet.
-There is no faucet at all, so every sink built in Phase 9 — repair, insurance,
-light upgrade, surgery, removal, re-roll — is unreachable in normal play.
-
-The design names three replacements. **Contracts** and **bounties** now exist
-(decision 0037) and are the token's only source. The **marketplace** is the Night
-Market (decision 0043), which moves tokens between players and creates none. The owner set
-the daily treasury payout caps at 9,999 per account and 250,000 for every
-account together, funding contracts on testnet and locally (decisions 0038 and
-0042). What remains for the owner here: whether token contracts should stay
-unfunded on mainnet until Phase 11 (threat model T10).
-
-### 3. Approve the economic numbers
+### 2. Approve the economic numbers
 
 **Owner decision.** `BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` requires simulation
-and owner approval for economic parameters before mainnet. The simulation now
-exists (decision [0041](decisions/0041-the-economy-simulation.md), `npm run sim`), and the
-owner approved its loot retune and contract cap (decision 0042). Outstanding:
+and owner approval for economic parameters before mainnet. The simulation exists
+(decision [0041](decisions/0041-the-economy-simulation.md), `npm run sim`), and the
+owner approved its loot retune and contract caps (decision 0042). Outstanding:
 
 - the **re-roll price** (`REROLL_FRACTIONS`, 0.6 then 1.4 of item value) — new,
   not carried over from existing balance, and flagged as a guess;
+- **legal review of re-rolls**: a paid random outcome, which some jurisdictions
+  treat under loot-box rules (decision 0045);
 - **whether trading needs the entry holding**: the Night Market asks for a session,
   so an account that may not descend can still buy and sell (decision 0043);
 - **legal review of the Night Market**: a secondary market in items for a token
@@ -479,32 +538,30 @@ owner approved its loot retune and contract cap (decision 0042). Outstanding:
 - **gold sinks**: after the retune gold made is still about six times gold spent,
   and closing it is a design choice (decision 0042);
 - the **contract rewards**, still placeholders: an honest hardcore player earns
-  about 410 tokens a day played from them, which wants legal review before mainnet.
+  about 410 tokens a day played from them, which wants legal review before mainnet,
+  and which Phase 10's withdrawals would let leave the game;
+- **whether token contracts stay unfunded on mainnet** until Phase 11 closes T5
+  (threat model T10);
+- **whether withdrawals need identity checks** before anything on mainnet.
 
-### 4. A re-roll interface
-
-**Engineering, blocked on 2.** The act is written, priced and capped on the
-server. There is no screen to do it from and no currency to do it with.
-
-### 5. Phase 10 — Robinhood Chain testnet
-
-Foundry contracts from reviewed libraries, an ERC-20 test token on testnet
-(chain 46630), wallet challenge login, deposit indexing, withdrawals and
-reconciliation. This is also what turns `allowAccountsWithoutWallet` off and
-makes a wallet the only way to obtain an account.
-
-### 6. Phase 11 — server-authoritative simulation
+### 3. Phase 11 — server-authoritative simulation
 
 The one thing Phase 9 deliberately did not close: a modified client can still
 claim a container it never walked to or survive a fight it should have lost. It
 buys time, not value, because the loot for a run is decided before the client
-can ask for any of it. Closing it needs movement, line of sight and combat to
-move server-side, which is a phase of work rather than a patch.
+can ask for any of it — but items now have a price at the Night Market, so time
+is worth more than it was (threat model T5). Closing it needs movement, line of
+sight and combat to move server-side, which is a phase of work rather than a
+patch. Until then the owner can choose stopgaps: a least time per floor, daily
+caps on what a run may bank, or flags for review.
 
-### 7. Phases 12 and 13 — content, polish, production review
+### 4. Phases 12 and 13 — content, polish, production review
 
-Rooms, biomes, weapons, sets, monsters, organs, audio, onboarding,
-accessibility, telemetry, balancing. Not started.
+Much of the content is in: every biome in this bible, the cast as rigged models,
+the furniture, the game's audio and its first trailer. Onboarding, accessibility,
+telemetry and balancing remain. Phase 13's production review — audits, legal and
+privacy review, load tests, rollback plans and multisignature controls — comes
+before any mainnet or real-value release.
 
 ### Standing constraints
 

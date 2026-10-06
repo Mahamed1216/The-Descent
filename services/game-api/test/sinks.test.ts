@@ -319,6 +319,32 @@ describe('re-rolling', () => {
     expect(rows[0]?.reroll_count).toBe(1);
   });
 
+  it('re-rolls gear only, never a thing that is not worn or a named unique', async () => {
+    // A trophy keeps the weapon slot it was minted with, so a re-roll could have handed it a
+    // weapon's affixes; a named unique has no band of its own, so it fell back to the lowest
+    // and was spoiled, at a price set by what it had been worth.
+    const device = await funded();
+    const balance = await balanceOf(harness.db, await purseFor(harness.db, device.accountId));
+    const unworn = [...catalogue.items.values()].find((item) => !item.wearable);
+    const unique = [...catalogue.items.values()].find((item) => item.unique);
+    if (unworn === undefined || unique === undefined) throw new Error('the catalogue lacks one');
+    for (const [definition, rarity] of [
+      [unworn.id, 1],
+      [unique.id, 9],
+    ] as const) {
+      const item = await give(device.accountId, definition, { rarity, quality: 1 });
+      const refused = await post(device, item, 'reroll');
+      expect(refused.status).toBe(409);
+      expect(refused.body['error']).toBe('wrong_kind');
+      const { rows } = await harness.db.query<{ quality: number; reroll_count: number }>(
+        'SELECT quality, reroll_count FROM items WHERE id = $1',
+        [item],
+      );
+      expect(rows[0]).toEqual({ quality: 1, reroll_count: 0 });
+    }
+    expect(await balanceOf(harness.db, await purseFor(harness.db, device.accountId))).toBe(balance);
+  });
+
   it('allows exactly two, at any price', async () => {
     const device = await funded();
     const item = await give(device.accountId, someWeapon(), { rarity: 2 });

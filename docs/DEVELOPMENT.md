@@ -1404,6 +1404,17 @@ Decision 0040. The dyes live in `src/resources/cosmetics/dyes.tres`. The binding
 `shared/schemas/premium.json`; re-export after changing any of them. In the camp, C mends (gold
 below Epic, coin from Epic), B binds (pressed twice: it cannot be undone) and Y opens the dyer.
 
+### The re-roll bench
+
+Decision 0045. In the camp, X with gear in hand opens the bench (`RerollPanel`); a re-roll takes
+two clicks, the first saying what it costs. The cap and the two prices are the service's
+(`MAX_REROLLS` and `REROLL_FRACTIONS` in `src/economy/sinks.ts`), mirrored in `Reroll`, and
+`tests/unit/reroll_test.gd` reads them out of the service, so changing one side alone fails the
+game's tests. Online the server draws and `Reroll.take` copies its answer from
+`RemoteEconomyProvider.last_answer`; offline `Reroll.apply_local` draws. The market smoke
+re-rolls the sword it buys, which is the live check that the bench's price is what the server
+charges.
+
 ### The economy simulation
 
 Decision 0041. From `services/game-api`:
@@ -1491,14 +1502,18 @@ only online: offline the screen says so and trades nothing.
 
 `tools/market_smoke.tscn` trades through the game's own code against a local server, end to
 end. It registers a seller and a buyer and prints both accounts, then waits up to two minutes:
-grant the buyer coin with `npm run dev:grant`, and put an `iron_sword` and a `bone_dagger` in the
-seller's stash with an `INSERT` into `items`. Each player plays from an install of their own
+grant the buyer coin with `npm run dev:grant`, and put an `iron_sword` and a Rare or better
+`bone_dagger` (`rarity` 3 or more, which the rarity filter looks for) in the seller's stash with
+an `INSERT` into `items`, `minted_from` starting `loot:`. The game's own `Online` autoload signs
+in as well, so take the accounts from the printed `SELLER=` and `BUYER=` lines rather than from
+the newest rows in `accounts`. Each player plays from an install of their own
 (`GameApi.use_install_id`), since the market refuses a trade between accounts on one install. It
-then lists one at a price and one at auction, finds both by every filter, buys the first, reads
-its kind's price history, bids on the second, has a third account on the seller's install
-refused, reads both players' pages and checks the refusals' words. The server registers five
-devices an hour from one address; the service tests flush the local Redis, and its counters with
-it. `tools/capture_market.tscn`
+then lists one at a price and one at auction, finds both by every filter, buys the first,
+re-rolls it at the bench's price (decision 0045), reads its kind's price history, bids on the
+second, has a third account on the seller's install refused, reads both players' pages and checks
+the refusals' words. The server registers five devices an hour from one address; the service
+tests flush the local Redis, and its counters with it, or delete the key
+`ratelimit:POST/v1/auth/device-127.0.0.1` from the local Redis. `tools/capture_market.tscn`
 captures the screen's pages with made-up listings; run it windowed.
 
 ### Settings the server reads about its clients

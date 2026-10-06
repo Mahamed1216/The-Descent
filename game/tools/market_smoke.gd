@@ -1,8 +1,9 @@
 extends Node
 ## Trades at the Night Market against a real server, through the game's own code, to prove the
 ## wiring end to end (decision 0043). Two players, each with their own session: one lists an item
-## at a price and another at auction, the other finds them, buys the first and bids on the second;
-## both read their own pages back, and refusals come back in words.
+## at a price and another at auction, the other finds them, buys the first, re-rolls it at the
+## camp's bench (decision 0045) and bids on the second; both read their own pages back, and
+## refusals come back in words.
 ##
 ## Needs a local server and its database running (services/game-api) and DESCENT_API_URL set. The
 ## buyer needs coin and the seller something to sell, which only a local database can give, so it
@@ -10,7 +11,7 @@ extends Node
 ##   DESCENT_API_URL=http://127.0.0.1:8080 Godot --headless --path game \
 ##       res://tools/market_smoke.tscn
 ##   npm run dev:grant -- <the buyer>
-##   (put an iron_sword and a bone_dagger, found on a floor, in the seller's stash)
+##   (put an iron_sword and a Rare or better bone_dagger, found on a floor, in the seller's stash)
 ## Each run registers two devices, and the server takes five an hour from one address; the service
 ## tests flush the local Redis, and its rate counters with it.
 
@@ -114,6 +115,8 @@ func _trade() -> String:
 	if failure.is_empty():
 		failure = await _buy(listed)
 	if failure.is_empty():
+		failure = await _reroll()
+	if failure.is_empty():
 		failure = await _check_prices()
 	if failure.is_empty():
 		failure = await _bid(listed)
@@ -206,6 +209,48 @@ func _buy(listed: Array[MarketListing]) -> String:
 	print("buying it again: %s" % again["words"])
 	if again["ok"] or again["words"] != MarketListing.REFUSALS["not_open"]:
 		return "buying a sold listing again was not refused in words"
+	return ""
+
+
+## Re-rolls the bought sword as the camp's bench does (decision 0045): charged the price the bench
+## shows, the sword in hand takes what the server drew, the stash says the same, and the same
+## request sent again is the same re-roll rather than a second one.
+func _reroll() -> String:
+	await Online.pull_stash(Profile.data)
+	var sword: ItemInstance = _find(&"iron_sword")
+	if sword == null:
+		return "the bought sword was not there to re-roll"
+	var economy: RemoteEconomyProvider = RemoteEconomyProvider.new(GameApi)
+	var coin_before: int = await economy.refresh()
+	var price: int = Reroll.price(sword)
+	var key: String = GameApi.new_key()
+	economy.target_item_id = sword.item_id
+	var paid: EconomyResult = await economy.spend(price, &"reroll", key).settled()
+	var answered: Variant = economy.last_answer.get("item", null)
+	if not paid.is_ok() or not answered is Dictionary:
+		return "the re-roll was refused (%s) or said nothing of what it drew" % paid.describe()
+	Reroll.take(sword, Online.item_from_server(answered as Dictionary, Profile.get_catalogue()))
+	var charged: int = coin_before - await economy.refresh()
+	print(
+		(
+			"re-rolled the sword for %d, the bench said %d: quality %d%%, %d affixes"
+			% [charged, price, roundi(sword.quality * 100.0), sword.affixes.size()]
+		)
+	)
+	if charged != price or sword.reroll_count != 1:
+		return "the re-roll charged %d where the bench said %d" % [charged, price]
+	var again: EconomyResult = await economy.spend(price, &"reroll", key).settled()
+	if not again.was_duplicate() or coin_before - await economy.refresh() != price:
+		return "the same re-roll sent twice was charged twice"
+	await Online.pull_stash(Profile.data)
+	var stored: ItemInstance = _find(&"iron_sword")
+	if (
+		stored == null
+		or not is_equal_approx(stored.quality, sword.quality)
+		or stored.affixes != sword.affixes
+		or stored.reroll_count != 1
+	):
+		return "the stash does not hold the sword the bench took"
 	return ""
 
 

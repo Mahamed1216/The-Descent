@@ -104,6 +104,18 @@ func _run() -> void:
 	_hub.open_dyes()
 	await _capture("09_the_dyer")
 
+	# The re-roll bench over the same blade, before and after one re-roll (decision 0045), paid
+	# from a balance the capture gives itself.
+	_hub.get_node("%Dyes").close()
+	Profile.data.credit(20000)
+	_hub.open_rerolls()
+	await _capture("10_the_reroll_bench")
+	var bench: RerollPanel = _hub.get_node("%Rerolls")
+	bench.press()
+	await _capture("11_reroll_armed")
+	bench.press()
+	await _capture("12_rerolled")
+
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
 

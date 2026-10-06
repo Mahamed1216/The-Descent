@@ -567,7 +567,12 @@ export async function reroll(
 ): Promise<SinkOutcome> {
   return runSink(db, request, 'reroll', async (tx, row, key) => {
     if (row.location !== 'stash') throw new SinkRefused('not_in_stash');
-    definitionOf(catalogue, row);
+    // Gear only. A trophy, a draught or a book carries no affix, and since it keeps the weapon
+    // slot it was minted with, a re-roll could have given it a weapon's. A named unique is whole
+    // and at its best by definition, and has no band of its own: a re-roll fell back to the
+    // lowest and spoiled it, for a price set by what it was worth.
+    const definition = definitionOf(catalogue, row);
+    if (!definition.wearable || definition.unique) throw new SinkRefused('wrong_kind');
     if (row.reroll_count >= MAX_REROLLS) throw new SinkRefused('out_of_rerolls');
 
     const fraction = REROLL_FRACTIONS[row.reroll_count] ?? REROLL_FRACTIONS[0];

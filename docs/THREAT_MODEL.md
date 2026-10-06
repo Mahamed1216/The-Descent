@@ -478,7 +478,7 @@ claimed success they had not had. Each has a test that failed before its fix.
 
 ## Phase 10 and beyond
 
-Out of scope here, listed so nothing is assumed to be covered:
+Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
 
 - **Wallet signature verification** — replay windows, chain id binding, nonce.
 - **Deposits and withdrawals** — confirmation depth, reorg handling, the

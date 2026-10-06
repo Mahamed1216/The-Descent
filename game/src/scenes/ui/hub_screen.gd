@@ -75,6 +75,7 @@ var _bind_until: float = 0.0
 @onready var _contracts: ContractBoard = %Contracts
 @onready var _tooltip: ItemTooltip = %Tooltip
 @onready var _dyes: DyePanel = %Dyes
+@onready var _rerolls: RerollPanel = %Rerolls
 
 
 func _ready() -> void:
@@ -107,6 +108,7 @@ func _ready() -> void:
 
 	_dyes.dye_chosen.connect(_on_dye_chosen)
 	_dyes.wash_chosen.connect(_on_wash_chosen)
+	_rerolls.reroll_chosen.connect(_on_reroll_chosen)
 
 	_contracts.collect_requested.connect(collect_contract)
 	_contracts.hovered_changed.connect(_on_contract_hovered)
@@ -269,8 +271,9 @@ func _sell_on_server(item: ItemInstance) -> void:
 func _update_tooltip() -> void:
 	if _tooltip == null:
 		return
-	# The dyer's tray covers the screen's middle; a description over it would hide the dyes.
-	if _dyes != null and _dyes.is_open():
+	# The dyer's tray and the re-roll bench cover the screen's middle; a description over either
+	# would hide it.
+	if (_dyes != null and _dyes.is_open()) or (_rerolls != null and _rerolls.is_open()):
 		_tooltip.clear()
 		return
 	var pointer: Vector2 = get_local_mouse_position()
@@ -370,6 +373,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("dye_item"):
 		open_dyes()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("reroll_item"):
+		open_rerolls()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("drop_item"):
 		throw_away()
@@ -613,6 +619,52 @@ func _on_dye_chosen(dye: DyeDefinition) -> void:
 		_say(_refusal(payment, "%d to dye that" % dye.price))
 		return
 	_say("dyed %s %s for %d coin" % [item.get_display_name(), dye.display_name, dye.price])
+	refresh()
+
+
+## Opens the re-roll bench for the gear in hand. Decision 0045.
+func open_rerolls() -> bool:
+	var item: ItemInstance = _cursor.get_item()
+	if not Reroll.is_rerollable(item):
+		_say("hold a piece of gear to re-roll it")
+		return false
+	_rerolls.open(item)
+	return true
+
+
+## Re-rolls the item in hand, once the bench has had its second click. The server draws the new
+## affixes online and says what it drew; offline they are drawn here.
+func _on_reroll_chosen() -> void:
+	var item: ItemInstance = _cursor.get_item()
+	if not Reroll.can_reroll(item) or not _begin(item):
+		return
+	var quality: float = item.quality
+	var affixes: Array[AffixDefinition] = item.affixes.duplicate()
+	var value: int = ItemValue.market_value(item)
+	var price: int = Reroll.price(item)
+	var payment: EconomyResult = await (
+		_economy.spend(price, &"reroll", GameApi.new_key()).settled()
+	)
+	_busy = false
+	if not payment.is_ok():
+		_say(_refusal(payment, "%d to re-roll that" % price))
+		return
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var remote: RemoteEconomyProvider = _economy as RemoteEconomyProvider
+	if remote != null:
+		var answered: Variant = remote.last_answer.get("item", null)
+		if answered is Dictionary:
+			Reroll.take(item, Online.item_from_server(answered as Dictionary, catalogue))
+	else:
+		Reroll.apply_local(
+			item,
+			catalogue.library.rules.rarity_table,
+			catalogue.affixes,
+			DeterministicRng.new(randi())
+		)
+	Profile.save_profile()
+	_rerolls.show_result(quality, affixes, value)
+	_say("re-rolled %s for %d coin" % [item.get_display_name(), price])
 	refresh()
 
 

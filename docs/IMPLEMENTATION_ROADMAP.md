@@ -54,13 +54,15 @@ Implement the EconomyProvider interface, mock token balances, immutable local le
 
 Acceptance: the vertical slice is fully playable without a wallet or network.
 
-## Phase 9: Authoritative service — service complete, client partly wired, 24 September 2026
+## Phase 9: Authoritative service — complete, and the game uses it, 4 October 2026
 
 Create the backend, PostgreSQL schema, authentication, authoritative stash, run settlement, immutable ledger, queues, and observability.
 
 Acceptance: the client cannot manufacture loot or alter its own balance. **Met by the service**, and written out as attacks in `services/game-api/test/cheat.test.ts`, every one of which must fail.
 
-**Not yet true of the game.** The client calls the service for spending only. `RunState` and `Profile` still decide runs, claims, extraction and the stash locally, and there is no sign-in flow, so the offline provider is always the one chosen in practice. Wiring those through is the first item in `GAME_DESIGN_BIBLE.md`'s "What needs to be done" and needs no new server work.
+**True of the game since E1** ([0036](decisions/0036-the-server-owns-gold-loot-and-the-stash.md)). With `DESCENT_API_URL` set, the game signs in with a device account and the server owns runs, loot, gold and the stash; the client declares each floor and the server decides what it holds. With no address everything stays offline, which is how both test suites run.
+
+The economy plan ([0035](decisions/0035-the-economy-plan.md)) followed on the same service: contracts (E2), the crucible (E3), binding, dyes and the repair split (E4), the economy simulation (E5) and its retune (E6), the Night Market (E7) and price history with no trading between one player's accounts (E8), and the re-roll bench ([0045](decisions/0045-the-reroll-bench.md)).
 
 Built in five stages: 9a client prerequisites and two live bugs, 9b the service foundation and the repository's first CI, 9c the authoritative economy, 9d items, runs, settlement, the sinks and the client's asynchronous provider, 9e rate limits, `docs/THREAT_MODEL.md`, the cheat suite and a k6 load test to 2,000 concurrent.
 
@@ -73,6 +75,8 @@ Not closed, deliberately: a modified client can still lie about its own run. It 
 Create Foundry contracts from reviewed libraries, deploy an ERC 20 test token to Robinhood Chain Testnet, implement wallet challenge login, deposit indexing, withdrawals, reconciliation, and testnet explorer links.
 
 Acceptance: deposits and withdrawals reconcile exactly once, secrets remain server side, and all contract tests pass.
+
+**Planned, 6 October 2026:** [PHASE_10_PLAN.md](PHASE_10_PLAN.md), in seven milestones (10a to 10g). The owner settled its four decisions the same day. The deployment (10b) still needs a testnet wallet that only the owner holds.
 
 ## Phase 11: Multiplayer foundation
 
