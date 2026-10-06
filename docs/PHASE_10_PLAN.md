@@ -1,7 +1,11 @@
 # Phase 10 plan: Robinhood Chain testnet
 
 Date: 6 October 2026
-Status: Accepted as the plan. The owner took all four decisions at the end on 6 October 2026, each as recommended. Nothing in it is built, no contract is deployed, and no key exists.
+Status: Accepted as the plan. The owner took all four decisions at the end on 6 October 2026, each as recommended.
+
+**Progress:**
+- **10a is built:** the token and the vault, tested and deployed to a local Anvil chain ([decision 0046](decisions/0046-the-token-and-the-vault.md)).
+- **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for
 
@@ -84,7 +88,7 @@ The game keeps every in-game token in one contract, the **vault**.
 - **`release(id, to, amount)`** sends a withdrawal. Only the operator can call it.
   - It refuses an `id` it has seen before, so a withdrawal is paid at most once however often it is sent.
   - It refuses past a per-release maximum and past a daily total.
-- **`settleBurn(batchId, amount)`** burns from the vault's own balance. Only the operator can call it, once per batch id.
+- **`settleBurn(batchId, amount)`** burns from the vault's own balance. Only the operator can call it, once per batch id, and never past a daily burn total. That last limit was added in 10a: without it, a stolen operator key could burn the whole vault in one call.
 - **`pause()`:** the guardian can pause, which stops releases and burns. Only the admin unpauses.
 - **Limits:** set by the admin. On mainnet the admin would be a multisig behind a timelock; on testnet it is the deployer.
 - **Deposits need no function.** A plain ERC-20 transfer to the vault is a deposit, and any wallet app can make one. The token's own Transfer event is what the indexer reads.

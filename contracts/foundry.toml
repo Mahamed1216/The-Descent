@@ -1,0 +1,49 @@
+# The Descent's contracts: the token and the vault (Phase 10, decision 0046).
+#
+# Built, tested and deployed with Foundry, pinned in CI to the version in
+# tools/foundry. OpenZeppelin and forge-std come from npm, pinned exactly in
+# package-lock.json, so `npm ci` here is the only setup step.
+
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["node_modules"]
+remappings = [
+    "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+    "forge-std/=node_modules/forge-std/src/",
+]
+
+# One compiler, chosen rather than detected, so every build is the same build.
+solc_version = "0.8.30"
+# Shanghai, not the compiler's newer default: every Arbitrum chain since 2023
+# runs it, and nothing here needs a later opcode. Checked on testnet in 10b.
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 200
+
+# A warning fails the build: a contract that compiles with one is a contract
+# nobody read twice.
+deny = "warnings"
+
+# The deploy script writes one record per chain, and nothing else is touched.
+fs_permissions = [
+    { access = "read-write", path = "./deployments" },
+]
+
+[fuzz]
+runs = 1000
+
+[invariant]
+runs = 256
+depth = 100
+fail_on_revert = false
+
+[fmt]
+line_length = 100
+tab_width = 4
+bracket_spacing = false
+int_types = "long"
+quote_style = "double"
+number_underscore = "thousands"

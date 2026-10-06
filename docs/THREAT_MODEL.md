@@ -476,6 +476,46 @@ anybody may ask without a session*).
 (the claim now locks the run), the statement's order and paging, and stash placements that
 claimed success they had not had. Each has a test that failed before its fix.
 
+### T15 — The token and the vault — **built and tested locally, not deployed**
+
+Added with decision 0046. The contracts exist and are tested against a local chain. Nothing is on
+the testnet, and mainnet is not authorised.
+
+- **Minting past the cap, or by anyone else.**
+  - *Answer:* the cap is a constant in the token, and every mint checks it.
+  - Only `MINTER_ROLE` mints, and the admin holds it on testnet.
+  - Renouncing the role fixes the supply for good.
+- **Paying a withdrawal twice,** by a retry, a replay or a resent transaction.
+  - *Answer:* the vault pays each withdrawal id at most once, ever, whoever sends it and however
+    often.
+- **Stealing the operator key.**
+  - *Answer:* the vault holds even its own operator to its limits: per release, per day of
+    releases, and per day of burns.
+  - Without the burn limit, one call could have burnt the whole vault.
+  - The guardian can pause at once, and only the admin can unpause.
+  - Until the pause, a thief can take at most one day's worth, or two across midnight UTC.
+- **Seizing or freezing players' tokens.**
+  - *Answer:* the token has no pause, freeze, blocklist or upgrade path, and a test looks for
+    each.
+  - The vault cannot rescue the game's own token.
+  - The vault cannot be upgraded.
+- **Deploying somewhere it should not go.**
+  - *Answer:* the deployment script refuses every chain but a local Anvil and Robinhood Chain
+    Testnet.
+  - It signs only with a key given on the command line, never one from a file.
+
+**Checked by.** `forge test` in `contracts/`:
+- unit and fuzz tests for every role and refusal;
+- seven invariants over 256 random runs of 100 calls.
+
+Five deliberate breaks to the vault were each caught by both kinds of test. `chain_numbers.test.ts`
+holds the cap and the treasury to the ledger.
+
+**Open.**
+- **Mainnet:** an audit, an admin that is a multisig behind a timelock, and the owner's decision
+  on the mint role.
+- **The EVM target:** proving the Shanghai target on the chain itself, in 10b.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
@@ -483,8 +523,9 @@ Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md
 - **Wallet signature verification** — replay windows, chain id binding, nonce.
 - **Deposits and withdrawals** — confirmation depth, reorg handling, the
   custody model, withdrawal limits and manual review thresholds.
-- **The token contract** — mint authority, burn mechanics, ownership and
-  timelocks. All require owner approval and an audit before any mainnet action.
+- **The token contract** — built for the testnet, so it is now T15. For mainnet: who holds mint
+  authority, ownership and timelocks. All require owner approval and an audit before any mainnet
+  action.
 - **The marketplace on chain** — the Night Market (T13) trades on the server's
   ledger. Settling sales or proving ownership on chain is not built, and would
   bring the chain's own attacks: front-running, replay and reorgs.

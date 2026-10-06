@@ -1527,6 +1527,55 @@ Decision 0044. Each is empty in `.env.example`, which says what it takes.
 - **`METRICS_TOKEN`:** what `/metrics` asks for. A testnet server without it does not serve
   `/metrics`.
 
+### The contracts
+
+Decision 0046, milestone 10a of `docs/PHASE_10_PLAN.md`. `contracts/` holds the token
+(`src/DescentToken.sol`), the vault (`src/DescentVault.sol`), the deployment script and their
+tests, built with Foundry.
+
+**Setup, once:**
+- **Foundry 1.8.5:**
+  - download `foundry_v1.8.5_win32_amd64.zip` from the release page on
+    `github.com/foundry-rs/foundry`;
+  - check it against the `.sha256` file published beside it;
+  - unzip it into `tools/foundry`, which Git ignores like `tools/godot`.
+- **The libraries:** run `npm ci` in `contracts/`. That installs OpenZeppelin Contracts 5.6.1 and
+  forge-std 1.17.0, pinned by `package-lock.json`.
+- **The compiler:** the first build fetches Solidity 0.8.30 itself.
+
+From `contracts/`:
+
+```powershell
+..\tools\foundry\forge.exe build --sizes   # warnings fail the build
+..\tools\foundry\forge.exe test            # unit, fuzz and invariant tests, about 15 seconds
+..\tools\foundry\forge.exe fmt             # CI runs fmt --check
+```
+
+**Deploying to a local chain.** Start `..\tools\foundry\anvil.exe` in another terminal, then:
+
+```powershell
+$env:ADMIN_ADDRESS = "<Anvil's first account>"
+$env:OPERATOR_ADDRESS = "<its second>"
+..\tools\foundry\forge.exe script script/Deploy.s.sol:Deploy --rpc-url http://127.0.0.1:8545 `
+    --broadcast --unlocked --sender $env:ADMIN_ADDRESS
+```
+
+- **How it signs:** `--unlocked` signs with Anvil's own accounts, so no key is typed or kept.
+- **What it writes:** `deployments/31337.json`, which Git ignores.
+- **Other settings:** the script's header lists the rest (`GUARDIAN_ADDRESS`, the token's name
+  and the limits).
+- **Chains:** it refuses every chain but Anvil and the testnet.
+- **Looking around:** `cast call` and `cast send --unlocked --from <account>` reach the deployed
+  contracts.
+
+**The testnet is milestone 10b.** The owner deploys from an encrypted Foundry keystore of their
+own (`--account`, never a key in a file or a prompt), and the record, `deployments/46630.json`,
+is kept.
+
+**Numbers that must agree.** The token's cap, the script's treasury and the ledger's genesis
+migration have to stay the same. `services/game-api/test/chain_numbers.test.ts` fails if one
+moves alone.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

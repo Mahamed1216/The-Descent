@@ -64,6 +64,37 @@ jobs:
       - name: Build the image
         run: docker build -t descent/game-api:ci .
 
+  contracts:
+    name: contracts
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+
+      # forge-std is pinned to a commit on GitHub, and npm records that as an
+      # SSH address. A runner has no SSH key, so it fetches over HTTPS instead.
+      - name: Fetch GitHub dependencies over HTTPS
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - run: npm ci
+
+      # The same Foundry as tools/foundry on a developer machine (decision 0046).
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test
+
   client:
     name: godot
     runs-on: windows-latest

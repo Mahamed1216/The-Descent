@@ -29,6 +29,7 @@ keystore/
 The_Descent_Repo_Setup/repositories/
 The_Descent_Repo_Setup/.venv/
 tools/godot/
+tools/foundry/
 tools/**/*.zip
 
 # Original handoff archives
@@ -46,6 +47,8 @@ out/
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+# A deployment to a local Anvil chain is gone when Anvil stops; testnet records are kept.
+contracts/deployments/31337.json
 
 # Test and report output
 reports/

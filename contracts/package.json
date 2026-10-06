@@ -1,0 +1,12 @@
+{
+  "name": "descent-contracts",
+  "private": true,
+  "description": "The Descent's token and vault on Robinhood Chain (Phase 10, decision 0046), built and tested with Foundry.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@openzeppelin/contracts": "5.6.1"
+  },
+  "devDependencies": {
+    "forge-std": "github:foundry-rs/forge-std#v1.17.0"
+  }
+}
