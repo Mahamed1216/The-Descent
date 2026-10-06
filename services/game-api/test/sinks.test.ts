@@ -408,3 +408,112 @@ describe('what every sink takes', () => {
     );
   });
 });
+
+describe('organ surgery', () => {
+  function someOrgan(): string {
+    for (const [id, item] of catalogue.items) if (item.kind === 'organ') return id;
+    throw new Error('the catalogue has no organ');
+  }
+
+  /** A one-cell thing, to fill a stash with. */
+  function smallThing(): string {
+    for (const [id, item] of catalogue.items) {
+      if (item.gridSize[0] === 1 && item.gridSize[1] === 1 && !item.wearable) return id;
+    }
+    throw new Error('the catalogue has nothing one cell big');
+  }
+
+  async function stashOf(
+    device: RegisteredDevice,
+  ): Promise<{ items: { id: string }[]; installed_organ: { id: string } | null }> {
+    const response = await harness.app.inject({
+      method: 'GET',
+      url: '/v1/stash',
+      headers: asDevice(device),
+    });
+    return response.json() as { items: { id: string }[]; installed_organ: { id: string } | null };
+  }
+
+  async function locationOf(itemId: string): Promise<string | undefined> {
+    const { rows } = await harness.db.query<{ location: string }>(
+      'SELECT location FROM items WHERE id = $1',
+      [itemId],
+    );
+    return rows[0]?.location;
+  }
+
+  it('fits an organ into the body, out of the stash, and the stash says which', async () => {
+    const device = await funded();
+    const organ = await give(device.accountId, someOrgan());
+    expect((await post(device, organ, 'install-organ')).status).toBe(200);
+
+    expect(await locationOf(organ)).toBe('body');
+    const stash = await stashOf(device);
+    expect(stash.items.map((item) => item.id)).not.toContain(organ);
+    expect(stash.installed_organ?.id).toBe(organ);
+  });
+
+  it('keeps a fitted organ from anything that moves an item out of the stash', async () => {
+    // It stayed in the stash once, where it could be carried into a run, thrown away or fitted a
+    // second time for a second fee while it was still fitted.
+    const device = await funded();
+    const organ = await give(device.accountId, someOrgan());
+    await post(device, organ, 'install-organ');
+    const balance = await balanceOf(harness.db, await purseFor(harness.db, device.accountId));
+
+    expect((await post(device, organ, 'install-organ')).body['error']).toBe('not_in_stash');
+    const discarded = await harness.app.inject({
+      method: 'POST',
+      url: '/v1/stash/discard',
+      headers: asDevice(device),
+      payload: { itemId: organ },
+    });
+    expect(discarded.statusCode).toBe(404);
+    const carried = await harness.app.inject({
+      method: 'POST',
+      url: '/v1/runs',
+      headers: asDevice(device),
+      payload: { biome: 'forgotten_catacombs', carry: [organ] },
+    });
+    expect(carried.statusCode).toBe(409);
+    expect(await locationOf(organ)).toBe('body');
+    expect(await balanceOf(harness.db, await purseFor(harness.db, device.accountId))).toBe(balance);
+  });
+
+  it('puts an organ taken out back in the stash', async () => {
+    const device = await funded();
+    const organ = await give(device.accountId, someOrgan());
+    await post(device, organ, 'install-organ');
+    expect((await post(device, organ, 'remove-organ')).status).toBe(200);
+
+    expect(await locationOf(organ)).toBe('stash');
+    const stash = await stashOf(device);
+    expect(stash.items.map((item) => item.id)).toContain(organ);
+    expect(stash.installed_organ).toBeNull();
+  });
+
+  it('refuses to take an organ out into a full stash, before charging for it', async () => {
+    const device = await funded();
+    const organ = await give(device.accountId, someOrgan());
+    await post(device, organ, 'install-organ');
+    // Every cell filled with something one cell big.
+    const thing = smallThing();
+    for (let y = 0; y < 10; y += 1) {
+      for (let x = 0; x < 12; x += 1) {
+        await harness.db.query(
+          `INSERT INTO items (account_id, definition, rarity, quality, condition, affixes,
+                              location, stash_x, stash_y, minted_from)
+           VALUES ($1, $2, 1, 0.5, 1, '[]'::jsonb, 'stash', $3, $4, 'test')`,
+          [device.accountId, thing, x, y],
+        );
+      }
+    }
+    const balance = await balanceOf(harness.db, await purseFor(harness.db, device.accountId));
+
+    const refused = await post(device, organ, 'remove-organ');
+    expect(refused.status).toBe(409);
+    expect(refused.body['error']).toBe('no_room');
+    expect(await locationOf(organ)).toBe('body');
+    expect(await balanceOf(harness.db, await purseFor(harness.db, device.accountId))).toBe(balance);
+  });
+});

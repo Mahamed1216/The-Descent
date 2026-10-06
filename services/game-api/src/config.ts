@@ -29,7 +29,25 @@ export interface Config {
   readonly logLevel: string;
   /** The daily caps on tokens contracts pay from the treasury, decision 0037. */
   readonly contractTokenCaps: TokenCaps;
+  /**
+   * Which proxies may say what a client's address is: none (`false`), a count of hops, or the
+   * proxies' own addresses. Anything else lets a client name its own address.
+   */
+  readonly trustProxy: false | number | string;
+  /** The key the marks that tie accounts to one player are hashed with (decision 0044). */
+  readonly accountMarkKey: string;
+  /**
+   * What `/metrics` asks for, as a bearer token, or null. Without one a testnet server does not
+   * answer it at all; locally and in tests it answers anybody.
+   */
+  readonly metricsToken: string | null;
 }
+
+/**
+ * The mark key locally and in tests, where no address recorded is anybody's. A testnet server is
+ * given its own (`ACCOUNT_MARK_KEY`) and refuses to start without it.
+ */
+export const DEVELOPMENT_MARK_KEY = 'development-only-account-mark-key-not-for-testnet';
 
 /**
  * The most one account may draw from contracts in a day, in whole tokens. The owner set it on
@@ -100,6 +118,51 @@ function readTokenCaps(): TokenCaps {
   };
 }
 
+/**
+ * Which proxies may tell the service a client's address, from `TRUST_PROXY`. Unset trusts none:
+ * `X-Forwarded-For` is ignored and the address is the connection's own, so a client cannot name
+ * an address to dodge a rate limit or to pass for somebody else. Behind a load balancer, name the
+ * balancer's addresses (`10.0.0.0/8`, or several separated by commas) or how many hops to trust
+ * (`1`). `true` would trust every client, which is the hole this closes, so it is refused.
+ */
+function readTrustProxy(): false | number | string {
+  const raw = process.env['TRUST_PROXY']?.trim() ?? '';
+  if (raw === '' || raw === 'false') return false;
+  if (raw === 'true') {
+    throw new Error(
+      'TRUST_PROXY=true would believe any client about its own address. Name the proxy addresses, or how many hops to trust.',
+    );
+  }
+  if (/^[0-9]{1,2}$/.test(raw)) return Number(raw);
+  return raw;
+}
+
+/**
+ * The key a player's install and network address are hashed with before they are stored
+ * (decision 0044), so the table holds nothing anyone could read back or guess. Locally and in
+ * tests the development key does; a testnet server must be given its own, from the secret
+ * manager, at least 32 characters long.
+ */
+function readMarkKey(environment: Environment): string {
+  const raw = process.env['ACCOUNT_MARK_KEY']?.trim() ?? '';
+  if (raw === '') {
+    if (environment === 'testnet') {
+      throw new Error('ACCOUNT_MARK_KEY is not set. A testnet server needs a key of its own.');
+    }
+    return DEVELOPMENT_MARK_KEY;
+  }
+  if (raw.length < 32) throw new Error('ACCOUNT_MARK_KEY must be at least 32 characters long.');
+  return raw;
+}
+
+/** The token `/metrics` asks for, from `METRICS_TOKEN`, or null for none. */
+function readMetricsToken(): string | null {
+  const raw = process.env['METRICS_TOKEN']?.trim() ?? '';
+  if (raw === '') return null;
+  if (raw.length < 24) throw new Error('METRICS_TOKEN must be at least 24 characters long.');
+  return raw;
+}
+
 export function loadConfig(): Config {
   const environment = readEnvironment();
   return {
@@ -112,5 +175,8 @@ export function loadConfig(): Config {
     refreshTokenDays: optionalNumber('REFRESH_TOKEN_DAYS', 90),
     logLevel: process.env['LOG_LEVEL']?.trim() || 'info',
     contractTokenCaps: readTokenCaps(),
+    trustProxy: readTrustProxy(),
+    accountMarkKey: readMarkKey(environment),
+    metricsToken: readMetricsToken(),
   };
 }

@@ -16,6 +16,7 @@ import type { Config } from '../config.js';
 import { inTransaction } from '../db.js';
 import { hashToken, mintToken } from './tokens.js';
 import { bearerToken, issueSession, revokeSession } from './sessions.js';
+import { noteMarks, originOf } from '../accounts/marks.js';
 
 interface Dependencies {
   readonly db: Database;
@@ -87,6 +88,9 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Dependencies): vo
         return id;
       });
 
+      // The install it signed in from, so a second account from it is known for one player's
+      // (decision 0044). The address waits until the account plays or trades.
+      await noteMarks(db, config.accountMarkKey, accountId, originOf(request, false));
       const session = await issueSession(cache, accountId, config.accessTokenSeconds);
       request.log.info({ accountId }, 'device registered');
 
@@ -147,6 +151,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Dependencies): vo
         return reply.code(401).send({ error: 'unauthenticated' });
       }
 
+      await noteMarks(db, config.accountMarkKey, accountId, originOf(request, false));
       const session = await issueSession(cache, accountId, config.accessTokenSeconds);
       return reply.send({
         account_id: accountId,

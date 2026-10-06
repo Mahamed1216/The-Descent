@@ -195,7 +195,14 @@ static func key_label(action: StringName) -> String:
 			continue
 		var code: Key = key.keycode
 		if key.physical_keycode != KEY_NONE:
-			code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+			# What the player's own layout prints on that key. A headless process has no layout to
+			# ask, and logged an error on every frame the HUD drew, so it reads the key as a US
+			# keyboard would.
+			code = (
+				key.physical_keycode
+				if DisplayServer.get_name() == "headless"
+				else DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+			)
 		return OS.get_keycode_string(code)
 	return ""
 

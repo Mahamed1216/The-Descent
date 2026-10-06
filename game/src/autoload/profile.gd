@@ -31,6 +31,11 @@ var _loaded_from_disk: bool = false
 func _ready() -> void:
 	_catalogue = load(CATALOGUE_PATH)
 	data.changed.connect(func() -> void: changed.emit())
+	# The test runner and the tools save apart from the player already ([SaveService]), but
+	# into one shared folder. Each starts from nothing, so what one capture left behind, a
+	# balance set by hand for a picture, never reaches the next as a ledger that does not add up.
+	if SaveService.is_test_run():
+		SaveService.delete_slot(SLOT)
 	load_profile()
 
 
@@ -115,7 +120,8 @@ func settle_run(run_id: String, result: RunSettlement.Result) -> Array[ItemInsta
 	return gained
 
 
-## Clears the profile and the file behind it. For tests and for a fresh start.
+## Clears the profile in memory, for tests and for a fresh start. The file behind it is left
+## alone: [method SaveService.delete_slot] with [constant SLOT] removes that.
 func reset() -> void:
 	data = PlayerProfile.new()
 	data.changed.connect(func() -> void: changed.emit())

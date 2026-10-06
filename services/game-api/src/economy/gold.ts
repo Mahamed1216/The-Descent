@@ -13,7 +13,7 @@
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
 import type { Catalogue } from '../content/catalogue.js';
-import { firstFreeCell, footprintOf, type Occupant } from '../runs/stash.js';
+import { freeCellFor } from '../runs/stash.js';
 import { canRepair, repairCost } from './pricing.js';
 
 /** What worn gear fetches for each rung of rarity, against a common piece. The game's
@@ -237,31 +237,4 @@ export async function repairForGold(
     await tx.query(`UPDATE items SET condition = 1.0, updated_at = now() WHERE id = $1`, [itemId]);
     return { price, gold, duplicate: false };
   });
-}
-
-async function freeCellFor(
-  tx: Transaction,
-  catalogue: Catalogue,
-  accountId: string,
-  definition: string,
-): Promise<{ x: number; y: number } | null> {
-  const { rows } = await tx.query<{
-    id: string;
-    definition: string;
-    stash_x: number;
-    stash_y: number;
-    rotated: boolean;
-  }>(
-    `SELECT id, definition, stash_x, stash_y, rotated FROM items
-      WHERE account_id = $1 AND location = 'stash'`,
-    [accountId],
-  );
-  const occupied: Occupant[] = rows.map((row) => ({
-    itemId: row.id,
-    x: row.stash_x,
-    y: row.stash_y,
-    ...footprintOf(catalogue, row.definition, row.rotated),
-  }));
-  const size = footprintOf(catalogue, definition, false);
-  return firstFreeCell(occupied, size.width, size.height);
 }

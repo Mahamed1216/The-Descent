@@ -9,6 +9,9 @@ Amended by [0038](0038-the-owners-numbers-entry-caps-and-crafting.md): the entry
 50,000 tokens, contracts are capped at 9,999 tokens per account per day and unfunded for now,
 and **crafting costs tokens, which are burnt**, rather than gold.
 
+Settled by [0043](0043-the-night-market.md): the marketplace is the Night Market, its fee is 5%
+of a sale (half burnt, half to the treasury), and the other sinks keep the split they have.
+
 ## Context
 
 Decisions [0013](0013-one-hard-capped-currency-and-a-closed-loop.md),

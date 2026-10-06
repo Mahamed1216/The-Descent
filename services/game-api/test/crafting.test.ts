@@ -431,9 +431,25 @@ describe('reagents on a run', () => {
   });
 });
 
-/** Plays a run, searching every source until one gives up reagents, then ends it `how`. The
- *  reagents found, by id; a repeated claim must answer with the same. */
+/**
+ * Plays runs until one gives up reagents, then ends it `how`; a run to die on is played once. The
+ * reagents found, by id. A floor can hold none since loot was thinned (decision 0042), so one run
+ * alone left the test to chance.
+ */
 async function playUntilReagents(
+  device: RegisteredDevice,
+  how: 'extract' | 'die',
+): Promise<Record<string, number>> {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const found = await playOnce(device, how);
+    if (how === 'die' || Object.keys(found).length > 0) return found;
+  }
+  return {};
+}
+
+/** Plays one run, searching every source, then ends it `how`. The reagents found, by id; a
+ *  repeated claim must answer with the same. */
+async function playOnce(
   device: RegisteredDevice,
   how: 'extract' | 'die',
 ): Promise<Record<string, number>> {

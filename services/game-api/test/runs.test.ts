@@ -53,8 +53,10 @@ beforeEach(async () => {
   await harness.cache.flushdb();
 });
 
-async function player(): Promise<string> {
-  return (await registerDevice(harness.app)).accountId;
+/** A new player's account, registered from `address` when given: the service registers at most
+ *  five devices an hour from one address. */
+async function player(address?: string): Promise<string> {
+  return (await registerDevice(harness.app, address)).accountId;
 }
 
 /** A run with a typical floor declared, as the game declares one on arriving. */
@@ -159,10 +161,11 @@ describe('claiming loot', () => {
   });
 
   it("gives up the floor's treasure from the source the run's seed hid it in", async () => {
-    // A floor holds treasure about half the time, so runs are started until one does.
+    // A floor holds treasure about half the time, so runs are started until one does, each by a
+    // player from an address of their own.
     let found: { run: Run; hidden: Map<number, TreasureFind[]> } | null = null;
     for (let attempt = 0; attempt < 40 && found === null; attempt += 1) {
-      const run = await runFor_(await player());
+      const run = await runFor_(await player(`192.0.2.${attempt + 1}`));
       const { rows } = await harness.db.query<{ loot_table: string | null }>(
         `SELECT loot_table FROM run_floor_sources WHERE run_id = $1 AND depth = $2
           ORDER BY source_index`,
@@ -227,7 +230,35 @@ describe('claiming loot', () => {
     const run = await runFor_(accountId);
     await endRun(harness.db, accountId, run.id, 'extracted');
 
-    await expect(claimSource(harness.db, catalogue, run, 0)).rejects.toThrow(/not active/);
+    await expect(claimSource(harness.db, catalogue, run, 0)).rejects.toThrow(/run_is_over/);
+  });
+
+  it('refuses a claim that races the run being settled, and mints nothing', async () => {
+    // The claim read the run as open before its settlement committed, and minted into a run
+    // already settled: loot neither carried home nor lost, gone. A claim now waits for the run
+    // and asks again.
+    const accountId = await player();
+    const run = await runFor_(accountId);
+    const settling = await harness.db.connect();
+    try {
+      await settling.query('BEGIN');
+      await settling.query('SELECT 1 FROM runs WHERE id = $1 FOR UPDATE', [run.id]);
+      const claim = claimSource(harness.db, catalogue, run, 0);
+      // Give the claim time to reach the run and wait on it.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await settling.query(`UPDATE runs SET state = 'extracted', ended_at = now() WHERE id = $1`, [
+        run.id,
+      ]);
+      await settling.query('COMMIT');
+      await expect(claim).rejects.toThrow(/run_is_over/);
+    } finally {
+      settling.release();
+    }
+    expect(await runItems(harness.db, run.id)).toHaveLength(0);
+    const claims = await harness.db.query('SELECT 1 FROM run_loot_claims WHERE run_id = $1', [
+      run.id,
+    ]);
+    expect(claims.rowCount).toBe(0);
   });
 
   it('cannot exceed the budget however many times it is asked', async () => {
@@ -332,8 +363,11 @@ describe('a run nobody finished', () => {
     // nothing at all.
     const accountId = await player();
     const run = await runFor_(accountId);
-    for (let index = 0; index < 12; index += 1) {
-      await claimSource(harness.db, catalogue, run, index);
+    // Claimed until something drops, as a run's seed can leave a dozen sources empty; the
+    // first bone hulk always holds its jawbone.
+    let minted = 0;
+    for (let index = 0; index < sources() && minted === 0; index += 1) {
+      minted += (await claimSource(harness.db, catalogue, run, index)).items.length;
     }
     expect((await runItems(harness.db, run.id)).length).toBeGreaterThan(0);
 

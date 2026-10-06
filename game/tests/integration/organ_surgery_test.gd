@@ -235,6 +235,23 @@ func test_removal_that_cannot_be_afforded_leaves_the_organ_in() -> void:
 	)
 
 
+func test_removal_into_a_full_stash_is_refused_before_anything_is_paid() -> void:
+	# The server finds room before it charges, and so does the camp: an organ taken out with
+	# nowhere to go would be paid for and have nowhere to be.
+	Profile.data.credit(2000)
+	await _open()
+	_hold(_item(EYE))
+	await _hub.operate()
+	var filler: ItemDefinition = Profile.get_catalogue().find_definition(&"rattler_skull")
+	while Profile.data.stash.place_auto(ItemInstance.new(filler)) >= 0:
+		pass
+	var balance: int = Profile.data.balance
+
+	assert_bool(await _hub.operate()).is_false()
+	assert_object(_hub.get_installed_organ()).is_not_null()
+	assert_int(Profile.data.balance).is_equal(balance)
+
+
 func test_removing_with_nothing_installed_is_harmless() -> void:
 	Profile.data.credit(500)
 	await _open()

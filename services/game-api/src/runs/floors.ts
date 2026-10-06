@@ -174,7 +174,7 @@ export interface ClaimResult {
 }
 
 export class ClaimRefused extends Error {
-  constructor(readonly refusal: 'floor_not_declared' | 'no_such_source') {
+  constructor(readonly refusal: 'floor_not_declared' | 'no_such_source' | 'run_is_over') {
     super(refusal);
     this.name = 'ClaimRefused';
   }
@@ -245,6 +245,15 @@ export async function claimSource(
     .int(1, catalogue.crafting.rules.pages);
 
   return inTransaction(db, async (tx) => {
+    // The run is locked and asked again whether it is open, on this floor. A claim racing the
+    // run's settlement would otherwise mint into a run already settled, where its loot is never
+    // carried home nor lost, and a claim racing a descent would open a floor already left.
+    const { rows: current } = await tx.query<{ state: string; depth: number }>(
+      `SELECT state, depth FROM runs WHERE id = $1 FOR UPDATE`,
+      [run.id],
+    );
+    if (current[0]?.state !== 'active') throw new ClaimRefused('run_is_over');
+    if (current[0].depth !== run.depth) throw new ClaimRefused('no_such_source');
     const counted = Object.fromEntries(reagents);
     const claimed = await tx.query(
       `INSERT INTO run_loot_claims (run_id, depth, claim_index, gold, reagents)

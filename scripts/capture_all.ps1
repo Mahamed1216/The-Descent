@@ -6,10 +6,11 @@
 .DESCRIPTION
     The art pass is judged in captures rather than in atlases: a tile is painted
     fully lit and only the lighting system says what it looks like in a room.
-    Twelve scenes cover the main menu and its panels, the floors, the darkness
+    Fourteen scenes cover the main menu and its panels, the floors, the darkness
     rules, the themed chambers, combat, the characters and their models in every
-    pose, the items and the pack, the hub, the organ bench, what the interface
-    tells the player on the floor, and the floor drawn in 3D.
+    pose, the items and the pack, the hub, the crucible, the Night Market, the
+    organ bench, what the interface tells the player on the floor, and the floor
+    drawn in 3D.
 
     Every one of them must run windowed. A headless Godot renders nothing, so a
     headless capture writes black PNGs and says it succeeded.
@@ -22,7 +23,7 @@
 
 .PARAMETER Only
     Capture just one scene, by name: menu, floor, darkness, chambers, combat,
-    characters, cast, items, hub, organ, interface, world3d.
+    characters, cast, items, hub, crucible, market, organ, interface, world3d.
 #>
 param(
     [string]$OutputDir,
@@ -52,6 +53,8 @@ $scenes = [ordered]@{
     cast       = "res://tools/capture_cast.tscn"
     items      = "res://tools/capture_items.tscn"
     hub        = "res://tools/capture_hub.tscn"
+    crucible   = "res://tools/capture_crucible.tscn"
+    market     = "res://tools/capture_market.tscn"
     organ      = "res://tools/capture_organ.tscn"
     interface  = "res://tools/capture_interface.tscn"
     world3d    = "res://tools/capture_world3d.tscn"
@@ -80,7 +83,13 @@ foreach ($name in $scenes.Keys) {
     }
 
     Write-Host "capturing $name..."
-    & $godot @arguments | Out-Null
+    # A warning Godot prints on stderr is not a failure. Windows PowerShell turns every stderr
+    # line from a program into an error, and with "Stop" in force one warning ended the whole
+    # pass; what was written is what decides.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $godot @arguments 2>&1 | Out-Null
+    $ErrorActionPreference = $previous
 
     $written = @(Get-ChildItem -Path $into -Filter "*.png" -ErrorAction SilentlyContinue)
     if ($written.Count -eq 0) {

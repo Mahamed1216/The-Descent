@@ -27,6 +27,7 @@ import type { Cache } from '../redis.js';
 import type { ContractBook } from '../contracts/book.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
 import { mayPlay } from '../economy/entry.js';
+import { noteMarks, originOf } from '../accounts/marks.js';
 import { settleRun, type Outcome } from './settlement.js';
 import {
   ClaimRefused,
@@ -42,6 +43,7 @@ import {
   activeRun,
   CarryRefused,
   descend,
+  itemsById,
   RunConflict,
   runFor,
   runItems,
@@ -56,6 +58,8 @@ interface Dependencies {
   readonly cache: Cache;
   readonly catalogue: Catalogue;
   readonly contracts: ContractBook | null;
+  /** The key the marks that tie accounts to one player are hashed with (decision 0044). */
+  readonly accountMarkKey: string;
 }
 
 /** A uuid, so a malformed id is a 400 rather than a database error. */
@@ -133,7 +137,7 @@ export function publicItem(item: StoredItem): Record<string, unknown> {
 }
 
 export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): void {
-  const { db, cache, catalogue, contracts } = deps;
+  const { db, cache, catalogue, contracts, accountMarkKey } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
 
   /**
@@ -179,6 +183,9 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       if (!entitlement.allowed) {
         return reply.code(403).send({ error: 'not_entitled', reason: entitlement.reason });
       }
+      // Where the account plays from, so the market knows its owner's other accounts (decision
+      // 0044). Noted only once the entry holding is shown, so empty accounts note nothing.
+      await noteMarks(db, accountMarkKey, accountId, originOf(request, true));
 
       const config = catalogue.biomes.get(biome);
       if (config === undefined) return reply.code(404).send({ error: 'no_such_biome' });
@@ -531,9 +538,18 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
         `SELECT reagent, count FROM reagent_wallets WHERE account_id = $1 AND count > 0`,
         [accountId],
       );
+      // The organ fitted to the player, which is in their body rather than the stash, so a new
+      // install of the game knows it too.
+      const fitted = await db.query<{ installed_organ_item: string | null }>(
+        `SELECT installed_organ_item FROM accounts WHERE id = $1`,
+        [accountId],
+      );
+      const organId = fitted.rows[0]?.installed_organ_item ?? null;
+      const [organ] = organId === null ? [] : await itemsById(db, [organId]);
       return reply.send({
         width: STASH_WIDTH,
         height: STASH_HEIGHT,
+        installed_organ: organ === undefined ? null : publicItem(organ),
         reagents: Object.fromEntries(wallet.rows.map((row) => [row.reagent, row.count])),
         items: (await stashItems(db, accountId)).map((item) => {
           const place = placedBy.get(item.id);

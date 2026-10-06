@@ -52,6 +52,16 @@ func test_play_and_the_stash_lead_to_the_camp() -> void:
 	assert_str(SceneRouter.last_requested_path).is_equal(SceneRouter.HUB)
 
 
+func test_the_crucible_and_the_night_market_are_sections_of_their_own() -> void:
+	var menu: MainMenu = _menu()
+	await get_tree().process_frame
+	menu.choose(MainMenu.Entry.CRUCIBLE)
+	assert_str(SceneRouter.last_requested_path).is_equal(SceneRouter.CRUCIBLE)
+	menu.choose(MainMenu.Entry.MARKET)
+	assert_str(SceneRouter.last_requested_path).is_equal(SceneRouter.MARKET)
+	assert_int(MainMenu.HINTS.size()).is_equal(MainMenu.ENTRIES.size())
+
+
 func test_the_keys_move_down_the_list_and_round() -> void:
 	var menu: MainMenu = _menu()
 	await get_tree().process_frame

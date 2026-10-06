@@ -220,6 +220,51 @@ export async function systemPurse(
   return id;
 }
 
+/**
+ * A player's purse, inside a transaction somebody else opened, opened on first use.
+ */
+export async function playerPurseIn(
+  tx: Transaction,
+  accountId: string,
+  asset = ASSET,
+): Promise<string> {
+  await tx.query(
+    `INSERT INTO purses (asset, kind, account_id) VALUES ($1, 'player', $2) ON CONFLICT DO NOTHING`,
+    [asset, accountId],
+  );
+  const { rows } = await tx.query<{ id: string }>(
+    'SELECT id FROM purses WHERE asset = $1 AND account_id = $2',
+    [asset, accountId],
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) throw new Error('could not open a purse');
+  return id;
+}
+
+/**
+ * A system purse inside a transaction: the treasury, or the escrow that holds tokens bid at the
+ * Night Market (decision 0043). The escrow is opened on first use, as genesis does not make it.
+ */
+export async function systemPurseIn(
+  tx: Transaction,
+  kind: 'treasury' | 'escrow',
+  asset = ASSET,
+): Promise<string> {
+  if (kind === 'escrow') {
+    await tx.query(
+      `INSERT INTO purses (asset, kind) VALUES ($1, 'escrow') ON CONFLICT DO NOTHING`,
+      [asset],
+    );
+  }
+  const { rows } = await tx.query<{ id: string }>(
+    'SELECT id FROM purses WHERE asset = $1 AND kind = $2 AND account_id IS NULL',
+    [asset, kind],
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) throw new Error(`no ${kind} purse for ${asset}`);
+  return id;
+}
+
 export async function balanceOf(db: Database, purseId: string): Promise<string> {
   const { rows } = await db.query<{ balance: string }>(
     'SELECT balance::text FROM purses WHERE id = $1',

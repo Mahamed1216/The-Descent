@@ -146,6 +146,9 @@ export async function validatePlacements(
     // One refusal for "not yours" and "not there" alike. Telling a player which
     // of the two it was confirms that somebody else's item exists.
     if (row === undefined) throw new InvalidPlacement('not_yours', placement.itemId);
+    // Nor for one that is theirs but elsewhere: at the market, on a run or in the body. It has no
+    // place in the stash to be given, and was once accepted and counted as moved when it was not.
+    if (row.location !== 'stash') throw new InvalidPlacement('not_yours', placement.itemId);
 
     let size: { width: number; height: number };
     try {
@@ -193,6 +196,37 @@ export function firstFreeCell(
     }
   }
   return null;
+}
+
+/**
+ * The first place in an account's stash where a new `definition` fits, upright, or null for a
+ * full stash. Read inside the transaction that places it.
+ */
+export async function freeCellFor(
+  tx: Transaction,
+  catalogue: Catalogue,
+  accountId: string,
+  definition: string,
+): Promise<{ x: number; y: number } | null> {
+  const { rows } = await tx.query<{
+    id: string;
+    definition: string;
+    stash_x: number;
+    stash_y: number;
+    rotated: boolean;
+  }>(
+    `SELECT id, definition, stash_x, stash_y, rotated FROM items
+      WHERE account_id = $1 AND location = 'stash'`,
+    [accountId],
+  );
+  const occupied: Occupant[] = rows.map((row) => ({
+    itemId: row.id,
+    x: row.stash_x,
+    y: row.stash_y,
+    ...footprintOf(catalogue, row.definition, row.rotated),
+  }));
+  const size = footprintOf(catalogue, definition, false);
+  return firstFreeCell(occupied, size.width, size.height);
 }
 
 export type { Occupant };

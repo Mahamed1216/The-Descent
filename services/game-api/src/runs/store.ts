@@ -46,7 +46,7 @@ export interface StoredItem {
   readonly affixes: readonly string[];
   readonly chargesRemaining: number;
   readonly rerollCount: number;
-  readonly location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed';
+  readonly location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed' | 'market' | 'body';
   /** Which copy it is, for a thing that exists in a fixed number. Decision 0039. */
   readonly serial: number | null;
   /** The recipe it was made from at the crucible, or null for a thing found. */
@@ -271,7 +271,7 @@ interface ItemRow {
   affixes: string[];
   charges_remaining: number;
   reroll_count: number;
-  location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed';
+  location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed' | 'market' | 'body';
   serial: number | null;
   crafted_from: string | null;
   bound: boolean;

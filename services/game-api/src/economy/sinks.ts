@@ -32,6 +32,7 @@ import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
 import { Rng } from '../content/rng.js';
 import { rerollItem } from '../items/roll.js';
+import { freeCellFor } from '../runs/stash.js';
 import { ASSET, InsufficientFunds, recordIn, type RecordedEntry } from './ledger.js';
 import {
   canRepair,
@@ -84,7 +85,8 @@ export type SinkRefusal =
   | 'basic_repair_is_gold'
   | 'already_bound'
   | 'no_such_dye'
-  | 'already_that_dye';
+  | 'already_that_dye'
+  | 'no_room';
 
 export class SinkRefused extends Error {
   constructor(readonly refusal: SinkRefusal) {
@@ -486,7 +488,15 @@ export async function installOrgan(
       request.accountId,
       row.id,
     ]);
-    return { paid, extra: { item: publicItem(row) } };
+    // Out of the stash and into the body, where nothing that moves an item out of the stash can
+    // carry it into a run or throw it away while it is fitted.
+    await tx.query(
+      `UPDATE items SET location = 'body', stash_x = NULL, stash_y = NULL, rotated = false,
+                        version = version + 1, updated_at = now()
+        WHERE id = $1`,
+      [row.id],
+    );
+    return { paid, extra: { item: publicItem({ ...row, location: 'body' }) } };
   });
 }
 
@@ -507,6 +517,10 @@ export async function removeOrgan(
     if ((account[0]?.installed_organ_item ?? null) !== row.id) {
       throw new SinkRefused('no_organ_installed');
     }
+    // Room is found before anything is charged: an organ taken out with nowhere to go would be
+    // paid for and lost.
+    const cell = await freeCellFor(tx, catalogue, request.accountId, row.definition);
+    if (cell === null) throw new SinkRefused('no_room');
 
     const tokens = definition.removalCost ?? 0;
     const paid = await charge(
@@ -522,7 +536,13 @@ export async function removeOrgan(
     await tx.query(`UPDATE accounts SET installed_organ_item = NULL WHERE id = $1`, [
       request.accountId,
     ]);
-    return { paid, extra: { item: publicItem(row) } };
+    await tx.query(
+      `UPDATE items SET location = 'stash', stash_x = $2, stash_y = $3, rotated = false,
+                        version = version + 1, updated_at = now()
+        WHERE id = $1`,
+      [row.id, cell.x, cell.y],
+    );
+    return { paid, extra: { item: publicItem({ ...row, location: 'stash' }) } };
   });
 }
 

@@ -155,6 +155,27 @@ describe('placing things in the stash', () => {
     expect(result.body['reason']).toBe('not_yours');
   });
 
+  it('refuses to place a player s own item that is not in the stash', async () => {
+    // It was never moved, but the placement was accepted and counted as done: an item at the
+    // market, on a run or fitted in the body has no place in the stash to be given.
+    const device = await registerDevice(harness.app);
+    for (const location of ['market', 'body', 'lost', 'sold']) {
+      const item = await give(device.accountId, oneByOne(), 0, 0);
+      await harness.db.query(
+        `UPDATE items SET location = $2, stash_x = NULL, stash_y = NULL WHERE id = $1`,
+        [item, location],
+      );
+      const result = await place(device, [{ itemId: item, x: 3, y: 3 }]);
+      expect(result.status).toBe(409);
+      expect(result.body['reason']).toBe('not_yours');
+      const { rows } = await harness.db.query<{ location: string }>(
+        'SELECT location FROM items WHERE id = $1',
+        [item],
+      );
+      expect(rows[0]?.location).toBe(location);
+    }
+  });
+
   it('takes the footprint from the definition, not the request', async () => {
     // The whole point. A client cannot declare a breastplate to be one cell and
     // fit forty of them in.

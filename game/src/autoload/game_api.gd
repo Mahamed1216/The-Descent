@@ -28,6 +28,9 @@ signal session_lost
 ## How long to wait before giving up on one request.
 const TIMEOUT_SECONDS: float = 10.0
 
+## Where this install of the game keeps its id.
+const INSTALL_PATH: String = "user://install.cfg"
+
 ## Where the service lives. Empty means there is none and the game is offline.
 ##
 ## From the environment rather than a constant, so a build does not have a
@@ -42,6 +45,7 @@ var enabled: bool = false
 var account_id: String = ""
 
 var _access_token: String = ""
+var _install_id: String = ""
 
 
 ## One answer from the service.
@@ -121,12 +125,7 @@ func request(
 	var http: HTTPRequest = HTTPRequest.new()
 	add_child(http)
 
-	var headers: PackedStringArray = PackedStringArray(["Content-Type: application/json"])
-	if not _access_token.is_empty():
-		headers.append("Authorization: Bearer %s" % _access_token)
-	if not idempotency_key.is_empty():
-		headers.append("Idempotency-Key: %s" % idempotency_key)
-
+	var headers: PackedStringArray = headers_for(idempotency_key)
 	var body: String = (
 		"" if payload.is_empty() and method == HTTPClient.METHOD_GET else (JSON.stringify(payload))
 	)
@@ -163,6 +162,45 @@ func request(
 		session_lost.emit()
 
 	return answer
+
+
+## The headers a request carries: the session, the key of an act that spends, and the install it
+## comes from.
+func headers_for(idempotency_key: String = "") -> PackedStringArray:
+	var headers: PackedStringArray = PackedStringArray(["Content-Type: application/json"])
+	if not _access_token.is_empty():
+		headers.append("Authorization: Bearer %s" % _access_token)
+	if not idempotency_key.is_empty():
+		headers.append("Idempotency-Key: %s" % idempotency_key)
+	headers.append("X-Install-Id: %s" % install_id())
+	return headers
+
+
+## This install of the game: a random id made the first time it is asked for and kept, the same
+## for every account signed in from here. The server notes it, hashed, so a trade between two
+## accounts from one install is refused (decision 0044). Random rather than anything read from
+## the machine, so it says nothing about who the player is.
+func install_id() -> String:
+	if _install_id.is_empty():
+		var kept: ConfigFile = ConfigFile.new()
+		if kept.load(INSTALL_PATH) == OK:
+			_install_id = str(kept.get_value("install", "id", ""))
+		if not _is_install_id(_install_id):
+			_install_id = Crypto.new().generate_random_bytes(16).hex_encode()
+			kept.set_value("install", "id", _install_id)
+			kept.save(INSTALL_PATH)
+	return _install_id
+
+
+## Acts as another install from now on, for a tool that plays two players on one machine.
+func use_install_id(id: String) -> void:
+	if _is_install_id(id):
+		_install_id = id
+
+
+## Whether [param id] is an install id as the server reads one: 32 lowercase hex digits.
+static func _is_install_id(id: String) -> bool:
+	return RegEx.create_from_string("^[0-9a-f]{32}$").search(id) != null
 
 
 func get_json(path: String) -> Response:

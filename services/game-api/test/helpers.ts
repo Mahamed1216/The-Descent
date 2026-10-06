@@ -14,7 +14,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
-import { OWNER_PER_ACCOUNT_CAP, type Config } from '../src/config.js';
+import { DEVELOPMENT_MARK_KEY, OWNER_PER_ACCOUNT_CAP, type Config } from '../src/config.js';
 import { createPool, type Database } from '../src/db.js';
 import { createRedis, type Cache } from '../src/redis.js';
 import { migrate } from '../src/migrate.js';
@@ -42,6 +42,10 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     // Funded for the suite, which has to prove payouts work; a real server is unfunded until
     // the owner sets the total.
     contractTokenCaps: { perAccount: OWNER_PER_ACCOUNT_CAP, total: '1000000' },
+    // No proxy is trusted unless a test says so, as in production by default.
+    trustProxy: false,
+    accountMarkKey: DEVELOPMENT_MARK_KEY,
+    metricsToken: null,
     ...overrides,
   };
 }
@@ -66,6 +70,9 @@ export interface HarnessOptions {
   readonly routes?: (app: FastifyInstance, harness: Omit<Harness, 'app' | 'close'>) => void;
   /** A contract board of the suite's own, in place of `content/contracts.json`. */
   readonly contracts?: ContractBook;
+  /** How long the ledger audit's answer is kept. Nought unless a suite says otherwise, so a
+   *  test that changes a balance sees the audit notice at once. */
+  readonly auditCacheMs?: number;
 }
 
 /** Everything wired together, migrated, and empty. */
@@ -91,6 +98,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     config,
     db,
     cache,
+    auditCacheMs: options.auditCacheMs ?? 0,
     ...(options.contracts === undefined ? {} : { contracts: options.contracts }),
   });
   options.routes?.(app, { db, cache, config });
@@ -143,12 +151,19 @@ export interface RegisteredDevice {
   readonly accessToken: string;
 }
 
-/** Registers a device and returns its credentials. */
-export async function registerDevice(app: FastifyInstance): Promise<RegisteredDevice> {
+/**
+ * Registers a device and returns its credentials. From `remoteAddress` when given, since the
+ * service registers at most five devices an hour from one address.
+ */
+export async function registerDevice(
+  app: FastifyInstance,
+  remoteAddress?: string,
+): Promise<RegisteredDevice> {
   const response = await app.inject({
     method: 'POST',
     url: '/v1/auth/device',
     payload: {},
+    ...(remoteAddress === undefined ? {} : { remoteAddress }),
   });
   if (response.statusCode !== 201) {
     throw new Error(`device registration failed: ${response.statusCode} ${response.body}`);

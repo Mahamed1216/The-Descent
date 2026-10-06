@@ -89,14 +89,16 @@ export function registerEconomyRoutes(app: FastifyInstance, deps: Dependencies):
           type: 'object',
           additionalProperties: false,
           properties: {
-            before: { type: 'integer', minimum: 1 },
+            // Text, as every query string is: the service converts nothing it is sent. An entry
+            // id is a 64-bit number, so it stays text until the database reads it.
+            before: { type: 'string', pattern: '^[1-9][0-9]{0,18}$' },
           },
         },
       },
     },
     async (request) => {
       const purseId = await purseFor(db, accountOf(request));
-      const { before } = request.query as { before?: number };
+      const { before } = request.query as { before?: string };
 
       const { rows } = await db.query<{
         id: string;
@@ -113,7 +115,9 @@ export function registerEconomyRoutes(app: FastifyInstance, deps: Dependencies):
            FROM ledger_entries
           WHERE (source_purse = $1 OR destination_purse = $1)
             AND ($2::bigint IS NULL OR id < $2::bigint)
-          ORDER BY id DESC
+          -- The table's own id, a number: plain "id" here would be the text it is selected as,
+          -- which sorts "9" after "54".
+          ORDER BY ledger_entries.id DESC
           LIMIT ${PAGE}`,
         [purseId, before ?? null],
       );
@@ -137,14 +141,18 @@ export function registerEconomyRoutes(app: FastifyInstance, deps: Dependencies):
    * about anybody's account, and "how much has been burned" is the number a
    * holder is most entitled to check without asking permission.
    */
-  app.get('/v1/economy/supply', async () => {
-    const supply = await supplyOf(db);
-    return {
-      asset: ASSET,
-      minted: supply.minted,
-      burned: supply.burned,
-      circulating: supply.circulating,
-      max_supply: supply.maxSupply,
-    };
-  });
+  app.get(
+    '/v1/economy/supply',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async () => {
+      const supply = await supplyOf(db);
+      return {
+        asset: ASSET,
+        minted: supply.minted,
+        burned: supply.burned,
+        circulating: supply.circulating,
+        max_supply: supply.maxSupply,
+      };
+    },
+  );
 }

@@ -68,6 +68,81 @@ describe('registering a device', () => {
   });
 });
 
+describe('the address a request comes from', () => {
+  /** Registers a device claiming to come from `forwarded`, and answers the status. */
+  async function registerFrom(app: Harness['app'], forwarded: string): Promise<number> {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/v1/auth/device',
+      payload: {},
+      headers: { 'x-forwarded-for': forwarded },
+    });
+    return response.statusCode;
+  }
+
+  it('is never taken from a header the client wrote', async () => {
+    // Trusting X-Forwarded-For from anybody let a script name a fresh address on every request
+    // and register without limit. The limit is five an hour from one address.
+    const statuses: number[] = [];
+    for (let index = 0; index < 6; index += 1) {
+      statuses.push(await registerFrom(harness.app, `198.51.100.${index + 1}`));
+    }
+    expect(statuses.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
+    expect(statuses[5]).toBe(429);
+  });
+
+  it('does not make players behind one address share a limit once they are signed in', async () => {
+    // A mobile carrier puts thousands of players behind one address. The limits were meant to be
+    // per account once there is a session, but they were counted before the session was read,
+    // so every player behind one address shared one allowance.
+    const first = await registerDevice(harness.app);
+    const second = await registerDevice(harness.app);
+    const start = async (device: { accessToken: string }) =>
+      (
+        await harness.app.inject({
+          method: 'POST',
+          url: '/v1/runs',
+          headers: { authorization: `Bearer ${device.accessToken}` },
+          payload: { biome: 'forgotten_catacombs' },
+        })
+      ).statusCode;
+    // Ten a minute: the first opens a run, the rest are told one is open.
+    for (let index = 0; index < 10; index += 1) await start(first);
+    expect(await start(first)).toBe(429);
+    expect(await start(second)).toBe(201);
+  });
+
+  it('puts a ceiling on every route, and none on the health check', async () => {
+    // Most reads had no limit at all, so one account could ask them as fast as it could send.
+    const device = await registerDevice(harness.app);
+    let refused = 0;
+    for (let index = 0; index < 301; index += 1) {
+      const response = await harness.app.inject({
+        method: 'GET',
+        url: '/v1/stash',
+        headers: { authorization: `Bearer ${device.accessToken}` },
+      });
+      if (response.statusCode === 429) refused += 1;
+    }
+    expect(refused).toBe(1);
+    for (let index = 0; index < 310; index += 1) {
+      const health = await harness.app.inject({ method: 'GET', url: '/health' });
+      expect(health.statusCode).toBe(200);
+    }
+  });
+
+  it('is taken from a proxy the configuration names', async () => {
+    const proxied = await startHarness({ config: { trustProxy: '127.0.0.1' } });
+    try {
+      for (let index = 0; index < 6; index += 1) {
+        expect(await registerFrom(proxied.app, `198.51.100.${index + 1}`)).toBe(201);
+      }
+    } finally {
+      await proxied.close();
+    }
+  });
+});
+
 describe('refreshing a session', () => {
   it('exchanges a refresh token for a new access token', async () => {
     const device = await registerDevice(harness.app);

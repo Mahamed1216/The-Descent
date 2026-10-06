@@ -175,7 +175,19 @@ Crafting is its own section of the main menu, apart from the quartermaster ([dec
 
 **Whether it takes**: a mixture makes something only when it is exactly a recipe. The book makes it certain. Each page held makes it likelier (a quarter of the time with none, 85% with all three). The crucible shows the rarity chances, how likely it is to take and the fee before anything is spent, and every attempt burns its fee and uses up what went in, whether it takes or not.
 
-**Pay to win.** Tokens alone make nothing: every recipe needs what only the dungeon gives, the deepest of it from the deepest floors. The edge to watch is the marketplace, where books and crafted gear will sell for tokens; the rarest outcomes are capped (50 Relic, 15 Artifact, one of a kind once) partly for that reason, and the marketplace's design is an owner decision before it is built.
+**Pay to win.** Tokens alone make nothing: every recipe needs what only the dungeon gives, the deepest of it from the deepest floors. The edge to watch is the Night Market (below), where books and crafted gear sell for tokens. The rarest outcomes are capped (50 Relic, 15 Artifact, one of a kind once) partly for that reason.
+
+### The Night Market
+
+Players sell each other what they found, made or won, for tokens ([decision 0043](decisions/0043-the-night-market.md)). It is its own section of the main menu, beside the crucible.
+
+- **How things sell.** At a fixed price, or at auction with an opening bid and a buy-now price if the seller wants one. A bid's tokens are held until it is beaten, when they come back, or wins. A bid in the last five minutes keeps the auction open five minutes more.
+- **The fee.** The seller pays 5% of each sale: half is burnt, half goes to the treasury.
+- **What cannot be sold.** Gold is never traded. Nor is a bound item, an organ in its owner's body, or anything the quartermaster sold for gold, since he never runs out and reselling his goods would turn gold into tokens.
+- **Every item tells its story.** A listing shows where its item was found or made and every time it was sold before, with prices and dates, and never who: the market is for trading items, not for finding people.
+- **What things fetch.** Every listing shows what its kind of item sold for in the last thirty days: how many, the median, and how this price compares ([decision 0044](decisions/0044-price-history-related-accounts-and-the-sweep.md)).
+- **Never with yourself.** Accounts that share a machine, or a home network lately, cannot trade with each other, so nobody passes loot from a second account to a first or bids up their own auction.
+- **Pay to win.** Tokens buy what other players found or made, never power the dungeon did not give someone first. What anyone can buy, someone carried up from below.
 
 ## Seasons
 
@@ -371,8 +383,8 @@ Decision 0037 built the contract board: routine contracts pay gold, and hard one
 pay a little coin from the treasury, within daily caps per account and in total.
 The owner has not chosen those caps, so local play runs on a labelled placeholder,
 and a testnet server pays no coin from contracts until they are configured. The
-rewards are placeholders until the simulation (E5). The marketplace, the other way
-coin moves, does not exist yet.
+rewards are placeholders until the simulation (E5). The Night Market (decision 0043),
+the other way coin moves, moves it between players and creates none.
 
 **Re-rolling exists on the server and has no interface.** The act is written,
 priced and capped at two per item — enforced in the service *and* by a database
@@ -441,8 +453,8 @@ There is no faucet at all, so every sink built in Phase 9 — repair, insurance,
 light upgrade, surgery, removal, re-roll — is unreachable in normal play.
 
 The design names three replacements. **Contracts** and **bounties** now exist
-(decision 0037) and are the token's only source; the **marketplace** does not yet,
-and needs economy simulation and owner approval before it is built. The owner set
+(decision 0037) and are the token's only source. The **marketplace** is the Night
+Market (decision 0043), which moves tokens between players and creates none. The owner set
 the daily treasury payout caps at 9,999 per account and 250,000 for every
 account together, funding contracts on testnet and locally (decisions 0038 and
 0042). What remains for the owner here: whether token contracts should stay
@@ -457,8 +469,10 @@ owner approved its loot retune and contract cap (decision 0042). Outstanding:
 
 - the **re-roll price** (`REROLL_FRACTIONS`, 0.6 then 1.4 of item value) — new,
   not carried over from existing balance, and flagged as a guess;
-- the **burn/treasury split** (`DEFAULT_SINK_POLICY`, currently an even half) —
-  a starting point chosen for being the least opinionated, not a finding;
+- **whether trading needs the entry holding**: the Night Market asks for a session,
+  so an account that may not descend can still buy and sell (decision 0043);
+- **legal review of the Night Market**: a secondary market in items for a token
+  that may have money value, before mainnet (decision 0043);
 - the **50,000-token entry requirement** (raised from 5,000 by decision 0038), which is a paywall with securities,
   gambling and consumer-protection implications that differ by jurisdiction.
   Raised; the owner chose to proceed. It remains theirs, not engineering's;

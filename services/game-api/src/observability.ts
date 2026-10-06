@@ -11,18 +11,53 @@
  * logs, not in the response.
  */
 
+import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Registry, collectDefaultMetrics, Gauge, Histogram } from '@prometheus-io/client';
 import type { Cache } from './redis.js';
 import type { Database } from './db.js';
+import type { Environment } from './config.js';
 import { audit, supplyOf } from './economy/ledger.js';
 
 export interface ObservabilityDeps {
   readonly db: Database;
   readonly cache: Cache;
+  readonly environment: Environment;
+  /** The bearer token `/metrics` asks for, or null; see `Config.metricsToken`. */
+  readonly metricsToken: string | null;
+  /** How long an audit's answer is kept, in milliseconds. */
+  readonly auditCacheMs: number;
+}
+
+/**
+ * How long an audit's answer is kept. The audit sums every purse, one an account, so asking it
+ * on every request let anybody, signed in or not, have the database add up every balance as
+ * often as they cared to ask. Kept for this long, the answer costs one sum however many ask.
+ */
+export const AUDIT_CACHE_MS = 10_000;
+
+/** Whether `header` carries `token` as a bearer token, compared in constant time. */
+function bears(header: string | undefined, token: string): boolean {
+  const presented = Buffer.from(header ?? '');
+  const expected = Buffer.from(`Bearer ${token}`);
+  return presented.length === expected.length && timingSafeEqual(presented, expected);
 }
 
 export function registerObservability(app: FastifyInstance, deps: ObservabilityDeps): void {
+  let audited: { at: number; consistent: Promise<boolean> } | null = null;
+  /** The ledger audit, asked of the database at most once every [AUDIT_CACHE_MS]. */
+  const auditOnce = (): Promise<boolean> => {
+    const now = Date.now();
+    if (audited === null || now - audited.at >= deps.auditCacheMs) {
+      const consistent = audit(deps.db);
+      // A failed audit is not kept: the next asking tries again rather than repeating it.
+      consistent.catch(() => {
+        audited = null;
+      });
+      audited = { at: now, consistent };
+    }
+    return audited.consistent;
+  };
   const registry = new Registry();
   collectDefaultMetrics({ register: registry });
 
@@ -70,7 +105,7 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
     registers: [registry],
     async collect() {
       try {
-        this.set((await audit(deps.db)) ? 1 : 0);
+        this.set((await auditOnce()) ? 1 : 0);
       } catch {
         // Unreachable is not the same as drifted. Left at its last value rather
         // than reported as a drift, which would page somebody about the wrong
@@ -95,7 +130,8 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
     },
   });
 
-  app.get('/health', async () => ({ status: 'ok' }));
+  // Asked by the load balancer as often as it likes, and costing nothing, so never limited.
+  app.get('/health', { config: { rateLimit: false } }, async () => ({ status: 'ok' }));
 
   /**
    * The same audit, as an answer rather than a metric.
@@ -105,9 +141,13 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
    * the token is entitled to. The load test reads it after the storm, which is
    * the one moment drift would appear if it were going to.
    */
-  app.get('/v1/economy/audit', async () => ({ consistent: await audit(deps.db) }));
+  app.get(
+    '/v1/economy/audit',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async () => ({ consistent: await auditOnce() }),
+  );
 
-  app.get('/ready', async (request, reply) => {
+  app.get('/ready', { config: { rateLimit: false } }, async (request, reply) => {
     try {
       await deps.db.query('SELECT 1');
       await deps.cache.ping();
@@ -118,7 +158,19 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
     }
   });
 
-  app.get('/metrics', async (_request, reply) => {
+  /**
+   * For Prometheus, not for players: what the process is doing and how long routes take. Behind a
+   * bearer token when one is configured, and not served at all on a testnet server without one,
+   * because every scrape runs the audit and a public one invites anybody to.
+   */
+  app.get('/metrics', async (request, reply) => {
+    const token = deps.metricsToken;
+    if (token === null && deps.environment === 'testnet') {
+      return reply.code(404).send({ error: 'not_found' });
+    }
+    if (token !== null && !bears(request.headers.authorization, token)) {
+      return reply.code(401).send({ error: 'unauthenticated' });
+    }
     reply.header('content-type', registry.contentType);
     return registry.metrics();
   });

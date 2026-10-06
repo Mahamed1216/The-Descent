@@ -173,6 +173,43 @@ describe('the statement', () => {
     expect(await seen(seller.device.accessToken)).toHaveLength(1);
     expect(await seen(bystander.device.accessToken)).toHaveLength(0);
   });
+
+  it('pages back through older entries, newest first by number', async () => {
+    // Two faults, found together. A query string is text and the service converts nothing, so
+    // `before`, declared a number, refused every page after the first. And the entries were sorted
+    // by their id as selected, which is text, so "9" came before "54" and a page cut across the
+    // statement at random.
+    const { device, purseId } = await fundedDevice(1_000n);
+    for (let index = 0; index < 52; index += 1) {
+      await record(harness.db, {
+        from: { purseId },
+        to: null,
+        amount: String(ONE),
+        reason: 'reroll',
+      });
+    }
+    const read = async (query: string) => {
+      const response = await harness.app.inject({
+        method: 'GET',
+        url: `/v1/economy/statement${query}`,
+        headers: { authorization: `Bearer ${device.accessToken}` },
+      });
+      return {
+        status: response.statusCode,
+        body: response.json() as { entries: { id: string }[] },
+      };
+    };
+    const first = await read('');
+    expect(first.body.entries).toHaveLength(50);
+    const ids = first.body.entries.map((entry) => BigInt(entry.id));
+    expect(ids.every((id, index) => index === 0 || id < (ids[index - 1] ?? 0n))).toBe(true);
+    const last = first.body.entries.at(-1)?.id ?? '';
+    const next = await read(`?before=${last}`);
+    expect(next.status).toBe(200);
+    expect(next.body.entries).toHaveLength(3);
+    expect(next.body.entries.every((entry) => BigInt(entry.id) < BigInt(last))).toBe(true);
+    expect((await read('?before=abc')).status).toBe(400);
+  });
 });
 
 describe('supply, which anybody may check', () => {
@@ -231,6 +268,66 @@ describe('supply, which anybody may check', () => {
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('descent_ledger_intact 1');
     expect(response.body).toContain('descent_tokens_circulating');
+  });
+});
+
+describe('what anybody may ask without a session', () => {
+  // The audit sums every purse, one an account. Unthrottled and asked afresh on every request,
+  // it let anybody, signed in or not, have the database add up every balance as fast as they
+  // could ask.
+  it('answers the audit from one sum for a while, however often it is asked', async () => {
+    const cached = await startHarness({ auditCacheMs: 60_000 });
+    try {
+      const ask = async () =>
+        (await cached.app.inject({ method: 'GET', url: '/v1/economy/audit' })).json();
+      expect(await ask()).toEqual({ consistent: true });
+      const { purseId } = await fundedDevice(100n);
+      await cached.db.query('UPDATE purses SET balance = balance + 1 WHERE id = $1', [purseId]);
+      // Still the answer it worked out a moment ago: nothing was summed again.
+      expect(await ask()).toEqual({ consistent: true });
+    } finally {
+      await cached.close();
+    }
+  });
+
+  it('slows down a flood of audits', async () => {
+    const statuses: number[] = [];
+    for (let index = 0; index < 31; index += 1) {
+      statuses.push(
+        (await harness.app.inject({ method: 'GET', url: '/v1/economy/audit' })).statusCode,
+      );
+    }
+    expect(statuses.slice(0, 30).every((status) => status === 200)).toBe(true);
+    expect(statuses[30]).toBe(429);
+  });
+
+  it('keeps the metrics behind their token when one is set', async () => {
+    const token = 'a-metrics-token-for-the-tests-only';
+    const guarded = await startHarness({ config: { metricsToken: token } });
+    try {
+      const scrape = async (authorization?: string) =>
+        (
+          await guarded.app.inject({
+            method: 'GET',
+            url: '/metrics',
+            headers: authorization === undefined ? {} : { authorization },
+          })
+        ).statusCode;
+      expect(await scrape()).toBe(401);
+      expect(await scrape('Bearer not-the-token')).toBe(401);
+      expect(await scrape(`Bearer ${token}`)).toBe(200);
+    } finally {
+      await guarded.close();
+    }
+  });
+
+  it('serves no metrics on a testnet server that was given no token', async () => {
+    const testnet = await startHarness({ config: { environment: 'testnet' } });
+    try {
+      expect((await testnet.app.inject({ method: 'GET', url: '/metrics' })).statusCode).toBe(404);
+    } finally {
+      await testnet.close();
+    }
   });
 });
 

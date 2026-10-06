@@ -104,6 +104,12 @@ func pull_stash(profile: PlayerProfile) -> bool:
 		if profile.stash.place(item, origin, bool(data.get("rotated", false))) < 0:
 			profile.stash.place_auto(item)
 	profile.gold = maxi(0, int(gold.body.get("gold", 0)))
+	# The organ fitted to the player is in their body rather than the stash, and the server is
+	# what knows it, so a new install of the game does too; decision 0044.
+	var organ: Variant = stash.body.get("installed_organ", null)
+	profile.installed_organ = (
+		item_from_server(organ as Dictionary, catalogue) if organ is Dictionary else null
+	)
 	# The reagents at home, counted beside the stash; decision 0039.
 	profile.satchel.replace(stash.body.get("reagents", {}) as Dictionary)
 	profile.changed.emit()

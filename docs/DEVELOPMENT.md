@@ -1461,6 +1461,57 @@ After changing a reagent or a recipe, re-export the schemas (the server mints fr
 `tools/art/paint_items.gd`. `tools/capture_crucible.tscn` captures the crucible screen in its
 states; run it windowed.
 
+### The Night Market
+
+Decision 0043. Players sell each other items for the token, at a fixed price or at auction, and
+only online: offline the screen says so and trades nothing.
+
+- **Server:** `src/market/`. `rules.ts` holds every number: the 5% fee and its split, the price
+  bounds, the durations, the limit of 20 open listings, the 5% bid step and the five-minute
+  snipe window. `market.ts` lists, buys, bids, withdraws, collects and settles, `views.ts`
+  browses and tells an item's history, and `routes.ts` puts them on `/v1/market/*`. The tables
+  are in `migrations/0012_market.sql`. A listing that ends is settled whenever something reads
+  it, and by a sweep in `src/index.ts` once a minute.
+- **Game:** `MarketListing`, `MarketFilters` and `MarketSellForm` in `src/domain/market/` read the
+  server's answers and check a seller's terms. `MarketApi` asks the server.
+  `NightMarketScreen`, with `MarketSellPage` and `MarketPainter`, draws the three pages.
+- **The refusals:** `MarketListing.REFUSALS` holds the words for each refusal the service makes.
+  `market_api_test.gd` reads the service's list from `src/market/market.ts`, and the fee, the
+  limits and the durations from `rules.ts`, so changing one there without the game fails the
+  game's tests.
+- **Price history (decision 0044):** `pricesOf` in `views.ts` answers `/v1/market/prices` and
+  rides on a listing's own page; `MarketPrices` reads it in the game, and the pane draws the
+  latest sales with `MarketPainter.draw_sales`. `PRICE_DAYS` and `PRICE_RECENT` are in
+  `rules.ts`.
+- **One player's accounts (decision 0044):** `src/accounts/marks.ts` notes, hashed, the install a
+  device sends (`X-Install-Id`, from `GameApi.install_id`) and the address it plays from, and
+  `relation` answers whether two accounts look like one player's. The market asks it before a
+  purchase or a bid and again when an auction ends. `ADDRESS_DAYS`, `CROWDED_ADDRESS` and
+  `MARK_DAYS` are its numbers.
+
+`tools/market_smoke.tscn` trades through the game's own code against a local server, end to
+end. It registers a seller and a buyer and prints both accounts, then waits up to two minutes:
+grant the buyer coin with `npm run dev:grant`, and put an `iron_sword` and a `bone_dagger` in the
+seller's stash with an `INSERT` into `items`. Each player plays from an install of their own
+(`GameApi.use_install_id`), since the market refuses a trade between accounts on one install. It
+then lists one at a price and one at auction, finds both by every filter, buys the first, reads
+its kind's price history, bids on the second, has a third account on the seller's install
+refused, reads both players' pages and checks the refusals' words. The server registers five
+devices an hour from one address; the service tests flush the local Redis, and its counters with
+it. `tools/capture_market.tscn`
+captures the screen's pages with made-up listings; run it windowed.
+
+### Settings the server reads about its clients
+
+Decision 0044. Each is empty in `.env.example`, which says what it takes.
+
+- **`TRUST_PROXY`:** the proxies that may say a client's address. Leave it empty with no proxy in
+  front, and name the load balancer when there is one, or every request appears to come from it.
+- **`ACCOUNT_MARK_KEY`:** the key marks are hashed with. It is required on testnet, and a
+  development key is used locally.
+- **`METRICS_TOKEN`:** what `/metrics` asks for. A testnet server without it does not serve
+  `/metrics`.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

@@ -81,12 +81,10 @@ cache once signed in; editing it changes nothing anybody else can see.
 **Checked by.** `cheat.test.ts` → *altering its own balance*; `sinks.test.ts`;
 `ledger.test.ts`.
 
-**Residual, and flagged for the owner.** There is **no faucet at all**.
-Extraction pays no currency (decision 0013) and contracts, bounties and the
-marketplace do not exist yet, so nothing in the game gives a player currency.
-Every sink is therefore unreachable in normal play. This is a design gap, not a
-security one, but it is the largest open item in the economy and it has been
-raised repeatedly.
+**Residual, and flagged for the owner.** Extraction pays no currency (decision
+0013). The one faucet is contracts and bounties (decision 0037), paid from the
+treasury within the caps decision 0042 funded; T10 covers farming them. The Night
+Market (decision 0043, T13) moves tokens between players and creates none.
 
 ### T3 — Manufacturing loot
 
@@ -132,13 +130,25 @@ without the key.
 
 **Answer.** *None today.* Movement and combat are client-side until Phase 11.
 
-**What it is worth.** Time, not value. The loot for a run is decided before the
-client can ask for any of it, and the budget caps the total. A cheater finishes
-a floor faster and ends with the same items a patient player would have had.
+**What it is worth.** Time, and since the Night Market (decision 0043) time is
+value. The loot for a run is decided before the client can ask for any of it,
+and the budget caps a floor, so a cheater ends a floor with the same items a
+patient player would have had. But a script that clears floors ten times faster
+gathers ten times the loot an hour, and items now sell for the token, as do the
+contracts it finishes (T10). Raised again by the sweep of decision 0044: this is
+the largest exploit left, and the market makes it worth money.
 
-**Why it is acceptable for now.** Closing it needs server-side simulation of
-movement, line of sight and combat, which is a phase of work rather than a
-patch. Stated here rather than left as an impression that Phase 9 is airtight.
+**Why it is acceptable for now, and what could narrow it first.** Closing it
+needs server-side simulation of movement, line of sight and combat, which is a
+phase of work rather than a patch. Until then, each of these narrows it at a
+cost to honest play, and each is the owner's to choose:
+- a least time on a floor before descending, which would also stop a player
+  fleeing down the stairs;
+- a ceiling on runs or claims a day, which would also stop the most devoted;
+- flags rather than refusals: claims faster than hands can open, floors cleared
+  in impossible times, for review rather than refusal.
+
+Stated here rather than left as an impression that Phase 9 is airtight.
 
 ### T5a — Declaring a richer floor — **bounded, closes in Phase 11**
 
@@ -346,6 +356,126 @@ Added with decision 0040.
 
 **Checked by.** `premium.test.ts`; `premium_test.gd`; `repair_test.gd`.
 
+### T13 — Trading at the Night Market — **priced, not prevented, where players collude**
+
+Added with decision 0043, when items began to change hands for the token.
+
+**Attack, and answer, one at a time.**
+- **Paying less than the price, or nothing.** *Answer:* the client names the listing and, for a
+  bid, the amount. The server prices a purchase from the listing's own row. The buyer's tokens
+  move in the transaction that moves the item, so either both happen or neither does. A buyer
+  who cannot pay is refused with nothing moved.
+- **Selling one item twice, or two buyers getting it.** *Answer:* the listing row is locked
+  before any change. A partial unique index allows one open listing per item, and a listed item
+  leaves the stash, so it cannot be carried, crafted or sold to the quartermaster meanwhile. Of
+  two buyers who ask at once, one gets it and the other is told it has closed.
+- **Paying twice for one purchase or one bid.** *Answer:* each carries an idempotency key the
+  client mints. A retry is told what happened the first time and charged nothing more.
+- **Keeping a beaten bid's tokens, or winning without paying.** *Answer:* a bid's tokens go into
+  escrow when it is placed, and a beaten bid is returned in the same transaction that beats it,
+  so only the highest bid is ever held. An auction is settled from escrow, so the seller is only
+  ever paid tokens the winner already put up. A buy-now returns the highest bid.
+- **Selling what may not be sold.** *Answer:* the server checks the item is in the seller's stash.
+  It refuses a bound item (T12), an organ in the seller's body, and what the quartermaster sold
+  for gold. The quartermaster never runs out, so reselling his goods would turn gold into tokens.
+- **Sniping.** A bid placed in the last second. *Answer:* a bid in the last five minutes moves
+  the end to five minutes after it.
+- **Trading with oneself.** *Answer:* within one account it is refused by the service and by two
+  database constraints, `listing_no_self_sale` and `listing_no_self_bid`.
+- **Trading with one's own other accounts.** This covers moving items from a farming account to
+  a main one, shill bidding to raise a price, and faking a price history with sales between
+  them. *Answer (decision 0044):* refused between accounts that look like one player's.
+  - **The rule:** a purchase or a bid is refused when the two accounts signed in from one install
+    of the game, or both traded or played from one network address in the last 30 days that at
+    most five accounts used. An auction its seller's other account won, found out after the bid,
+    is voided at settlement: the bid goes back and the item to its seller.
+  - **What is kept:** keyed hashes of the install id and the address (`account_marks`), never
+    returned, forgotten after 180 days.
+  - **What it cannot catch:** a second computer on a second network with a second wallet. For
+    those the fee still applies, half burnt, so a sale at a made-up price costs real tokens, and
+    every second account that farms the dungeon needs its own entry holding.
+  - **The price history:** a kind's history reports the median, so one made-up sale moves it
+    little.
+  - **Audit:** the server keeps both sides of every sale in `item_events`, so trading that slips
+    past the rule can still be found by looking for the same accounts trading back and forth.
+    Nothing looks yet.
+- **Cornering a capped item.** Buying every copy of a numbered book and relisting it dear.
+  *Answer:* allowed; that is what a market is. The caps are public. It is an economic edge,
+  not a security one.
+- **Finding people.** *Answer:* no account id, wallet or name is ever returned. A listing says
+  only whether it is the viewer's own, whether the viewer's bid leads and whether they bought it.
+- **Spam and denial of service.** *Answer:*
+  - **Listings:** at most 20 open per account.
+  - **Rate limits:** each route has its own (30 listings, 60 purchases and 60 bids a minute).
+  - **Browsing:** at most 50 a page and no further than 1,000 in.
+  - **Search:** words are matched against the catalogue's names, never put into SQL as text.
+  - **Settling:** ended listings are settled 100 at a time, skipping rows another transaction
+    holds.
+- **Turning gold into tokens.** *Answer:* gold is never listed, bid or paid, and the
+  quartermaster's goods are not resold. Tokens become gold one way only, by buying an item and
+  selling it to the quartermaster.
+
+**What leaks.** Deliberately, a listing shows its whole item, the number of bids and the item's
+history: the floor it was found on, the recipe it was made from, its copy number, and every
+earlier price. That is the provenance the design asks for. Whether the viewer's bid leads is shown
+to the viewer alone.
+
+**Offline.** There is no market offline, so nothing can be traded against a local save.
+
+**Checked by.** `market.test.ts`:
+- escrow on listing, idempotent listing, and every refusal, store goods included;
+- the fee's split, and a refused purchase that moves nothing;
+- two buyers at once, and a retried purchase charged once;
+- escrowed and returned bids, raising one's own bid, sniping, and buy-now returning the bid;
+- settling to the winner or back to the seller, and withdrawing;
+- the history, and browsing without the seller;
+- related accounts: one install, one home network lately, a crowded network that ties nobody,
+  an IPv6 household, an auction voided at settlement, and marks kept only as keyed hashes;
+- price history: a kind's sales, nobody named, and sales older than thirty days forgotten.
+
+In the game: `market_listing_test.gd`, `market_filters_test.gd`, `market_sell_form_test.gd`,
+`market_api_test.gd` (every refusal the service can make has words) and
+`night_market_screen_test.gd`.
+
+**Residual, and flagged for the owner.**
+- **The entry holding.** The market asks for a session, not the entry holding, which is checked
+  only when a run starts. An account that may not descend can still buy and sell.
+- **Legal review.** A secondary market in items for a token that may have money value needs it
+  before mainnet: gambling, securities, money transmission, consumer protection, tax and
+  anti-money-laundering.
+- **Wash-trading checks.** Related accounts are refused; looking for trades that slip past the
+  rule is not built.
+- **Households.** Two people on one home network cannot trade with each other: the market
+  cannot tell them from one player. Allowing it is one constant, and the owner's call.
+- **Privacy.** Hashed addresses and install ids are still personal data. A privacy notice
+  should say what is kept, why and for how long.
+
+### T14 — Forged addresses, floods and the endpoints anybody may ask
+
+Added with decision 0044, from the sweep that found each of these.
+
+- **Naming one's own address.** The service believed `X-Forwarded-For` from any client, so a
+  script could claim a fresh address on every request: registering accounts without limit past
+  the five-an-hour limit, and passing any check keyed by address. *Answer:* only the proxies
+  `TRUST_PROXY` names may say who a client is; none may by default, and `true` is refused.
+- **Sharing one allowance.** Limits were counted before the session was read, so all of them
+  fell back to the address and every player behind one carrier address shared one allowance.
+  *Answer:* limits are counted after the session, per account.
+- **Routes with no limit.** Most reads had none. *Answer:* every route has a ceiling of 300 a
+  minute unless it names a tighter one; the health checks are exempt.
+- **Making the database add up every balance.** The unauthenticated audit summed every purse on
+  each request, unthrottled, and the open `/metrics` ran it on every scrape. *Answer:* the
+  audit's answer is kept for ten seconds and the endpoint takes 30 a minute; supply takes 60;
+  `/metrics` asks for `METRICS_TOKEN`, and a testnet server without one does not serve it.
+
+**Checked by.** `auth.test.ts` (*the address a request comes from*); `economy.test.ts` (*what
+anybody may ask without a session*).
+
+**Also fixed in that sweep**, though not attacks: a fitted organ that stayed in the stash
+(decision 0044 moves it into the body), a claim that raced a run's settlement and lost its loot
+(the claim now locks the run), the statement's order and paging, and stash placements that
+claimed success they had not had. Each has a test that failed before its fix.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered:
@@ -355,9 +485,9 @@ Out of scope here, listed so nothing is assumed to be covered:
   custody model, withdrawal limits and manual review thresholds.
 - **The token contract** — mint authority, burn mechanics, ownership and
   timelocks. All require owner approval and an audit before any mainnet action.
-- **The marketplace** — needs economy simulation and owner approval first, and
-  introduces trade-based attacks (wash trading, price manipulation) that do not
-  exist while there is no market.
+- **The marketplace on chain** — the Night Market (T13) trades on the server's
+  ledger. Settling sales or proving ownership on chain is not built, and would
+  bring the chain's own attacks: front-running, replay and reorgs.
 - **Server-authoritative simulation** — T5.
 
 ## How to check these claims

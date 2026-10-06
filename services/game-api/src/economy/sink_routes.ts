@@ -81,6 +81,7 @@ const CODES: Record<string, number> = {
   already_bound: 409,
   no_such_dye: 404,
   already_that_dye: 409,
+  no_room: 409,
 };
 
 /** A body that says nothing, for every act that needs only its item. */

@@ -671,7 +671,14 @@ func _install(held: ItemInstance) -> bool:
 
 func _remove() -> bool:
 	var current: ItemInstance = Profile.data.installed_organ
-	if current == null or not _begin(current):
+	if current == null:
+		return false
+	# Room first, before anything is paid, as the server checks it: an organ taken out with
+	# nowhere to go would be paid for with nowhere to be.
+	if not Profile.data.stash.find_fit(current).found:
+		_say("no room in the stash for it")
+		return false
+	if not _begin(current):
 		return false
 
 	var result: OrganSurgery.Result = await OrganSurgery.remove(

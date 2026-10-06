@@ -63,7 +63,9 @@ static func install(
 	var payment: EconomyResult = await economy.spend(organ.surgery_cost, &"surgery", key).settled()
 	if not payment.is_ok():
 		result.reason = payment.reason
-		result.refusal = "cannot afford %d for surgery" % organ.surgery_cost
+		result.refusal = _refusal_words(
+			payment, "cannot afford %d for surgery" % organ.surgery_cost
+		)
 		return result
 
 	result.installed = item
@@ -95,9 +97,18 @@ static func remove(current: ItemInstance, economy: EconomyProvider, key: String)
 		var payment: EconomyResult = await economy.spend(cost, &"organ_removal", key).settled()
 		if not payment.is_ok():
 			result.reason = payment.reason
-			result.refusal = "cannot afford %d to remove it" % cost
+			result.refusal = _refusal_words(payment, "cannot afford %d to remove it" % cost)
 			return result
 
 	result.returned = current
 	result.spent = cost
 	return result
+
+
+## What to say about a refused payment: [param too_poor] when the player could not pay, and the
+## refusal itself when it was something else, such as the server finding no room, rather than
+## telling a player who has the coin that they cannot afford it.
+static func _refusal_words(payment: EconomyResult, too_poor: String) -> String:
+	if payment.reason == EconomyResult.Reason.INSUFFICIENT_FUNDS:
+		return too_poor
+	return "the surgeon refused: %s" % EconomyResult.REASONS[payment.reason]

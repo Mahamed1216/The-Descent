@@ -13,6 +13,14 @@ import { createPool } from './db.js';
 import { createRedis } from './redis.js';
 import { migrate } from './migrate.js';
 import { buildServer } from './server.js';
+import { assetDecimals } from './economy/ledger.js';
+import { settleEnded } from './market/market.js';
+import { forgetOldMarks } from './accounts/marks.js';
+
+/** How often auctions whose time is up are settled when nobody has looked at them. */
+const SETTLE_EVERY_MS = 60_000;
+/** How often marks not seen for 180 days are forgotten (decision 0044). */
+const FORGET_EVERY_MS = 60 * 60_000;
 
 async function main(): Promise<void> {
   // Node reads this itself; no dotenv dependency needed. A missing file is not
@@ -33,8 +41,25 @@ async function main(): Promise<void> {
   const app = await buildServer({ config, db, cache });
   for (const migration of pending) app.log.info({ migration: migration.name }, 'migration applied');
 
+  // The Night Market settles a listing when anyone looks at it after its end; this settles
+  // the rest, so a seller is paid and a winner's item waits for them even if nobody looks.
+  const decimals = await assetDecimals(db);
+  const sweep = setInterval(() => {
+    settleEnded(db, decimals).catch((error: unknown) =>
+      app.log.error({ err: error }, 'settling ended listings failed'),
+    );
+  }, SETTLE_EVERY_MS);
+  // What ties accounts to one player is kept for 180 days after it was last seen, and no longer.
+  const forget = setInterval(() => {
+    forgetOldMarks(db).catch((error: unknown) =>
+      app.log.error({ err: error }, 'forgetting old account marks failed'),
+    );
+  }, FORGET_EVERY_MS);
+
   const close = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'shutting down');
+    clearInterval(sweep);
+    clearInterval(forget);
     // Stop accepting first, then let the connections go. The other order drops
     // requests that were already in flight.
     await app.close();

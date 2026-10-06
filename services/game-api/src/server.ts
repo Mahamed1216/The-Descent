@@ -12,7 +12,7 @@ import type { Config } from './config.js';
 import type { Database } from './db.js';
 import type { Cache } from './redis.js';
 import { registerAuthRoutes } from './auth/routes.js';
-import { registerObservability } from './observability.js';
+import { AUDIT_CACHE_MS, registerObservability } from './observability.js';
 import { registerEconomyRoutes } from './economy/routes.js';
 import { registerSinkRoutes } from './economy/sink_routes.js';
 import { registerRunRoutes } from './runs/routes.js';
@@ -22,6 +22,7 @@ import { assetDecimals } from './economy/ledger.js';
 import { loadContractBook, type ContractBook } from './contracts/book.js';
 import { registerContractRoutes } from './contracts/routes.js';
 import { registerCraftingRoutes } from './crafting/routes.js';
+import { registerMarketRoutes } from './market/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -33,6 +34,16 @@ export interface BuildOptions {
   /** Supplied by tests that want a board of their own. Read from `content/contracts.json`
    *  when omitted. */
   readonly contracts?: ContractBook;
+  /** How long the ledger audit's answer is kept; `AUDIT_CACHE_MS` when omitted. Tests that
+   *  change balances behind the ledger's back pass nought, to see each change at once. */
+  readonly auditCacheMs?: number;
+}
+
+/** The configured trust as Fastify takes it: a count of hops becomes a test of each hop. */
+function proxyTrust(
+  trust: false | number | string,
+): boolean | string | ((address: string, hop: number) => boolean) {
+  return typeof trust === 'number' ? (_address: string, hop: number) => hop < trust : trust;
 }
 
 export async function buildServer(options: BuildOptions): Promise<FastifyInstance> {
@@ -55,7 +66,9 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     // The client is on a local network or the internet; nothing sends bodies
     // this large, and accepting them is free memory pressure for an attacker.
     bodyLimit: 64 * 1024,
-    trustProxy: true,
+    // Only the proxies the configuration names may say who a client is; by default none may,
+    // so a client's X-Forwarded-For cannot dodge a rate limit or pass for somebody else.
+    trustProxy: proxyTrust(config.trustProxy),
     ajv: {
       customOptions: {
         // Fastify's default is to quietly delete properties a schema does not
@@ -77,7 +90,15 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   });
 
   await app.register(rateLimit, {
-    global: false,
+    // Every route has a ceiling, three hundred a minute unless it names a tighter one: a route
+    // with none at all, as most reads had, could be asked as fast as one account could send.
+    global: true,
+    max: 300,
+    timeWindow: '1 minute',
+    // Counted once the route has read the session, after its own preHandler, so the key below
+    // can see the account. Counted at onRequest, the default, it never could, and every player
+    // behind one address shared one allowance.
+    hook: 'preHandler',
     // Keyed per account once there is a session, and per address before there
     // is one. Without the account key, everyone behind one NAT shares a bucket.
     keyGenerator: (request) => request.accountId ?? request.ip,
@@ -112,7 +133,13 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send({ error: 'not_found' }));
 
-  registerObservability(app, { db, cache });
+  registerObservability(app, {
+    db,
+    cache,
+    environment: config.environment,
+    metricsToken: config.metricsToken,
+    auditCacheMs: options.auditCacheMs ?? AUDIT_CACHE_MS,
+  });
   registerAuthRoutes(app, { db, cache, config });
   registerEconomyRoutes(app, { db, cache });
 
@@ -122,10 +149,23 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   const catalogue = options.catalogue ?? (await loadCatalogue());
   const decimals = await assetDecimals(db);
   const contracts = options.contracts ?? (await loadContractBook(catalogue));
-  registerRunRoutes(app, { db, cache, catalogue, contracts });
+  registerRunRoutes(app, {
+    db,
+    cache,
+    catalogue,
+    contracts,
+    accountMarkKey: config.accountMarkKey,
+  });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
   registerGoldRoutes(app, { db, cache, catalogue });
   registerCraftingRoutes(app, { db, cache, catalogue, decimals });
+  registerMarketRoutes(app, {
+    db,
+    cache,
+    catalogue,
+    decimals,
+    accountMarkKey: config.accountMarkKey,
+  });
   registerContractRoutes(app, {
     db,
     cache,
