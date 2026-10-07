@@ -18,6 +18,10 @@ const DELVER_SCENE: String = "res://src/scenes/net/net_delver.tscn"
 
 ## How long a message from the server stays on screen, in seconds.
 const MESSAGE_SECONDS: float = 3.0
+## How long a lost connection is tried again, and how often, finding the way back to the delver
+## the server holds: a little less than it holds it.
+const REJOIN_TRYING_MS: int = 80_000
+const REJOIN_EVERY: float = 3.0
 
 ## In a development build, pictures are kept this often, in seconds, when asked for.
 const CAPTURE_EVERY: float = 1.5
@@ -33,6 +37,8 @@ var _message_left: float = 0.0
 var _capture_dir: String = ""
 var _capture_left: float = 0.0
 var _captured: int = 0
+## Whether the player is leaving on purpose, so a lost connection is not a drop to come back from.
+var _leaving: bool = false
 
 @onready var _visibility: VisibilityController = $World/Visibility
 @onready var _stone: KnownStone = $World/Stone
@@ -142,6 +148,7 @@ func _start_development_run() -> void:
 	player.name = "ScriptedPlayer"
 	add_child(player)
 	player.door_wanted.connect(_ask_door)
+	player.leave_wanted.connect(leave)
 	player.finished.connect(func() -> void: get_tree().quit(0))
 	if not NetworkTime.is_initial_sync_done():
 		await NetworkTime.after_sync
@@ -170,9 +177,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		_ask_door()
 	elif event.is_action_pressed("pause"):
-		# Leaving is leaving: the instance goes on without the player.
-		_link.leave()
-		SceneRouter.goto_main_menu()
+		leave()
+
+
+## Leaves the instance on purpose. The server lets the delver go at once, as abandoning is, rather
+## than holding it for a connection that is not coming back; the instance goes on without them.
+func leave() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if _delver != null:
+		_feed.leave.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+		# A moment for the word to go before the connection does.
+		await get_tree().create_timer(0.3).timeout
+	_link.leave()
+	SceneRouter.goto_main_menu()
 
 
 ## Asks the server to open or shut the door in reach, if there is one. The server decides.
@@ -211,8 +230,22 @@ func _on_refused(reason: String) -> void:
 	SceneRouter.goto_main_menu()
 
 
+## The connection is lost. The delver stands where it was, held for a minute and a half, and a
+## fresh ticket for the same instance picks it up again: the server gives one to a player still
+## held in an instance (decision 0054). Asked for every few seconds until then.
 func _on_lost() -> void:
-	_status.text = "The connection to the dark was lost."
+	if _leaving:
+		return
+	_status.text = "The connection to the dark was lost. Finding the way back..."
+	var until: int = Time.get_ticks_msec() + REJOIN_TRYING_MS
+	while Time.get_ticks_msec() < until and is_inside_tree():
+		await get_tree().create_timer(REJOIN_EVERY).timeout
+		var seat: Dictionary = await Online.play()
+		if not seat.has("error"):
+			pending = seat
+			SceneRouter.goto(SCENE)
+			return
+	_status.text = "The way back was lost."
 	await get_tree().create_timer(3.0).timeout
 	SceneRouter.goto_main_menu()
 

@@ -30,6 +30,9 @@ import { registerWithdrawalRoutes } from './wallet/withdrawal_routes.js';
 import { registerUsernameRoutes } from './accounts/username_routes.js';
 import { DEFAULT_POLICY, type EntryPolicy } from './economy/entry.js';
 import { settleBurnsOnChain } from './economy/burns.js';
+import { LocalLauncher, type Launcher } from './instances/launcher.js';
+import { endInstance, endOrphanedInstances } from './instances/matchmaking.js';
+import { registerInstanceRoutes } from './instances/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -44,6 +47,9 @@ export interface BuildOptions {
   /** How long the ledger audit's answer is kept; `AUDIT_CACHE_MS` when omitted. Tests that
    *  change balances behind the ledger's back pass nought, to see each change at once. */
   readonly auditCacheMs?: number;
+  /** Supplied by tests that start no real instance servers. Made from the configuration when
+   *  omitted, if it names a local launcher (decision 0054). */
+  readonly launcher?: Launcher;
 }
 
 /** The configured trust as Fastify takes it: a count of hops becomes a test of each hop. */
@@ -196,6 +202,61 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     caps: config.contractTokenCaps,
     decimals,
   });
+  await registerInstances(app, options, entry, chain);
 
   return app;
+}
+
+/**
+ * Playing online with others (decision 0054): the launcher this machine starts instance servers
+ * with, unless a test hands over its own, and nothing at all while no ticket secret is set.
+ */
+async function registerInstances(
+  app: FastifyInstance,
+  options: BuildOptions,
+  entry: EntryPolicy,
+  chain: ReturnType<typeof connectChain>,
+): Promise<void> {
+  const { config, db, cache } = options;
+  const settings = config.instances;
+  let launcher: Launcher | null = options.launcher ?? null;
+  if (launcher === null && settings !== null && settings.launcher === 'local') {
+    launcher = new LocalLauncher({
+      godot: settings.godot,
+      gamePath: settings.gamePath,
+      publicHost: settings.publicHost,
+      ports: settings.ports,
+      ticketSecret: settings.ticketSecret,
+      apiUrl: settings.apiUrl,
+    });
+    // A launcher that has just started holds no instance: any left from before it are over.
+    const orphaned = await endOrphanedInstances(db);
+    if (orphaned > 0) app.log.warn({ orphaned }, 'ended instances left from before');
+  }
+  if (launcher !== null) {
+    const started = launcher;
+    started.onEnded((instanceId) => {
+      endInstance(db, instanceId).catch((error: unknown) =>
+        app.log.warn({ err: error, instanceId }, 'could not mark an instance ended'),
+      );
+    });
+    app.addHook('onClose', async () => started.close());
+  }
+  registerInstanceRoutes(app, {
+    db,
+    cache,
+    entry,
+    chain,
+    accountMarkKey: config.accountMarkKey,
+    launcher,
+    rules:
+      settings === null || launcher === null
+        ? null
+        : {
+            windowSeconds: settings.joinWindowSeconds,
+            maxParties: settings.maxParties,
+            floor: 1,
+            ticketSecret: settings.ticketSecret,
+          },
+  });
 }

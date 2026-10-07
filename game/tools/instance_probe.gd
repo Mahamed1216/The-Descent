@@ -58,6 +58,7 @@ func _ready() -> void:
 	_feed.told.connect(func(text: String) -> void: _say("told", {"text": text}))
 	_player.stepped.connect(func(step: String) -> void: _say("step", {"step": step}))
 	_player.door_wanted.connect(_ask_nearest_door)
+	_player.leave_wanted.connect(_leave)
 	_player.finished.connect(func() -> void: _finish("done"))
 	var error: int = _link.join(str(where["host"]), int(where["port"]), ticket)
 	if error != OK:
@@ -75,6 +76,14 @@ func _process(delta: float) -> void:
 	if _since_position >= POSITION_EVERY:
 		_since_position = 0.0
 		_say("position", {"x": _delver.global_position.x, "y": _delver.global_position.y})
+
+
+## Leaves on purpose: the server lets the delver go at once rather than holding it.
+func _leave() -> void:
+	_say("leaving", {})
+	_feed.leave.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+	await get_tree().create_timer(0.3).timeout
+	_finish("left")
 
 
 func _ask_nearest_door() -> void:

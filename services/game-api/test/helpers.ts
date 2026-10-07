@@ -28,6 +28,7 @@ import type { Catalogue } from '../src/content/catalogue.js';
 import { loadCatalogue } from '../src/content/catalogue.js';
 import type { DeclaredSource } from '../src/runs/floors.js';
 import type { ContractBook } from '../src/contracts/book.js';
+import type { Launcher } from '../src/instances/launcher.js';
 
 const DEFAULT_DATABASE = 'postgres://descent:descent_local_only@127.0.0.1:55432/descent';
 const DEFAULT_REDIS = 'redis://127.0.0.1:56379';
@@ -60,6 +61,8 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     vaultAddress: null,
     explorerUrl: null,
     allowAccountsWithoutWallet: true,
+    // No instances unless a suite brings its own launcher (decision 0054).
+    instances: null,
     ...overrides,
   };
 }
@@ -87,6 +90,8 @@ export interface HarnessOptions {
   /** How long the ledger audit's answer is kept. Nought unless a suite says otherwise, so a
    *  test that changes a balance sees the audit notice at once. */
   readonly auditCacheMs?: number;
+  /** A launcher of the suite's own, standing in for instance servers (decision 0054). */
+  readonly launcher?: Launcher;
 }
 
 /** Everything wired together, migrated, and empty. */
@@ -113,6 +118,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
     db,
     cache,
     auditCacheMs: options.auditCacheMs ?? 0,
+    ...(options.launcher === undefined ? {} : { launcher: options.launcher }),
     ...(options.contracts === undefined ? {} : { contracts: options.contracts }),
   });
   options.routes?.(app, { db, cache, config });

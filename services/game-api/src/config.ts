@@ -11,6 +11,8 @@
  * `.env.example` carries the names with empty values.
  */
 
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { TokenCaps } from './contracts/payout.js';
 
 export type Environment = 'local' | 'test' | 'testnet';
@@ -65,6 +67,28 @@ export interface Config {
    * suites need no chain; on testnet a wallet is the only way in (decision 0014).
    */
   readonly allowAccountsWithoutWallet: boolean;
+  /** Playing online with others (decision 0054), or null when this server runs no instances. */
+  readonly instances: InstanceSettings | null;
+}
+
+/** How this server seats players in instances and starts them (decision 0054). */
+export interface InstanceSettings {
+  /** The secret tickets are signed with, shared with every instance server. */
+  readonly ticketSecret: string;
+  /** How instance servers are started: as children of this process, or not by it at all. */
+  readonly launcher: 'local' | 'none';
+  /** Where players reach instance servers this machine starts. */
+  readonly publicHost: string;
+  /** The ports those servers may listen on. */
+  readonly ports: { readonly first: number; readonly last: number };
+  /** The game's engine and its folder, for the local launcher. */
+  readonly godot: string;
+  readonly gamePath: string;
+  /** How long a new instance takes parties, in seconds, and how many it takes. */
+  readonly joinWindowSeconds: number;
+  readonly maxParties: number;
+  /** This service's address, which instance servers report back to. */
+  readonly apiUrl: string;
 }
 
 /** Anvil's chain, which a local server signs wallets in to when no other is named. */
@@ -283,6 +307,44 @@ function readExplorerUrl(): string | null {
   return raw.replace(/\/+$/, '');
 }
 
+/**
+ * Instances (decision 0054), from `INSTANCE_TICKET_SECRET` and the rest: null, so PLAY answers
+ * that it is unavailable, unless the secret is set. The secret is at least 32 characters, and the
+ * same one goes to every instance server.
+ */
+function readInstanceSettings(port: number): InstanceSettings | null {
+  const secret = process.env['INSTANCE_TICKET_SECRET']?.trim() ?? '';
+  if (secret === '') return null;
+  if (secret.length < 32) throw new Error('INSTANCE_TICKET_SECRET must be at least 32 characters.');
+  const launcher = process.env['INSTANCE_LAUNCHER']?.trim() || 'local';
+  if (launcher !== 'local' && launcher !== 'none') {
+    throw new Error(`INSTANCE_LAUNCHER must be local or none, got ${JSON.stringify(launcher)}.`);
+  }
+  const range = process.env['INSTANCE_PORTS']?.trim() || '17100-17199';
+  const match = /^([0-9]{4,5})-([0-9]{4,5})$/.exec(range);
+  const first = Number(match?.[1]);
+  const last = Number(match?.[2]);
+  if (match === null || first < 1024 || last > 65535 || first > last) {
+    throw new Error(
+      `INSTANCE_PORTS must be a range such as 17100-17199, got ${JSON.stringify(range)}.`,
+    );
+  }
+  const repository = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  return {
+    ticketSecret: secret,
+    launcher,
+    publicHost: process.env['INSTANCE_PUBLIC_HOST']?.trim() || '127.0.0.1',
+    ports: { first, last },
+    godot:
+      process.env['INSTANCE_GODOT']?.trim() ||
+      join(repository, 'tools', 'godot', 'Godot_v4.7.1-stable_win64_console.exe'),
+    gamePath: process.env['INSTANCE_GAME_PATH']?.trim() || join(repository, 'game'),
+    joinWindowSeconds: optionalNumber('INSTANCE_JOIN_WINDOW_SECONDS', 240),
+    maxParties: optionalNumber('INSTANCE_MAX_PARTIES', 6),
+    apiUrl: process.env['INSTANCE_API_URL']?.trim() || `http://127.0.0.1:${port}`,
+  };
+}
+
 export function loadConfig(): Config {
   const environment = readEnvironment();
   const port = optionalNumber('API_PORT', 8080);
@@ -306,6 +368,7 @@ export function loadConfig(): Config {
     vaultAddress: readAddress('VAULT_CONTRACT_ADDRESS'),
     explorerUrl: readExplorerUrl(),
     allowAccountsWithoutWallet: environment !== 'testnet',
+    instances: readInstanceSettings(port),
   };
 }
 

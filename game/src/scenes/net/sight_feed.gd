@@ -13,6 +13,8 @@ extends Node
 
 ## On the server: a player asks to open or shut a door.
 signal door_asked(peer: int, door_id: int)
+## On the server: a player leaves on purpose, rather than being held as a dropped player is.
+signal leave_asked(peer: int)
 
 ## On a player's machine: the server says who they are and where they stand.
 signal welcomed(facts: Dictionary)
@@ -57,6 +59,13 @@ func send(peer: int, news: SightLedger.News, tick: int) -> void:
 func ask_door(door_id: int) -> void:
 	if multiplayer.is_server():
 		door_asked.emit(multiplayer.get_remote_sender_id(), door_id)
+
+
+## A player leaves the instance on purpose: gone at once, as abandoning is, rather than held.
+@rpc("any_peer", "call_remote", "reliable")
+func leave() -> void:
+	if multiplayer.is_server():
+		leave_asked.emit(multiplayer.get_remote_sender_id())
 
 
 @rpc("authority", "call_remote", "reliable")

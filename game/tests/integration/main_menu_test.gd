@@ -180,6 +180,14 @@ func test_every_word_on_the_panels_fits_inside_them() -> void:
 	assert_float(party.note_rect().end.y).is_less_equal(party.back_rect().position.y)
 	for line in party.note_lines():
 		assert_int(PixelText.width_of(line)).is_less_equal(int(party.note_rect().size.x))
+	# The way in, its words, and a line of what came of it, all above the way back.
+	assert_bool(PartyPanel.PLATE.encloses(party.enter_rect())).is_true()
+	assert_int(PixelText.width_of(PartyPanel.ENTER)).is_less_equal(
+		int(party.enter_rect().size.x) - 20
+	)
+	assert_float(party.enter_rect().end.y + 8.0 + float(GlyphPainter.LINE_HEIGHT)).is_less_equal(
+		party.back_rect().position.y
+	)
 
 
 ## Every row of the tab showing has room for its name and its value side by side, and the
@@ -233,3 +241,25 @@ func test_a_full_stash_keeps_the_player_in_the_camp() -> void:
 	assert_bool(hub.leave_to_menu()).is_false()
 	assert_int(entry.bag.get_count()).is_equal(1)
 	assert_str(SceneRouter.last_requested_path).is_not_equal(SceneRouter.MAIN_MENU)
+
+
+func test_online_the_party_offers_the_way_in_once_and_says_what_came_of_it() -> void:
+	GameApi.enabled = true
+	GameApi.set_session("test", "3f2a9c1e-0000-4000-8000-000000000000")
+	var party: PartyPanel = auto_free(PartyPanel.new())
+	add_child(party)
+	party.open()
+	var asked: Array[int] = [0]
+	party.enter_requested.connect(func() -> void: asked[0] += 1)
+	assert_bool(party.can_enter()).is_true()
+	party.handle(_key(KEY_ENTER))
+	party.handle(_key(KEY_ENTER))
+	# Asked once, however often the key is pressed while the answer is awaited.
+	assert_int(asked[0]).is_equal(1)
+	assert_bool(party.can_enter()).is_false()
+	assert_str(party.words).is_not_empty()
+	party.say("The way in is closed for now.")
+	assert_bool(party.can_enter()).is_true()
+	assert_str(party.words).is_equal("The way in is closed for now.")
+	GameApi.set_session("", "")
+	GameApi.enabled = false

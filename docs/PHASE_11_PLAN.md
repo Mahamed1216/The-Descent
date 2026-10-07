@@ -8,6 +8,7 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 7 
 - 11b, the instance server, is built ([decision 0053](decisions/0053-the-instance-server.md)). Two choices made in building it:
   - the floor reaches a client a tile at a time, as its player sees it, never as a seed or a plan;
   - a player's own glow shows nobody else anything, so darkness can hide a player.
+- 11c, matchmaking and instances, is built ([decision 0054](decisions/0054-matchmaking-and-instances.md)): rolling instances, six entrances, a 90 second hold for a dropped player, and the PARTY panel's way in. Parties are of one until 11e brings invitations.
 
 ## What Phase 11 is for
 

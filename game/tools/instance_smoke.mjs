@@ -1,8 +1,8 @@
 // Runs an instance server and scripted players against it, and judges what each was told
 // (decision 0053): node game/tools/instance_smoke.mjs
 //
-// The floor's lamps are put out, so the only light is what the players carry. Two players come
-// in together with their torches lit and must see each other; both put their torches out and
+// The floor's lamps are put out, so the only light is what the players carry. Two players of one
+// party come in together at its entrance with their torches lit and must see each other; both put their torches out and
 // must lose each other; one then sprints with steering a modified client would send, and must
 // move no faster than a sprint; and it asks to open the nearest door it was shown, which the
 // server must answer. A third player with a forged ticket must not get in.
@@ -114,12 +114,12 @@ try {
   const a = probe(
     'a',
     'wait:3,torch:off,wait:4,torch:on,wait:0.5,steer:50:0:1.5:sprint,wait:1,door,wait:2,quit',
-    mint({ account: 'acct-a', name: 'Ash' }),
+    mint({ account: 'acct-a', name: 'Ash', party: 'party-ab' }),
   );
   const b = probe(
     'b',
     'wait:3,torch:off,wait:4,torch:on,wait:6,quit',
-    mint({ account: 'acct-b', name: 'Birch' }),
+    mint({ account: 'acct-b', name: 'Birch', party: 'party-ab' }),
   );
   const forged = probe('c', 'wait:2,quit', mint({ account: 'acct-c', name: 'Crow' }, 'x'.repeat(64)));
   // The game itself, headless, as a player would run it: it must come in, walk and leave cleanly.
@@ -185,10 +185,13 @@ try {
         .filter((thing) => thing.id === aId)
         .map((thing) => ({ ...thing, tick: event.tick })),
     );
-  // Over windows of at least a third of a second: the server winds a delver back when its input
-  // arrives late and runs the ticks since again, so one report can land a step ahead of the last
-  // without the delver going any faster over time.
-  let fastest = 0;
+  // Over windows of a second or more, with a step's worth to spare: the server winds a delver back
+  // when its input arrives late and runs the ticks since again, so a report can lag its tick and
+  // the next catch it up, without the delver ever going faster than a sprint over time. A delver
+  // that really went faster, as the deliberate break to trust the steering did at 900 px/s, is
+  // far past it.
+  const SPARE_PX = 24;
+  let worst = -Infinity;
   let moved = 0;
   for (let index = 1; index < reports.length; index += 1) {
     moved += Math.hypot(
@@ -197,19 +200,19 @@ try {
     );
   }
   for (let from = 0; from < reports.length; from += 1) {
-    const to = reports.findIndex((report, index) => index > from && report.tick - reports[from].tick >= 9);
+    const to = reports.findIndex(
+      (report, index) => index > from && report.tick - reports[from].tick >= 30,
+    );
     if (to === -1) break;
-    const ticks = reports[to].tick - reports[from].tick;
-    if (ticks > 30) continue;
+    const seconds = (reports[to].tick - reports[from].tick) / 30;
     const distance = Math.hypot(reports[to].x - reports[from].x, reports[to].y - reports[from].y);
-    fastest = Math.max(fastest, (distance * 30) / ticks);
+    worst = Math.max(worst, distance - SPRINT_SPEED * seconds);
   }
-  console.log(`     B saw A move ${moved.toFixed(0)} px, at most ${fastest.toFixed(0)} px/s`);
-  check(moved > 20, 'B watched A sprint');
-  check(
-    fastest <= SPRINT_SPEED * 1.05,
-    'A, steering fifty times too long, went no faster than a sprint',
+  console.log(
+    `     B saw A move ${moved.toFixed(0)} px, at most ${worst.toFixed(0)} px past a sprint`,
   );
+  check(moved > 20, 'B watched A sprint');
+  check(worst <= SPARE_PX, 'A, steering fifty times too long, went no faster than a sprint');
 
   const asked = seenByA.find((event) => event.event === 'asked_door');
   if (asked && asked.id !== -1) {

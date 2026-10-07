@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/net/instance_server.gd" id="1_server"]
 [ext_resource type="Script" path="res://src/scenes/vision/visibility_controller.gd" id="2_visibility"]
 [ext_resource type="Script" path="res://src/scenes/net/sight_feed.gd" id="3_feed"]
 [ext_resource type="Script" path="res://src/domain/vision/vision_profile.gd" id="4_profile"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_reporter.gd" id="5_reporter"]
 
 [sub_resource type="Resource" id="Resource_registry"]
 script = ExtResource("4_profile")
@@ -23,3 +24,6 @@ track_explored = false
 
 [node name="Feed" type="Node" parent="."]
 script = ExtResource("3_feed")
+
+[node name="Reporter" type="Node" parent="."]
+script = ExtResource("5_reporter")

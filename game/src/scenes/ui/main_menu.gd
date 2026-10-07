@@ -66,6 +66,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_settings.closed.connect(queue_redraw)
 	_party.closed.connect(queue_redraw)
+	_party.enter_requested.connect(_enter_together)
 	_wallet.closed.connect(queue_redraw)
 	_vault.closed.connect(queue_redraw)
 	AudioService.play_ambience(&"")
@@ -101,6 +102,23 @@ func choose(entry: int) -> void:
 		Entry.QUIT:
 			get_tree().quit()
 	queue_redraw()
+
+
+## The way into the dark among others, from the party panel (decision 0054): a seat from the
+## server, then the floor. A player with no name is asked for one first, since others see it.
+func _enter_together() -> void:
+	var seat: Dictionary = await Online.play()
+	match str(seat.get("error", "")):
+		"":
+			OnlineFloor.pending = seat
+			SceneRouter.goto(OnlineFloor.SCENE)
+		"needs_name":
+			_party.close()
+			_wallet.open_for_name()
+		"not_entitled":
+			_party.say("Your wallet does not hold the entry.")
+		_:
+			_party.say("The way in is closed for now.")
 
 
 ## Where entry [param index] is drawn, in the interface's pixels.

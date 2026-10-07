@@ -4,13 +4,15 @@ extends Node
 ## and for captures of the game online.
 ##
 ## Steps, separated by commas: wait:<seconds>, torch:on, torch:off,
-## steer:<x>:<y>:<seconds>[:sprint], door, quit. It only fills the delver's input, as a keyboard
-## would: everything it asks for is decided by the instance server like anything else.
+## steer:<x>:<y>:<seconds>[:sprint], door, leave, quit. It only fills the delver's input, as a
+## keyboard would: everything it asks for is decided by the instance server like anything else.
 
 ## A step began.
 signal stepped(step: String)
 ## A door step: whoever runs this asks for the door in reach.
 signal door_wanted
+## A leave step: whoever runs this leaves the instance on purpose.
+signal leave_wanted
 ## The steps ran out, or a quit step.
 signal finished
 
@@ -64,6 +66,8 @@ func _advance() -> void:
 				_sprinting = parts.size() > 4 and parts[4] == "sprint"
 		"door":
 			door_wanted.emit()
+		"leave":
+			leave_wanted.emit()
 		"quit":
 			_finish()
 

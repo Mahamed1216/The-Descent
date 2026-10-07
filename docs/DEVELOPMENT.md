@@ -1840,6 +1840,48 @@ development build of the game takes `--steps=` (as `ScriptedPlayer` reads them) 
 - **GdUnit suites share their variables between tests.** Reset anything a test changes in
   `before_test`.
 
+### Matchmaking
+
+Decision 0054, milestone 11c. `POST /v1/play` seats a player at once in the fullest instance
+still taking parties, or starts one, and answers with where to go and a ticket. The game asks it
+from the PARTY panel's ENTER THE DARK TOGETHER, which shows only while the game is online.
+
+**Turning it on.** Online play is off until the service has a ticket secret. Locally:
+
+```powershell
+cd services\game-api
+$env:INSTANCE_TICKET_SECRET = "<at least 32 characters>"   # and the usual DATABASE_URL, REDIS_URL
+npx tsx src/index.ts
+```
+
+The local launcher starts instance servers as children of the service, from the repository's
+`tools/godot` and `game` unless `INSTANCE_GODOT` and `INSTANCE_GAME_PATH` say otherwise. It
+listens on ports from `INSTANCE_PORTS`. A new instance takes parties for
+`INSTANCE_JOIN_WINDOW_SECONDS` (240) and up to `INSTANCE_MAX_PARTIES` (6). See `.env.example`.
+
+**The smoke test.** About two minutes, against the local database:
+
+```powershell
+node game/tools/play_smoke.mjs
+```
+
+It runs the real service with a thirty-second window and checks:
+- a nameless player is asked for a name;
+- two players share an instance at entrances far apart;
+- a player who walks off and drops is stood again exactly where they were held;
+- the service hears what the instances report;
+- a late player starts another instance.
+
+It needs Docker's PostgreSQL and Redis, so it is not in CI. `instance_smoke.mjs` is.
+
+**What to know:**
+- **Entrances** are chosen by `EntrancePicker`, and who comes in where by `InstanceRoster`. Both
+  are pure and unit-tested.
+- **The instance's own credential** is a token in `DESCENT_INSTANCE_TOKEN`, which the service
+  keeps only as a hash. An instance server started by hand has none, and reports nothing.
+- **A service killed outright** cannot stop its instance servers. They end themselves once empty
+  after their window, and a restarted service marks instances left from before as ended.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

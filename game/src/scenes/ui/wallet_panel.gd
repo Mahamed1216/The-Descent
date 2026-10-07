@@ -112,6 +112,13 @@ func open() -> void:
 	_ask_account()
 
 
+## Opens the panel straight at choosing a name, as when the way into the dark asks for one first
+## (decision 0054).
+func open_for_name() -> void:
+	open()
+	naming.begin("")
+
+
 ## Closes the panel, ending a sign-in it leaves unfinished. Not while one is finishing: that
 ## takes a moment, and closing then would leave the player not knowing which way it went.
 func close() -> void:

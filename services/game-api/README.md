@@ -71,6 +71,7 @@ src/
   server.ts       the app, built separately so tests can hold one
   auth/           tokens, sessions, and the three device endpoints
   accounts/       usernames (decision 0052) and related-account marks (decision 0044)
+  instances/      PLAY, tickets, the instance launcher and what instances report (0054)
   economy/        the token ledger, entry, sinks, and gold
   runs/           runs, declared floors, claims, settlement, the stash
   contracts/      the daily and weekly board, progress, and payouts (decision 0037)

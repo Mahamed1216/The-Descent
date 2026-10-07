@@ -279,6 +279,24 @@ func settle(outcome: int) -> Dictionary:
 # --- Contracts ---------------------------------------------------------------------------------
 
 
+## Asks the server for a seat in an instance, among others (decision 0054). Where to join and the
+## ticket, as {"host", "port", "ticket"}; or {"error"} saying why not: needs_name, not_entitled,
+## unavailable, unreachable or offline.
+func play() -> Dictionary:
+	if not is_online():
+		return {"error": "offline"}
+	var answer: GameApi.Response = await GameApi.post("/v1/play", {})
+	if answer.status == 200:
+		return {
+			"host": str(answer.body.get("host", "")),
+			"port": int(answer.body.get("port", 0)),
+			"ticket": str(answer.body.get("ticket", "")),
+		}
+	if answer.status == 0:
+		return {"error": "unreachable"}
+	return {"error": str(answer.body.get("error", "unavailable"))}
+
+
 ## The contracts the last extraction finished, handed over once.
 func take_finished_contracts() -> PackedStringArray:
 	var finished: PackedStringArray = _finished_contracts

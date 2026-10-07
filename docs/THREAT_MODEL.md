@@ -714,7 +714,35 @@ Added with decision 0053, milestone 11b.
 **Open.**
 - **Floods.** A client can send as many packets as it likes: rate limits and dropping a flooding peer are 11h.
 - **Load.** Eighteen players an instance, measured in 11h.
-- **Reconnecting** is 11c, and **creatures, loot and settlement** are 11d.
+- **Creatures, loot and settlement** are 11d. Reconnecting is built (T22).
+
+### T22 — Matchmaking and the instance credential — **built and tested locally**
+
+Added with decision 0054, milestone 11c.
+
+- **A seat or a ticket for somebody else.**
+  - *Answer:* PLAY seats only the session's own account, after the entry rule and with a name.
+  - A ticket names that account and one instance, is signed under a secret only the service and the instance servers hold, and lasts two minutes.
+- **Forging what an instance reports:** freeing a seat, ending an instance, or keeping someone held.
+  - *Answer:* the events endpoint takes only an instance's own credential. That is a random token the service started the server with, passed in its environment and kept by the service only as a SHA-256 hash, compared in constant time.
+- **Overfilling an instance, or splitting players who should meet,** by asking at once.
+  - *Answer:* the decision is made under a database lock, and one account holds one live seat by a unique index.
+- **Learning who is inside.**
+  - *Answer:* PLAY never answers with a count, and the floor's seed stays on the instance server.
+- **Coming back as someone held.**
+  - *Answer:* a held delver is picked up only by a ticket naming its account, which only PLAY on that account's session can mint.
+- **Leaking the secret.**
+  - *Answer:* `INSTANCE_TICKET_SECRET` and each instance's credential go only in environments, never on a command line, in the repository or in a log.
+
+**Checked by.**
+- `instances.test.ts` (12).
+- The game's `entrance_picker_test.gd` and `instance_roster_test.gd`.
+- `node game/tools/play_smoke.mjs`, against the real service and its launcher.
+- Four deliberate breaks, each caught.
+
+**Open.**
+- **Many machines.** A host agent, and opening the instance servers' UDP ports to the internet: deployment work.
+- **The secret rotating.** One secret for every instance server; rotating it ends the instances running under the old one.
 
 ## Phase 10 and beyond
 

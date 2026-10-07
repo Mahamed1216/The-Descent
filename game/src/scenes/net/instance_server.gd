@@ -1,19 +1,24 @@
 class_name InstanceServer
 extends Node2D
-## One instance, run by the game itself with no screen (decision 0053).
+## One instance, run by the game itself with no screen (decisions 0053 and 0054).
 ##
 ## It builds a floor from a seed it never shares, lets in the players whose tickets it can check,
 ## and runs them on it: their movement through Netfox, their doors, and the light and sight of
-## every one of them. Each player is then told what they can see, and nothing else.
+## every one of them. Each player is told what they can see, and nothing else.
 ##
-## Started from the command line, headless:
+## Parties come in at six entrances far apart, each at the free one farthest from the parties
+## inside, during the instance's first minutes only ([InstanceRoster]). A player whose connection
+## drops is held where they stood for ninety seconds; a fresh ticket picks them up again. Once its
+## window has closed and nobody is in it or held, the instance ends itself. What happens to each
+## player is reported to the service ([InstanceReporter]).
+##
+## Started by the service's launcher, or from the command line, headless:
 ##   Godot --headless --path game res://src/scenes/net/instance_server.tscn -- \
-##       --instance=<id> --seed=<number> [--floor=1] [--port=7777] [--lights=off]
+##       --instance=<id> --seed=<number> [--floor=1] [--port=7777] [--window=240] [--lights=off]
 ## with the ticket secret in [constant SECRET_VARIABLE]. Without the secret it will not start.
 ## [code]--lights=off[/code] puts out the floor's own lamps, for tests that need the dark.
 ##
-## Milestone 11b: movement, doors, light and sight. Creatures, loot, traps and the way out come
-## on in 11d; matchmaking, entrances far apart and reconnecting in 11c.
+## Creatures, loot, traps and the way out come on in milestone 11d.
 
 ## The player's machine is told this many times a second at most what they can see.
 const FEED_EVERY_TICKS: int = 2
@@ -23,6 +28,9 @@ const REMEMBER_EVERY_LOOKS: int = 4
 
 const DEFAULT_PORT: int = 7777
 const MAX_PLAYERS: int = 18
+const ENTRANCES: int = 6
+## How long the instance takes new parties, in seconds, unless told otherwise.
+const DEFAULT_WINDOW: float = 240.0
 ## Where the secret tickets are signed with comes from.
 const SECRET_VARIABLE: String = "DESCENT_INSTANCE_SECRET"
 ## How long a player has to present a ticket after connecting, in seconds.
@@ -30,16 +38,12 @@ const AUTH_SECONDS: float = 5.0
 ## A door is reached from a little further than offline: the server's delver is where its player
 ## was a moment ago.
 const REACH_SLACK: float = 32.0
-## How far apart players who come in together are stood, in pixels: far enough that one's glow
-## never shows the other.
-const SPAWN_SPACING: float = 128.0
+## How far apart members of a party come in, about their entrance, in pixels.
+const PARTY_SPACING: float = 72.0
+## How often holds and the end are looked at, in seconds.
+const CHECK_EVERY: float = 1.0
 
 const DELVER_SCENE: String = "res://src/scenes/net/net_delver.tscn"
-
-## Where in the instance's numbering each kind of thing starts.
-const DOOR_IDS: int = 10_000
-const LIGHT_IDS: int = 20_000
-const PROP_IDS: int = 30_000
 const DELVER_IDS: int = 1_000_000
 
 var instance_id: String = ""
@@ -47,35 +51,42 @@ var run_seed: int = 0
 var floor_number: int = 1
 var port: int = DEFAULT_PORT
 var lamps_lit: bool = true
+var window_seconds: float = DEFAULT_WINDOW
 
 var _secret: PackedByteArray = PackedByteArray()
 var _config: FloorConfig = null
 var _plan: FloorPlan = null
 var _ground: GroundGrid = null
-var _built: FloorBuilder.Built = null
 var _profile: VisionProfile = null
+var _things: InstanceThings = null
+var _roster: InstanceRoster = null
+var _entrances: PackedVector2Array = PackedVector2Array()
 
-## What can be seen that stays where it is: doors, the floor's lamps, its furniture.
-var _lasting: Array[SightLedger.Thing] = []
-## Doors by their id in the feed.
-var _doors: Dictionary = {}
-## Each player's delver, sight and the two things others see of them, by peer.
+## Each player's delver, what they see, the two things others see of them and their party, by
+## account: while they are connected, and while they are held.
 var _delvers: Dictionary = {}
 var _ledgers: Dictionary = {}
 var _bodies: Dictionary = {}
 var _glows: Dictionary = {}
-## Who each authenticated peer is, by peer, until they come in; and which peer each account is.
+var _parties: Dictionary = {}
+## Which account each connected peer is, and each connected account's peer.
+var _peer_account: Dictionary = {}
+var _account_peer: Dictionary = {}
+## Tickets checked, by peer, until that peer is in.
 var _admitted: Dictionary = {}
-var _accounts: Dictionary = {}
 var _next_delver_id: int = DELVER_IDS
-var _spawned: int = 0
 var _ticks: int = 0
 var _looks: int = 0
+## Seconds since the instance opened.
+var _clock: float = 0.0
+var _since_check: float = 0.0
+var _over: bool = false
 
 @onready var _world: Node2D = $World
 @onready var _visibility: VisibilityController = $World/Visibility
 @onready var _delvers_node: Node2D = $World/Delvers
 @onready var _feed: SightFeed = $Feed
+@onready var _reporter: InstanceReporter = $Reporter
 
 
 func _ready() -> void:
@@ -89,9 +100,24 @@ func _ready() -> void:
 		printerr("INSTANCE FAILED: %s" % problem)
 		get_tree().quit(2)
 		return
+	_reporter.setup(instance_id)
 	_feed.door_asked.connect(_on_door_asked)
+	_feed.leave_asked.connect(_on_leave_asked)
 	NetworkTime.after_tick_loop.connect(_on_ticks)
 	print("INSTANCE READY port=%d instance=%s" % [port, instance_id])
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_since_check += delta
+	if _since_check < CHECK_EVERY or _over:
+		return
+	_since_check = 0.0
+	# Held too long: gone, and the run with them, as abandoning is.
+	for account in _roster.expired(_clock):
+		_remove(account)
+	if _roster.is_over(_clock, _account_peer.size()):
+		_finish()
 
 
 ## Reads what to run from the command line and the secret from the environment. What was wrong,
@@ -107,6 +133,8 @@ func _read_arguments() -> String:
 			floor_number = maxi(1, value.to_int())
 		elif argument.begins_with("--port="):
 			port = clampi(value.to_int(), 1024, 65535)
+		elif argument.begins_with("--window="):
+			window_seconds = clampf(value.to_float(), 5.0, 3600.0)
 		elif argument == "--lights=off":
 			lamps_lit = false
 	_secret = OS.get_environment(SECRET_VARIABLE).to_utf8_buffer()
@@ -120,7 +148,7 @@ func _read_arguments() -> String:
 	return ""
 
 
-## Generates and builds the floor. What went wrong, or nothing.
+## Generates and builds the floor, and chooses its entrances. What went wrong, or nothing.
 func _build_floor() -> String:
 	_config = BiomeLadder.load_default().config_for(floor_number)
 	var result: FloorGenerator.Result = FloorGenerator.generate(
@@ -132,13 +160,19 @@ func _build_floor() -> String:
 	# How each player sees. The controller itself only keeps the floor's walls and lights: it has
 	# no viewer, and its scene gives it no glow of its own to light the floor's origin with.
 	_profile = load("res://src/resources/vision/default_vision_profile.tres") as VisionProfile
-	_built = FloorBuilder.build_for_instance(_plan, _config, _world, _visibility)
+	var built: FloorBuilder.Built = FloorBuilder.build_for_instance(
+		_plan, _config, _world, _visibility
+	)
 	_ground = GroundGrid.new(FloorBuilder.shape_of(_plan, _config))
 	if not lamps_lit:
-		for lamp in _built.torches:
+		for lamp in built.torches:
 			lamp.lit = false
-	_list_lasting_things()
-	Log.info("Instance", "%s: %s" % [instance_id, _plan.describe()])
+	_things = InstanceThings.of(built, _plan)
+	var rooms: PackedInt32Array = EntrancePicker.pick(_plan, ENTRANCES)
+	_entrances = EntrancePicker.positions(_plan, rooms)
+	_roster = InstanceRoster.new(_plan, rooms, 0.0)
+	_roster.window_seconds = window_seconds
+	Log.info("Instance", "%s: %s, %d entrances" % [instance_id, _plan.describe(), rooms.size()])
 	return ""
 
 
@@ -167,74 +201,120 @@ func _on_auth(peer: int, data: PackedByteArray) -> void:
 		data.get_string_from_utf8(), _secret, instance_id, int(Time.get_unix_time_from_system())
 	)
 	var refusal: String = checked.refusal
-	if checked.is_ok() and _accounts.has(checked.ticket.account_id):
-		refusal = "already_here"
-	elif checked.is_ok() and _delvers.size() + _admitted.size() >= MAX_PLAYERS:
-		refusal = "full"
-	if not refusal.is_empty():
-		Log.info("Instance", "refused peer %d: %s" % [peer, refusal])
+	if checked.is_ok():
+		var ticket: InstanceTicket = checked.ticket
+		if _account_peer.has(ticket.account_id):
+			refusal = "already_here"
+		elif _peer_account.size() + _admitted.size() >= MAX_PLAYERS:
+			refusal = InstanceRoster.FULL
+		else:
+			refusal = _roster.refusal(ticket.account_id, _party_of(ticket), _clock)
+	if not refusal.is_empty() or _over:
+		Log.info("Instance", "refused peer %d: %s" % [peer, refusal if not _over else "over"])
 		api.disconnect_peer(peer)
 		return
 	_admitted[peer] = checked.ticket
-	_accounts[checked.ticket.account_id] = peer
 	api.send_auth(peer, "ok".to_utf8_buffer())
 	api.complete_auth(peer)
 
 
 func _on_peer_connected(peer: int) -> void:
 	var ticket: InstanceTicket = _admitted.get(peer, null)
+	_admitted.erase(peer)
 	if ticket == null:
 		(multiplayer as SceneMultiplayer).disconnect_peer(peer)
 		return
-	_admitted.erase(peer)
-	_spawn(peer, ticket)
+	_peer_account[peer] = ticket.account_id
+	_account_peer[ticket.account_id] = peer
+	if _roster.is_held(ticket.account_id):
+		_rejoin(peer, ticket)
+	else:
+		_arrive(peer, ticket)
 
 
+## Their connection lost, a player is held where they stood: their delver stays, unable to act,
+## and others go on seeing it.
 func _on_peer_disconnected(peer: int) -> void:
-	var ticket: InstanceTicket = _admitted.get(peer, null)
-	if ticket != null:
-		_accounts.erase(ticket.account_id)
-		_admitted.erase(peer)
-	if not _delvers.has(peer):
+	_admitted.erase(peer)
+	var account: String = _peer_account.get(peer, "")
+	if account.is_empty():
 		return
-	var delver: NetDelver = _delvers[peer]
-	Log.info("Instance", "%s left" % delver.username)
-	_accounts.erase(delver.account_id)
-	var gone: Array[int] = [
-		(_bodies[peer] as SightLedger.Thing).id, (_glows[peer] as SightLedger.Thing).id
-	]
-	_delvers.erase(peer)
-	_ledgers.erase(peer)
-	_bodies.erase(peer)
-	_glows.erase(peer)
-	delver.queue_free()
-	# Whoever could see them sees them go.
-	for other: int in _ledgers.keys():
-		var news: SightLedger.News = SightLedger.News.new()
-		for id in gone:
-			(_ledgers[other] as SightLedger).forget(id, news)
-		if not news.is_empty():
-			_feed.send(other, news, NetworkTime.tick)
+	_peer_account.erase(peer)
+	_account_peer.erase(account)
+	if not _delvers.has(account):
+		return
+	_roster.hold(account, _parties.get(account, account), {}, _clock)
+	_reporter.report("dropped", account)
+	Log.info("Instance", "%s dropped, held" % (_delvers[account] as NetDelver).username)
 
 
-## Stands the player at [param peer] on the floor, and tells them where.
-func _spawn(peer: int, ticket: InstanceTicket) -> void:
+## A player leaves on purpose: gone at once, as abandoning is.
+func _on_leave_asked(peer: int) -> void:
+	var account: String = _peer_account.get(peer, "")
+	if account.is_empty():
+		return
+	_peer_account.erase(peer)
+	_account_peer.erase(account)
+	_remove(account)
+	(multiplayer as SceneMultiplayer).disconnect_peer(peer)
+
+
+## A player new to the instance comes in at their party's entrance.
+func _arrive(peer: int, ticket: InstanceTicket) -> void:
+	var party: String = _party_of(ticket)
+	var place: Vector2i = _roster.arrive(party)
+	var at: Vector2 = _entrances[clampi(place.x, 0, _entrances.size() - 1)]
+	if place.y > 0:
+		at += Vector2.from_angle(TAU * float(place.y - 1) / 6.0) * PARTY_SPACING
+	var account: String = ticket.account_id
+	_parties[account] = party
+	_bodies[account] = SightLedger.Thing.new(_next_delver_id, SightLedger.DELVER)
+	_glows[account] = SightLedger.Thing.new(_next_delver_id + 1, SightLedger.GLOW)
+	_next_delver_id += 2
+	_ledgers[account] = SightLedger.new()
+	_stand(peer, ticket, at, {})
+	_reporter.report("joined", account)
+	Log.info("Instance", "%s came in at entrance %d" % [ticket.username, place.x])
+
+
+## A held player comes back: a new delver stands where the old one was held, as it was, and they
+## are shown again everything they had seen.
+func _rejoin(peer: int, ticket: InstanceTicket) -> void:
+	var account: String = ticket.account_id
+	_roster.take_back(account)
+	var held: NetDelver = _delvers.get(account, null)
+	var at: Vector2 = held.global_position if held != null else _entrances[0]
+	var state: Dictionary = {}
+	if held != null:
+		state = {"facing": held.facing, "stamina": held.stamina_state, "torch": held.torch_lit}
+		held.queue_free()
+	# The same memory, shown again from the beginning: the player's machine starts with nothing.
+	var old: SightLedger = _ledgers.get(account, null)
+	var ledger: SightLedger = SightLedger.new()
+	if old != null:
+		ledger.explored = old.explored
+	_ledgers[account] = ledger
+	_stand(peer, ticket, at, state)
+	_reporter.report("rejoined", account)
+	Log.info("Instance", "%s came back" % ticket.username)
+
+
+## Stands a delver for [param ticket]'s player at [param at], as [param state] says, and tells
+## them where. What they are told of the floor: which, and how deep. Never its seed or its plan.
+func _stand(peer: int, ticket: InstanceTicket, at: Vector2, state: Dictionary) -> void:
 	var delver: NetDelver = (load(DELVER_SCENE) as PackedScene).instantiate()
 	delver.name = str(peer)
 	delver.peer_id = peer
 	delver.account_id = ticket.account_id
 	delver.username = ticket.username
-	delver.position = _spawn_point()
+	delver.position = at
+	if state.has("facing"):
+		delver.facing = state["facing"]
+		delver.torch_lit = state["torch"]
+		delver.stamina_state = state["stamina"]
 	_delvers_node.add_child(delver)
-	_delvers[peer] = delver
-	_ledgers[peer] = SightLedger.new()
-	var body: SightLedger.Thing = SightLedger.Thing.new(_next_delver_id, SightLedger.DELVER)
-	var glow: SightLedger.Thing = SightLedger.Thing.new(_next_delver_id + 1, SightLedger.GLOW)
-	glow.light = delver.get_torch().get_light_source()
-	_next_delver_id += 2
-	_bodies[peer] = body
-	_glows[peer] = glow
-	# What the player is told of the floor: which, and how deep. Never its seed or its plan.
+	_delvers[ticket.account_id] = delver
+	(_glows[ticket.account_id] as SightLedger.Thing).light = delver.get_torch().get_light_source()
 	(
 		_feed
 		. welcome
@@ -242,67 +322,90 @@ func _spawn(peer: int, ticket: InstanceTicket) -> void:
 			peer,
 			{
 				"peer": peer,
-				"x": delver.position.x,
-				"y": delver.position.y,
-				"name": delver.username,
+				"x": at.x,
+				"y": at.y,
+				"name": ticket.username,
 				"floor": floor_number,
 				"biome": _config.biome_name,
 				"tile": _config.tile_size,
 			}
 		)
 	)
-	Log.info("Instance", "%s came in as peer %d" % [delver.username, peer])
 
 
-## Where the next player to come in stands: about the entrance, each a little apart.
-func _spawn_point() -> Vector2:
-	var index: int = _spawned
-	_spawned += 1
-	if index == 0:
-		return _plan.entrance_position
-	var angle: float = TAU * float(index - 1) / 6.0
-	return _plan.entrance_position + Vector2.from_angle(angle) * SPAWN_SPACING
+## Takes [param account]'s delver off the floor for good, and tells whoever could see it.
+func _remove(account: String) -> void:
+	var delver: NetDelver = _delvers.get(account, null)
+	if delver != null:
+		delver.queue_free()
+	var gone: Array[int] = []
+	for things: Dictionary in [_bodies, _glows]:
+		var thing: SightLedger.Thing = things.get(account, null)
+		if thing != null:
+			gone.append(thing.id)
+	for map: Dictionary in [_delvers, _ledgers, _bodies, _glows, _parties]:
+		map.erase(account)
+	_roster.release(account)
+	_reporter.report("gone", account)
+	for other: String in _account_peer.keys():
+		var news: SightLedger.News = SightLedger.News.new()
+		for id in gone:
+			(_ledgers[other] as SightLedger).forget(id, news)
+		if not news.is_empty():
+			_feed.send(_account_peer[other], news, NetworkTime.tick)
 
 
-## Every network tick loop: after the delvers have moved, each player is told what they see.
+## The instance is over: the service is told, and it stops.
+func _finish() -> void:
+	_over = true
+	Log.info("Instance", "%s is over" % instance_id)
+	_reporter.report("ended")
+	if _reporter.is_enabled():
+		await _reporter.flush()
+	get_tree().quit(0)
+
+
+## Which party [param ticket]'s player comes in with: their own when they came alone.
+static func _party_of(ticket: InstanceTicket) -> String:
+	return ticket.party_id if not ticket.party_id.is_empty() else ticket.account_id
+
+
+## Every network tick loop: after the delvers have moved, each connected player is told what they
+## see.
 func _on_ticks() -> void:
 	_ticks += 1
-	if _ticks % FEED_EVERY_TICKS != 0 or _delvers.is_empty():
+	if _ticks % FEED_EVERY_TICKS != 0 or _account_peer.is_empty():
 		return
 	_looks += 1
 	var remember: bool = _looks % REMEMBER_EVERY_LOOKS == 0
 	_refresh_passing_things()
-	for thing in _lasting:
-		if thing.kind == SightLedger.DOOR:
-			var door: Door = _doors[thing.id]
-			thing.state["closed"] = door.closed
-			thing.state["locked"] = door.locked
+	_things.refresh_doors()
 	var segments: PackedVector2Array = _visibility.get_segments()
 	var version: int = _visibility.get_walls_version()
 	var shared: Array[LightSource] = _visibility.get_lights()
-	for peer: int in _delvers.keys():
-		var delver: NetDelver = _delvers[peer]
+	for account: String in _account_peer.keys():
+		var delver: NetDelver = _delvers[account]
 		# The floor's lamps and every torch, and of glows only the viewer's own.
 		var lights: Array[LightSource] = shared.duplicate()
 		lights.append(delver.glow)
-		var news: SightLedger.News = (_ledgers[peer] as SightLedger).look(
+		var news: SightLedger.News = (_ledgers[account] as SightLedger).look(
 			delver.global_position,
 			_profile,
 			segments,
 			lights,
 			version,
 			_ground,
-			_things_for(peer),
+			_things_for(account),
 			remember
 		)
-		_feed.send(peer, news, NetworkTime.tick)
+		_feed.send(_account_peer[account], news, NetworkTime.tick)
 
 
-## Everything [param peer] could see, but themselves.
-func _things_for(peer: int) -> Array[SightLedger.Thing]:
-	var things: Array[SightLedger.Thing] = _lasting.duplicate()
-	for other: int in _bodies.keys():
-		if other != peer:
+## Everything [param account] could see, but themselves: held players stand where they dropped.
+func _things_for(account: String) -> Array[SightLedger.Thing]:
+	var things: Array[SightLedger.Thing] = _things.things.duplicate()
+	for other: String in _bodies.keys():
+		if other != account:
 			things.append(_bodies[other])
 			things.append(_glows[other])
 	return things
@@ -310,9 +413,9 @@ func _things_for(peer: int) -> Array[SightLedger.Thing]:
 
 ## Where each player is and what they look like, for whoever sees them.
 func _refresh_passing_things() -> void:
-	for peer: int in _delvers.keys():
-		var delver: NetDelver = _delvers[peer]
-		var body: SightLedger.Thing = _bodies[peer]
+	for account: String in _delvers.keys():
+		var delver: NetDelver = _delvers[account]
+		var body: SightLedger.Thing = _bodies[account]
 		body.points = delver.sight_points()
 		body.state = {
 			"x": delver.global_position.x,
@@ -324,7 +427,7 @@ func _refresh_passing_things() -> void:
 			"name": delver.username,
 		}
 		var torch: Torch = delver.get_torch()
-		(_glows[peer] as SightLedger.Thing).state = {
+		(_glows[account] as SightLedger.Thing).state = {
 			"x": torch.global_position.x,
 			"y": torch.global_position.y,
 			"r": torch.radius,
@@ -336,12 +439,13 @@ func _refresh_passing_things() -> void:
 ## A player asks to open or shut a door. Done if they are in reach of a door they were shown;
 ## otherwise they are told why not.
 func _on_door_asked(peer: int, door_id: int) -> void:
-	var delver: NetDelver = _delvers.get(peer, null)
-	var door: Door = _doors.get(door_id, null)
+	var account: String = _peer_account.get(peer, "")
+	var delver: NetDelver = _delvers.get(account, null)
+	var door: Door = _things.doors.get(door_id, null)
 	if delver == null:
 		return
 	# A door the player was never shown is, to them, no door at all.
-	if door == null or not (_ledgers[peer] as SightLedger).knows(door_id):
+	if door == null or not (_ledgers[account] as SightLedger).knows(door_id):
 		return
 	var reach: float = NetDelver.REACH + REACH_SLACK
 	if door.interaction_point(delver.global_position).distance_to(delver.global_position) > reach:
@@ -351,77 +455,3 @@ func _on_door_asked(peer: int, door_id: int) -> void:
 		_feed.tell.rpc_id(peer, door.refusal())
 		return
 	door.closed = not door.closed
-
-
-## Lists the doors, lamps and furniture, once, as things players can see.
-func _list_lasting_things() -> void:
-	for index in _built.doors.size():
-		var door: Door = _built.doors[index]
-		var thing: SightLedger.Thing = SightLedger.Thing.new(
-			DOOR_IDS + index, SightLedger.DOOR, true
-		)
-		thing.points = _door_points(door)
-		var panel: Rect2 = door.panel
-		thing.state = {
-			"x": door.global_position.x,
-			"y": door.global_position.y,
-			"side": door.side,
-			"panel": panel,
-			"closed": door.closed,
-			"locked": door.locked,
-		}
-		_doors[thing.id] = door
-		_lasting.append(thing)
-	for index in _built.torches.size():
-		var lamp: Torch = _built.torches[index]
-		var thing: SightLedger.Thing = SightLedger.Thing.new(
-			LIGHT_IDS + index, SightLedger.LIGHT, true
-		)
-		thing.light = lamp.get_light_source()
-		thing.state = {
-			"x": lamp.global_position.x,
-			"y": lamp.global_position.y,
-			"r": lamp.radius,
-			"c": lamp.colour,
-			"e": lamp.energy,
-			"sconce": lamp is WallSconce,
-			"lit": lamp.lit,
-		}
-		_lasting.append(thing)
-	var index: int = 0
-	for room in _plan.rooms:
-		var origin: Vector2 = _plan.cell_origin(room.cell)
-		for placement in room.definition.prop_points:
-			var thing: SightLedger.Thing = SightLedger.Thing.new(
-				PROP_IDS + index, SightLedger.PROP, true
-			)
-			var at: Vector2 = origin + placement.position
-			var footprint: Rect2 = placement.footprint()
-			thing.points = PackedVector2Array([at, at + Vector2(0.0, -12.0)])
-			if footprint.has_area():
-				var area: Rect2 = Rect2(origin + footprint.position, footprint.size).grow(-4.0)
-				thing.points.append_array([area.position, area.end, area.get_center()])
-			thing.state = {
-				"prop": String(placement.definition.id),
-				"x": at.x,
-				"y": at.y,
-				"flip": placement.flip,
-			}
-			_lasting.append(thing)
-			index += 1
-
-
-## Where a door is looked for: just outside each face, along it. Shut, the panel is solid, and
-## nothing inside a solid is ever in sight.
-static func _door_points(door: Door) -> PackedVector2Array:
-	var leaf: Rect2 = Rect2(door.global_position + door.panel.position, door.panel.size)
-	var points: PackedVector2Array = PackedVector2Array()
-	var across: bool = leaf.size.x > leaf.size.y
-	for share: float in [0.2, 0.5, 0.8]:
-		if across:
-			var x: float = leaf.position.x + leaf.size.x * share
-			points.append_array([Vector2(x, leaf.position.y - 2.0), Vector2(x, leaf.end.y + 2.0)])
-		else:
-			var y: float = leaf.position.y + leaf.size.y * share
-			points.append_array([Vector2(leaf.position.x - 2.0, y), Vector2(leaf.end.x + 2.0, y)])
-	return points
