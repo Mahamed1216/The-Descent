@@ -30,6 +30,7 @@ The_Descent_Repo_Setup/repositories/
 The_Descent_Repo_Setup/.venv/
 tools/godot/
 tools/foundry/
+tools/ffmpeg/
 tools/**/*.zip
 
 # Original handoff archives
