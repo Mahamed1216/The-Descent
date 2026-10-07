@@ -81,6 +81,6 @@ Read-only JSON-RPC calls made at about 12:20 UTC on 6 October 2026. These are si
 | Gas price | 0.01 gwei |
 
 **What follows from these readings:**
-- Blocks come in fractions of a second, so a confirmation count means little here. The 12 confirmations in `.env.example` (`DEPOSIT_CONFIRMATIONS`) last under two seconds.
+- Blocks come in fractions of a second, so a confirmation count means little here. The 12 confirmations `.env.example` once set (`DEPOSIT_CONFIRMATIONS`) would last under two seconds; decision 0048 replaced them with `DEPOSIT_CREDIT_AT`.
 - The RPC answers the `safe` and `finalized` block tags. A deposit can therefore wait for its batch to be final on the parent chain, which took about 16 minutes in this reading.
 - The `l1BlockNumber` the blocks report is consistent with Ethereum Sepolia as the parent chain. The docs do not say so.

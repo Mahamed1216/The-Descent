@@ -242,19 +242,27 @@ export async function playerPurseIn(
 }
 
 /**
- * A system purse inside a transaction: the treasury, or the escrow that holds tokens bid at the
- * Night Market (decision 0043). The escrow is opened on first use, as genesis does not make it.
+ * The system purses genesis does not make, opened on first use: the escrow that holds tokens bid
+ * at the Night Market (decision 0043), and the four that mirror the chain (decision 0048): what is
+ * on chain outside the vault, withdrawals on their way out, burns waiting to be settled on chain,
+ * and tokens that reached the vault from nobody's wallet.
  */
+const OPENED_ON_USE = new Set(['escrow', 'outside', 'outbound', 'burn_pending', 'suspense']);
+
+export type SystemPurseKind =
+  'treasury' | 'escrow' | 'outside' | 'outbound' | 'burn_pending' | 'suspense';
+
+/** A system purse inside a transaction, opened on first use when genesis does not make it. */
 export async function systemPurseIn(
   tx: Transaction,
-  kind: 'treasury' | 'escrow',
+  kind: SystemPurseKind,
   asset = ASSET,
 ): Promise<string> {
-  if (kind === 'escrow') {
-    await tx.query(
-      `INSERT INTO purses (asset, kind) VALUES ($1, 'escrow') ON CONFLICT DO NOTHING`,
-      [asset],
-    );
+  if (OPENED_ON_USE.has(kind)) {
+    await tx.query(`INSERT INTO purses (asset, kind) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [
+      asset,
+      kind,
+    ]);
   }
   const { rows } = await tx.query<{ id: string }>(
     'SELECT id FROM purses WHERE asset = $1 AND kind = $2 AND account_id IS NULL',

@@ -56,6 +56,10 @@ export interface Config {
   readonly chainRpcUrl: string | null;
   /** The token's address, once it is deployed (milestone 10b), to read holdings from. */
   readonly tokenAddress: string | null;
+  /** The vault's address, once it is deployed: where deposits go (decision 0048). */
+  readonly vaultAddress: string | null;
+  /** The chain's explorer, for the links the game shows beside a deposit. */
+  readonly explorerUrl: string | null;
   /**
    * Whether an account with no wallet may play. Locally and in tests it may, so the game and the
    * suites need no chain; on testnet a wallet is the only way in (decision 0014).
@@ -261,14 +265,22 @@ function readChainRpcUrl(environment: Environment): string | null {
   return raw;
 }
 
-/** The token's address, from `TOKEN_CONTRACT_ADDRESS`, lower case; null until it is deployed. */
-function readTokenAddress(): string | null {
-  const raw = process.env['TOKEN_CONTRACT_ADDRESS']?.trim() ?? '';
+/** A contract's address from `name`, lower case; null until it is deployed. */
+function readAddress(name: string): string | null {
+  const raw = process.env[name]?.trim() ?? '';
   if (raw === '') return null;
   if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) {
-    throw new Error(`TOKEN_CONTRACT_ADDRESS must be an address, got ${JSON.stringify(raw)}.`);
+    throw new Error(`${name} must be an address, got ${JSON.stringify(raw)}.`);
   }
   return raw.toLowerCase();
+}
+
+/** The explorer's address, from `CHAIN_EXPLORER_URL`, with no trailing slash. */
+function readExplorerUrl(): string | null {
+  const raw = process.env['CHAIN_EXPLORER_URL']?.trim() ?? '';
+  if (raw === '') return null;
+  if (!/^https?:\/\//.test(raw)) throw new Error('CHAIN_EXPLORER_URL must be an http(s) address.');
+  return raw.replace(/\/+$/, '');
 }
 
 export function loadConfig(): Config {
@@ -290,7 +302,63 @@ export function loadConfig(): Config {
     publicOrigin: readPublicOrigin(environment, port),
     chainId: readChainId(environment),
     chainRpcUrl: readChainRpcUrl(environment),
-    tokenAddress: readTokenAddress(),
+    tokenAddress: readAddress('TOKEN_CONTRACT_ADDRESS'),
+    vaultAddress: readAddress('VAULT_CONTRACT_ADDRESS'),
+    explorerUrl: readExplorerUrl(),
     allowAccountsWithoutWallet: environment !== 'testnet',
+  };
+}
+
+/** What the deposit indexer needs, and nothing it does not: no Redis, no secret of any kind. */
+export interface IndexerConfig {
+  readonly databaseUrl: string;
+  readonly chainId: number;
+  readonly chainRpcUrl: string;
+  readonly tokenAddress: string;
+  readonly vaultAddress: string;
+  /** The block the contracts were deployed in, from deployments/<chain id>.json. */
+  readonly startBlock: bigint;
+  /** The newest block a deposit counts from: the owner chose finalized (decision 0048). */
+  readonly creditAt: 'finalized' | 'safe';
+  /** The most blocks one read of the chain covers. */
+  readonly batchBlocks: bigint;
+  /** How long to wait, once caught up, before reading again. */
+  readonly pollMs: number;
+}
+
+function requiredAddress(name: string): string {
+  const address = readAddress(name);
+  if (address === null)
+    throw new Error(`${name} is not set. The indexer needs the deployed contracts.`);
+  return address;
+}
+
+/** Reads the indexer's settings from the environment, as strictly as the server's. */
+export function loadIndexerConfig(): IndexerConfig {
+  const environment = readEnvironment();
+  const rpc = readChainRpcUrl(environment);
+  if (rpc === null) throw new Error('CHAIN_RPC_URL is not set. The indexer reads the chain.');
+  const start = process.env['CHAIN_START_BLOCK']?.trim() ?? '';
+  if (!/^[0-9]{1,15}$/.test(start)) {
+    throw new Error(
+      'CHAIN_START_BLOCK must be the deployment block from deployments/<chain id>.json.',
+    );
+  }
+  const creditAt = process.env['DEPOSIT_CREDIT_AT']?.trim() || 'finalized';
+  if (creditAt !== 'finalized' && creditAt !== 'safe') {
+    throw new Error(
+      `DEPOSIT_CREDIT_AT must be finalized or safe, got ${JSON.stringify(creditAt)}.`,
+    );
+  }
+  return {
+    databaseUrl: required('DATABASE_URL'),
+    chainId: readChainId(environment),
+    chainRpcUrl: rpc,
+    tokenAddress: requiredAddress('TOKEN_CONTRACT_ADDRESS'),
+    vaultAddress: requiredAddress('VAULT_CONTRACT_ADDRESS'),
+    startBlock: BigInt(start),
+    creditAt,
+    batchBlocks: BigInt(optionalNumber('INDEXER_BATCH_BLOCKS', 5000)),
+    pollMs: optionalNumber('INDEXER_POLL_MS', 5000),
   };
 }

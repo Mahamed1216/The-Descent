@@ -507,9 +507,9 @@ re-roll bench (0045).
 ### 1. Phase 10 — Robinhood Chain testnet
 
 **Under way.** 10a, the token and the vault
-([decision 0046](decisions/0046-the-token-and-the-vault.md)), and 10c, wallet sign-in through
-the browser ([decision 0047](decisions/0047-wallet-sign-in.md)), are built and tested on a local
-chain. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts
+([decision 0046](decisions/0046-the-token-and-the-vault.md)), 10c, wallet sign-in through
+the browser ([decision 0047](decisions/0047-wallet-sign-in.md)), and 10d, the deposit indexer
+([decision 0048](decisions/0048-the-deposit-indexer.md)), are built and tested on a local chain. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts
 from reviewed libraries, a testnet deployment, wallet sign-in through the
 browser, deposits read from the chain and credited once, withdrawals through a
 vault with limits on chain, burns settled on chain, reconciliation, and a vault

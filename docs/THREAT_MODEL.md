@@ -557,13 +557,40 @@ Added with decision 0047.
 - **Phone wallets:** they wait for WalletConnect, a third-party relay the owner deferred.
 - **The testnet:** the testnet run waits for 10b and a host serving https.
 
+### T17 — Deposits — **built and tested locally**
+
+Added with decision 0048.
+
+- **Crediting a deposit twice**, by a restart, a rescan or a second indexer.
+  - *Answer:* each log is acted on once. Its `chain_events` row and its ledger entry are both keyed by chain, transaction and log index.
+  - Batches take a transaction lock, so two indexers take turns. The process holds a lock for its life, so a second copy waits.
+- **Crediting what the chain takes back.**
+  - *Answer:* only blocks up to the finalized block are read, by the owner's choice.
+  - The indexer also checks the hash of the last block it read before every pass, and stops for a person if the chain ever answers differently.
+- **Claiming somebody else's deposit, or inventing one.**
+  - *Answer:* a deposit is credited to the account whose linked wallet sent it, read from the chain by the indexer itself. No endpoint takes a transaction hash or a sender from a client.
+  - A deposit from an address no account owns waits in `suspense` for a person.
+- **The books drifting from the chain.**
+  - *Answer:* every mint and burn on chain is mirrored, so the vault's balance equals every purse but `outside`, and the supply equals every purse.
+  - A deposit `outside` cannot cover is refused loudly rather than conjured.
+  - Releases and vault burns are recorded for 10e and 10f to match. They are never guessed at.
+
+**Checked by.**
+- `indexer.test.ts`: each kind of transfer, once-only, and the invariants.
+- The chain suite: finality, rescans, two indexers, suspense, holdings, the books against the chain, and a reorganisation.
+- Three deliberate breaks to the indexer, each caught.
+
+**Open.**
+- **Reconciliation (10f):** checking the invariants on a schedule, against a second RPC, and stopping withdrawals on any difference.
+- **Withdrawals (10e).**
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
 
 - **Wallet signature verification** — built, so it is now T16.
-- **Deposits and withdrawals** — confirmation depth, reorg handling, the
-  custody model, withdrawal limits and manual review thresholds.
+- **Deposits and withdrawals** — deposits are built, so they are now T17. Withdrawals remain:
+  limits, manual review thresholds and the signer.
 - **The token contract** — built for the testnet, so it is now T15. For mainnet: who holds mint
   authority, ownership and timelocks. All require owner approval and an audit before any mainnet
   action.

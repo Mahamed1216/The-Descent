@@ -57,6 +57,8 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     chainId: LOCAL_CHAIN_ID,
     chainRpcUrl: null,
     tokenAddress: null,
+    vaultAddress: null,
+    explorerUrl: null,
     allowAccountsWithoutWallet: true,
     ...overrides,
   };

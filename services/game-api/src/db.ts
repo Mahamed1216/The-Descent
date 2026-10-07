@@ -20,7 +20,7 @@ pg.types.setTypeParser(pg.types.builtins.INT8, (value: string) => Number.parseIn
 export type Database = pg.Pool;
 export type Transaction = pg.PoolClient;
 
-export function createPool(config: Config): Database {
+export function createPool(config: Pick<Config, 'databaseUrl'>): Database {
   return new Pool({
     connectionString: config.databaseUrl,
     max: Number(process.env['DATABASE_POOL_MAX'] ?? 10),

@@ -1621,6 +1621,39 @@ a wallet in therefore never changes which account the game itself signs in as.
 A browser with none shows the no-wallet message. `tools/capture_menu.tscn` captures the panel at
 each step.
 
+### The deposit indexer
+
+Decision 0048, milestone 10d. `npm run indexer` reads the token's transfers up to the finalized
+block, credits deposits from linked wallets once, holds the rest in `suspense`, mirrors mints
+and burns, and refreshes linked wallets' holdings. It needs no Redis and no secret.
+
+**What it reads:**
+- `DATABASE_URL`;
+- `CHAIN_ID` and `CHAIN_RPC_URL`;
+- `TOKEN_CONTRACT_ADDRESS` and `VAULT_CONTRACT_ADDRESS`;
+- `CHAIN_START_BLOCK`, the `startBlock` in `contracts/deployments/<chain id>.json`;
+- optionally `DEPOSIT_CREDIT_AT` (`finalized` unless set), `INDEXER_BATCH_BLOCKS` and
+  `INDEXER_POLL_MS`.
+
+**Locally, against Anvil:**
+1. Start Anvil with `--slots-in-an-epoch 1`, so the finalized block trails by two.
+2. Deploy with the script, as in "The contracts".
+3. Start the server with `TOKEN_CONTRACT_ADDRESS`, `VAULT_CONTRACT_ADDRESS` and
+   `CHAIN_RPC_URL` set.
+4. Start the indexer with the same settings plus `CHAIN_START_BLOCK`.
+5. A deposit counts once two more blocks are mined: `cast rpc anvil_mine 0x2`.
+6. `GET /v1/wallet/deposits` lists an account's credited deposits, and `GET /v1/chain` the
+   public chain details.
+
+**It stops on purpose** with exit code 2 if a block it had read past is ever rewritten. Look
+before restarting it.
+
+**Two copies:** a second indexer waits on the first's lock and takes over when it stops.
+
+**Tests:** `test/indexer.test.ts` covers the rules for each kind of transfer. The chain suite,
+`test/chain/indexer.chain.test.ts`, runs the indexer itself against Anvil, including a
+reorganisation made with Anvil's snapshots.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

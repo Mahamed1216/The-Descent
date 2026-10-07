@@ -85,14 +85,50 @@ export async function send(
   functionName: string,
   args: readonly unknown[],
 ): Promise<void> {
+  await sendAs(await payer(), address, name, functionName, args);
+}
+
+/** Calls `functionName` as one of Anvil's unlocked accounts, which Anvil signs for. */
+export async function sendAs(
+  account: Address,
+  address: Address,
+  name: string,
+  functionName: string,
+  args: readonly unknown[],
+): Promise<void> {
   const hash = await writer.writeContract({
     address,
     abi: artifact(name).abi,
     functionName,
     args,
-    account: await payer(),
+    account,
   });
   await reader.waitForTransactionReceipt({ hash });
+}
+
+/** Reads `functionName` from a deployed contract. */
+export async function read(
+  address: Address,
+  name: string,
+  functionName: string,
+  args: readonly unknown[] = [],
+): Promise<unknown> {
+  return reader.readContract({ address, abi: artifact(name).abi, functionName, args });
+}
+
+/** Anvil's unlocked accounts: the first pays, the others play. */
+export async function accounts(): Promise<readonly Address[]> {
+  return writer.getAddresses();
+}
+
+/** Remembers the chain as it is, to go back to with `rewind`. */
+export async function remember(): Promise<Hex> {
+  return tester.snapshot();
+}
+
+/** Throws away every block since `remember`, as a reorganisation would. */
+export async function rewind(id: Hex): Promise<void> {
+  await tester.revert({ id });
 }
 
 /** Mines `blocks` empty blocks. */

@@ -14,6 +14,7 @@
     "migrate": "tsx src/migrate.ts",
     "dev:grant": "tsx src/dev_grant.ts",
     "dev:wallet-sign": "tsx src/dev_wallet_sign.ts",
+    "indexer": "tsx src/indexer.ts",
     "sim": "tsx src/sim/cli.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"{src,test}/**/*.ts\"",

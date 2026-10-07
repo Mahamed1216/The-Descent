@@ -10,6 +10,9 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 6 
   - **Added:** the game shows the whole address to confirm, not only the short form.
   - **Added:** a run reads a stale holding again until the indexer (10d) keeps holdings fresh.
   - **Added:** tests and tools keep a session file of their own.
+- **10d is built:** the deposit indexer, against Anvil ([decision 0048](decisions/0048-the-deposit-indexer.md)). Deposits are credited once at the finalized block, with a reorg tripwire.
+  - **Added:** the treasury minted into the vault is matched to the ledger's own genesis entry, once.
+  - **Added:** releases and vault burns are recorded for 10e and 10f to match.
 - **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for
