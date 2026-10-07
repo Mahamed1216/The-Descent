@@ -3,7 +3,11 @@
 Date: 7 October 2026
 Status: Accepted as the plan. The owner took all four decisions at the end on 7 October 2026, each as recommended.
 
-**Progress:** 11a, usernames, is built ([decision 0052](decisions/0052-usernames.md)).
+**Progress:**
+- 11a, usernames, is built ([decision 0052](decisions/0052-usernames.md)).
+- 11b, the instance server, is built ([decision 0053](decisions/0053-the-instance-server.md)). Two choices made in building it:
+  - the floor reaches a client a tile at a time, as its player sees it, never as a seed or a plan;
+  - a player's own glow shows nobody else anything, so darkness can hide a player.
 
 ## What Phase 11 is for
 

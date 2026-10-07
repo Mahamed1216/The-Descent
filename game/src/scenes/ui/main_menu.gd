@@ -70,6 +70,9 @@ func _ready() -> void:
 	_vault.closed.connect(queue_redraw)
 	AudioService.play_ambience(&"")
 	AudioService.play_music(&"music_menu")
+	# Asked on the command line to join an instance (decision 0053): straight there.
+	if not OnlineFloor.asked_on_command_line().is_empty():
+		SceneRouter.goto.call_deferred(OnlineFloor.SCENE)
 
 
 ## The entry the keys would choose now.

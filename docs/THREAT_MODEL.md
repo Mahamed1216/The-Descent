@@ -685,6 +685,37 @@ Added with decision 0052, the first milestone of Phase 11.
 - **Word lists in other languages**, and a confusables check if names ever allow more than ASCII.
 - **Squatting with many accounts.** Each holds one name, and making accounts is limited to five an hour from one address. Reclaiming unused names is the owner's call.
 
+### T21 — The instance server and a modified client — **built and tested locally**
+
+Added with decision 0053, milestone 11b.
+
+- **Seeing through the dark:** a wallhack, a radar, a map of rooms never entered.
+  - *Answer:* a client is given only what its player can see, worked out on the server by the game's own sight rules. Ground comes a tile at a time once seen, and other players only while lit and in line of sight. The floor's seed and plan never leave the server.
+  - A modified client has nothing hidden to reveal. The smoke test checks that a player in the dark is told nothing of another.
+- **Moving faster than a delver can, or through walls.**
+  - *Answer:* the server decides where every delver is, from input only. Steering is cut to one unit and steering that is not a number is none; sprinting needs stamina; collision is the server's.
+  - The smoke test measures a player steering fifty times too long, from the server's own reports, and finds no more than a sprint.
+- **Steering somebody else's delver, or forging the server's word.**
+  - *Answer:* Netfox takes input only for what the sender owns, and state only from the server.
+  - The feed's server-to-player calls run only for the server, and relaying between clients is off.
+- **Getting in without being let in, or as somebody else.**
+  - *Answer:* nothing crosses until a ticket signed by the service is checked, in Godot's authentication step.
+  - A ticket names one account and one instance, lasts minutes, and is compared in constant time. One account can hold only one connection.
+- **Opening doors from afar, or doors never seen.**
+  - *Answer:* the server opens only a door the player was shown and is within reach of, and a locked door stays locked.
+- **Lying about what was found or carried out.**
+  - *Not yet answered online:* settlement moves to the server in 11d, which closes T5 and T5a for online runs.
+
+**Checked by.**
+- `instance_ticket_test.gd`, `sight_ledger_test.gd`, `known_ground_test.gd`, `delver_step_test.gd` and `online_floor_parts_test.gd`.
+- `node game/tools/instance_smoke.mjs`, against a live server.
+- Six deliberate breaks, each caught.
+
+**Open.**
+- **Floods.** A client can send as many packets as it likes: rate limits and dropping a flooding peer are 11h.
+- **Load.** Eighteen players an instance, measured in 11h.
+- **Reconnecting** is 11c, and **creatures, loot and settlement** are 11d.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:

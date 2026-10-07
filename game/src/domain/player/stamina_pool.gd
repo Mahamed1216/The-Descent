@@ -113,6 +113,20 @@ func reset() -> void:
 		recovered.emit()
 
 
+## The pool's whole state, for an online delver's rollback to keep (decision 0053): stamina,
+## whether exhausted (one or nought), and seconds since it was last spent.
+func to_vector() -> Vector3:
+	return Vector3(_current, 1.0 if _is_exhausted else 0.0, _seconds_since_spend)
+
+
+## Puts back a state from [method to_vector]. Says nothing: a rollback replays a past that was
+## already announced the first time round.
+func from_vector(state: Vector3) -> void:
+	_current = clampf(state.x, 0.0, _profile.capacity)
+	_is_exhausted = state.y > 0.5
+	_seconds_since_spend = maxf(0.0, state.z)
+
+
 func _apply_cost(amount: float) -> void:
 	_current = maxf(0.0, _current - amount)
 	_seconds_since_spend = 0.0

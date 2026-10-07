@@ -1,0 +1,28 @@
+class_name DelverLook
+extends Node2D
+## How a delver online is drawn (decision 0053): the player's character sheet, posed and turned
+## as its parent says, which the 3D view stands up as the same model the offline delver is.
+##
+## The parent answers [code]pose()[/code] and [code]get_facing_vector()[/code], as both
+## [NetDelver] and [RemoteDelver] do.
+
+## The sheet the offline delver is drawn from.
+const SHEET: StringName = &"player"
+const WIDTH: float = 36.0
+
+var _sprite: AnimatedSprite2D = null
+
+
+func _ready() -> void:
+	_sprite = CharacterArt.attach(self, SHEET, WIDTH)
+
+
+func _process(_delta: float) -> void:
+	var body: Node = get_parent()
+	if _sprite == null or body == null:
+		return
+	var pose: StringName = body.call(&"pose") if body.has_method(&"pose") else &"idle"
+	var facing: Vector2 = (
+		body.call(&"get_facing_vector") if body.has_method(&"get_facing_vector") else Vector2.DOWN
+	)
+	CharacterArt.play(_sprite, pose, CharacterArt.facing_of(facing))

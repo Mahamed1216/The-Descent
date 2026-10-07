@@ -232,6 +232,14 @@ func get_segments() -> PackedVector2Array:
 	return _segments
 
 
+## Counts every change to the walls, so a [VisionField] fed [method get_segments] can keep what
+## each light sees while the count stays the same. An instance server works out a field for
+## each player against the one floor this controller keeps (decision 0053).
+func get_walls_version() -> int:
+	_rebuild_segments()
+	return _walls_version
+
+
 ## Every light currently burning on this floor.
 ##
 ## Creatures need this to judge whether a point is lit, exactly as the player's

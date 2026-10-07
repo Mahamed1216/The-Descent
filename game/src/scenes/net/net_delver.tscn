@@ -1,0 +1,32 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/scenes/net/net_delver.gd" id="1_delver"]
+[ext_resource type="Script" path="res://src/scenes/net/delver_input.gd" id="2_input"]
+[ext_resource type="Script" path="res://addons/netfox/rollback/rollback-synchronizer.gd" id="3_rollback"]
+[ext_resource type="Resource" path="res://src/resources/player/default_movement_profile.tres" id="4_movement"]
+[ext_resource type="Resource" path="res://src/resources/player/default_stamina_profile.tres" id="5_stamina"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 20.0
+
+[node name="NetDelver" type="CharacterBody2D"]
+motion_mode = 1
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_delver")
+movement_profile = ExtResource("4_movement")
+stamina_profile = ExtResource("5_stamina")
+
+[node name="Body" type="CollisionShape2D" parent="."]
+position = Vector2(0, -16)
+shape = SubResource("CircleShape2D_body")
+
+[node name="Input" type="Node" parent="."]
+script = ExtResource("2_input")
+
+[node name="RollbackSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
+script = ExtResource("3_rollback")
+root = NodePath("..")
+state_properties = Array[String]([":position", ":velocity", ":facing", ":stamina_state", ":torch_lit"])
+input_properties = Array[String](["Input:steer", "Input:sprint", "Input:torch_on"])
+enable_input_broadcast = false

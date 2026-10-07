@@ -94,7 +94,7 @@ Only after the single player loop is stable, add server authoritative movement, 
 
 **Planned, 7 October 2026:** [PHASE_11_PLAN.md](PHASE_11_PLAN.md), in eight milestones (11a to 11h). It adds the owner's asks of that day: usernames, parties formed in the dungeon, betrayal, red and purple skulls, proximity text and voice chat, and matchmaking for a small population. The owner settled its four decisions the same day: rolling instances, red skulls for unprovoked kills only, voice through the game's own servers, and parties of three.
 
-**Built:** 11a, usernames ([0052](decisions/0052-usernames.md)).
+**Built:** 11a, usernames ([0052](decisions/0052-usernames.md)); 11b, the instance server ([0053](decisions/0053-the-instance-server.md)).
 
 ## Phase 12: Content and polish
 

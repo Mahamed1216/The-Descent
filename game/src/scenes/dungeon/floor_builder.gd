@@ -92,6 +92,22 @@ static func build(
 	return built
 
 
+## The floor an instance server runs (decision 0053): its walls, pits and furniture, its doors,
+## and the lights burning in its rooms. Nothing a run puts in it yet, no creature, loot, trap or
+## way out, which the server takes on in milestone 11d; and no painted floor, which nobody sees.
+static func build_for_instance(
+	plan: FloorPlan, config: FloorConfig, parent: Node2D, controller: VisibilityController
+) -> Built:
+	var built: Built = Built.new()
+	WallGeometry.build(parent, _wall_rects(plan, config), controller)
+	_build_pits(plan, parent, built)
+	_build_props(plan, parent, built)
+	_build_doors(plan, config, parent, built)
+	for room in plan.rooms:
+		built.torches.append_array(build_lights(room, config, parent))
+	return built
+
+
 ## The room itself: walls, the painted floor, pits and props, and nothing that a
 ## run puts in it.
 ##

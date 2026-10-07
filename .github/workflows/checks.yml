@@ -196,3 +196,12 @@ jobs:
           & $godot --headless --path game -s `
             res://addons/gdUnit4/bin/GdUnitCmdTool.gd --add res://tests --ignoreHeadlessMode
           exit $LASTEXITCODE
+
+      # An instance server and scripted players against it, judged on what each was told
+      # (decision 0053): darkness kept on the server, speed capped, doors answered, a forged
+      # ticket refused.
+      - name: Instance smoke
+        shell: pwsh
+        run: |
+          $env:GODOT = (Get-ChildItem tools\godot -Filter "Godot_v*console.exe" -Recurse | Select-Object -First 1).FullName
+          node game/tools/instance_smoke.mjs

@@ -9,9 +9,10 @@ Practical commands for working on The Descent. Read `CLAUDE.md` and the rest of
 |---|---|---|
 | Godot | 4.7.1 stable, standard (not .NET) | Vendored in `tools/godot/`, git ignored |
 | GdUnit4 | 6.2.1 | Vendored in `game/addons/gdUnit4/` |
+| Netfox | 1.35.3 (MIT) | Vendored in `game/addons/netfox/` and `netfox.internals/`; online movement (decision 0053) |
 | gdtoolkit | `gdformat` / `gdlint` | In `The_Descent_Repo_Setup/.venv/` |
 | Git | any recent | |
-| Node.js | LTS | Not needed until the backend milestone |
+| Node.js | LTS | For the service, and to run instance servers and their smoke test |
 
 Godot 4.7.1 is pinned because GdUnit4 6.2.1 lists compatibility through 4.7.1.
 Do not upgrade the engine past the GdUnit4 compatibility table without
@@ -1779,6 +1780,65 @@ game's own code, then checks that the server refuses a reserved name. `tools/cap
 captures the naming step (`12a_wallet_name_typing` to `12d_wallet_named`).
 
 **A local server needs migration 0019:** run `npm run migrate` before starting it.
+
+### The instance server
+
+Decision 0053, milestone 11b. The game itself, run headless, runs one floor for up to eighteen
+players: their movement through Netfox, their doors, and the light and sight of each. It tells
+each player only what that player can see.
+
+**Playing it by hand.** Two windowed players against a server on this machine:
+
+```powershell
+node game/tools/dev_instance.mjs                 # --seed=<n> --floor=<n> --dark to vary it
+```
+
+The launcher makes a fresh ticket secret, starts the server with it, mints a ticket for each
+player as the service will in 11c, and starts both. WASD walks, Shift sprints, F lights and puts
+out the torch, E opens a door in reach, and Escape leaves.
+
+**Running a server yourself:**
+
+```powershell
+$env:DESCENT_INSTANCE_SECRET = "<at least 32 characters>"
+tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    res://src/scenes/net/instance_server.tscn -- --instance=dev --seed=42 --port=7777
+```
+
+A player then joins with `-- --join=127.0.0.1:7777 --ticket=<ticket>` on the game's command line,
+or `DESCENT_JOIN` and `DESCENT_TICKET`. A ticket is `base64url(payload).base64url(signature)`;
+`mint()` in `game/tools/dev_instance.mjs` shows how one is made. The secret never goes in the
+repository.
+
+**The smoke test.** About a minute:
+
+```powershell
+node game/tools/instance_smoke.mjs
+```
+
+It starts a server with the floor's lamps out, plus scripted players (`tools/instance_probe.tscn`,
+which prints one JSON line per thing it is told). It checks that two players see each other by
+torchlight and lose each other in the dark, that nothing of either reaches the other in the dark,
+that a sprint is capped at a sprint whatever the steering says, that the server answers for doors,
+that a forged ticket is refused, that the game itself comes in headless, walks and leaves cleanly,
+and that no process prints a script error. CI runs it after the GdUnit suite.
+
+**Pictures.** `node game/tools/dev_instance.mjs --capture=<folder>` runs one windowed player
+through steps, with a scripted second player, and keeps a picture every second and a half. A
+development build of the game takes `--steps=` (as `ScriptedPlayer` reads them) and
+`--capture=<folder>` on its own command line too.
+
+**Traps found building it:**
+- **Node exports need `node_paths`.** A node-typed export set in a scene file needs
+  `node_paths=PackedStringArray("<name>")` in the node's header, or the path never becomes a
+  node. Netfox's `RollbackSynchronizer` silently did nothing until it had one.
+- **Root names must match.** RPCs find nodes by path, so the server's scene, the probe's and the
+  player's all name their root `Instance` and keep `World/Delvers` and `Feed` in the same places.
+- **The server's visibility controller has no glow.** A controller's own glow is a light at its
+  viewer, and a server has no viewer: its scene gives it a profile with no glow, or the floor's
+  origin would be lit for everyone.
+- **GdUnit suites share their variables between tests.** Reset anything a test changes in
+  `before_test`.
 
 ### Trailer
 

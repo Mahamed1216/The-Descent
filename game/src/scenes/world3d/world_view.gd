@@ -92,6 +92,9 @@ var _stairs: Array[StairsView] = []
 var _walls: Array[Rect2] = []
 var _overlay: CanvasItem = null
 
+## Online, the walls of each piece the player has been shown, by piece; see [method show_piece].
+var _piece_walls: Dictionary = {}
+
 
 ## Whether floors are drawn in 3D: the project's choice, and never where nothing is
 ## drawn at all.
@@ -244,6 +247,32 @@ func ground_at(point: Vector2) -> float:
 	for well in _stairs:
 		height = minf(height, well.ground_at(point))
 	return height
+
+
+## Builds again the stone of [param piece] of an online floor, from [param shape], the part of
+## it the player has been shown; and lays the mask wider when [param known], the floor known so
+## far, has grown past it (decision 0053). An online floor is shown with no stone at first, and
+## grows a piece at a time as its player sees it.
+func show_piece(piece: Vector2i, shape: FloorShape, known: Rect2) -> void:
+	var stone: Node3D = get_node_or_null("Architecture") as Node3D
+	if stone == null:
+		return
+	var label: String = "Piece%d_%d" % [piece.x, piece.y]
+	var old: Node = stone.get_node_or_null(label)
+	if old != null:
+		stone.remove_child(old)
+		old.queue_free()
+	var holder: Node3D = Node3D.new()
+	holder.name = label
+	stone.add_child(holder)
+	Architecture.build(shape, holder)
+	# The same list every card was handed, refilled, so what hangs on a wall finds the new ones.
+	_piece_walls[piece] = shape.walls
+	_walls.clear()
+	for walls: Array in _piece_walls.values():
+		_walls.append_array(walls)
+	if known.has_area() and not _mask.get_covered().encloses(known):
+		_mask.cover(known.grow(Architecture.PIECE.x))
 
 
 ## The camera the floor is seen through.
