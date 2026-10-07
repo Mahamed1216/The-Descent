@@ -1,7 +1,8 @@
 extends Node
 ## Signs wallets in through the game's own code against a real server (decision 0047), to prove
 ## the wiring end to end: it links a wallet to the device account the game signed in with, then
-## signs a fresh wallet in as its own account and plays as it.
+## signs a fresh wallet in as its own account and plays as it, and chooses that account's name
+## (decision 0052).
 ##
 ## The page's part, a wallet signing, is played by the service's dev:wallet-sign, given each code
 ## this prints. It waits up to two minutes for each:
@@ -27,6 +28,8 @@ func _run() -> void:
 	var failure: String = await _link(device_account)
 	if failure.is_empty():
 		failure = await _sign_in_fresh(device_account)
+	if failure.is_empty():
+		failure = await _name_the_account()
 	if not failure.is_empty():
 		_fail(failure)
 		return
@@ -66,6 +69,35 @@ func _sign_in_fresh(device_account: String) -> String:
 		or signed_in.get("wallet_address") != fresh.address
 	):
 		return "the game is not playing as the wallet's own account"
+	return ""
+
+
+## Chooses a name for the fresh wallet's account, which has none, through the game's own code,
+## then checks the server keeps it and refuses a name kept for the game's own people. What went
+## wrong, or nothing.
+func _name_the_account() -> String:
+	if (await _account()).get("username") != null:
+		return "a fresh wallet's account already has a name"
+	var naming: UsernameChoice = UsernameChoice.new()
+	naming.begin("")
+	# Consonants without a K can spell nothing on the lists, so the smoke never trips them.
+	var wanted: String = "Smoke"
+	for i in 6:
+		wanted += "bcdfghjlmnpqrstvwxz"[randi() % 19]
+	for letter in wanted:
+		naming.type_letter(letter)
+	if not await naming.save():
+		return "the name %s was refused: %s" % [wanted, naming.words]
+	var named: Variant = (await _account()).get("username")
+	print("named the account %s" % named)
+	if named != wanted:
+		return "the account does not have the name chosen"
+	naming.begin(wanted)
+	for letter in "AdminSmoke":
+		naming.type_letter(letter)
+	if await naming.save():
+		return "a name kept for the game's own people was given"
+	print("refused AdminSmoke: %s" % naming.words)
 	return ""
 
 

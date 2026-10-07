@@ -1,7 +1,7 @@
 extends Node
 ## Captures the main menu, and each panel it opens: the settings on every tab, a key
-## waiting to be rebound, the party, the wallet at each step of a link, and the vault at each
-## step of a withdrawal.
+## waiting to be rebound, the party, the wallet at each step of a link and of choosing a name,
+## and the vault at each step of a withdrawal.
 ##
 ## Run windowed, because a headless process renders nothing:
 ##   tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game \
@@ -63,8 +63,9 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
-## The wallet panel (decision 0047): offline, signed in with no wallet, and each step of a link,
-## driven by answers the capture gives it rather than a server's.
+## The wallet panel (decision 0047): offline, signed in with no wallet, each step of a link, and
+## then choosing a name (decision 0052), driven by answers the capture gives it rather than a
+## server's.
 func _capture_wallet() -> void:
 	var wallet: WalletPanel = _menu.get_node("%Wallet")
 	_menu.choose(MainMenu.Entry.WALLET)
@@ -104,6 +105,25 @@ func _capture_wallet() -> void:
 	wallet.sign_in.take_finish(200, {"wallet_address": signed, "linked": true})
 	await _settle()
 	await _capture("12_wallet_linked")
+
+	# The account has no name, so the panel asks for one, as it does once a wallet signs in.
+	wallet.take_account(200, {"wallet_address": signed, "username": null})
+	wallet.ask_name_if_none()
+	for letter in "Gravekeeper":
+		wallet.naming.type_letter(letter)
+	await _settle()
+	await _capture("12a_wallet_name_typing")
+	wallet.naming.take_saved(409, {"error": "taken"})
+	await _settle()
+	await _capture("12b_wallet_name_taken")
+	wallet.naming.take_saved(200, {"username": "Gravekeeper"})
+	await _settle()
+	await _capture("12c_wallet_name_saved")
+	wallet.close()
+	_menu.choose(MainMenu.Entry.WALLET)
+	wallet.take_account(200, {"wallet_address": signed, "username": "Gravekeeper"})
+	await _settle()
+	await _capture("12d_wallet_named")
 	wallet.close()
 
 	GameApi.set_session("", "")
@@ -136,7 +156,10 @@ func _capture_vault() -> void:
 			}
 		)
 	)
-	book.take_account(200, {"wallet_address": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"})
+	book.take_account(
+		200,
+		{"wallet_address": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8", "username": "Gravekeeper"}
+	)
 	book.take_balance(
 		200, {"balance": "48434" + one, "entry": {"held": "60700" + one, "required": "50000" + one}}
 	)

@@ -1751,6 +1751,35 @@ prints `VAULT SMOKE PASS`. It never opens a browser.
 **Captures:** `tools/capture_menu.tscn` captures the vault offline, filled, and at each step of
 a withdrawal (`13_vault_offline` to `19_vault_arrived`).
 
+### Usernames
+
+Decision 0052, milestone 11a of the Phase 11 plan. Once a wallet signs in, the wallet panel asks
+for a name if the account has none. Any signed-in account can choose or change its name from
+the same panel.
+
+**Where the rules live:**
+- `services/game-api/content/names.json` holds the reserved and offensive words. The service
+  reads it once, the first time it checks a name, so restart it after an edit. The note at its
+  top explains the two kinds of list.
+- `USERNAME_RULES` in `src/accounts/usernames.ts` holds the 30 days between changes and the 30
+  days a given-up name is held. Both are the owner's placeholders.
+- The game checks only a name's shape as it is typed, in `UsernameChoice`
+  (`src/domain/account/username_choice.gd`). It leaves every other rule to the server.
+
+**Checking:**
+
+```powershell
+cd services\game-api; npx vitest run test/usernames.test.ts; cd ..\..
+.\scripts\run_tests.ps1 -Path res://tests/unit/username_choice_test.gd
+.\scripts\run_tests.ps1 -Path res://tests/integration/wallet_panel_test.gd
+```
+
+The wallet smoke ("Wallet sign-in", above) ends by naming the fresh wallet's account through the
+game's own code, then checks that the server refuses a reserved name. `tools/capture_menu.tscn`
+captures the naming step (`12a_wallet_name_typing` to `12d_wallet_named`).
+
+**A local server needs migration 0019:** run `npm run migrate` before starting it.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

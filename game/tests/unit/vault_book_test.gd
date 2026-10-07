@@ -21,7 +21,7 @@ func _online() -> void:
 func _book() -> VaultBook:
 	var book: VaultBook = VaultBook.new()
 	book.take_chain(200, {"vault": VAULT, "explorer": "https://explorer.example", "decimals": 18})
-	book.take_account(200, {"wallet_address": WALLET})
+	book.take_account(200, {"wallet_address": WALLET, "username": "Wanderer"})
 	(
 		book
 		. take_balance(
@@ -54,6 +54,7 @@ func test_it_takes_the_servers_word_as_it_is() -> void:
 	assert_str(book.vault).is_equal(VAULT)
 	assert_str(book.explorer).is_equal("https://explorer.example")
 	assert_str(book.wallet).is_equal(WALLET)
+	assert_str(book.username).is_equal("Wanderer")
 	assert_str(book.balance).is_equal("48500" + ONE)
 	assert_str(book.held).is_equal("60000" + ONE)
 	assert_str(book.required).is_equal("50000" + ONE)
@@ -61,6 +62,9 @@ func test_it_takes_the_servers_word_as_it_is() -> void:
 	assert_int(book.withdrawals.size()).is_equal(1)
 	assert_int(book.per_withdrawal).is_equal(100_000)
 	assert_bool(book.available).is_true()
+	# An account with no name yet shows none.
+	book.take_account(200, {"wallet_address": WALLET, "username": null})
+	assert_str(book.username).is_empty()
 
 
 func test_an_answer_that_is_not_an_answer_changes_nothing() -> void:

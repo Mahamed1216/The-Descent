@@ -148,9 +148,11 @@ describe('signing a wallet in', () => {
       url: '/v1/account',
       headers: { authorization: `Bearer ${signedIn.access_token}` },
     });
+    // A wallet's new account has no name yet: the game asks for one next (decision 0052).
     expect(account.json()).toEqual({
       account_id: signedIn.account_id,
       wallet_address: wallet.address.toLowerCase(),
+      username: null,
     });
 
     // The refresh token is an ordinary device's, and rotates like one.

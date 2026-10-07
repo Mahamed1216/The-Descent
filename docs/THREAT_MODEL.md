@@ -648,6 +648,43 @@ Added with decision 0050.
 - **Coin moved wrongly inside the vault**, between two purses, changes neither total. The ledger's single door and its audit answer that, not reconciliation.
 - **The owner's numbers** for batches and checks, and the choice of a second provider.
 
+### T20 — Usernames and impersonation — **built and tested locally**
+
+Added with decision 0052, the first milestone of Phase 11.
+
+- **Passing for the game's staff or its partners.**
+  - *Answer:* a reserved word may not begin or end a name, or be one of its words: admin, moderator, official, support, staff, Robinhood, the game's own name and the rest of `content/names.json`.
+  - Short ones such as mod and gm count only as a whole word, so ordinary names that hold them still work.
+- **Passing for a wallet.**
+  - *Answer:* nothing that reads as an address is allowed. `Ox` and hex digits are refused, a letter O standing in for the zero.
+- **Passing for another player.**
+  - *Answer:* names are unique ignoring case.
+  - Only ASCII is allowed, so no letter from another alphabet can pass for a Latin one.
+- **Taking a name the moment its owner gives it up.**
+  - *Answer:* a given-up name is held for 30 days, and only its last owner may take it back.
+- **Renaming to shed a reputation.**
+  - *Answer:* the first change is free, then one every 30 days.
+  - Skulls (11e) will belong to the account, so a new name carries the old one's skulls.
+- **Offensive names.**
+  - *Answer:* the word list, with digits read as the letters they imitate.
+- **Two players racing for one name.**
+  - *Answer:* the database's unique index decides, and the loser is told the name is taken.
+- **Naming somebody else's account.**
+  - *Answer:* the name goes on the session's own account. The request's schema refuses any other field.
+- **Flooding the endpoint.**
+  - *Answer:* 20 requests an hour.
+
+**Checked by.**
+- `usernames.test.ts` (10), including two players asking for one name at once.
+- The game's `username_choice_test.gd` and `wallet_panel_test.gd`.
+- Eight deliberate breaks, four to the service and four to the game, each caught.
+- The live wallet smoke, which names an account against a local server.
+
+**Open.**
+- **A moderator's rename, and reports.** These come with chat in 11f. Until then, a name that slips past the lists stays until its owner changes it.
+- **Word lists in other languages**, and a confusables check if names ever allow more than ASCII.
+- **Squatting with many accounts.** Each holds one name, and making accounts is limited to five an hour from one address. Reclaiming unused names is the owner's call.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:

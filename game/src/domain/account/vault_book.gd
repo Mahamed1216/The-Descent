@@ -25,6 +25,8 @@ var explorer: String = ""
 var decimals: int = 18
 ## The account's linked wallet, or empty.
 var wallet: String = ""
+## The name other players see (decision 0052), or empty while the account has none.
+var username: String = ""
 ## In base units, as decimal strings: the coin in the game, what the wallet holds on chain, and
 ## what the entry needs it to hold.
 var balance: String = "0"
@@ -76,6 +78,7 @@ func take_account(status: int, body: Dictionary) -> void:
 	if status != 200:
 		return
 	wallet = _text_or_empty(body.get("wallet_address", null))
+	username = _text_or_empty(body.get("username", null))
 	changed.emit()
 
 

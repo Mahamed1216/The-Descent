@@ -76,11 +76,25 @@ Create Foundry contracts from reviewed libraries, deploy an ERC 20 test token to
 
 Acceptance: deposits and withdrawals reconcile exactly once, secrets remain server side, and all contract tests pass.
 
-**Planned, 6 October 2026:** [PHASE_10_PLAN.md](PHASE_10_PLAN.md), in seven milestones (10a to 10g). The owner settled its four decisions the same day. 10a, the token and the vault ([0046](decisions/0046-the-token-and-the-vault.md)), 10c, wallet sign-in ([0047](decisions/0047-wallet-sign-in.md)), and 10d, the deposit indexer ([0048](decisions/0048-the-deposit-indexer.md)), are built and tested on a local chain. The deployment (10b) still needs a testnet wallet that only the owner holds.
+**Planned, 6 October 2026:** [PHASE_10_PLAN.md](PHASE_10_PLAN.md), in seven milestones (10a to 10g). The owner settled its four decisions the same day.
+
+**Built and tested on a local chain, by 7 October 2026:**
+- 10a, the token and the vault ([0046](decisions/0046-the-token-and-the-vault.md));
+- 10c, wallet sign-in ([0047](decisions/0047-wallet-sign-in.md));
+- 10d, the deposit indexer ([0048](decisions/0048-the-deposit-indexer.md));
+- 10e, withdrawals and the signer ([0049](decisions/0049-withdrawals-and-the-signer.md));
+- 10f, burns settled on chain and reconciliation ([0050](decisions/0050-burns-and-reconciliation.md));
+- 10g, the game's vault page ([0051](decisions/0051-the-vault-page.md)).
+
+The deployment (10b) still needs a testnet wallet that only the owner holds.
 
 ## Phase 11: Multiplayer foundation
 
 Only after the single player loop is stable, add server authoritative movement, combat, party state, instancing, reconnect handling, and abuse protections.
+
+**Planned, 7 October 2026:** [PHASE_11_PLAN.md](PHASE_11_PLAN.md), in eight milestones (11a to 11h). It adds the owner's asks of that day: usernames, parties formed in the dungeon, betrayal, red and purple skulls, proximity text and voice chat, and matchmaking for a small population. The owner settled its four decisions the same day: rolling instances, red skulls for unprovoked kills only, voice through the game's own servers, and parties of three.
+
+**Built:** 11a, usernames ([0052](decisions/0052-usernames.md)).
 
 ## Phase 12: Content and polish
 

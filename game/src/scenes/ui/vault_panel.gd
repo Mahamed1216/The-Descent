@@ -423,7 +423,11 @@ func _draw() -> void:
 	if Online.is_online():
 		PixelText.draw_right(
 			self,
-			"account %s" % GameApi.account_id.substr(0, 8),
+			(
+				book.username
+				if not book.username.is_empty()
+				else "account %s" % GameApi.account_id.substr(0, 8)
+			),
 			PLATE.position + Vector2(PLATE.size.x - 20.0, 16.0),
 			COLOUR_FAINT
 		)
