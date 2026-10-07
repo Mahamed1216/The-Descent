@@ -483,11 +483,11 @@ the loot for a run is decided before the client can ask for any of it — but si
 the Night Market gives items a price, time is worth more than it was. Closing the
 rest is Phase 11.
 
-**No wallet login yet.** Phase 10, planned in [PHASE_10_PLAN.md](PHASE_10_PLAN.md).
-Accounts are device-based for development,
-and an account with no wallet is currently admitted — the flag that allows it is
-on for CI and goes off when Phase 10 makes a wallet the only way to get an
-account at all.
+**Wallet sign-in works locally, not yet on testnet** (decision 0047). A wallet signs
+in through the browser and the game confirms it; a device account can link one.
+Locally and in CI an account with no wallet still plays. On a testnet server the
+flag is off, so only a wallet with its holding can start a run. Phone wallets wait
+for WalletConnect, and the testnet run waits for the deployment (10b).
 
 **The entry gate is checked at login and at run start.** A player who sells
 immediately after starting a run keeps playing until the next one. Raised with
@@ -506,8 +506,10 @@ re-roll bench (0045).
 
 ### 1. Phase 10 — Robinhood Chain testnet
 
-**Under way.** 10a, the token and the vault, is built and tested on a local chain
-([decision 0046](decisions/0046-the-token-and-the-vault.md)). [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts
+**Under way.** 10a, the token and the vault
+([decision 0046](decisions/0046-the-token-and-the-vault.md)), and 10c, wallet sign-in through
+the browser ([decision 0047](decisions/0047-wallet-sign-in.md)), are built and tested on a local
+chain. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts
 from reviewed libraries, a testnet deployment, wallet sign-in through the
 browser, deposits read from the chain and credited once, withdrawals through a
 vault with limits on chain, burns settled on chain, reconciliation, and a vault

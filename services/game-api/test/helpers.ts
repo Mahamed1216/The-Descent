@@ -14,7 +14,12 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
-import { DEVELOPMENT_MARK_KEY, OWNER_PER_ACCOUNT_CAP, type Config } from '../src/config.js';
+import {
+  DEVELOPMENT_MARK_KEY,
+  LOCAL_CHAIN_ID,
+  OWNER_PER_ACCOUNT_CAP,
+  type Config,
+} from '../src/config.js';
 import { createPool, type Database } from '../src/db.js';
 import { createRedis, type Cache } from '../src/redis.js';
 import { migrate } from '../src/migrate.js';
@@ -46,6 +51,13 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     trustProxy: false,
     accountMarkKey: DEVELOPMENT_MARK_KEY,
     metricsToken: null,
+    // Wallets sign in to a page at this origin, bound to Anvil's chain, with no chain to read:
+    // the suite signs with ordinary keys, and the chain suite (test:chain) brings its own.
+    publicOrigin: 'http://127.0.0.1:8080',
+    chainId: LOCAL_CHAIN_ID,
+    chainRpcUrl: null,
+    tokenAddress: null,
+    allowAccountsWithoutWallet: true,
     ...overrides,
   };
 }

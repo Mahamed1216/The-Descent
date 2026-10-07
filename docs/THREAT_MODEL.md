@@ -516,11 +516,52 @@ holds the cap and the treasury to the ledger.
   on the mint role.
 - **The EVM target:** proving the Shanghai target on the chain itself, in 10b.
 
+### T16 — Wallet sign-in — **built and tested locally**
+
+Added with decision 0047.
+
+- **Replaying a signature.**
+  - *Answer:* every message carries a single-use nonce, and the sign-in moves on once one is used.
+  - A signature replayed on the same sign-in is refused (`not_challenged`), and on another sign-in it carries the wrong nonce (`wrong_nonce`).
+- **A message for elsewhere.**
+  - *Answer:* the server writes the whole message, naming its own origin (`PUBLIC_ORIGIN`), the chain, the code and five minutes.
+  - A message for another domain, another chain, or past its time is refused by name. So is one changed in any other way, character for character.
+  - Wallets warn when the domain in a message is not the page they are signing on.
+- **Signing for somebody else's wallet.**
+  - *Answer:* a signature must recover to, or be accepted by, the wallet the message was issued to. A smart-contract wallet is asked on chain (ERC-1271 or ERC-6492).
+  - With no chain to ask, a smart-contract wallet is refused rather than guessed at.
+  - Six tries end a sign-in.
+- **A message issued but never signed.**
+  - *Answer:* only an approved sign-in finishes. Anyone can have a message issued to any address; only a signature makes it theirs.
+  - A test covers this. The first round of tests missed it, and deliberately breaking the code found the gap.
+- **Stealing the session.**
+  - *Answer:* only the device code collects a session. It is 32 random bytes, kept by the game and stored here only as a hash.
+  - The page never sees it, and nothing the page can call hands out a session.
+- **Slipping a stranger's wallet onto an account.** Anyone holding a live short code could approve it with their own wallet.
+  - *Answer:* the game shows the wallet that signed, short and in full, and nothing is linked or signed in until its player says yes.
+  - The full address matters, because a short form could be matched by a generated wallet.
+  - A linking account with a wallet keeps it, and a wallet belongs to one account.
+- **Phishing with a code.** Someone sends a player their own code to sign.
+  - In a plain sign-in, that only signs the player into the sender's account. The page warns against signing a code anyone sent.
+  - For a link, the sender's game would have to confirm the player's wallet, which it shows in full.
+- **Script on the page.**
+  - *Answer:* the content security policy runs only the page's own script and connects only to this server. Framing is refused.
+  - Wallet names are drawn as text, and icons only from `data:image/` addresses.
+
+**Checked by.**
+- `wallet.test.ts`: every refusal, and the confirmation.
+- The chain suite (`npm run test:chain`, against Anvil): smart-contract wallets and holdings at the safe block.
+- Four deliberate breaks to the sign-in, each now caught.
+
+**Open.**
+- **Phone wallets:** they wait for WalletConnect, a third-party relay the owner deferred.
+- **The testnet:** the testnet run waits for 10b and a host serving https.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
 
-- **Wallet signature verification** — replay windows, chain id binding, nonce.
+- **Wallet signature verification** — built, so it is now T16.
 - **Deposits and withdrawals** — confirmation depth, reorg handling, the
   custody model, withdrawal limits and manual review thresholds.
 - **The token contract** — built for the testnet, so it is now T15. For mainnet: who holds mint

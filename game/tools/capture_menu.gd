@@ -55,7 +55,56 @@ func _run() -> void:
 	_menu.choose(MainMenu.Entry.PARTY)
 	await _settle()
 	await _capture("07_party")
+	_menu.get_node("%Party").close()
+
+	await _capture_wallet()
 	get_tree().quit(0)
+
+
+## The wallet panel (decision 0047): offline, signed in with no wallet, and each step of a link,
+## driven by answers the capture gives it rather than a server's.
+func _capture_wallet() -> void:
+	var wallet: WalletPanel = _menu.get_node("%Wallet")
+	_menu.choose(MainMenu.Entry.WALLET)
+	await _settle()
+	await _capture("08_wallet_offline")
+	wallet.close()
+
+	# As though signed in on a device account: the panel asks the vault, which is nowhere, and
+	# shows the account with no wallet linked.
+	GameApi.enabled = true
+	GameApi.set_session("capture", "3f2a9c1e-0000-4000-8000-000000000000")
+	_menu.choose(MainMenu.Entry.WALLET)
+	await _settle()
+	await _capture("09_wallet_none_linked")
+
+	(
+		wallet
+		. sign_in
+		. take_started(
+			201,
+			{
+				"device_code": "capturecapturecapturecapturecapturecapture1",
+				"user_code": "BCDF-GHJK",
+				"verification_uri_complete": "http://127.0.0.1:8080/connect?code=BCDF-GHJK",
+				"expires_in": 600,
+				"interval": 3,
+			},
+			true
+		)
+	)
+	await _settle()
+	await _capture("10_wallet_waiting")
+	var signed: String = "0x8ba1f109551bd432803012645ac136ddd64dba72"
+	wallet.sign_in.take_poll(200, {"status": "approved", "address": signed, "linking": true})
+	await _settle()
+	await _capture("11_wallet_confirm")
+	wallet.sign_in.take_finish(200, {"wallet_address": signed, "linked": true})
+	await _settle()
+	await _capture("12_wallet_linked")
+
+	GameApi.set_session("", "")
+	GameApi.enabled = false
 
 
 ## Presses [param action] once, as the menu would take it from the keyboard. The menu hands

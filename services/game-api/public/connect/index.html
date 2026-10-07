@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Sign in with a wallet · The Descent</title>
+<link rel="stylesheet" href="/connect.css">
+<script src="/connect.js" defer></script>
+</head>
+<body>
+<main>
+  <p class="brand">THE DESCENT</p>
+  <h1>Sign in with your wallet</h1>
+
+  <section id="code-section" hidden>
+    <p>The game shows this code:</p>
+    <p id="code" class="code"></p>
+    <p class="warning">Go on only if this is the code your own game is showing. Anyone who sends you
+      a code and asks you to sign for it is trying to take your account.</p>
+  </section>
+
+  <section id="enter-section" hidden>
+    <label for="code-input">Type the code your game is showing</label>
+    <input id="code-input" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH">
+  </section>
+
+  <section>
+    <p>Choose your wallet:</p>
+    <div id="wallets"></div>
+    <p id="no-wallet" class="faint" hidden>No wallet was found in this browser. Install a browser
+      wallet, such as MetaMask or Rabby, then load this page again.</p>
+  </section>
+
+  <section id="message-section" hidden>
+    <p>Your wallet is asked to sign this:</p>
+    <pre id="message"></pre>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

@@ -28,6 +28,8 @@ COPY --from=build /app/dist ./dist
 # Migrations are read at boot, so they travel with the image rather than being
 # a separate artefact somebody has to remember to ship alongside it.
 COPY migrations ./migrations
+# The wallet sign-in page (decision 0047), read at boot like the migrations.
+COPY public ./public
 
 # Never root. A process that only needs to read its own files and talk to two
 # databases has no use for the ability to do anything else.

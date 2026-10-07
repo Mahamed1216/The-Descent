@@ -76,7 +76,7 @@ Create Foundry contracts from reviewed libraries, deploy an ERC 20 test token to
 
 Acceptance: deposits and withdrawals reconcile exactly once, secrets remain server side, and all contract tests pass.
 
-**Planned, 6 October 2026:** [PHASE_10_PLAN.md](PHASE_10_PLAN.md), in seven milestones (10a to 10g). The owner settled its four decisions the same day. 10a, the token and the vault, is built and tested on a local chain ([0046](decisions/0046-the-token-and-the-vault.md)). The deployment (10b) still needs a testnet wallet that only the owner holds.
+**Planned, 6 October 2026:** [PHASE_10_PLAN.md](PHASE_10_PLAN.md), in seven milestones (10a to 10g). The owner settled its four decisions the same day. 10a, the token and the vault ([0046](decisions/0046-the-token-and-the-vault.md)), and 10c, wallet sign-in ([0047](decisions/0047-wallet-sign-in.md)), are built and tested on a local chain. The deployment (10b) still needs a testnet wallet that only the owner holds.
 
 ## Phase 11: Multiplayer foundation
 

@@ -23,6 +23,9 @@ import { loadContractBook, type ContractBook } from './contracts/book.js';
 import { registerContractRoutes } from './contracts/routes.js';
 import { registerCraftingRoutes } from './crafting/routes.js';
 import { registerMarketRoutes } from './market/routes.js';
+import { registerWalletRoutes } from './auth/wallet_routes.js';
+import { connectChain } from './chain/client.js';
+import { DEFAULT_POLICY, type EntryPolicy } from './economy/entry.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -140,8 +143,16 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     metricsToken: config.metricsToken,
     auditCacheMs: options.auditCacheMs ?? AUDIT_CACHE_MS,
   });
+  // Read-only, and absent locally unless a chain is named; decision 0047.
+  const chain = connectChain(config);
+  // A wallet is the only way in on testnet, and locally any account may play (decision 0014).
+  const entry: EntryPolicy = {
+    ...DEFAULT_POLICY,
+    allowAccountsWithoutWallet: config.allowAccountsWithoutWallet,
+  };
   registerAuthRoutes(app, { db, cache, config });
-  registerEconomyRoutes(app, { db, cache });
+  registerWalletRoutes(app, { db, cache, config, chain });
+  registerEconomyRoutes(app, { db, cache, entry });
 
   // Read once at boot rather than per request. The content is checked into the
   // repository and the asset's decimals never change; re-reading either on every
@@ -155,6 +166,8 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     catalogue,
     contracts,
     accountMarkKey: config.accountMarkKey,
+    entry,
+    chain,
   });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
   registerGoldRoutes(app, { db, cache, catalogue });

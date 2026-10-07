@@ -95,6 +95,63 @@ jobs:
       - run: forge build --sizes
       - run: forge test
 
+  chain:
+    name: chain
+    runs-on: ubuntu-latest
+
+    # The server's chain suite (decision 0047): wallet sign-in and holdings against a real local
+    # chain, with the real database and Redis the main suite uses.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: descent
+          POSTGRES_PASSWORD: descent_local_only
+          POSTGRES_DB: descent
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U descent -d descent"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            services/game-api/package-lock.json
+            contracts/package-lock.json
+
+      - name: Fetch GitHub dependencies over HTTPS
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+
+      - name: Build the contracts
+        working-directory: contracts
+        run: |
+          npm ci
+          forge build
+
+      # One-slot epochs, so the safe block trails the newest by one, as the suite expects.
+      - name: Start Anvil
+        run: anvil --host 127.0.0.1 --port 8545 --slots-in-an-epoch 1 > anvil.log 2>&1 &
+
+      - name: The chain suite
+        working-directory: services/game-api
+        run: |
+          npm ci
+          npm run test:chain
+
   client:
     name: godot
     runs-on: windows-latest

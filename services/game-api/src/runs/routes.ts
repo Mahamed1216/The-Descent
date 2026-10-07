@@ -26,7 +26,9 @@ import type { Database } from '../db.js';
 import type { Cache } from '../redis.js';
 import type { ContractBook } from '../contracts/book.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
-import { mayPlay } from '../economy/entry.js';
+import { mayPlay, type EntryPolicy } from '../economy/entry.js';
+import type { ChainAccess } from '../chain/client.js';
+import { refreshHolding } from '../chain/holdings.js';
 import { noteMarks, originOf } from '../accounts/marks.js';
 import { settleRun, type Outcome } from './settlement.js';
 import {
@@ -60,6 +62,10 @@ interface Dependencies {
   readonly contracts: ContractBook | null;
   /** The key the marks that tie accounts to one player are hashed with (decision 0044). */
   readonly accountMarkKey: string;
+  /** Who may play: on testnet, only an account with a wallet (decision 0014). */
+  readonly entry: EntryPolicy;
+  /** Where a wallet's holding is read again when the last reading is stale (decision 0047). */
+  readonly chain: ChainAccess | null;
 }
 
 /** A uuid, so a malformed id is a 400 rather than a database error. */
@@ -137,7 +143,7 @@ export function publicItem(item: StoredItem): Record<string, unknown> {
 }
 
 export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): void {
-  const { db, cache, catalogue, contracts, accountMarkKey } = deps;
+  const { db, cache, catalogue, contracts, accountMarkKey, entry, chain } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
 
   /**
@@ -178,8 +184,10 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       const { biome, carry } = request.body as { biome: string; carry?: string[] };
 
       // The entry gate, checked at the one moment it means anything. Decision
-      // 0014: holding the token is what buys a descent.
-      const entitlement = await mayPlay(db, accountId);
+      // 0014: holding the token is what buys a descent. A wallet's holding is read
+      // again first if the last reading is going stale (decision 0047).
+      await refreshHolding(db, chain, accountId);
+      const entitlement = await mayPlay(db, accountId, entry);
       if (!entitlement.allowed) {
         return reply.code(403).send({ error: 'not_entitled', reason: entitlement.reason });
       }

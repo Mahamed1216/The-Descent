@@ -17,19 +17,21 @@ import type { FastifyInstance } from 'fastify';
 import type { Cache } from '../redis.js';
 import type { Database } from '../db.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
-import { mayPlay } from './entry.js';
+import { mayPlay, type EntryPolicy } from './entry.js';
 import { ASSET, balanceOf, purseFor, supplyOf } from './ledger.js';
 
 interface Dependencies {
   readonly db: Database;
   readonly cache: Cache;
+  /** Who may play: on testnet, only an account with a wallet (decision 0014). */
+  readonly entry: EntryPolicy;
 }
 
 /** How many entries a statement returns at once. */
 const PAGE = 50;
 
 export function registerEconomyRoutes(app: FastifyInstance, deps: Dependencies): void {
-  const { db, cache } = deps;
+  const { db, cache, entry } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
 
   /**
@@ -54,7 +56,7 @@ export function registerEconomyRoutes(app: FastifyInstance, deps: Dependencies):
       const purseId = await purseFor(db, accountId);
       const [balance, entitlement] = await Promise.all([
         balanceOf(db, purseId),
-        mayPlay(db, accountId),
+        mayPlay(db, accountId, entry),
       ]);
 
       return {

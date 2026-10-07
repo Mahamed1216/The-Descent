@@ -37,6 +37,9 @@ tools/**/*.zip
 
 # Node and backend
 node_modules/
+# Drafts of the game's X posts, written by a scheduled task on the owner's machine.
+marketing/x_drafts/
+
 # The economy simulation's output (npm run sim); the report is published, not kept.
 sim-out/
 dist/

@@ -1576,6 +1576,51 @@ is kept.
 migration have to stay the same. `services/game-api/test/chain_numbers.test.ts` fails if one
 moves alone.
 
+### Wallet sign-in
+
+Decision 0047, milestone 10c. The game's WALLET panel, in the main menu, signs a wallet in or
+links one to the account. It opens the browser at `/connect`, which the server serves from
+`services/game-api/public/connect/`.
+
+**What the server reads:**
+- `PUBLIC_ORIGIN`: the page's origin, which every message names. Locally it defaults to the
+  server's own address.
+- `CHAIN_ID`: Anvil's 31337 when unset locally; 46630 on testnet; mainnet's 4663 always refused.
+- `CHAIN_RPC_URL`: optional locally. Without it, ordinary wallets still sign in; smart-contract
+  wallets and holdings need it.
+- `TOKEN_CONTRACT_ADDRESS`: holdings are read only once it is set.
+
+**The chain suite.** The main suite needs no chain. The chain suite tests smart-contract wallets
+and holdings against a local Anvil. From the repository root:
+
+```powershell
+tools\foundry\anvil.exe --slots-in-an-epoch 1                    # in another terminal
+cd contracts; ..\tools\foundry\forge.exe build; cd ..             # for OwnedSmartWallet and the token
+cd services\game-api; npm run test:chain                          # about five seconds
+```
+
+`--slots-in-an-epoch 1` makes Anvil's `safe` block trail its newest by one, which the holding
+tests rely on. The suite says so if Anvil was started without it.
+
+**The live smoke.** It runs the game against a local server:
+1. Start the server as in "Playing online against a local server", adding `PUBLIC_ORIGIN` for
+   its port.
+2. Run `DESCENT_API_URL=<server> Godot --headless --path game res://tools/wallet_smoke.tscn`.
+3. Answer each `CODE=` it prints with `npm run dev:wallet-sign -- <code> <server>`. That plays
+   the page's part with a wallet made fresh each time, and refuses any server but this
+   machine's.
+
+The smoke links a wallet to its device account, then signs a fresh wallet in and plays as it. It
+never opens a browser.
+
+**Sessions in tests and tools.** Tests and `res://tools/` keep their session in
+`user://test_saves/session.cfg`, apart from the player's `user://session.cfg`. A smoke that signs
+a wallet in therefore never changes which account the game itself signs in as.
+
+**The page, by hand.** Open `/connect?code=<a live code>` in a browser with a wallet extension.
+A browser with none shows the no-wallet message. `tools/capture_menu.tscn` captures the panel at
+each step.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

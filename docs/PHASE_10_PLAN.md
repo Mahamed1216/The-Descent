@@ -5,6 +5,11 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 6 
 
 **Progress:**
 - **10a is built:** the token and the vault, tested and deployed to a local Anvil chain ([decision 0046](decisions/0046-the-token-and-the-vault.md)).
+- **10b waits for the owner's testnet wallet.**
+- **10c is built:** wallet sign-in through the browser, against a local server and Anvil ([decision 0047](decisions/0047-wallet-sign-in.md)). Its testnet run waits for 10b.
+  - **Added:** the game shows the whole address to confirm, not only the short form.
+  - **Added:** a run reads a stale holding again until the indexer (10d) keeps holdings fresh.
+  - **Added:** tests and tools keep a session file of their own.
 - **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for

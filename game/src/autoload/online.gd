@@ -16,6 +16,10 @@ signal signed_in
 ## Where the refresh token is kept between launches.
 const SESSION_PATH: String = "user://session.cfg"
 
+## Where a test or a tool keeps its own, so that neither ever signs the player's game in as
+## somebody else: a wallet sign-in in a smoke test would otherwise replace the player's session.
+const TEST_SESSION_PATH: String = "user://test_saves/session.cfg"
+
 ## The biome every run starts in, as the server names it.
 const FIRST_BIOME: String = "forgotten_catacombs"
 
@@ -74,14 +78,19 @@ func sign_in() -> bool:
 	if not answer.is_ok():
 		Log.warn("Online", "could not sign in (%d)" % answer.status)
 		return false
-	_keep_refresh_token(str(answer.body.get("refresh_token", "")))
-	GameApi.set_session(
-		str(answer.body.get("access_token", "")), str(answer.body.get("account_id", ""))
-	)
+	adopt_session(answer.body)
+	return true
+
+
+## Takes the session in [param answer] as this game's: keeps its refresh token for the next
+## launch, signs in with its access token, and hands spending to the server. Used by a device
+## signing in, and by a wallet sign-in once its player has confirmed the wallet (decision 0047).
+func adopt_session(answer: Dictionary) -> void:
+	_keep_refresh_token(str(answer.get("refresh_token", "")))
+	GameApi.set_session(str(answer.get("access_token", "")), str(answer.get("account_id", "")))
 	Economy.use(RemoteEconomyProvider.new(GameApi))
 	Log.info("Online", "signed in as %s" % GameApi.account_id)
 	signed_in.emit()
-	return true
 
 
 # --- The stash and gold ---------------------------------------------------------------------
@@ -314,7 +323,7 @@ func _refresh(kept: String) -> GameApi.Response:
 
 func _kept_refresh_token() -> String:
 	var config: ConfigFile = ConfigFile.new()
-	if config.load(SESSION_PATH) != OK:
+	if config.load(_session_path()) != OK:
 		return ""
 	return str(config.get_value("session", "refresh_token", ""))
 
@@ -324,4 +333,9 @@ func _keep_refresh_token(token: String) -> void:
 		return
 	var config: ConfigFile = ConfigFile.new()
 	config.set_value("session", "refresh_token", token)
-	config.save(SESSION_PATH)
+	DirAccess.make_dir_recursive_absolute(_session_path().get_base_dir())
+	config.save(_session_path())
+
+
+static func _session_path() -> String:
+	return TEST_SESSION_PATH if SaveService.is_test_run() else SESSION_PATH

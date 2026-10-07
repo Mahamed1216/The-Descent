@@ -41,7 +41,36 @@ export interface Config {
    * answer it at all; locally and in tests it answers anybody.
    */
   readonly metricsToken: string | null;
+  /**
+   * The origin players reach the wallet sign-in page at, such as `https://descent.example`. A
+   * Sign-In with Ethereum message names it, and a wallet warns when the page it is signing on is
+   * somewhere else (decision 0047).
+   */
+  readonly publicOrigin: string;
+  /** The chain wallet sign-ins are bound to: Anvil's 31337 locally, 46630 on testnet. */
+  readonly chainId: number;
+  /**
+   * Where the chain is read from: smart-contract wallets' signatures and wallets' holdings. Null
+   * locally when there is no chain, which leaves ordinary wallets able to sign in.
+   */
+  readonly chainRpcUrl: string | null;
+  /** The token's address, once it is deployed (milestone 10b), to read holdings from. */
+  readonly tokenAddress: string | null;
+  /**
+   * Whether an account with no wallet may play. Locally and in tests it may, so the game and the
+   * suites need no chain; on testnet a wallet is the only way in (decision 0014).
+   */
+  readonly allowAccountsWithoutWallet: boolean;
 }
+
+/** Anvil's chain, which a local server signs wallets in to when no other is named. */
+export const LOCAL_CHAIN_ID = 31_337;
+
+/** Robinhood Chain Testnet. */
+export const TESTNET_CHAIN_ID = 46_630;
+
+/** Robinhood Chain mainnet, which this service refuses outright: no mainnet action is authorised. */
+export const MAINNET_CHAIN_ID = 4663;
 
 /**
  * The mark key locally and in tests, where no address recorded is anybody's. A testnet server is
@@ -163,11 +192,91 @@ function readMetricsToken(): string | null {
   return raw;
 }
 
+/**
+ * The origin the sign-in page is served at, from `PUBLIC_ORIGIN`: a scheme and a host, with a port
+ * if it needs one, and nothing after. Locally it is this server's own address; a testnet server
+ * must be told, because a wallet compares it with the page's address.
+ */
+function readPublicOrigin(environment: Environment, port: number): string {
+  const raw = process.env['PUBLIC_ORIGIN']?.trim() ?? '';
+  if (raw === '') {
+    if (environment === 'testnet') {
+      throw new Error(
+        'PUBLIC_ORIGIN is not set. A testnet server must name where players reach it.',
+      );
+    }
+    return `http://127.0.0.1:${port}`;
+  }
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(
+      `PUBLIC_ORIGIN must be an origin such as https://example.com, got ${JSON.stringify(raw)}.`,
+    );
+  }
+  if (
+    (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+    url.origin !== raw.replace(/\/$/, '')
+  ) {
+    throw new Error(`PUBLIC_ORIGIN must be only a scheme and a host, got ${JSON.stringify(raw)}.`);
+  }
+  if (environment === 'testnet' && url.protocol !== 'https:') {
+    throw new Error('PUBLIC_ORIGIN must be https on testnet: wallets sign in there.');
+  }
+  return url.origin;
+}
+
+/**
+ * The chain sign-ins are bound to, from `CHAIN_ID`. Mainnet is refused whatever the environment,
+ * and a testnet server must be on Robinhood Chain Testnet.
+ */
+function readChainId(environment: Environment): number {
+  const raw = process.env['CHAIN_ID']?.trim() ?? '';
+  const id =
+    raw === '' ? (environment === 'testnet' ? TESTNET_CHAIN_ID : LOCAL_CHAIN_ID) : Number(raw);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error(`CHAIN_ID must be a chain id, got ${JSON.stringify(raw)}.`);
+  }
+  if (id === MAINNET_CHAIN_ID)
+    throw new Error('CHAIN_ID 4663 is mainnet, which is not authorised.');
+  if (environment === 'testnet' && id !== TESTNET_CHAIN_ID) {
+    throw new Error(`A testnet server is on chain ${TESTNET_CHAIN_ID}, not ${id}.`);
+  }
+  return id;
+}
+
+/** Where the chain is read from, from `CHAIN_RPC_URL`; required on testnet. */
+function readChainRpcUrl(environment: Environment): string | null {
+  const raw = process.env['CHAIN_RPC_URL']?.trim() ?? '';
+  if (raw === '') {
+    if (environment === 'testnet') {
+      throw new Error('CHAIN_RPC_URL is not set. A testnet server reads wallets from the chain.');
+    }
+    return null;
+  }
+  if (!/^(https?|wss?):\/\//.test(raw)) {
+    throw new Error('CHAIN_RPC_URL must be an http(s) or ws(s) address.');
+  }
+  return raw;
+}
+
+/** The token's address, from `TOKEN_CONTRACT_ADDRESS`, lower case; null until it is deployed. */
+function readTokenAddress(): string | null {
+  const raw = process.env['TOKEN_CONTRACT_ADDRESS']?.trim() ?? '';
+  if (raw === '') return null;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) {
+    throw new Error(`TOKEN_CONTRACT_ADDRESS must be an address, got ${JSON.stringify(raw)}.`);
+  }
+  return raw.toLowerCase();
+}
+
 export function loadConfig(): Config {
   const environment = readEnvironment();
+  const port = optionalNumber('API_PORT', 8080);
   return {
     environment,
-    port: optionalNumber('API_PORT', 8080),
+    port,
     host: process.env['API_HOST']?.trim() || '0.0.0.0',
     databaseUrl: required('DATABASE_URL'),
     redisUrl: required('REDIS_URL'),
@@ -178,5 +287,10 @@ export function loadConfig(): Config {
     trustProxy: readTrustProxy(),
     accountMarkKey: readMarkKey(environment),
     metricsToken: readMetricsToken(),
+    publicOrigin: readPublicOrigin(environment, port),
+    chainId: readChainId(environment),
+    chainRpcUrl: readChainRpcUrl(environment),
+    tokenAddress: readTokenAddress(),
+    allowAccountsWithoutWallet: environment !== 'testnet',
   };
 }
