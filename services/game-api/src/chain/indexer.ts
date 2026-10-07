@@ -9,15 +9,16 @@
  *   that is not in the vault; a burn from a wallet leaves it;
  * - **the treasury minted into the vault:** matched to the ledger's own genesis, once; any
  *   further mint into the vault is held in `suspense`;
- * - **out of the vault:** a release or a burn. The token's Transfer is recorded with no ledger
- *   entry: for a release, the vault's own event in the same transaction is what the ledger
- *   follows; a burn from the vault is recorded for 10f to match.
+ * - **out of the vault:** a release or a settled burn. The token's Transfer is recorded with no
+ *   ledger entry; the vault's own event in the same transaction is what the ledger follows.
  *
- * It reads the vault's releases too, in the same blocks:
+ * It reads the vault's events too, in the same blocks:
  * - **Released:** a withdrawal paid (decision 0049). Matched to its withdrawal by id, wallet and
  *   amount, it moves the reservation from `outbound` to `outside` and finishes the withdrawal,
  *   once.
- * - **A release matching nothing** the service asked for writes nothing to the ledger and pauses
+ * - **BurnSettled:** a batch of the sinks' burns destroyed (decision 0050). Matched to its batch by
+ *   id and amount, it burns the batch from `burn_pending` and settles it, once.
+ * - **Either, matching nothing** the service asked for writes nothing to the ledger and pauses
  *   withdrawals for a person: that is how a stolen operator key would show itself. So does a
  *   withdrawal paid before its review.
  *
@@ -104,21 +105,28 @@ interface LogPlace {
 }
 
 /** One of the vault's own events, as the indexer acts on it. */
-export type VaultEvent = LogPlace & {
-  readonly event: 'Released';
-  readonly id: Hex;
-  readonly to: Address;
-  readonly amount: bigint;
-};
+export type VaultEvent = LogPlace &
+  (
+    | {
+        readonly event: 'Released';
+        readonly id: Hex;
+        readonly to: Address;
+        readonly amount: bigint;
+      }
+    | { readonly event: 'BurnSettled'; readonly batchId: Hex; readonly amount: bigint }
+  );
 
-/** What a vault event was to the game: a withdrawal paid, or a release nobody asked for. */
-export type VaultEventKind = 'withdrawal' | 'unknown_release';
+/**
+ * What a vault event was to the game: a withdrawal paid, a burn batch settled, or either one that
+ * matches nothing the service asked for.
+ */
+export type VaultEventKind = 'withdrawal' | 'unknown_release' | 'burn_settled' | 'unknown_burn';
 
 /** What mirroring one vault event did. */
 export interface MirroredVaultEvent {
   readonly kind: VaultEventKind;
   readonly fresh: boolean;
-  /** The withdrawal it finished. */
+  /** The withdrawal it finished, or the batch it settled. */
   readonly matchedId: string | null;
 }
 
@@ -128,9 +136,13 @@ export interface IndexedRange {
   readonly to: bigint;
   readonly transfers: number;
   readonly credited: number;
-  /** The vault's events read, the withdrawals they finished, and the releases nobody asked for. */
+  /**
+   * The vault's events read, the withdrawals they finished and the burn batches they settled, and
+   * how many matched nothing the service asked for.
+   */
   readonly vaultEvents: number;
   readonly finished: number;
+  readonly settled: number;
   readonly unknown: number;
   /** Whether the indexer has reached the newest block it may read. */
   readonly caughtUp: boolean;
@@ -289,7 +301,10 @@ export async function mirrorTransfer(
 /** Statuses in which a withdrawal's coin is reserved in `outbound` and a release may pay it. */
 const PAYABLE = ['approved', 'sent', 'review'];
 
-/** No withdrawal has this id, which stands in for a vault id that is not a uuid. */
+/** Statuses in which a burn batch's amount still waits in `burn_pending`. */
+const SETTLEABLE = ['pending', 'sent'];
+
+/** No withdrawal or batch has this id, which stands in for a vault id that is not a uuid. */
 const NO_ID = '00000000-0000-0000-0000-000000000000';
 
 type Settings = Pick<IndexerSettings, 'chainId' | 'vault'>;
@@ -344,10 +359,54 @@ async function mirrorRelease(
   return { matched: withdrawal.id, entry: entry.id };
 }
 
+/** A settlement matched to its batch burns it from the ledger too: `burn_pending` to nothing. */
+async function mirrorBurnSettled(
+  tx: Transaction,
+  event: Extract<VaultEvent, { event: 'BurnSettled' }>,
+): Promise<{ matched: string | null; entry: string | null }> {
+  const { rows } = await tx.query<{ id: string; amount: string; status: string }>(
+    `SELECT id, amount::text, status FROM burn_batches WHERE id = $1 FOR UPDATE`,
+    [uuidFromChain(event.batchId) ?? NO_ID],
+  );
+  const batch = rows[0];
+  if (
+    batch === undefined ||
+    batch.amount !== event.amount.toString() ||
+    !SETTLEABLE.includes(batch.status)
+  ) {
+    await pauseWithdrawals(
+      tx,
+      `a burn nobody asked for: ${lower(event.txHash)} log ${event.logIndex}`,
+    );
+    return { matched: null, entry: null };
+  }
+  const entry = await recordIn(tx, {
+    from: { purseId: await systemPurseIn(tx, 'burn_pending') },
+    to: null,
+    amount: event.amount.toString(),
+    reason: 'burn_settled',
+    idempotencyKey: `burn:${batch.id}`,
+    detail: {
+      batch: batch.id,
+      txHash: lower(event.txHash),
+      logIndex: event.logIndex,
+      block: event.blockNumber.toString(),
+    },
+  });
+  await tx.query(
+    `UPDATE burn_batches
+        SET status = 'settled', tx_hash = $2, settle_block = $3, settled_at = now(),
+            sent_at = coalesce(sent_at, now())
+      WHERE id = $1`,
+    [batch.id, lower(event.txHash), event.blockNumber.toString()],
+  );
+  return { matched: batch.id, entry: entry.id };
+}
+
 /**
  * Mirrors one of the vault's events into the ledger, inside the caller's transaction, at most
- * once. A `Released` matched to its withdrawal finishes it; one matching nothing writes nothing to
- * the ledger and pauses withdrawals.
+ * once. A `Released` matched to its withdrawal finishes it; a `BurnSettled` matched to its batch
+ * settles it. Either one matching nothing writes nothing to the ledger and pauses withdrawals.
  */
 export async function mirrorVaultEvent(
   tx: Transaction,
@@ -361,8 +420,17 @@ export async function mirrorVaultEvent(
   const seen = already.rows[0];
   if (seen !== undefined) return { kind: seen.kind, fresh: false, matchedId: null };
 
-  const { matched, entry } = await mirrorRelease(tx, event);
-  const kind: VaultEventKind = matched === null ? 'unknown_release' : 'withdrawal';
+  const release = event.event === 'Released';
+  const { matched, entry } = release
+    ? await mirrorRelease(tx, event)
+    : await mirrorBurnSettled(tx, event);
+  const kind: VaultEventKind = release
+    ? matched === null
+      ? 'unknown_release'
+      : 'withdrawal'
+    : matched === null
+      ? 'unknown_burn'
+      : 'burn_settled';
 
   await tx.query(
     `INSERT INTO chain_events
@@ -377,7 +445,7 @@ export async function mirrorVaultEvent(
       lower(event.blockHash),
       kind,
       lower(settings.vault),
-      lower(event.to),
+      release ? lower(event.to) : ZERO,
       event.amount.toString(),
       entry,
     ],
@@ -484,6 +552,10 @@ async function vaultEventsIn(
       const { id, to: recipient, amount } = log.args;
       if (id === undefined || recipient === undefined || amount === undefined) continue;
       events.push({ ...place, event: 'Released', id, to: getAddress(recipient), amount });
+    } else if (log.eventName === 'BurnSettled') {
+      const { batchId, amount } = log.args;
+      if (batchId === undefined || amount === undefined) continue;
+      events.push({ ...place, event: 'BurnSettled', batchId, amount });
     }
   }
   return events;
@@ -522,6 +594,7 @@ export async function indexOnce(
       credited: 0,
       vaultEvents: 0,
       finished: 0,
+      settled: 0,
       unknown: 0,
       caughtUp: true,
     };
@@ -547,12 +620,14 @@ export async function indexOnce(
 
     let credited = 0;
     let finished = 0;
+    let settled = 0;
     let unknown = 0;
     for (const log of logs) {
       if (log.source === 'vault') {
         const mirrored = await mirrorVaultEvent(tx, settings, log);
         if (!mirrored.fresh) continue;
         if (mirrored.kind === 'withdrawal') finished += 1;
+        else if (mirrored.kind === 'burn_settled') settled += 1;
         else unknown += 1;
         continue;
       }
@@ -569,7 +644,7 @@ export async function indexOnce(
                      updated_at = now()`,
       [settings.chainId, lower(settings.token), to.toString(), toHash],
     );
-    return { credited, finished, unknown };
+    return { credited, finished, settled, unknown };
   });
   if (outcome === null) return null;
 
@@ -581,6 +656,7 @@ export async function indexOnce(
     credited: outcome.credited,
     vaultEvents: vaultEvents.length,
     finished: outcome.finished,
+    settled: outcome.settled,
     unknown: outcome.unknown,
     caughtUp: to === horizon,
   };

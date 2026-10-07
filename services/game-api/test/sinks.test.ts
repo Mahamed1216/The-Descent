@@ -27,8 +27,17 @@ import {
   type RegisteredDevice,
 } from './helpers.js';
 import { loadCatalogue, type Catalogue } from '../src/content/catalogue.js';
-import { ASSET, balanceOf, purseFor, record, systemPurse } from '../src/economy/ledger.js';
+import {
+  ASSET,
+  audit,
+  balanceOf,
+  purseFor,
+  record,
+  supplyOf,
+  systemPurse,
+} from '../src/economy/ledger.js';
 import { MAX_REROLLS } from '../src/economy/sinks.js';
+import { settleBurnsOnChain } from '../src/economy/burns.js';
 
 const ONE = 10n ** 18n;
 
@@ -128,6 +137,14 @@ async function balance(accountId: string): Promise<bigint> {
   return BigInt(await balanceOf(harness.db, await purseFor(harness.db, accountId, ASSET)));
 }
 
+/** What waits in burn_pending for the vault to burn it (decision 0050). */
+async function pendingBurn(): Promise<bigint> {
+  const { rows } = await harness.db.query<{ balance: string }>(
+    `SELECT balance::text FROM purses WHERE kind = 'burn_pending' AND account_id IS NULL`,
+  );
+  return BigInt(rows[0]?.balance ?? '0');
+}
+
 describe('repairing', () => {
   it('charges and mends together', async () => {
     const device = await funded();
@@ -143,6 +160,24 @@ describe('repairing', () => {
     );
     expect(rows[0]?.condition).toBe(1);
     expect(await balance(device.accountId)).toBeLessThan(before);
+  });
+
+  it('holds the burnt half in burn_pending, with a vault, until the vault burns it', async () => {
+    settleBurnsOnChain(true);
+    try {
+      const device = await funded();
+      const item = await give(device.accountId, someWeapon(), { condition: 0.4 });
+      const burnedBefore = (await supplyOf(harness.db)).burned;
+
+      const result = await post(device, item, 'repair');
+      expect(result.status).toBe(200);
+      expect(BigInt(result.body['burned'] as string)).toBeGreaterThan(0n);
+      expect(await pendingBurn()).toBe(BigInt(result.body['burned'] as string));
+      expect((await supplyOf(harness.db)).burned).toBe(burnedBefore);
+      expect(await audit(harness.db)).toBe(true);
+    } finally {
+      settleBurnsOnChain(false);
+    }
   });
 
   it('refuses an item that is barely worn', async () => {

@@ -22,6 +22,7 @@ import { ASSET, InsufficientFunds, recordIn } from '../economy/ledger.js';
 import { rollCrafted } from '../items/roll.js';
 import { firstFreeCell, footprintOf, type Occupant } from '../runs/stash.js';
 import { craftKey, mintCopy, supplyOf } from './supply.js';
+import { burnDestination } from '../economy/burns.js';
 import { changeReagent, ReagentShort } from './reagents.js';
 
 export type CraftResult = 'crafted' | 'method_failed' | 'wrong_measure' | 'nothing_stirs';
@@ -272,7 +273,8 @@ async function chargeFee(
     if (burnt > 0n) {
       await recordIn(tx, {
         from: { purseId: purse },
-        to: null,
+        // Burnt at once, or waiting in burn_pending for the vault to burn it (decision 0050).
+        to: await burnDestination(tx),
         amount: burnt.toString(),
         reason: 'craft',
         idempotencyKey: key,

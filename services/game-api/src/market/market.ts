@@ -23,6 +23,7 @@ import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
 import { relation } from '../accounts/marks.js';
 import { InsufficientFunds, playerPurseIn, recordIn, systemPurseIn } from '../economy/ledger.js';
+import { burnDestination } from '../economy/burns.js';
 import { freeCellFor } from '../runs/stash.js';
 import {
   DURATIONS,
@@ -559,7 +560,9 @@ async function pay(
   const detail = { listing: listingId };
   try {
     await move(tx, from, seller, split.toSeller, 'market_sale', `market:${listingId}:sale`, detail);
-    await move(tx, from, null, split.burnt, 'market_fee', `market:${listingId}:burn`, detail);
+    // Burnt at once, or waiting in burn_pending for the vault to burn it (decision 0050).
+    const burn = (await burnDestination(tx))?.purseId ?? null;
+    await move(tx, from, burn, split.burnt, 'market_fee', `market:${listingId}:burn`, detail);
     await move(
       tx,
       from,

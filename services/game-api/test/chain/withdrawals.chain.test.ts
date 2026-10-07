@@ -132,6 +132,8 @@ beforeAll(async () => {
     receiptTimeoutMs: 10_000,
     retryAfterMs: 0,
     rebroadcastAfterMs: 0,
+    burnSettleAt: ONE,
+    burnSettleEveryMs: 86_400_000,
   };
 
   // A player with a wallet that has no hold, on an account old enough to need no review, who

@@ -17,6 +17,7 @@
     "indexer": "tsx src/indexer.ts",
     "signer": "tsx src/signer.ts",
     "withdrawals": "tsx src/withdrawals_desk.ts",
+    "reconcile": "tsx src/reconcile.ts",
     "sim": "tsx src/sim/cli.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"{src,test}/**/*.ts\"",

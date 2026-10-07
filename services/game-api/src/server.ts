@@ -28,6 +28,7 @@ import { connectChain } from './chain/client.js';
 import { registerChainRoutes } from './chain/routes.js';
 import { registerWithdrawalRoutes } from './wallet/withdrawal_routes.js';
 import { DEFAULT_POLICY, type EntryPolicy } from './economy/entry.js';
+import { settleBurnsOnChain } from './economy/burns.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -147,6 +148,9 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   });
   // Read-only, and absent locally unless a chain is named; decision 0047.
   const chain = connectChain(config);
+  // With a vault the sinks' burns wait for the chain to burn them too; without one they burn at
+  // once (decision 0050).
+  settleBurnsOnChain(config.vaultAddress !== null);
   // A wallet is the only way in on testnet, and locally any account may play (decision 0014).
   const entry: EntryPolicy = {
     ...DEFAULT_POLICY,

@@ -28,6 +28,7 @@ import { inTransaction } from '../src/db.js';
 import { Rng } from '../src/content/rng.js';
 import { craft, feeOf, CraftRefused } from '../src/crafting/craft.js';
 import { mintCopy, mintFind } from '../src/crafting/supply.js';
+import { settleBurnsOnChain } from '../src/economy/burns.js';
 import { rollRecipeOfTier, rollReagents } from '../src/items/roll.js';
 import type { Catalogue, RecipeLine } from '../src/content/catalogue.js';
 
@@ -134,6 +135,14 @@ function asReagents(lines: RecipeLine[]): Record<string, number> {
   );
 }
 
+/** What waits in burn_pending for the vault to burn it (decision 0050). */
+async function pendingBurn(): Promise<bigint> {
+  const { rows } = await harness.db.query<{ balance: string }>(
+    `SELECT balance::text FROM purses WHERE kind = 'burn_pending' AND account_id IS NULL`,
+  );
+  return BigInt(rows[0]?.balance ?? '0');
+}
+
 describe('a craft from the book', () => {
   it('takes, burns its fee, uses up what went in, and keeps the book', async () => {
     const device = await player();
@@ -165,6 +174,26 @@ describe('a craft from the book', () => {
     for (const line of lines) expect(await reagentCount(device, line.ingredient)).toBe(0);
     const { rows } = await harness.db.query(`SELECT location FROM items WHERE id = $1`, [book]);
     expect(rows[0]).toEqual({ location: 'stash' });
+  });
+
+  it('holds its fee in burn_pending, with a vault, until the vault burns it', async () => {
+    settleBurnsOnChain(true);
+    try {
+      const device = await player();
+      const lines = recipeLines('blacksteel');
+      await giveReagents(device, asReagents(lines));
+      await giveItem(device, 'book_blacksteel');
+      const burnedBefore = BigInt((await tokenSupply(harness.db)).burned);
+
+      const made = await attempt(device, lines);
+      expect(made.status).toBe(201);
+      const fee = BigInt(feeOf(catalogue, lines)) * ONE;
+      expect(await pendingBurn()).toBe(fee);
+      expect(BigInt((await tokenSupply(harness.db)).burned)).toBe(burnedBefore);
+      expect(await audit(harness.db)).toBe(true);
+    } finally {
+      settleBurnsOnChain(false);
+    }
   });
 
   it('uses up trophies from the stash as well as reagents', async () => {

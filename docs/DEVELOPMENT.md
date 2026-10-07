@@ -1693,6 +1693,40 @@ person, so a fresh local account's first withdrawals need `approve`.
 pays from a real vault. It covers a crash between writing a release down and broadcasting it, a
 release given up only once its nonce is final, and a sighting taken back by a reorganisation.
 
+### Burns and reconciliation
+
+Decision 0050, milestone 10f.
+
+**Burns.** With `VAULT_CONTRACT_ADDRESS` set, the sinks' burns wait in `burn_pending`. The
+signer gathers them into a batch once `BURN_SETTLE_AT` whole tokens wait, or
+`BURN_SETTLE_EVERY_HOURS` after the last batch, and burns it from the vault with `settleBurn`.
+The indexer settles the batch once final. With no vault, a burn is immediate, as before.
+
+**Reconciliation.** Once caught up, the indexer checks the books against the chain every
+`RECONCILE_EVERY_MS` and pauses withdrawals on any difference. To check by hand, with the
+indexer's settings:
+
+```powershell
+npm run reconcile     # exit 0: the books agree; 3: they do not, and withdrawals are paused
+```
+
+`RECONCILE_SECOND_RPC_URL` names a second provider to ask for the block it checks.
+
+**After a pause:** find the difference with `npm run reconcile` and the desk, put it right, run
+`npm run reconcile` until it agrees, then `npm run withdrawals -- resume`.
+
+**Locally, against Anvil:** with the server, the indexer and the signer running as above,
+repair an epic item for coin in the game. Set `BURN_SETTLE_AT=1` and the signer burns at once.
+Mine two blocks and the indexer settles the batch.
+
+**Live runs and the suites share one database.** Stop every live process before running a
+suite. On Windows, stopping `npm run` leaves the Node process under it running, so stop it by
+its process id (`Get-CimInstance Win32_Process` and `Stop-Process`). An orphaned indexer keeps
+writing into the database the suites are using.
+
+**Tests:** each sink's test checks its burn with a vault. `test/burns.test.ts` covers
+settlement. `test/chain/reconcile.chain.test.ts` runs a scripted day and plants a difference.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

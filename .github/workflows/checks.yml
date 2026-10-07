@@ -99,7 +99,8 @@ jobs:
     name: chain
     runs-on: ubuntu-latest
 
-    # The server's chain suite (decision 0047): wallet sign-in and holdings against a real local
+    # The server's chain suite (decisions 0047 to 0050): wallet sign-in and holdings, deposits,
+    # withdrawals paid by the signer, burns settled and the books reconciled, against a real local
     # chain, with the real database and Redis the main suite uses.
     services:
       postgres:

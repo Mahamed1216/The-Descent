@@ -581,7 +581,7 @@ Added with decision 0048.
 - Three deliberate breaks to the indexer, each caught.
 
 **Open.**
-- **Reconciliation (10f):** checking the invariants on a schedule, against a second RPC, and stopping withdrawals on any difference.
+- **Reconciliation** is built (T19).
 
 ### T18 — Withdrawals and the signer — **built and tested locally**
 
@@ -616,6 +616,37 @@ Added with decision 0049.
 - **The owner's numbers for mainnet:** the limits, the hold, the review threshold and the account age.
 - **A secret manager** for the operator key, in place of the git-ignored file, before any mainnet thought.
 - **Replacing a stuck release at a higher fee.** It is not built. On this chain's sequencer a transaction is accepted or refused at once.
+
+### T19 — Burns and reconciliation — **built and tested locally**
+
+Added with decision 0050.
+
+- **Books that drift from the chain**, by a bug, a missed event or a hand-made entry.
+  - *Answer:* reconciliation compares the vault's balance with every purse but `outside`, and the supply with every purse, at the indexer's cursor, a final block. It also pairs every release, vault burn, finished withdrawal, settled batch and credited deposit with its event.
+  - A difference seen twice pauses withdrawals and the signer until a person resumes them. The indexer checks every ten minutes, and `npm run reconcile` checks on demand.
+- **Burning in the ledger what the vault still holds.**
+  - *Answer:* with a vault, the sinks' burns wait in `burn_pending`. They leave the ledger only when the vault's `BurnSettled` event for their batch is final.
+- **Burning twice, or more than was burnt.**
+  - *Answer:* the vault settles a batch id once.
+  - A batch is everything waiting when it was gathered, with one open at a time, up to the vault's daily total.
+  - The indexer settles a batch only on a matching id and amount, once. Anything else pauses withdrawals.
+- **One provider feeding a false history.**
+  - *Answer:* the block the books are checked at must still have the hash the indexer read.
+  - A second provider, when named, must have it final with the same hash.
+- **A node that keeps no old state**, as the testnet's public one does not.
+  - *Answer:* nothing reads state at an old block. Reconciliation reads at the newest block, pinned by number, and walks back through the Transfer logs. The signer proves a call dead from a sighting at a recent block, once that block is final.
+- **A false alarm at deployment.**
+  - *Answer:* nothing is compared until the indexer has read the vault's first mint, the treasury. The live run found this.
+
+**Checked by.**
+- The three sinks' tests, each with a vault.
+- `burns.test.ts` (3).
+- The chain suite (5): a scripted day, the vault's daily total, and a planted difference.
+- Seven deliberate breaks, each caught.
+
+**Open.**
+- **Coin moved wrongly inside the vault**, between two purses, changes neither total. The ledger's single door and its audit answer that, not reconciliation.
+- **The owner's numbers** for batches and checks, and the choice of a second provider.
 
 ## Phase 10 and beyond
 

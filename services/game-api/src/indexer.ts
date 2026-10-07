@@ -1,5 +1,5 @@
 /**
- * The deposit indexer's process (decision 0048): `npm run indexer`.
+ * The deposit indexer's process (decisions 0048 and 0050): `npm run indexer`.
  *
  * A worker of its own, apart from the API. It holds no secret and can move no token: it reads the
  * chain and writes the ledger's mirror of it. One runs per chain and token. A second started
@@ -9,6 +9,9 @@
  * It stops, and stays stopped, if the chain ever rewrites a block it had read past. That should
  * never happen below the finalized block, and if it does a person needs to look before anything
  * is credited on top of it. Every other failure, such as a slow or missing RPC, is retried.
+ *
+ * Once caught up, every `RECONCILE_EVERY_MS` it checks the books against the chain at its cursor
+ * (src/chain/reconcile.ts), and pauses withdrawals on any difference.
  */
 
 import { getAddress } from 'viem';
@@ -16,6 +19,7 @@ import { loadIndexerConfig } from './config.js';
 import { createPool } from './db.js';
 import { chainError, connectChain } from './chain/client.js';
 import { ChainRewritten, indexOnce, type IndexerSettings } from './chain/indexer.js';
+import { describeReconciliation, reconcileOnce } from './chain/reconcile.js';
 
 /** Longest wait between tries after a failure. */
 const MOST_BACKOFF_MS = 60_000;
@@ -61,6 +65,17 @@ async function main(): Promise<void> {
     });
   }
 
+  // Asked for the block the books are checked at, when one is named (decision 0050).
+  const second =
+    config.secondRpcUrl === null
+      ? null
+      : connectChain({
+          chainId: config.chainId,
+          chainRpcUrl: config.secondRpcUrl,
+          tokenAddress: null,
+        });
+  let lastReconciled = 0;
+
   let backoff = 1_000;
   while (!stopping) {
     try {
@@ -74,6 +89,7 @@ async function main(): Promise<void> {
           credited: range.credited,
           vaultEvents: range.vaultEvents,
           finished: range.finished,
+          settled: range.settled,
         });
       }
       if (range !== null && range.unknown > 0) {
@@ -82,6 +98,23 @@ async function main(): Promise<void> {
           to: range.to.toString(),
           events: range.unknown,
         });
+      }
+      if (range?.caughtUp === true && Date.now() - lastReconciled >= config.reconcileEveryMs) {
+        lastReconciled = Date.now();
+        try {
+          const result = await reconcileOnce(db, chain, settings, second);
+          log(
+            result.paused ? 'error' : 'info',
+            result.paused
+              ? 'the books disagree with the chain; withdrawals are paused'
+              : result.ready
+                ? 'the books agree with the chain'
+                : 'nothing to check yet: the treasury mint is not final',
+            describeReconciliation(result),
+          );
+        } catch (error) {
+          log('warn', 'could not check the books against the chain', { error: chainError(error) });
+        }
       }
       if (range === null || range.caughtUp) await sleep(config.pollMs);
     } catch (error) {

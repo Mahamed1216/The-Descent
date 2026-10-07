@@ -18,6 +18,10 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 6 
   - **Added:** a release is written down before it is broadcast, and given up only once its nonce is final and the vault says it is unpaid.
   - **Added:** the indexer pauses withdrawals on a release that matches no withdrawal.
   - **Added:** a desk for the person who reviews: list, approve, reject, cancel, pause and resume.
+- **10f is built:** burns settled on chain and reconciliation, against Anvil ([decision 0050](decisions/0050-burns-and-reconciliation.md)). With a vault the sinks' burns wait in `burn_pending` until the signer burns them in batches; the books are checked against the chain at the indexer's cursor, and any difference pauses withdrawals and the signer.
+  - **Changed:** the testnet's public RPC keeps no state at the finalized block, so reconciliation walks back from the newest block through the Transfer logs, and the signer proves a call dead from a sighting at a recent block (decision 0049 updated).
+  - **Added:** nothing is compared until the treasury's mint into the vault is final. The live run found the need.
+  - **Added:** a batch is capped at the vault's daily burn total; pausing stops burns as well as releases.
 - **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for

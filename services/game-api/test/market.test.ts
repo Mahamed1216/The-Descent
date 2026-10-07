@@ -28,6 +28,7 @@ import { createListing, MarketRefused, settleEnded } from '../src/market/market.
 import { forgetOldMarks, markOf } from '../src/accounts/marks.js';
 import { DEVELOPMENT_MARK_KEY } from '../src/config.js';
 import { MOST_OPEN_LISTINGS } from '../src/market/rules.js';
+import { settleBurnsOnChain } from '../src/economy/burns.js';
 import type { Catalogue } from '../src/content/catalogue.js';
 
 const ONE = 10n ** 18n;
@@ -308,6 +309,14 @@ describe('listing', () => {
   });
 });
 
+/** What waits in burn_pending for the vault to burn it (decision 0050). */
+async function pendingBurn(): Promise<bigint> {
+  const { rows } = await harness.db.query<{ balance: string }>(
+    `SELECT balance::text FROM purses WHERE kind = 'burn_pending' AND account_id IS NULL`,
+  );
+  return BigInt(rows[0]?.balance ?? '0');
+}
+
 describe('buying', () => {
   it('pays the seller the price less 5%, burns half the fee and sends half to the treasury', async () => {
     const seller = await player(0n);
@@ -330,6 +339,25 @@ describe('buying', () => {
       ['sold', 1_000],
     ]);
     expect(await audit(harness.db)).toBe(true);
+  });
+
+  it('holds the burnt half of the fee in burn_pending, with a vault, until the vault burns it', async () => {
+    settleBurnsOnChain(true);
+    try {
+      const seller = await player(0n);
+      const buyer = await player(5_000n);
+      const sword = await giveItem(seller);
+      const { listing } = await list(seller, sword, { format: 'fixed', price: 1_000 });
+      const burnedBefore = await burned();
+
+      const bought = await call(buyer, 'POST', `/v1/market/listings/${listing.id}/buy`);
+      expect(bought.status).toBe(201);
+      expect(await pendingBurn()).toBe(25n * ONE);
+      expect(await burned()).toBe(burnedBefore);
+      expect(await audit(harness.db)).toBe(true);
+    } finally {
+      settleBurnsOnChain(false);
+    }
   });
 
   it('refuses the seller, the poor and the full, and moves nothing', async () => {

@@ -1,9 +1,10 @@
 /**
- * The signer's process (decision 0049): `npm run signer`.
+ * The signer's process (decisions 0049 and 0050): `npm run signer`.
  *
  * The one process with the vault's operator key, apart from the API, which never has it. It pays
- * approved withdrawals (src/chain/signer.ts) and does nothing while withdrawals are paused. One
- * runs per chain and vault: a second started beside it waits on the first's lock.
+ * approved withdrawals and burns from the vault what the sinks burnt (src/chain/signer.ts), and
+ * does nothing while withdrawals are paused. One runs per chain and vault: a second started beside
+ * it waits on the first's lock.
  *
  * On testnet its key is in `.env.signer`, beside `.env`, which Git ignores and which the owner
  * fills in themselves; locally, on Anvil, `SIGNER_UNLOCKED_ACCOUNT` names one of Anvil's unlocked
@@ -17,6 +18,7 @@ import { createPool } from './db.js';
 import { chainError, connectChain } from './chain/client.js';
 import { connectOperator, signOnce, type SignerSettings } from './chain/signer.js';
 import { VAULT_ABI } from './chain/vault.js';
+import { assetDecimals } from './economy/ledger.js';
 
 /** Longest wait between tries after a failure. */
 const MOST_BACKOFF_MS = 60_000;
@@ -47,11 +49,14 @@ async function main(): Promise<void> {
   );
   if (chain === null) throw new Error('no chain to send to');
   const operator = connectOperator(config.key, config.chainId, config.chainRpcUrl);
+  const unit = 10n ** BigInt(await assetDecimals(db));
   const settings: SignerSettings = {
     vault: getAddress(config.vaultAddress),
     receiptTimeoutMs: 60_000,
     retryAfterMs: 60_000,
     rebroadcastAfterMs: 30_000,
+    burnSettleAt: config.burnSettleAtTokens * unit,
+    burnSettleEveryMs: config.burnSettleEveryHours * 3_600_000,
   };
 
   const role = await chain.client.readContract({
@@ -74,7 +79,7 @@ async function main(): Promise<void> {
   const lock = `signer-process:${config.chainId}:${settings.vault.toLowerCase()}`;
   log('info', 'waiting for the signer lock', { lock });
   await holder.query('SELECT pg_advisory_lock(hashtext($1))', [lock]);
-  log('info', 'signing releases', {
+  log('info', 'signing releases and burns', {
     chainId: config.chainId,
     vault: settings.vault,
     operator: operator.address,
@@ -103,13 +108,15 @@ async function main(): Promise<void> {
       for (const id of pass.sent) log('info', 'release sent', { withdrawal: id });
       for (const id of pass.alreadyDone) log('info', 'already done on chain', { id });
       for (const id of pass.gaveUp) log('warn', 'a call never landed; it waits again', { id });
-      for (const refused of pass.refused) {
+      for (const id of pass.gathered) log('info', 'burns gathered into a batch', { batch: id });
+      for (const id of pass.settling) log('info', 'burn settlement sent', { batch: id });
+      for (const refused of [...pass.refused, ...pass.burnsRefused]) {
         log('warn', 'the vault would refuse a call; trying later', {
           id: refused.id,
           error: refused.error,
         });
       }
-      const busy = pass.sent.length + pass.alreadyDone.length;
+      const busy = pass.sent.length + pass.settling.length + pass.alreadyDone.length;
       if (busy === 0) await sleep(config.pollMs);
     } catch (error) {
       log('warn', 'a pass failed; trying again', { error: chainError(error), waitMs: backoff });

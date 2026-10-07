@@ -84,3 +84,15 @@ Read-only JSON-RPC calls made at about 12:20 UTC on 6 October 2026. These are si
 - Blocks come in fractions of a second, so a confirmation count means little here. The 12 confirmations `.env.example` once set (`DEPOSIT_CONFIRMATIONS`) would last under two seconds; decision 0048 replaced them with `DEPOSIT_CREDIT_AT`.
 - The RPC answers the `safe` and `finalized` block tags. A deposit can therefore wait for its batch to be final on the parent chain, which took about 16 minutes in this reading.
 - The `l1BlockNumber` the blocks report is consistent with Ethereum Sepolia as the parent chain. The docs do not say so.
+
+**State at older blocks.** These are read-only calls made at about 13:45 UTC on 7 October 2026, while building decision 0050:
+- `eth_getBalance` and `eth_call` at the finalized block's number, and at blocks 100,000 and 2,000,000 before it, answered `historical state ... is not available`.
+- The `finalized` tag answered once and failed once. The `safe` tag failed.
+- Blocks up to 3,000 behind the newest answered.
+- Ten tries a second apart: `safe` answered 4 times and was refused 6; `finalized` was refused all 10.
+
+The RPC is load-balanced across nodes that keep different amounts of state. Reconciliation and the signer (decisions 0049 and 0050) therefore read state only at a recent block, pinned by number, plus headers and logs, which every node keeps.
+
+**Open for 10b.** Wallet holdings for the entry rule are still read at `safe` (decision 0047). On this RPC, more than half of those reads would be refused. A refused read keeps the last reading, and a run re-reads one that is stale. Before the testnet run, the owner chooses one of two answers:
+- a provider that keeps recent state;
+- reading holdings at a recent pinned block instead of `safe`. That accepts that a sequencer reorganisation could take back a transfer counted toward the entry.

@@ -1,29 +1,30 @@
 /**
- * The signer (decision 0049): the one process that holds the vault's operator key. It pays
- * approved withdrawals with the vault's `release`, and nothing else in the service can.
+ * The signer (decisions 0049 and 0050): the one process that holds the vault's operator key. It
+ * pays approved withdrawals with the vault's `release`, and burns what the sinks burnt with
+ * `settleBurn`. Nothing else in the service can do either.
  *
- * **Nothing is paid twice.** The vault pays each withdrawal id at most once, however often
- * `release` is sent. The service's side is never to return a player's coin while a release could
- * still pay it:
- * 1. **Written down first.** Each release is signed, and its hash, nonce and signed bytes written
- *    to the withdrawal, before it is broadcast. A crash between the two leaves a release the
+ * **Nothing is paid or burnt twice.** The vault pays each withdrawal id, and settles each burn
+ * batch, at most once, however often the call is sent. The service's side is never to return a
+ * player's coin, or gather a burn into a new batch, while a call could still go through:
+ * 1. **Written down first.** Each call is signed, and its hash, nonce and signed bytes written to
+ *    its withdrawal or batch, before it is broadcast. A crash between the two leaves a call the
  *    signer knows about and can broadcast again, never one it has forgotten.
- * 2. **Given up only when proven dead.** A release with no successful receipt is given up only
- *    when its nonce was spent without it by some block (it reverted there, or the operator's
- *    nonce had passed it there), that block is now final with the hash it was seen with, and the
- *    vault still says the withdrawal was not paid. Nothing can ever mine it after that. Only then
- *    does the withdrawal go back to approved, to be sent again or cancelled by a person. Every
- *    read is of a block header or of state at a recent block: a public node that keeps no old
- *    state, as the testnet's does not, can still prove it.
- * 3. **Checked before sending.** The vault is asked whether the withdrawal is already paid, and
- *    the release is simulated, so one the vault would refuse (paused, over a limit) waits and is
- *    tried again later rather than spending gas on a certain revert.
- * 4. **One out at a time.** While a release is out with no receipt, nothing new is sent: a later
+ * 2. **Given up only when proven dead.** A call with no successful receipt is given up only when
+ *    its nonce was spent without it by some block (it reverted there, or the operator's nonce had
+ *    passed it there), that block is now final with the hash it was seen with, and the vault still
+ *    says the call was not done. Nothing can ever mine it after that. Only then does a withdrawal
+ *    go back to approved, to be sent again or cancelled by a person, or a batch back to pending.
+ *    Every read is of a block header or of state at a recent block: a public node that keeps no
+ *    old state, as the testnet's does not, can still prove it.
+ * 3. **Checked before sending.** The vault is asked whether the call is already done, and the
+ *    call is simulated, so one the vault would refuse (paused, over a limit) waits and is tried
+ *    again later rather than spending gas on a certain revert.
+ * 4. **One out at a time.** While a call is out with no receipt, nothing new is sent: a later
  *    nonce could not be mined before it anyway.
  *
- * Whether a withdrawal arrived is the indexer's to say, when it reads the vault's `Released`
- * event at a final block. The signer only sends. While withdrawals are paused it does nothing at
- * all.
+ * Whether a call landed is the indexer's to say, when it reads the vault's `Released` or
+ * `BurnSettled` event at a final block. The signer only sends. While withdrawals are paused it
+ * does nothing at all.
  *
  * The key never leaves the operator this module is handed, and nothing here logs it.
  */
@@ -58,6 +59,10 @@ export interface SignerSettings {
   readonly retryAfterMs: number;
   /** How long a call out with no receipt waits before it is broadcast again. */
   readonly rebroadcastAfterMs: number;
+  /** A burn batch is gathered once this much waits in `burn_pending`, in base units... */
+  readonly burnSettleAt: bigint;
+  /** ...or once this long has passed since the last batch, whatever waits. */
+  readonly burnSettleEveryMs: number;
 }
 
 /** The operator: its address, and a wallet client that signs as it. */
@@ -81,16 +86,16 @@ export function connectOperator(key: SignerKey, chainId: number, rpcUrl: string)
   return { address: wallet.account.address, wallet };
 }
 
-/** A call to the vault, with its arguments. */
-export type VaultCall = {
-  readonly functionName: 'release';
-  readonly args: readonly [Hex, Address, bigint];
-};
+/** One of the vault's two calls, with its arguments. */
+export type VaultCall =
+  | { readonly functionName: 'release'; readonly args: readonly [Hex, Address, bigint] }
+  | { readonly functionName: 'settleBurn'; readonly args: readonly [Hex, bigint] };
 
 /** Where each call is written down, the vault's view that says it was done, and the status a
  *  call proven dead goes back to. */
 const KINDS = {
   release: { table: 'withdrawals', done: 'released', back: 'approved' },
+  settleBurn: { table: 'burn_batches', done: 'burnSettled', back: 'pending' },
 } as const;
 
 type Kind = keyof typeof KINDS;
@@ -108,16 +113,24 @@ export interface SignerPass {
   readonly sent: string[];
   /** Withdrawals the vault would refuse just now, with its reason; tried again later. */
   readonly refused: Refusal[];
-  /** Withdrawals whose release was proven dead, and which went back to approved. */
+  /** Withdrawals and batches whose call was proven dead, and which went back to wait again. */
   readonly gaveUp: string[];
-  /** Withdrawals the vault had already paid, left for the indexer to finish. */
+  /** Withdrawals and batches the vault had already done, left for the indexer to finish. */
   readonly alreadyDone: string[];
+  /** Burn batches gathered from `burn_pending`. */
+  readonly gathered: string[];
+  /** Burn batches whose settlement was broadcast. */
+  readonly settling: string[];
+  /** Burn batches the vault would refuse just now. */
+  readonly burnsRefused: Refusal[];
   /** Whether a call is out with no receipt yet, which holds back the next. */
   waiting: boolean;
 }
 
 function encode(call: VaultCall): Hex {
-  return encodeFunctionData({ abi: VAULT_ABI, functionName: call.functionName, args: call.args });
+  return call.functionName === 'release'
+    ? encodeFunctionData({ abi: VAULT_ABI, functionName: 'release', args: call.args })
+    : encodeFunctionData({ abi: VAULT_ABI, functionName: 'settleBurn', args: call.args });
 }
 
 /** The vault's reason for refusing `call`, or null when it would succeed. Network failures are
@@ -129,13 +142,23 @@ async function refusalOf(
   call: VaultCall,
 ): Promise<string | null> {
   try {
-    await chain.client.simulateContract({
-      address: vault,
-      abi: VAULT_ABI,
-      functionName: call.functionName,
-      args: call.args,
-      account: operator.address,
-    });
+    if (call.functionName === 'release') {
+      await chain.client.simulateContract({
+        address: vault,
+        abi: VAULT_ABI,
+        functionName: 'release',
+        args: call.args,
+        account: operator.address,
+      });
+    } else {
+      await chain.client.simulateContract({
+        address: vault,
+        abi: VAULT_ABI,
+        functionName: 'settleBurn',
+        args: call.args,
+        account: operator.address,
+      });
+    }
     return null;
   } catch (error) {
     if (error instanceof BaseError) {
@@ -241,7 +264,8 @@ class Head {
   }
 }
 
-/** Whether the vault had done `kind` for `id` by the pinned newest block: paid the withdrawal. */
+/** Whether the vault had done `kind` for `id` by the pinned newest block: paid the withdrawal,
+ *  or settled the batch. */
 async function done(
   chain: ChainAccess,
   vault: Address,
@@ -369,13 +393,13 @@ async function followSent(signing: Signing, kind: Kind): Promise<void> {
   }
 }
 
-/** Sends `call` for the withdrawal `id`, now `from` in `kind`'s table: unless the vault has
- *  done it already or would refuse it, it is signed, written down, broadcast and waited for. */
+/** Sends `call` for the withdrawal or batch `id`, now `from` in `kind`'s table: unless the vault
+ *  has done it already or would refuse it, it is signed, written down, broadcast and waited for. */
 async function send(
   signing: Signing,
   kind: Kind,
   id: string,
-  from: 'approved',
+  from: 'approved' | 'pending',
   call: VaultCall,
 ): Promise<void> {
   const { db, chain, operator, settings, head, pass } = signing;
@@ -398,7 +422,7 @@ async function send(
         WHERE id = $1 AND status = '${from}'`,
       [id, refusal],
     );
-    pass.refused.push({ id, error: refusal });
+    (kind === 'release' ? pass.refused : pass.burnsRefused).push({ id, error: refusal });
     return;
   }
 
@@ -426,7 +450,7 @@ async function send(
     pass.waiting = true;
     return;
   }
-  pass.sent.push(id);
+  (kind === 'release' ? pass.sent : pass.settling).push(id);
   try {
     await chain.client.waitForTransactionReceipt({ hash, timeout: settings.receiptTimeoutMs });
   } catch {
@@ -456,8 +480,66 @@ async function releaseNext(signing: Signing): Promise<void> {
 }
 
 /**
- * One pass: follow every release that is out; then, unless one is still waiting for a receipt,
- * release the next withdrawal. Does nothing while withdrawals are paused.
+ * Gathers what waits in `burn_pending` into a batch, when it is due: once enough waits, or once
+ * long enough has passed since the last batch. One batch is open at a time, so a batch is
+ * everything waiting when it was gathered, up to the vault's daily total; anything over waits for
+ * the next.
+ */
+async function gatherBurns(signing: Signing): Promise<void> {
+  const { db, chain, settings, pass } = signing;
+  const open = await db.query(
+    `SELECT 1 FROM burn_batches WHERE status IN ('pending', 'sent') LIMIT 1`,
+  );
+  if ((open.rowCount ?? 0) > 0) return;
+  const { rows } = await db.query<{ waiting: string; last: Date | null }>(
+    `SELECT coalesce((SELECT sum(balance) FROM purses
+                       WHERE kind = 'burn_pending' AND account_id IS NULL), 0)::text AS waiting,
+            (SELECT max(created_at) FROM burn_batches) AS last`,
+  );
+  const waiting = BigInt(rows[0]?.waiting ?? '0');
+  const last = rows[0]?.last ?? null;
+  if (waiting === 0n) return;
+  const due =
+    waiting >= settings.burnSettleAt ||
+    last === null ||
+    Date.now() - last.getTime() >= settings.burnSettleEveryMs;
+  if (!due) return;
+
+  const cap = await chain.client.readContract({
+    address: settings.vault,
+    abi: VAULT_ABI,
+    functionName: 'dailyBurnCap',
+  });
+  const amount = waiting < cap ? waiting : cap;
+  const created = await db.query<{ id: string }>(
+    `INSERT INTO burn_batches (amount) VALUES ($1::numeric) RETURNING id`,
+    [amount.toString()],
+  );
+  const id = created.rows[0]?.id;
+  if (id !== undefined) pass.gathered.push(id);
+}
+
+/** Sends the open batch's settlement, when it is pending. */
+async function settleNext(signing: Signing): Promise<void> {
+  const { rows } = await signing.db.query<{ id: string; amount: string }>(
+    `SELECT id, amount::text FROM burn_batches
+      WHERE status = 'pending' AND tx_hash IS NULL AND ${READY}
+      ORDER BY created_at
+      LIMIT 1`,
+    [signing.settings.retryAfterMs / 1000],
+  );
+  const row = rows[0];
+  if (row === undefined) return;
+  await send(signing, 'settleBurn', row.id, 'pending', {
+    functionName: 'settleBurn',
+    args: [uuidOnChain(row.id), BigInt(row.amount)],
+  });
+}
+
+/**
+ * One pass: follow every call that is out; then, unless one is still waiting for a receipt,
+ * release the next withdrawal, and gather and settle burns. Does nothing while withdrawals are
+ * paused.
  */
 export async function signOnce(
   db: Database,
@@ -471,11 +553,17 @@ export async function signOnce(
     refused: [],
     gaveUp: [],
     alreadyDone: [],
+    gathered: [],
+    settling: [],
+    burnsRefused: [],
     waiting: false,
   };
   if ((await pausedBecause(db)) !== null) return { ...pass, paused: true };
   const signing: Signing = { db, chain, operator, settings, head: new Head(chain), pass };
   await followSent(signing, 'release');
+  await followSent(signing, 'settleBurn');
   if (!pass.waiting) await releaseNext(signing);
+  if (!pass.waiting) await gatherBurns(signing);
+  if (!pass.waiting) await settleNext(signing);
   return pass;
 }

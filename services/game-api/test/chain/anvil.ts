@@ -136,6 +136,12 @@ export async function mine(blocks: number): Promise<void> {
   await tester.mine({ blocks });
 }
 
+/** Moves Anvil's clock on by `seconds`, and mines a block at the new time. */
+export async function later(seconds: number): Promise<void> {
+  await tester.increaseTime({ seconds });
+  await mine(1);
+}
+
 /**
  * Fails early, and says why, unless Anvil is running on chain 31337 with one-slot epochs, so its
  * `safe` block is the one before the newest: the suite's holding tests rely on that.

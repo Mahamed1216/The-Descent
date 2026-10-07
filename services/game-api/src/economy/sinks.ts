@@ -34,6 +34,7 @@ import { Rng } from '../content/rng.js';
 import { rerollItem } from '../items/roll.js';
 import { freeCellFor } from '../runs/stash.js';
 import { ASSET, InsufficientFunds, recordIn, type RecordedEntry } from './ledger.js';
+import { burnDestination } from './burns.js';
 import {
   canRepair,
   insurancePremium,
@@ -178,7 +179,8 @@ async function charge(
   // purses it moved. Keyed apart so a retry finds both.
   const entry = await recordIn(tx, {
     from: { purseId: from },
-    to: null,
+    // Burnt at once, or waiting in burn_pending for the vault to burn it (decision 0050).
+    to: await burnDestination(tx),
     amount: split.burn,
     reason: `${sink}:burn`,
     idempotencyKey: `${idempotencyKey}:burn`,

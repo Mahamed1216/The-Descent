@@ -324,6 +324,13 @@ export interface IndexerConfig {
   readonly batchBlocks: bigint;
   /** How long to wait, once caught up, before reading again. */
   readonly pollMs: number;
+  /** How often, once caught up, the books are checked against the chain (decision 0050). */
+  readonly reconcileEveryMs: number;
+  /**
+   * A second provider, asked for the block the books are checked at, or null. Its address may
+   * carry a provider's key, so it is never logged.
+   */
+  readonly secondRpcUrl: string | null;
 }
 
 function requiredAddress(name: string): string {
@@ -360,7 +367,19 @@ export function loadIndexerConfig(): IndexerConfig {
     creditAt,
     batchBlocks: BigInt(optionalNumber('INDEXER_BATCH_BLOCKS', 5000)),
     pollMs: optionalNumber('INDEXER_POLL_MS', 5000),
+    reconcileEveryMs: optionalNumber('RECONCILE_EVERY_MS', 10 * 60_000),
+    secondRpcUrl: readSecondRpcUrl(),
   };
+}
+
+/** The second provider reconciliation asks, from `RECONCILE_SECOND_RPC_URL`; optional. */
+function readSecondRpcUrl(): string | null {
+  const raw = process.env['RECONCILE_SECOND_RPC_URL']?.trim() ?? '';
+  if (raw === '') return null;
+  if (!/^(https?|wss?):\/\//.test(raw)) {
+    throw new Error('RECONCILE_SECOND_RPC_URL must be an http(s) or ws(s) address.');
+  }
+  return raw;
 }
 
 /**
@@ -381,6 +400,10 @@ export interface SignerConfig {
   readonly key: SignerKey;
   /** How long to wait, with nothing to send, before looking again. */
   readonly pollMs: number;
+  /** Burns are settled on chain once this many whole tokens wait (decision 0050)... */
+  readonly burnSettleAtTokens: bigint;
+  /** ...or once this many hours have passed since the last settlement. */
+  readonly burnSettleEveryHours: number;
 }
 
 /**
@@ -419,6 +442,8 @@ export function loadSignerConfig(): SignerConfig {
     vaultAddress: requiredAddress('VAULT_CONTRACT_ADDRESS'),
     key,
     pollMs: optionalNumber('SIGNER_POLL_MS', 5000),
+    burnSettleAtTokens: BigInt(optionalWholeTokens('BURN_SETTLE_AT') ?? '10000'),
+    burnSettleEveryHours: optionalNumber('BURN_SETTLE_EVERY_HOURS', 24),
   };
 }
 
