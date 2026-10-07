@@ -145,14 +145,21 @@ export async function recordHolding(
   );
 }
 
-/** Links a wallet to an account. One wallet, one account, enforced by the schema. */
+/**
+ * Links a wallet to an account. One wallet, one account, enforced by the schema. Withdrawals wait
+ * 72 hours after a link (decision 0049).
+ */
 export async function linkWallet(
   db: Database,
   accountId: string,
   walletAddress: string,
 ): Promise<void> {
-  await db.query('UPDATE accounts SET wallet_address = $1 WHERE id = $2', [
-    walletAddress.toLowerCase(),
-    accountId,
-  ]);
+  await db.query(
+    `UPDATE accounts
+        SET wallet_linked_at = CASE WHEN wallet_address IS DISTINCT FROM $1
+                               THEN now() ELSE wallet_linked_at END,
+            wallet_address = $1
+      WHERE id = $2`,
+    [walletAddress.toLowerCase(), accountId],
+  );
 }

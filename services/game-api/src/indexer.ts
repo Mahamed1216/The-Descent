@@ -14,7 +14,7 @@
 import { getAddress } from 'viem';
 import { loadIndexerConfig } from './config.js';
 import { createPool } from './db.js';
-import { connectChain } from './chain/client.js';
+import { chainError, connectChain } from './chain/client.js';
 import { ChainRewritten, indexOnce, type IndexerSettings } from './chain/indexer.js';
 
 /** Longest wait between tries after a failure. */
@@ -66,12 +66,21 @@ async function main(): Promise<void> {
     try {
       const range = await indexOnce(db, chain, settings);
       backoff = 1_000;
-      if (range !== null && range.transfers > 0) {
+      if (range !== null && (range.transfers > 0 || range.vaultEvents > 0)) {
         log('info', 'read', {
           from: range.from.toString(),
           to: range.to.toString(),
           transfers: range.transfers,
           credited: range.credited,
+          vaultEvents: range.vaultEvents,
+          finished: range.finished,
+        });
+      }
+      if (range !== null && range.unknown > 0) {
+        log('error', 'the vault did what nobody asked for; withdrawals are paused', {
+          from: range.from.toString(),
+          to: range.to.toString(),
+          events: range.unknown,
         });
       }
       if (range === null || range.caughtUp) await sleep(config.pollMs);
@@ -85,7 +94,7 @@ async function main(): Promise<void> {
         process.exitCode = 2;
         break;
       }
-      log('warn', 'a read failed; trying again', { error: String(error), waitMs: backoff });
+      log('warn', 'a read failed; trying again', { error: chainError(error), waitMs: backoff });
       await sleep(backoff);
       backoff = Math.min(backoff * 2, MOST_BACKOFF_MS);
     }
@@ -97,6 +106,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  log('error', 'the indexer could not start', { error: String(error) });
+  log('error', 'the indexer could not start', { error: chainError(error) });
   process.exit(1);
 });

@@ -9,8 +9,17 @@
  *   that is not in the vault; a burn from a wallet leaves it;
  * - **the treasury minted into the vault:** matched to the ledger's own genesis, once; any
  *   further mint into the vault is held in `suspense`;
- * - **out of the vault:** a release (a withdrawal, 10e) or a settled burn (10f). Recorded and
- *   left for those milestones to match, since nothing should send one yet.
+ * - **out of the vault:** a release or a burn. The token's Transfer is recorded with no ledger
+ *   entry: for a release, the vault's own event in the same transaction is what the ledger
+ *   follows; a burn from the vault is recorded for 10f to match.
+ *
+ * It reads the vault's releases too, in the same blocks:
+ * - **Released:** a withdrawal paid (decision 0049). Matched to its withdrawal by id, wallet and
+ *   amount, it moves the reservation from `outbound` to `outside` and finishes the withdrawal,
+ *   once.
+ * - **A release matching nothing** the service asked for writes nothing to the ledger and pauses
+ *   withdrawals for a person: that is how a stolen operator key would show itself. So does a
+ *   withdrawal paid before its review.
  *
  * **Every log is acted on once.** Its transaction and position are the `chain_events` key and
  * the ledger entry's idempotency key, so a restart, a rescan from the start or a second indexer
@@ -26,11 +35,13 @@
  * what this reads from the chain.
  */
 
-import { getAddress, parseAbiItem, type Address, type Hash } from 'viem';
+import { getAddress, parseAbiItem, type Address, type Hash, type Hex } from 'viem';
 import { inTransaction, type Database, type Transaction } from '../db.js';
 import { ASSET, playerPurseIn, recordIn, systemPurseIn } from '../economy/ledger.js';
+import { pauseWithdrawals } from '../wallet/withdrawals.js';
 import type { ChainAccess } from './client.js';
 import { observeHolding } from './holdings.js';
+import { uuidFromChain, VAULT_EVENTS } from './vault.js';
 
 /** The ERC-20 Transfer event: the one thing the indexer reads. */
 export const TRANSFER = parseAbiItem(
@@ -84,12 +95,43 @@ export interface Mirrored {
   readonly accountId: string | null;
 }
 
+/** Where a log is: its transaction, its place in it, and its block. */
+interface LogPlace {
+  readonly txHash: Hash;
+  readonly logIndex: number;
+  readonly blockNumber: bigint;
+  readonly blockHash: Hash;
+}
+
+/** One of the vault's own events, as the indexer acts on it. */
+export type VaultEvent = LogPlace & {
+  readonly event: 'Released';
+  readonly id: Hex;
+  readonly to: Address;
+  readonly amount: bigint;
+};
+
+/** What a vault event was to the game: a withdrawal paid, or a release nobody asked for. */
+export type VaultEventKind = 'withdrawal' | 'unknown_release';
+
+/** What mirroring one vault event did. */
+export interface MirroredVaultEvent {
+  readonly kind: VaultEventKind;
+  readonly fresh: boolean;
+  /** The withdrawal it finished. */
+  readonly matchedId: string | null;
+}
+
 /** What one pass over the chain read. */
 export interface IndexedRange {
   readonly from: bigint;
   readonly to: bigint;
   readonly transfers: number;
   readonly credited: number;
+  /** The vault's events read, the withdrawals they finished, and the releases nobody asked for. */
+  readonly vaultEvents: number;
+  readonly finished: number;
+  readonly unknown: number;
   /** Whether the indexer has reached the newest block it may read. */
   readonly caughtUp: boolean;
 }
@@ -244,6 +286,105 @@ export async function mirrorTransfer(
   return { kind, fresh: true, accountId };
 }
 
+/** Statuses in which a withdrawal's coin is reserved in `outbound` and a release may pay it. */
+const PAYABLE = ['approved', 'sent', 'review'];
+
+/** No withdrawal has this id, which stands in for a vault id that is not a uuid. */
+const NO_ID = '00000000-0000-0000-0000-000000000000';
+
+type Settings = Pick<IndexerSettings, 'chainId' | 'vault'>;
+
+/** A release matched to its withdrawal finishes it: `outbound` to `outside`, once. */
+async function mirrorRelease(
+  tx: Transaction,
+  event: Extract<VaultEvent, { event: 'Released' }>,
+): Promise<{ matched: string | null; entry: string | null }> {
+  const { rows } = await tx.query<{ id: string; wallet: string; amount: string; status: string }>(
+    `SELECT id, wallet, amount::text, status FROM withdrawals WHERE id = $1 FOR UPDATE`,
+    [uuidFromChain(event.id) ?? NO_ID],
+  );
+  const withdrawal = rows[0];
+  if (
+    withdrawal === undefined ||
+    withdrawal.wallet !== lower(event.to) ||
+    withdrawal.amount !== event.amount.toString() ||
+    !PAYABLE.includes(withdrawal.status)
+  ) {
+    await pauseWithdrawals(
+      tx,
+      `a release nobody asked for: ${lower(event.txHash)} log ${event.logIndex}`,
+    );
+    return { matched: null, entry: null };
+  }
+  const entry = await recordIn(tx, {
+    from: { purseId: await systemPurseIn(tx, 'outbound') },
+    to: { purseId: await systemPurseIn(tx, 'outside') },
+    amount: event.amount.toString(),
+    reason: 'withdrawal',
+    idempotencyKey: `withdrawal:${withdrawal.id}:released`,
+    detail: {
+      withdrawal: withdrawal.id,
+      txHash: lower(event.txHash),
+      logIndex: event.logIndex,
+      block: event.blockNumber.toString(),
+      to: lower(event.to),
+    },
+  });
+  await tx.query(
+    `UPDATE withdrawals
+        SET status = 'finished', tx_hash = $2, release_block = $3, finished_at = now(),
+            sent_at = coalesce(sent_at, now())
+      WHERE id = $1`,
+    [withdrawal.id, lower(event.txHash), event.blockNumber.toString()],
+  );
+  // Paid before a person approved it: only the operator key could have done that.
+  if (withdrawal.status === 'review') {
+    await pauseWithdrawals(tx, `withdrawal ${withdrawal.id} was released before its review`);
+  }
+  return { matched: withdrawal.id, entry: entry.id };
+}
+
+/**
+ * Mirrors one of the vault's events into the ledger, inside the caller's transaction, at most
+ * once. A `Released` matched to its withdrawal finishes it; one matching nothing writes nothing to
+ * the ledger and pauses withdrawals.
+ */
+export async function mirrorVaultEvent(
+  tx: Transaction,
+  settings: Settings,
+  event: VaultEvent,
+): Promise<MirroredVaultEvent> {
+  const already = await tx.query<{ kind: VaultEventKind }>(
+    'SELECT kind FROM chain_events WHERE chain_id = $1 AND tx_hash = $2 AND log_index = $3',
+    [settings.chainId, lower(event.txHash), event.logIndex],
+  );
+  const seen = already.rows[0];
+  if (seen !== undefined) return { kind: seen.kind, fresh: false, matchedId: null };
+
+  const { matched, entry } = await mirrorRelease(tx, event);
+  const kind: VaultEventKind = matched === null ? 'unknown_release' : 'withdrawal';
+
+  await tx.query(
+    `INSERT INTO chain_events
+         (chain_id, tx_hash, log_index, block_number, block_hash, kind, from_address, to_address,
+          amount, account_id, ledger_entry)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::numeric, NULL, $10)`,
+    [
+      settings.chainId,
+      lower(event.txHash),
+      event.logIndex,
+      event.blockNumber.toString(),
+      lower(event.blockHash),
+      kind,
+      lower(settings.vault),
+      lower(event.to),
+      event.amount.toString(),
+      entry,
+    ],
+  );
+  return { kind, fresh: true, matchedId: matched };
+}
+
 async function cursorOf(
   db: Database | Transaction,
   settings: IndexerSettings,
@@ -310,6 +451,53 @@ async function transfersIn(
     );
 }
 
+/** Reads the vault's own events in [from, to]. */
+async function vaultEventsIn(
+  chain: ChainAccess,
+  settings: IndexerSettings,
+  from: bigint,
+  to: bigint,
+): Promise<VaultEvent[]> {
+  const logs = await chain.client.getLogs({
+    address: settings.vault,
+    events: VAULT_EVENTS,
+    fromBlock: from,
+    toBlock: to,
+  });
+  const events: VaultEvent[] = [];
+  for (const log of logs) {
+    if (
+      log.transactionHash === null ||
+      log.blockHash === null ||
+      log.blockNumber === null ||
+      log.logIndex === null
+    ) {
+      continue;
+    }
+    const place = {
+      txHash: log.transactionHash,
+      logIndex: log.logIndex,
+      blockNumber: log.blockNumber,
+      blockHash: log.blockHash,
+    };
+    if (log.eventName === 'Released') {
+      const { id, to: recipient, amount } = log.args;
+      if (id === undefined || recipient === undefined || amount === undefined) continue;
+      events.push({ ...place, event: 'Released', id, to: getAddress(recipient), amount });
+    }
+  }
+  return events;
+}
+
+/** Orders logs as they happened: by block, then by position in it. */
+function earlier(
+  a: { readonly blockNumber: bigint; readonly logIndex: number },
+  b: { readonly blockNumber: bigint; readonly logIndex: number },
+): number {
+  if (a.blockNumber !== b.blockNumber) return a.blockNumber < b.blockNumber ? -1 : 1;
+  return a.logIndex - b.logIndex;
+}
+
 /**
  * Reads one batch: from the block after the cursor to the newest block it may read, or a batch's
  * worth, mirrors every transfer in it, and moves the cursor, in one transaction. Then reads the
@@ -327,11 +515,25 @@ export async function indexOnce(
 
   const from = cursor === null ? settings.startBlock : cursor.block + 1n;
   if (horizon === null || from > horizon) {
-    return { from, to: from - 1n, transfers: 0, credited: 0, caughtUp: true };
+    return {
+      from,
+      to: from - 1n,
+      transfers: 0,
+      credited: 0,
+      vaultEvents: 0,
+      finished: 0,
+      unknown: 0,
+      caughtUp: true,
+    };
   }
   const end = from + settings.batchBlocks - 1n;
   const to = end < horizon ? end : horizon;
   const transfers = await transfersIn(chain, settings, from, to);
+  const vaultEvents = await vaultEventsIn(chain, settings, from, to);
+  const logs = [
+    ...transfers.map((transfer) => ({ ...transfer, source: 'token' as const })),
+    ...vaultEvents.map((event) => ({ ...event, source: 'vault' as const })),
+  ].sort(earlier);
   const toHash = lower((await chain.client.getBlock({ blockNumber: to })).hash ?? '');
 
   const touched = new Set<string>();
@@ -344,11 +546,20 @@ export async function indexOnce(
     if ((now?.block ?? null) !== (cursor?.block ?? null)) return null;
 
     let credited = 0;
-    for (const transfer of transfers) {
-      const mirrored = await mirrorTransfer(tx, settings, transfer);
+    let finished = 0;
+    let unknown = 0;
+    for (const log of logs) {
+      if (log.source === 'vault') {
+        const mirrored = await mirrorVaultEvent(tx, settings, log);
+        if (!mirrored.fresh) continue;
+        if (mirrored.kind === 'withdrawal') finished += 1;
+        else unknown += 1;
+        continue;
+      }
+      const mirrored = await mirrorTransfer(tx, settings, log);
       if (mirrored.fresh && mirrored.kind === 'deposit') credited += 1;
-      touched.add(lower(transfer.from));
-      touched.add(lower(transfer.to));
+      touched.add(lower(log.from));
+      touched.add(lower(log.to));
     }
     await tx.query(
       `INSERT INTO chain_cursors (chain_id, contract, block_number, block_hash, updated_at)
@@ -358,12 +569,21 @@ export async function indexOnce(
                      updated_at = now()`,
       [settings.chainId, lower(settings.token), to.toString(), toHash],
     );
-    return credited;
+    return { credited, finished, unknown };
   });
   if (outcome === null) return null;
 
   await refreshTouchedHoldings(db, chain, touched);
-  return { from, to, transfers: transfers.length, credited: outcome, caughtUp: to === horizon };
+  return {
+    from,
+    to,
+    transfers: transfers.length,
+    credited: outcome.credited,
+    vaultEvents: vaultEvents.length,
+    finished: outcome.finished,
+    unknown: outcome.unknown,
+    caughtUp: to === horizon,
+  };
 }
 
 /** Reads again the holdings of the linked wallets a batch touched. A chain that does not answer

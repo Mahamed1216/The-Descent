@@ -582,15 +582,47 @@ Added with decision 0048.
 
 **Open.**
 - **Reconciliation (10f):** checking the invariants on a schedule, against a second RPC, and stopping withdrawals on any difference.
-- **Withdrawals (10e).**
+
+### T18 — Withdrawals and the signer — **built and tested locally**
+
+Added with decision 0049.
+
+- **Withdrawing with a stolen session.**
+  - *Answer:* every withdrawal needs the linked wallet's own signature, as EIP-712 typed data the server wrote: the amount, the destination, a single-use nonce and ten minutes. A session can ask but cannot sign.
+  - A signature from any other wallet is refused, and so is one over a changed amount or for another withdrawal.
+- **Cashing out to the thief's wallet.**
+  - *Answer:* the destination is only ever the linked wallet. No request names an address.
+  - A wallet newly linked to an account waits 72 hours before it can withdraw. A wallet changed after a withdrawal was asked for cannot sign it.
+- **Draining faster than anyone can react.**
+  - *Answer:* 100,000 a withdrawal, 100,000 an account a day, and 1,000,000 a day for everyone. The vault enforces its own daily total and release maximum as well.
+  - A person looks first at anything over 25,000, at new accounts' withdrawals, and at those from accounts related to another that withdrew lately. The player is never told why.
+- **Paying twice, or refunding what is paid.**
+  - *Answer:* the vault pays each id once. The signer writes each release down before broadcasting it, and broadcasts it again after a crash.
+  - It gives a release up only once its nonce was spent without it by a block that is now final, with the hash it was seen with, and the vault still says the withdrawal is unpaid. Only then can a person cancel it.
+  - The desk asks the vault again before cancelling.
+- **A stolen operator key.**
+  - *Answer:* the vault's limits bound what it can release in a day, and the guardian can pause the vault.
+  - The indexer pauses withdrawals the moment it sees a release that matches no withdrawal, or one paid before its review.
+  - The key lives only in the signer's process, from a git-ignored file the owner fills in. It is never in the API, the repository or a log.
+- **Leaking a provider's key through logs.**
+  - *Answer:* chain failures are logged as viem's one-line summary, never its full text, which names the RPC address.
+
+**Checked by.**
+- `withdrawals.test.ts` (18): the rules, the signatures, the reviews, the desk and the indexer's matching.
+- The chain suite (8): paying from a real vault, crash recovery, a paused vault, a dead release, a sighting taken back by a reorganisation, a smart-contract wallet, and an unknown release.
+- Seven deliberate breaks, each caught.
+
+**Open.**
+- **The owner's numbers for mainnet:** the limits, the hold, the review threshold and the account age.
+- **A secret manager** for the operator key, in place of the git-ignored file, before any mainnet thought.
+- **Replacing a stuck release at a higher fee.** It is not built. On this chain's sequencer a transaction is accepted or refused at once.
 
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
 
 - **Wallet signature verification** — built, so it is now T16.
-- **Deposits and withdrawals** — deposits are built, so they are now T17. Withdrawals remain:
-  limits, manual review thresholds and the signer.
+- **Deposits and withdrawals** — both are built, so they are now T17 and T18.
 - **The token contract** — built for the testnet, so it is now T15. For mainnet: who holds mint
   authority, ownership and timelocks. All require owner approval and an audit before any mainnet
   action.

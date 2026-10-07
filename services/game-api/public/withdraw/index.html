@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Withdraw to your wallet · The Descent</title>
+<link rel="stylesheet" href="/connect.css">
+<script src="/withdraw.js" defer></script>
+</head>
+<body>
+<main>
+  <p class="brand">THE DESCENT</p>
+  <h1>Withdraw to your wallet</h1>
+
+  <section id="code-section" hidden>
+    <p>The game shows this code:</p>
+    <p id="code" class="code"></p>
+    <p class="warning">Go on only if this is the code your own game is showing.</p>
+  </section>
+
+  <section id="enter-section" hidden>
+    <label for="code-input">Type the code your game is showing</label>
+    <input id="code-input" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH">
+  </section>
+
+  <section id="details-section" hidden>
+    <dl class="details">
+      <dt>Amount</dt>
+      <dd id="amount"></dd>
+      <dt>To your linked wallet</dt>
+      <dd id="wallet" class="address"></dd>
+    </dl>
+    <p class="warning">Tokens can go only to the wallet linked to your account, and only that
+      wallet can sign for them. Signing costs nothing. Check the amount, then sign.</p>
+  </section>
+
+  <section id="wallets-section" hidden>
+    <p>Choose your wallet:</p>
+    <div id="wallets"></div>
+    <p id="no-wallet" class="faint" hidden>No wallet was found in this browser. Install a browser
+      wallet, such as MetaMask or Rabby, then load this page again.</p>
+  </section>
+
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

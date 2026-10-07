@@ -13,6 +13,11 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 6 
 - **10d is built:** the deposit indexer, against Anvil ([decision 0048](decisions/0048-the-deposit-indexer.md)). Deposits are credited once at the finalized block, with a reorg tripwire.
   - **Added:** the treasury minted into the vault is matched to the ledger's own genesis entry, once.
   - **Added:** releases and vault burns are recorded for 10e and 10f to match.
+- **10e is built:** withdrawals and the signer, against Anvil ([decision 0049](decisions/0049-withdrawals-and-the-signer.md)). Each is signed by the linked wallet, reserved, released once and finished at the finalized block.
+  - **Added:** the coin is reserved when the wallet signs, not when the game asks, so an unsigned withdrawal holds nothing.
+  - **Added:** a release is written down before it is broadcast, and given up only once its nonce is final and the vault says it is unpaid.
+  - **Added:** the indexer pauses withdrawals on a release that matches no withdrawal.
+  - **Added:** a desk for the person who reviews: list, approve, reject, cancel, pause and resume.
 - **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for

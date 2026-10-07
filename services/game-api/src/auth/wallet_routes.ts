@@ -92,7 +92,8 @@ const PAGE_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-function sendPage(reply: FastifyReply, contentType: string, content: string): FastifyReply {
+/** Sends one of the wallet pages' files, under the pages' policy. The withdrawal page uses it too. */
+export function sendPage(reply: FastifyReply, contentType: string, content: string): FastifyReply {
   return reply
     .header('content-type', contentType)
     .header('content-security-policy', PAGE_POLICY)

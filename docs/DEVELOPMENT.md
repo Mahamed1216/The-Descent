@@ -1654,6 +1654,45 @@ before restarting it.
 `test/chain/indexer.chain.test.ts`, runs the indexer itself against Anvil, including a
 reorganisation made with Anvil's snapshots.
 
+### Withdrawals and the signer
+
+Decision 0049, milestone 10e. The game asks for a withdrawal. The player's linked wallet signs
+it on `/withdraw?code=` (served from `services/game-api/public/withdraw/`). `npm run signer`
+pays it from the vault, and the indexer finishes it once final.
+
+**The signer's key.** The signer is the only process with the vault's operator key:
+- **Locally:** set `SIGNER_UNLOCKED_ACCOUNT` to the Anvil account the deploy script made the
+  operator (`OPERATOR_ADDRESS`). Anvil signs for it, so no key exists.
+- **On testnet (10b):** the owner puts `SIGNER_PRIVATE_KEY=` for a wallet made only for this in
+  `services/game-api/.env.signer`, which Git ignores. Never in `.env`, never in the repository,
+  never in chat.
+- **At start:** the signer refuses to run unless the account holds the vault's operator role.
+
+**Locally, against Anvil:**
+1. Deploy, and start the server and the indexer, as in "The deposit indexer".
+2. Start the signer with the same settings plus `SIGNER_UNLOCKED_ACCOUNT`:
+   `npm run signer`.
+3. Ask for a withdrawal (`POST /v1/wallet/withdrawals`) and sign it on `/withdraw`. With no
+   browser wallet, a request to `eth_signTypedData_v4` on Anvil signs as an unlocked account.
+4. Mine two blocks (`cast rpc anvil_mine 0x2`) and the withdrawal is finished.
+
+**The desk:**
+```powershell
+npm run withdrawals -- list review        # what waits for a person
+npm run withdrawals -- approve <id>
+npm run withdrawals -- reject <id> <why>  # one in review; the coin goes back
+npm run withdrawals -- cancel <id> <why>  # an approved one with no release out
+npm run withdrawals -- pause <why>        # stops the endpoints and the signer
+npm run withdrawals -- resume
+```
+
+**New accounts wait for review.** A withdrawal from an account less than a day old waits for a
+person, so a fresh local account's first withdrawals need `approve`.
+
+**Tests:** `test/withdrawals.test.ts` covers the rules. `test/chain/withdrawals.chain.test.ts`
+pays from a real vault. It covers a crash between writing a release down and broadcasting it, a
+release given up only once its nonce is final, and a sighting taken back by a reorganisation.
+
 ### Trailer
 
 `tools/trailer/trailer.tscn` directs the trailer: shots staged on real floors of every biome,

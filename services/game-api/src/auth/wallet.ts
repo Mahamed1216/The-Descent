@@ -360,7 +360,15 @@ async function finishLink(
   const ownerId = owner.rows[0]?.id;
   if (ownerId !== undefined && ownerId !== linkAccountId) return { refused: 'wallet_taken' };
 
-  await tx.query('UPDATE accounts SET wallet_address = $1 WHERE id = $2', [wallet, linkAccountId]);
+  // Withdrawals wait 72 hours after a link (decision 0049).
+  await tx.query(
+    `UPDATE accounts
+        SET wallet_linked_at = CASE WHEN wallet_address IS DISTINCT FROM $1
+                               THEN now() ELSE wallet_linked_at END,
+            wallet_address = $1
+      WHERE id = $2`,
+    [wallet, linkAccountId],
+  );
   await markFinished(tx, row.id, linkAccountId);
   return { ok: { accountId: linkAccountId, wallet, linked: true, refreshToken: null } };
 }

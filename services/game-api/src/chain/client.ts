@@ -11,10 +11,11 @@
  *   back does not count.
  *
  * No key lives here and nothing here can move a token. Sending transactions is the signer's job,
- * in a process of its own, milestone 10e.
+ * in a process of its own (src/chain/signer.ts, decision 0049).
  */
 
 import {
+  BaseError,
   createPublicClient,
   defineChain,
   erc20Abi,
@@ -22,6 +23,7 @@ import {
   http,
   verifyMessage,
   type Address,
+  type Chain,
   type Hex,
 } from 'viem';
 import type { Config } from '../config.js';
@@ -35,21 +37,45 @@ export interface ChainAccess {
   readonly token: Address | null;
 }
 
-/** Connects to the configured chain, or null when there is none to read. */
+/**
+ * A failure as one line for a log or a withdrawal's last error. A viem error gives only its short
+ * message: its full text names the RPC address, and a provider's address often carries its key.
+ */
+export function chainError(error: unknown): string {
+  const text =
+    error instanceof BaseError
+      ? `${error.name}: ${error.shortMessage}`
+      : error instanceof Error
+        ? `${error.name}: ${error.message}`
+        : String(error);
+  return text.replace(/\s+/g, ' ').slice(0, 300);
+}
+
+/** The chain as viem describes it: its id and where it answers. */
+export function chainNamed(chainId: number, rpcUrl: string): Chain {
+  return defineChain({
+    id: chainId,
+    name: `chain ${chainId}`,
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    rpcUrls: { default: { http: [rpcUrl] } },
+  });
+}
+
+/**
+ * Connects to the configured chain, or null when there is none to read. `pollingMs` is how often
+ * a receipt is looked for while one is awaited: viem's four seconds unless a caller, such as the
+ * signer or a test against Anvil, wants sooner.
+ */
 export function connectChain(
   config: Pick<Config, 'chainId' | 'chainRpcUrl' | 'tokenAddress'>,
+  options: { readonly pollingMs?: number } = {},
 ): ChainAccess | null {
   if (config.chainRpcUrl === null) return null;
-  const chain = defineChain({
-    id: config.chainId,
-    name: `chain ${config.chainId}`,
-    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-    rpcUrls: { default: { http: [config.chainRpcUrl] } },
-  });
   return {
     client: createPublicClient({
-      chain,
+      chain: chainNamed(config.chainId, config.chainRpcUrl),
       transport: http(config.chainRpcUrl, { timeout: RPC_TIMEOUT_MS, retryCount: 2 }),
+      ...(options.pollingMs === undefined ? {} : { pollingInterval: options.pollingMs }),
     }),
     token: config.tokenAddress === null ? null : getAddress(config.tokenAddress),
   };

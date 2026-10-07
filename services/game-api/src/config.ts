@@ -329,7 +329,7 @@ export interface IndexerConfig {
 function requiredAddress(name: string): string {
   const address = readAddress(name);
   if (address === null)
-    throw new Error(`${name} is not set. The indexer needs the deployed contracts.`);
+    throw new Error(`${name} is not set. This process needs the deployed contracts.`);
   return address;
 }
 
@@ -360,5 +360,82 @@ export function loadIndexerConfig(): IndexerConfig {
     creditAt,
     batchBlocks: BigInt(optionalNumber('INDEXER_BATCH_BLOCKS', 5000)),
     pollMs: optionalNumber('INDEXER_POLL_MS', 5000),
+  };
+}
+
+/**
+ * The key the signer signs releases with (decision 0049): a private key, read from the signer's
+ * own git-ignored file (`.env.signer`) and never from this repository; or, on a local Anvil chain
+ * only, one of Anvil's unlocked accounts, which Anvil signs for, so no key exists at all.
+ */
+export type SignerKey =
+  | { readonly kind: 'private_key'; readonly privateKey: `0x${string}` }
+  | { readonly kind: 'unlocked'; readonly address: string };
+
+/** What the signer needs: the database, the chain, the vault and its key. No Redis. */
+export interface SignerConfig {
+  readonly databaseUrl: string;
+  readonly chainId: number;
+  readonly chainRpcUrl: string;
+  readonly vaultAddress: string;
+  readonly key: SignerKey;
+  /** How long to wait, with nothing to send, before looking again. */
+  readonly pollMs: number;
+}
+
+/**
+ * Reads the signer's settings. The private key is taken out of the environment as it is read, so
+ * nothing the process starts afterwards inherits it, and no message here ever repeats it.
+ */
+export function loadSignerConfig(): SignerConfig {
+  const environment = readEnvironment();
+  const chainId = readChainId(environment);
+  const rpc = readChainRpcUrl(environment);
+  if (rpc === null) throw new Error('CHAIN_RPC_URL is not set. The signer sends to the chain.');
+  const privateKey = process.env['SIGNER_PRIVATE_KEY']?.trim() ?? '';
+  delete process.env['SIGNER_PRIVATE_KEY'];
+  const unlocked = readAddress('SIGNER_UNLOCKED_ACCOUNT');
+  if ((privateKey === '') === (unlocked === null)) {
+    throw new Error(
+      'Set one of SIGNER_PRIVATE_KEY, in the git-ignored .env.signer, or SIGNER_UNLOCKED_ACCOUNT, on a local Anvil chain only.',
+    );
+  }
+  let key: SignerKey;
+  if (unlocked !== null) {
+    if (chainId !== LOCAL_CHAIN_ID) {
+      throw new Error('SIGNER_UNLOCKED_ACCOUNT is for a local Anvil chain only.');
+    }
+    key = { kind: 'unlocked', address: unlocked };
+  } else {
+    if (!/^0x[0-9a-fA-F]{64}$/.test(privateKey)) {
+      throw new Error('SIGNER_PRIVATE_KEY must be 0x and 64 hexadecimal digits.');
+    }
+    key = { kind: 'private_key', privateKey: privateKey as `0x${string}` };
+  }
+  return {
+    databaseUrl: required('DATABASE_URL'),
+    chainId,
+    chainRpcUrl: rpc,
+    vaultAddress: requiredAddress('VAULT_CONTRACT_ADDRESS'),
+    key,
+    pollMs: optionalNumber('SIGNER_POLL_MS', 5000),
+  };
+}
+
+/** What the withdrawals desk needs: the database, and the chain when there is one to ask. */
+export interface DeskConfig {
+  readonly databaseUrl: string;
+  readonly chainId: number;
+  readonly chainRpcUrl: string | null;
+  readonly vaultAddress: string | null;
+}
+
+export function loadDeskConfig(): DeskConfig {
+  const environment = readEnvironment();
+  return {
+    databaseUrl: required('DATABASE_URL'),
+    chainId: readChainId(environment),
+    chainRpcUrl: readChainRpcUrl(environment),
+    vaultAddress: readAddress('VAULT_CONTRACT_ADDRESS'),
   };
 }

@@ -26,6 +26,7 @@ import { registerMarketRoutes } from './market/routes.js';
 import { registerWalletRoutes } from './auth/wallet_routes.js';
 import { connectChain } from './chain/client.js';
 import { registerChainRoutes } from './chain/routes.js';
+import { registerWithdrawalRoutes } from './wallet/withdrawal_routes.js';
 import { DEFAULT_POLICY, type EntryPolicy } from './economy/entry.js';
 
 export interface BuildOptions {
@@ -172,6 +173,7 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
   registerChainRoutes(app, { db, cache, config, decimals });
+  registerWithdrawalRoutes(app, { db, cache, config, chain, decimals });
   registerGoldRoutes(app, { db, cache, catalogue });
   registerCraftingRoutes(app, { db, cache, catalogue, decimals });
   registerMarketRoutes(app, {
