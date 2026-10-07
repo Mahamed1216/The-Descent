@@ -1672,8 +1672,8 @@ pays it from the vault, and the indexer finishes it once final.
 1. Deploy, and start the server and the indexer, as in "The deposit indexer".
 2. Start the signer with the same settings plus `SIGNER_UNLOCKED_ACCOUNT`:
    `npm run signer`.
-3. Ask for a withdrawal (`POST /v1/wallet/withdrawals`) and sign it on `/withdraw`. With no
-   browser wallet, a request to `eth_signTypedData_v4` on Anvil signs as an unlocked account.
+3. Withdraw from the game's VAULT page. With no browser wallet, a request to
+   `eth_signTypedData_v4` on Anvil signs as an unlocked account.
 4. Mine two blocks (`cast rpc anvil_mine 0x2`) and the withdrawal is finished.
 
 **The desk:**
@@ -1726,6 +1726,30 @@ writing into the database the suites are using.
 
 **Tests:** each sink's test checks its burn with a vault. `test/burns.test.ts` covers
 settlement. `test/chain/reconcile.chain.test.ts` runs a scripted day and plants a difference.
+
+### The vault page
+
+Decision 0051, milestone 10g. VAULT in the main menu shows the coin in the game, the linked
+wallet and what it holds, the vault's address to deposit to, the deposits and withdrawals, and
+the warnings. A withdrawal takes two clicks, then the browser opens at `/withdraw?code=` for
+the wallet to sign. The code is `VaultBook`, `VaultFlow` and `VaultMoney` in
+`src/domain/account/`, drawn by `VaultPanel`.
+
+**End to end, against a live server, indexer and signer on Anvil:**
+
+```powershell
+$env:DESCENT_API_URL = "http://127.0.0.1:8080"
+tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    res://tools/vault_smoke.tscn -- --tokens=500
+```
+
+The smoke prints a `CODE=` for a wallet to sign in with. It then waits for a deposit to that
+wallet's account, withdraws `--tokens`, and prints a `WITHDRAW_CODE=` for the wallet to sign. A
+new account's withdrawal waits for `npm run withdrawals -- approve <id>`. Mine blocks until it
+prints `VAULT SMOKE PASS`. It never opens a browser.
+
+**Captures:** `tools/capture_menu.tscn` captures the vault offline, filled, and at each step of
+a withdrawal (`13_vault_offline` to `19_vault_arrived`).
 
 ### Trailer
 

@@ -22,6 +22,10 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 6 
   - **Changed:** the testnet's public RPC keeps no state at the finalized block, so reconciliation walks back from the newest block through the Transfer logs, and the signer proves a call dead from a sighting at a recent block (decision 0049 updated).
   - **Added:** nothing is compared until the treasury's mint into the vault is final. The live run found the need.
   - **Added:** a batch is capped at the vault's daily burn total; pausing stops burns as well as releases.
+- **10g is built:** the game's vault page, against a local server, indexer and signer ([decision 0051](decisions/0051-the-vault-page.md)). VAULT in the main menu shows the balances, the vault's address, the deposits and withdrawals with links on chain, and the warnings; a withdrawal takes two clicks and the wallet's signature in the browser.
+  - **Added:** the page works out how much a player may deposit and still keep the 50,000 the entry needs.
+  - **Added:** `tools/vault_smoke.tscn`, the game's own vault code run against a live server: signed in, deposited, withdrew and saw it arrive.
+- **Phase 10 is built locally.** Everything left is 10b, the testnet, which waits on the owner's wallets.
 - **Not yet:** no contract is on the testnet, and no key exists.
 
 ## What Phase 10 is for

@@ -1,6 +1,7 @@
 extends Node
 ## Captures the main menu, and each panel it opens: the settings on every tab, a key
-## waiting to be rebound, and the party.
+## waiting to be rebound, the party, the wallet at each step of a link, and the vault at each
+## step of a withdrawal.
 ##
 ## Run windowed, because a headless process renders nothing:
 ##   tools\godot\Godot_v4.7.1-stable_win64_console.exe --path game \
@@ -58,6 +59,7 @@ func _run() -> void:
 	_menu.get_node("%Party").close()
 
 	await _capture_wallet()
+	await _capture_vault()
 	get_tree().quit(0)
 
 
@@ -102,6 +104,96 @@ func _capture_wallet() -> void:
 	wallet.sign_in.take_finish(200, {"wallet_address": signed, "linked": true})
 	await _settle()
 	await _capture("12_wallet_linked")
+	wallet.close()
+
+	GameApi.set_session("", "")
+	GameApi.enabled = false
+
+
+## The vault panel (decision 0051): offline, the vault with a deposit and a withdrawal, and each
+## step of a withdrawal, driven by answers the capture gives it rather than a server's.
+func _capture_vault() -> void:
+	var vault: VaultPanel = _menu.get_node("%Vault")
+	_menu.choose(MainMenu.Entry.VAULT)
+	await _settle()
+	await _capture("13_vault_offline")
+	vault.close()
+
+	GameApi.enabled = true
+	GameApi.set_session("capture", "3f2a9c1e-0000-4000-8000-000000000000")
+	_menu.choose(MainMenu.Entry.VAULT)
+	await _settle()
+	var one: String = "000000000000000000"
+	var book: VaultBook = vault.book
+	(
+		book
+		. take_chain(
+			200,
+			{
+				"vault": "0xefc1aB2475ACb7E60499Efb171D173be19928a05",
+				"explorer": "https://explorer.testnet.chain.robinhood.com",
+				"decimals": 18,
+			}
+		)
+	)
+	book.take_account(200, {"wallet_address": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8"})
+	book.take_balance(
+		200, {"balance": "48434" + one, "entry": {"held": "60700" + one, "required": "50000" + one}}
+	)
+	book.take_deposits(
+		200, {"deposits": [{"amount": "50000" + one, "credited_at": "2026-10-07T14:08:31.018Z"}]}
+	)
+	(
+		book
+		. take_withdrawals(
+			200,
+			{
+				"withdrawals":
+				[
+					{"amount": "700" + one, "status": "finished"},
+					{"amount": "100" + one, "status": "cancelled"},
+				],
+				"rules": {"per_withdrawal": "100000", "per_day": "100000"},
+				"withdrawn_today": "700" + one,
+				"available": true,
+			}
+		)
+	)
+	await _settle()
+	await _capture("14_vault")
+
+	await vault.act(VaultPanel.Action.WITHDRAW)
+	for digit in "1000":
+		vault.flow.type_digit(digit)
+	await _settle()
+	await _capture("15_vault_choosing")
+	vault.flow.review()
+	await _settle()
+	await _capture("16_vault_confirming")
+	(
+		vault
+		. flow
+		. take_asked(
+			201,
+			{
+				"id": "dc7b27a4-c09a-4029-8504-a8dd4a32958d",
+				"status": "awaiting_signature",
+				"user_code": "BCDF-GHJK",
+				"verification_uri_complete": "http://127.0.0.1:8080/withdraw?code=BCDF-GHJK",
+			}
+		)
+	)
+	await _settle()
+	await _capture("17_vault_signing")
+	var link: String = "https://explorer.testnet.chain.robinhood.com/tx/0x58ef5427"
+	vault.flow.take_followed(200, {"status": "sent", "explorer_url": link})
+	await _settle()
+	await _capture("18_vault_sent")
+	vault.flow.take_followed(200, {"status": "finished", "explorer_url": link})
+	await _settle()
+	await _capture("19_vault_arrived")
+	vault.flow.stop_following()
+	vault.close()
 
 	GameApi.set_session("", "")
 	GameApi.enabled = false
