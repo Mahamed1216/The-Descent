@@ -15,8 +15,12 @@ extends RefCounted
 ## - **Lasting things**, which stay where they are (doors, furniture, the floor's lights), are
 ##   shown once seen and remembered after. A door is told again only when it is seen again, so
 ##   one shut far away while nobody looked is still remembered open.
-## - **Passing things**, which move (other players and the lights they carry), are shown only
-##   while they are seen, and taken away the moment they are not.
+## - **Passing things**, which move (other players and the lights they carry, creatures), are
+##   shown only while they are seen, and taken away the moment they are not. A creature that dies
+##   becomes a lasting thing, its body remembered where it fell.
+## - **Eyes in the dark** (decision 0055) are shown under the offline rule for a glint: only of a
+##   creature that has noticed something, near, in line of sight, and only while its body is not
+##   seen. Where its eyes are, and nothing more.
 
 ## The kinds of thing a feed tells of.
 const DELVER: StringName = &"delver"
@@ -24,6 +28,22 @@ const GLOW: StringName = &"glow"
 const DOOR: StringName = &"door"
 const LIGHT: StringName = &"light"
 const PROP: StringName = &"prop"
+## And, from milestone 11d (decision 0055): creatures, and the eyes of one in the dark; urns and
+## chests; gold, items and keys lying on the floor; the gate out and the stairs down; traps; and
+## what a fallen delver left.
+const CREATURE: StringName = &"creature"
+const EYES: StringName = &"eyes"
+const CONTAINER: StringName = &"container"
+const GOLD: StringName = &"gold"
+const ITEM: StringName = &"item"
+const KEY: StringName = &"key"
+const EXIT: StringName = &"exit"
+const STAIRS: StringName = &"stairs"
+const TRAP: StringName = &"trap"
+const REMAINS: StringName = &"remains"
+
+## How near a creature's eyes are seen in the dark, as offline; see `enemy_visual.gd`.
+const GLINT_RANGE: float = 384.0
 
 ## How far the viewer must move before what they remember takes in what they see again, in
 ## pixels: half a tile, as the floor offline does it.
@@ -63,6 +83,12 @@ class Thing:
 	var lasting: bool = false
 	## What a player who sees it is told about it.
 	var state: Dictionary = {}
+	## How near the viewer must be to see it at all, in pixels, or nought for any distance: a
+	## creature that is a shadow until it is close.
+	var near: float = 0.0
+	## For eyes, the creature whose they are, and whether it has noticed something.
+	var of: Thing = null
+	var alert: bool = false
 
 	func _init(thing_id: int = 0, thing_kind: StringName = &"", is_lasting: bool = false) -> void:
 		id = thing_id
@@ -91,6 +117,21 @@ class News:
 
 
 ## The viewer's sight, the game's own.
+## What a look is taken with, gathered beforehand, so that the look itself touches nothing but
+## what it was handed and its own ledger, and can be taken on any thread (decision 0059).
+class Glance:
+	extends RefCounted
+
+	var origin: Vector2 = Vector2.ZERO
+	var profile: VisionProfile = null
+	var segments: PackedVector2Array = PackedVector2Array()
+	var lights: Array[LightSource] = []
+	var walls_version: int = -1
+	var ground: GroundGrid = null
+	var things: Array[Thing] = []
+	var remember: bool = false
+
+
 var field: VisionField = VisionField.new()
 ## What the viewer has seen of the ground.
 var explored: ExploredMap = ExploredMap.new()
@@ -137,11 +178,44 @@ func look(
 	return news
 
 
+## Looks again with what [param sight] gathered: see [method look].
+func look_with(sight: Glance) -> News:
+	return look(
+		sight.origin,
+		sight.profile,
+		sight.segments,
+		sight.lights,
+		sight.walls_version,
+		sight.ground,
+		sight.things,
+		sight.remember
+	)
+
+
 ## Whether [param thing] is in sight now.
 func sees(thing: Thing) -> bool:
+	if thing.kind == EYES:
+		return _sees_eyes(thing)
+	if thing.near > 0.0 and not _is_within(thing.points, thing.near):
+		return false
 	if thing.light != null:
 		return thing.light.enabled and field.is_any_point_visible(_lit_points(thing.light))
 	return field.is_any_point_visible(thing.points)
+
+
+## Whether the eyes [param thing] are seen glinting: only those of a creature that has noticed
+## something, near, in line of sight, and never while its body is seen, as offline.
+func _sees_eyes(thing: Thing) -> bool:
+	if not thing.alert or thing.of == null or thing.points.is_empty():
+		return false
+	var at: Vector2 = thing.points[0]
+	if field.get_origin().distance_to(at) > GLINT_RANGE or not field.has_line_of_sight_to(at):
+		return false
+	return not sees(thing.of)
+
+
+func _is_within(points: PackedVector2Array, reach: float) -> bool:
+	return not points.is_empty() and field.get_origin().distance_to(points[0]) <= reach
 
 
 ## Whether [param id] has been told and, for a passing thing, is still in sight.
@@ -182,9 +256,17 @@ func _tell_tile(tile: Vector2i, ground: GroundGrid, news: News) -> void:
 
 
 func _tell_things(things: Array[Thing], news: News) -> void:
+	var origin: Vector2 = field.get_origin()
+	var bound: float = field.sight_bound()
 	for thing in things:
-		var seen: bool = sees(thing)
 		var told: bool = _told.has(thing.id)
+		# A lasting thing told, and no different since: whether it is seen now, nothing is to be
+		# said of it, so it is not looked for. Most of what is near a viewer is such furniture.
+		if told and thing.lasting and _told[thing.id] == thing.state:
+			continue
+		# Nothing further than the viewer could see is seen: asked first, since a floor holds far
+		# more than any one viewer is near, and measuring is cheap where seeing is not.
+		var seen: bool = _within(thing, origin, bound) and sees(thing)
 		if seen and not told:
 			news.appeared.append(_said(thing))
 			_told[thing.id] = thing.state.duplicate(true)
@@ -196,8 +278,24 @@ func _tell_things(things: Array[Thing], news: News) -> void:
 			news.vanished.append(thing.id)
 
 
+## Whether any of [param thing] is no further than [param bound] from [param origin]: for a light,
+## anything it lights.
+static func _within(thing: Thing, origin: Vector2, bound: float) -> bool:
+	if thing.light != null:
+		return thing.light.position.distance_to(origin) <= bound + thing.light.radius
+	for point in thing.points:
+		if point.distance_to(origin) <= bound:
+			return true
+	return false
+
+
 static func _said(thing: Thing) -> Dictionary:
-	return {"id": thing.id, "kind": thing.kind, "state": thing.state.duplicate(true)}
+	return {
+		"id": thing.id,
+		"kind": thing.kind,
+		"lasting": thing.lasting,
+		"state": thing.state.duplicate(true),
+	}
 
 
 ## Where to look for [param light]: its flame, and rings about it within its reach.

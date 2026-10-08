@@ -15,11 +15,22 @@
  *
  * The decision is made under a database lock, so two players asking at once can never start two
  * instances where one would do, nor overfill one.
+ *
+ * A new seat opens a run in the instance with it (decision 0055), carrying what the player packed,
+ * in the same transaction: a seat never exists without its run, nor a run without its seat. A run
+ * whose player never comes in is cancelled, its gear sent home, rather than abandoned.
  */
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { biomeForDepth, type Catalogue } from '../content/catalogue.js';
 import { inTransaction, type Database, type Transaction } from '../db.js';
+import { mintRunSeed } from '../runs/manifest.js';
+import { SAFE_BOX_CELLS } from '../runs/safe_box.js';
+import { settleRun } from '../runs/settlement.js';
+import { activeRun, CarryRefused, startRunIn, type Run } from '../runs/store.js';
 import type { Launcher, LaunchRequest } from './launcher.js';
+import { cancelRun, sweepInstance } from './runs.js';
+import { partyKeyOf } from '../parties/parties.js';
 import { mintTicket, TICKET_SECONDS } from './tickets.js';
 
 export interface InstanceRules {
@@ -35,10 +46,22 @@ export interface InstanceRules {
   readonly startWaitMs?: number;
 }
 
-export type PlayRefusal = 'needs_name' | 'unavailable';
+export type PlayRefusal = 'needs_name' | 'unavailable' | 'cannot_carry' | 'safe_box_too_full';
+
+/** What the player packed in the camp: carried out of the stash, and what of it is in the safe
+ *  box. */
+export interface Packed {
+  readonly carry: readonly string[];
+  readonly safeBox: readonly string[];
+}
+
+const NOTHING_PACKED: Packed = { carry: [], safeBox: [] };
 
 export class PlayRefused extends Error {
-  constructor(readonly code: PlayRefusal) {
+  constructor(
+    readonly code: PlayRefusal,
+    readonly items: readonly string[] = [],
+  ) {
     super(code);
   }
 }
@@ -77,6 +100,8 @@ export async function play(
   launcher: Launcher,
   rules: InstanceRules,
   accountId: string,
+  catalogue: Catalogue,
+  packed: Packed = NOTHING_PACKED,
 ): Promise<Seat> {
   const { rows } = await db.query<{ username: string | null }>(
     'SELECT username FROM accounts WHERE id = $1',
@@ -85,10 +110,19 @@ export async function play(
   const username = rows[0]?.username ?? null;
   // Others see the name over a delver, so nobody comes in without one.
   if (username === null) throw new PlayRefused('needs_name');
+  const carried = new Set(packed.carry);
+  const boxed = [...new Set(packed.safeBox)];
+  const stray = boxed.filter((id) => !carried.has(id));
+  if (stray.length > 0) throw new PlayRefused('cannot_carry', stray);
+  // Four cells never hold more than four things; the footprints are counted as the run opens.
+  if (boxed.length > SAFE_BOX_CELLS) throw new PlayRefused('safe_box_too_full');
+  await closeStaleRun(db, catalogue, accountId);
 
-  const chosen = await inTransaction(db, (tx) => choose(tx, launcher, rules, accountId));
+  const chosen = await inTransaction(db, (tx) =>
+    choose(tx, launcher, rules, accountId, catalogue, packed),
+  );
   if (chosen.launch !== null) {
-    await start(db, launcher, chosen.launch);
+    await start(db, catalogue, launcher, chosen.launch);
   } else if (chosen.status === 'starting') {
     await waitUntilRunning(db, chosen.instanceId, rules.startWaitMs ?? 30_000);
   }
@@ -104,11 +138,67 @@ export async function play(
   };
 }
 
+/**
+ * Closes a run this account left open without a seat to go back to: one from before instances,
+ * one whose instance ended without settling it, or one whose ticket ran out before its player
+ * came in. A run that never began is cancelled and its gear goes home; any other is abandoned,
+ * as walking away from the dark always is.
+ */
+async function closeStaleRun(db: Database, catalogue: Catalogue, accountId: string): Promise<void> {
+  const run = await activeRun(db, accountId);
+  if (run === null) return;
+  if (run.instanceId === null) {
+    await settleRun(db, catalogue, run, 'abandoned');
+    return;
+  }
+  const { rows } = await db.query<{
+    state: string;
+    joined_at: Date | null;
+    status: string;
+    lapsed: boolean;
+  }>(
+    `SELECT s.state, s.joined_at, i.status,
+            (s.state = 'assigned' AND s.assigned_at < now() - make_interval(secs => $3)) AS lapsed
+       FROM instance_seats s JOIN instances i ON i.id = s.instance_id
+      WHERE s.instance_id = $1 AND s.account_id = $2`,
+    [run.instanceId, accountId, TICKET_SECONDS + 30],
+  );
+  const seat = rows[0];
+  // Still seated: PLAY gives that instance back, and the run goes on in it. A seat whose ticket
+  // ran out before its player came in is let go, as matchmaking lets it go.
+  const seated = seat !== undefined && seat.state !== 'gone' && seat.status !== 'ended';
+  if (seated && !seat.lapsed) return;
+  if (seat === undefined || seat.joined_at === null) {
+    await cancelRun(db, catalogue, run);
+    if (seated) {
+      await db.query(
+        `UPDATE instance_seats SET state = 'gone', updated_at = now()
+          WHERE instance_id = $1 AND account_id = $2 AND state = 'assigned'`,
+        [run.instanceId, accountId],
+      );
+    }
+    return;
+  }
+  // Its instance server left it open: lying on that floor while the instance runs, so cover
+  // still pays when it ends; lost under the usual cover once it has ended.
+  await settleRun(
+    db,
+    catalogue,
+    run,
+    'abandoned',
+    null,
+    new Date(),
+    seat.status === 'ended' ? null : run.instanceId,
+  );
+}
+
 async function choose(
   tx: Transaction,
   launcher: Launcher,
   rules: InstanceRules,
   accountId: string,
+  catalogue: Catalogue,
+  packed: Packed,
 ): Promise<Chosen> {
   await tx.query("SELECT pg_advisory_xact_lock(hashtext('instance_matchmaking'))");
   // A seat given out and never taken is let go once its ticket can no longer be used.
@@ -156,15 +246,26 @@ async function choose(
     };
   }
 
-  // Alone until parties exist (milestone 11e): a player's party is themselves.
-  const partyKey = accountId;
-  const open = await tx.query<{ id: string; host: string; port: number; status: string }>(
-    `SELECT id, host, port, status FROM instances
-      WHERE status IN ('starting', 'running') AND open_until > now() AND parties < $1
-      ORDER BY parties DESC, created_at ASC
-      LIMIT 1 FOR UPDATE`,
-    [rules.maxParties],
+  // A party goes down together (decision 0056): wherever one of its members already is, the rest
+  // follow, even once the window has shut. A player in no party is a party of one.
+  const partyKey = await partyKeyOf(tx, accountId);
+  const followed = await tx.query<{ id: string; host: string; port: number; status: string }>(
+    `SELECT i.id, i.host, i.port, i.status
+       FROM instance_seats s JOIN instances i ON i.id = s.instance_id
+      WHERE s.party_key = $1 AND s.state <> 'gone' AND i.status IN ('starting', 'running')
+      LIMIT 1 FOR UPDATE OF i`,
+    [partyKey],
   );
+  const open =
+    followed.rows[0] !== undefined
+      ? followed
+      : await tx.query<{ id: string; host: string; port: number; status: string }>(
+          `SELECT id, host, port, status FROM instances
+            WHERE status IN ('starting', 'running') AND open_until > now() AND parties < $1
+            ORDER BY parties DESC, created_at ASC
+            LIMIT 1 FOR UPDATE`,
+          [rules.maxParties],
+        );
   let instance = open.rows[0];
   let launch: LaunchRequest | null = null;
   if (instance === undefined) {
@@ -172,11 +273,21 @@ async function choose(
     if (port === null) throw new PlayRefused('unavailable');
     const token = randomBytes(32).toString('hex');
     const seed = randomInt(1, 2 ** 31 - 1);
+    // What its sources hold is rolled from a seed of its own that never leaves this service.
+    const lootSeed = mintRunSeed();
     const created = await tx.query<{ id: string; host: string; port: number; status: string }>(
-      `INSERT INTO instances (floor, seed, host, port, token_hash, open_until)
-       VALUES ($1, $2, $3, $4, $5, now() + make_interval(secs => $6))
+      `INSERT INTO instances (floor, seed, host, port, token_hash, open_until, loot_seed)
+       VALUES ($1, $2, $3, $4, $5, now() + make_interval(secs => $6), $7)
        RETURNING id, host, port, status`,
-      [rules.floor, seed, launcher.publicHost, port, hashToken(token), rules.windowSeconds],
+      [
+        rules.floor,
+        seed,
+        launcher.publicHost,
+        port,
+        hashToken(token),
+        rules.windowSeconds,
+        lootSeed.toString(),
+      ],
     );
     instance = created.rows[0];
     if (instance === undefined) throw new Error('an instance was not created');
@@ -200,9 +311,11 @@ async function choose(
   await tx.query(
     `INSERT INTO instance_seats (instance_id, account_id, party_key) VALUES ($1, $2, $3)
      ON CONFLICT (instance_id, account_id) DO UPDATE
-        SET state = 'assigned', party_key = EXCLUDED.party_key, assigned_at = now(), updated_at = now()`,
+        SET state = 'assigned', party_key = EXCLUDED.party_key, assigned_at = now(),
+            updated_at = now(), joined_at = NULL`,
     [instance.id, accountId, partyKey],
   );
+  await openRun(tx, catalogue, rules, accountId, instance.id, packed);
   return {
     instanceId: instance.id,
     host: instance.host,
@@ -214,13 +327,61 @@ async function choose(
   };
 }
 
+/**
+ * Opens the run that goes with a new seat, carrying what was packed out of the stash. Refused,
+ * with nothing written at all, when any of it is not this account's or not in its stash.
+ */
+async function openRun(
+  tx: Transaction,
+  catalogue: Catalogue,
+  rules: InstanceRules,
+  accountId: string,
+  instanceId: string,
+  packed: Packed,
+): Promise<Run> {
+  const found = biomeForDepth(catalogue, rules.floor);
+  if (found === null) throw new PlayRefused('unavailable');
+  const [biomeName, biome] = found;
+  let run: Run;
+  try {
+    run = await startRunIn(tx, accountId, biomeName, biome, packed.carry, instanceId);
+  } catch (error) {
+    if (error instanceof CarryRefused) throw new PlayRefused('cannot_carry', error.itemIds);
+    throw error;
+  }
+  const boxed = [...new Set(packed.safeBox)];
+  if (boxed.length > 0) {
+    const { rows } = await tx.query<{ definition: string }>(
+      `SELECT definition FROM items WHERE id = ANY($1::uuid[]) AND run_id = $2`,
+      [boxed, run.id],
+    );
+    let cells = 0;
+    for (const row of rows) {
+      const size = catalogue.items.get(row.definition)?.gridSize ?? [SAFE_BOX_CELLS, 1];
+      cells += size[0] * size[1];
+    }
+    if (cells > SAFE_BOX_CELLS) throw new PlayRefused('safe_box_too_full');
+    await tx.query(
+      `UPDATE items SET in_safe_box = (id = ANY($2::uuid[])) WHERE run_id = $1 AND location = 'run'`,
+      [run.id, boxed],
+    );
+  }
+  return run;
+}
+
 /** Starts the instance `request` names; an instance that will not start is ended, its seats gone. */
-async function start(db: Database, launcher: Launcher, request: LaunchRequest): Promise<void> {
+async function start(
+  db: Database,
+  catalogue: Catalogue,
+  launcher: Launcher,
+  request: LaunchRequest,
+): Promise<void> {
   try {
     await launcher.launch(request);
   } catch (error) {
     launcher.release(request.port);
-    await endInstance(db, request.instanceId);
+    // Nobody came in, so every run in it is cancelled and its gear goes home.
+    await endInstance(db, catalogue, request.instanceId);
     throw new PlayRefused('unavailable');
   }
   await db.query(`UPDATE instances SET status = 'running' WHERE id = $1 AND status = 'starting'`, [
@@ -242,8 +403,15 @@ async function waitUntilRunning(db: Database, instanceId: string, waitMs: number
   throw new PlayRefused('unavailable');
 }
 
-/** Marks an instance ended, and every seat in it gone. */
-export async function endInstance(db: Database, instanceId: string): Promise<void> {
+/**
+ * Marks an instance ended and every seat in it gone, and settles whatever it left open: runs still
+ * active in it, and what lies on its floors (see [sweepInstance]).
+ */
+export async function endInstance(
+  db: Database,
+  catalogue: Catalogue,
+  instanceId: string,
+): Promise<void> {
   await db.query(
     `UPDATE instances SET status = 'ended', ended_at = COALESCE(ended_at, now()) WHERE id = $1`,
     [instanceId],
@@ -253,6 +421,7 @@ export async function endInstance(db: Database, instanceId: string): Promise<voi
       WHERE instance_id = $1 AND state <> 'gone'`,
     [instanceId],
   );
+  await sweepInstance(db, catalogue, instanceId);
 }
 
 /**
@@ -261,16 +430,12 @@ export async function endInstance(db: Database, instanceId: string): Promise<voi
  */
 export async function takeEvents(
   db: Database,
+  catalogue: Catalogue,
   instanceId: string,
   token: string,
   events: readonly InstanceEvent[],
 ): Promise<boolean> {
-  const { rows } = await db.query<{ token_hash: Buffer; status: string }>(
-    'SELECT token_hash, status FROM instances WHERE id = $1',
-    [instanceId],
-  );
-  const known = rows[0];
-  if (known === undefined || !sameHash(known.token_hash, hashToken(token))) return false;
+  if ((await credentialOf(db, instanceId, token)) === 'unauthorised') return false;
   const states: Record<Exclude<InstanceEventKind, 'ended'>, string> = {
     joined: 'in',
     rejoined: 'in',
@@ -279,12 +444,13 @@ export async function takeEvents(
   };
   for (const event of events) {
     if (event.kind === 'ended') {
-      await endInstance(db, instanceId);
+      await endInstance(db, catalogue, instanceId);
       continue;
     }
     if (event.accountId === undefined) continue;
     await db.query(
-      `UPDATE instance_seats SET state = $3, updated_at = now()
+      `UPDATE instance_seats SET state = $3, updated_at = now(),
+              joined_at = CASE WHEN $3 = 'in' THEN COALESCE(joined_at, now()) ELSE joined_at END
         WHERE instance_id = $1 AND account_id = $2 AND state <> 'gone'`,
       [instanceId, event.accountId, states[event.kind]],
     );
@@ -292,12 +458,31 @@ export async function takeEvents(
   return true;
 }
 
+/**
+ * Whether [token] is [instanceId]'s own credential: the random token its server was started with,
+ * kept here only as a hash and compared in constant time. 'ended' for the right credential of an
+ * instance that is over.
+ */
+export async function credentialOf(
+  db: Database,
+  instanceId: string,
+  token: string,
+): Promise<'running' | 'ended' | 'unauthorised'> {
+  const { rows } = await db.query<{ token_hash: Buffer; status: string }>(
+    'SELECT token_hash, status FROM instances WHERE id = $1',
+    [instanceId],
+  );
+  const known = rows[0];
+  if (known === undefined || !sameHash(known.token_hash, hashToken(token))) return 'unauthorised';
+  return known.status === 'ended' ? 'ended' : 'running';
+}
+
 /** Ends every instance not yet ended, for a launcher that has just started and holds none. */
-export async function endOrphanedInstances(db: Database): Promise<number> {
+export async function endOrphanedInstances(db: Database, catalogue: Catalogue): Promise<number> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT id FROM instances WHERE status <> 'ended'`,
   );
-  for (const row of rows) await endInstance(db, row.id);
+  for (const row of rows) await endInstance(db, catalogue, row.id);
   return rows.length;
 }
 

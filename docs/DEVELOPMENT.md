@@ -10,6 +10,7 @@ Practical commands for working on The Descent. Read `CLAUDE.md` and the rest of
 | Godot | 4.7.1 stable, standard (not .NET) | Vendored in `tools/godot/`, git ignored |
 | GdUnit4 | 6.2.1 | Vendored in `game/addons/gdUnit4/` |
 | Netfox | 1.35.3 (MIT) | Vendored in `game/addons/netfox/` and `netfox.internals/`; online movement (decision 0053) |
+| TwoVoIP | 6.5 (MIT; Opus, RNNoise and SpeexDSP under BSD) | Vendored in `game/addons/twovoip/`, Windows and Linux libraries only; voice (decision 0058). Not 6.6, which crashes the editor |
 | gdtoolkit | `gdformat` / `gdlint` | In `The_Descent_Repo_Setup/.venv/` |
 | Git | any recent | |
 | Node.js | LTS | For the service, and to run instance servers and their smoke test |
@@ -1384,11 +1385,10 @@ account, which works only against a local server:
 npm run dev:grant -- <account id>
 ```
 
-`tools/online_smoke.tscn` plays a run through the game's own code against the server, end to
-end: run it with `-- --phase=register`, grant the printed account, then `-- --phase=run`.
-It ends by reading the contract board and collecting whatever the run finished, then makes one
-attempt at the crucible with a reagent the run brought home. `npm run dev:grant` also moves
-20,000 coin into the account's purse, once, so the crucible can be played locally.
+A run online is played in an instance (decision 0055, see Runs in instances), and
+`node game/tools/play_smoke.mjs` plays one end to end against the server; the client-driven
+`tools/online_smoke.tscn` that came before it is gone. `npm run dev:grant` also moves 20,000 coin
+into the account's purse, once, so the crucible can be played locally.
 
 **Contracts (decisions 0037, 0038, 0042).** The board's pool is
 `services/game-api/content/contracts.json`, checked against the game's content when the service
@@ -1881,6 +1881,182 @@ It needs Docker's PostgreSQL and Redis, so it is not in CI. `instance_smoke.mjs`
   keeps only as a hash. An instance server started by hand has none, and reports nothing.
 - **A service killed outright** cannot stop its instance servers. They end themselves once empty
   after their window, and a restarted service marks instances left from before as ended.
+
+### Runs in instances
+
+Decision 0055, milestone 11d. Online, every run is played in an instance. The camp's DESCEND asks
+`POST /v1/play` with the packed bag and safe box, and the instance server runs the floor:
+- creatures and combat;
+- loot, and the pack;
+- the gate and the stairs.
+
+It reports what happened to the service under its own credential: the floor's sources, every
+opening, pick-up and putting down, and how each run ended. The service rolls every source from the
+instance's own loot seed and keeps every item.
+
+**Trying it by hand.** With the service running as under Matchmaking, go to the camp, pack, and
+DESCEND. Or start an instance server with no service behind it. It then rolls loot by the offline
+rules from its own seed and keeps nothing, which is how the instance smoke runs:
+
+```powershell
+$env:DESCENT_INSTANCE_SECRET = "<at least 32 characters>"
+.\tools\godot\Godot_v4.7.1-stable_win64_console.exe --headless --path game `
+    res://src/scenes/net/instance_server.tscn -- --instance=dev --seed=4242 --port=17555 --test-hooks
+```
+
+The game joins it with `-- --join=127.0.0.1:17555 --ticket=<ticket>`. In a development build, a
+`--steps=` list may include `warp:<kind>` (container, creature, body, item, gold, remains, key, exit,
+stairs), which an instance started with `--test-hooks` answers by standing the player beside the
+nearest one.
+
+**The smoke tests:**
+- `node game/tools/instance_smoke.mjs` (in CI). The darkness checks of decision 0053, then a lit
+  instance with test hooks where:
+  - one player strikes another down, searches the remains and takes from them;
+  - one fights a creature;
+  - one leaves through the gate;
+  - one goes down the stairs.
+- `node game/tools/play_smoke.mjs` (local database). Matchmaking, then against the real service:
+  - a player carries a sword in, opens a chest the service rolls, and leaves through the gate;
+  - an insured ring left by walking away goes home when the instance ends.
+
+**Settings:**
+- `INSTANCE_TEST_HOOKS=1` starts instance servers with `--test-hooks`. For tests; a testnet server
+  refuses to start with it.
+- `ALLOW_CLIENT_RUNS=1` lets a player's machine drive its own run through `/v1/runs` again, as
+  before decision 0055. The test suites turn it on; nothing else should, and a testnet server
+  refuses it.
+
+**What to know:**
+- **Server decisions that move a delver** (a guard's stamina, a stagger, a death) are written
+  against the tick they happened on, and sent to the player's machine to be run the same. Never
+  change a `NetDelver`'s rollback state outside the rollback loop: Netfox puts back each tick's
+  recorded state before running it.
+- **Swap a delver with `free()`, not `queue_free()`.** It is the instance server's job when a
+  player drops, comes back, warps or goes down the stairs. A node left out of the tree until the
+  frame's end is still reached by signals already under way and by messages in flight, and Netfox
+  then calls into it with no `multiplayer`.
+- **A fallen delver stays in the tree, unseen,** until its player leaves, so the input their
+  machine still sends has somewhere to go.
+- **A creature mirror must know what it is before it enters the floor.** The 3D view reads a
+  thing's pictures as it enters and watches only its direct children, so a look dressed later is
+  never drawn.
+
+### Parties and skulls
+
+Decision 0056, milestone 11e.
+
+**Parties in the menu** are the service's: `GET /v1/party`, `POST /v1/party/invites` with
+`{username}`, `.../invites/:id/accept` or `decline`, and `POST /v1/party/leave`. The PARTY panel asks
+again every three seconds while it is open. A party's members are seated in the same instance,
+whoever presses PLAY first, and come in at the same entrance.
+
+**Parties in the dark** are the instance server's (`InstanceParties`):
+- a right-click on a player in sight offers *Invite*;
+- the invited player answers with Y or N within thirty seconds;
+- *Leave party* is under the bars.
+
+Their messages go through `TalkFeed` (node `Talk`), beside the `SightFeed`, which had reached the
+lint's twenty public methods.
+
+**Skulls:**
+- The instance server judges each killing (`KillJudge`) and reports it with the settlement.
+- The service sets the killer's `red_skull_games` (3) or `purple_skull_games` (10).
+- Any run of five minutes or more counts both down, except the run that earned a skull.
+- `GET /v1/account` and the instance loadout carry them; `SkullMark` draws them beside a name.
+
+**Trying it:**
+- the instance smoke's Jay, Kit and Lark invite, accept and kill;
+- the play smoke's Hale and Iris make a party in the menu.
+
+In a development build, a `--steps=` list may include `invite` (the probe) and `accept` or `decline`.
+
+### Chat
+
+Decision 0057, milestone 11f.
+
+**In play:**
+- Enter opens a line, and Enter says it; Escape gives it up. Begun with `/p `, it goes to the party.
+- Right-click a player in sight for *Invite*, *Mute*, *Block* or *Report* (`PlayerMenu`).
+- While writing, right-click a line in the list to mute or report whoever said it.
+- The settings' TALK tab hides or shows the milder words.
+- The camp's PARTY page lists whom the player blocked, to unblock (`BlockedPanel`).
+
+**The pieces:**
+- The instance server's `InstanceChat` (node `Chat`) decides who hears each line: `ChatRules.carries` for range and walls, the sight ledger for seen or unseen. `ChatRoom` holds the pace, mutes, blocks, the last lines said to each player, and reports. `ChatFilter` holds the words hidden.
+- It all goes through `TalkFeed`: `say`, `act`, `hear` and `give_words`.
+
+**The word lists** are the service's:
+- `content/names.json` `offensive`: the slurs, hidden from everybody;
+- `content/chat_words.json`: the milder words, hidden if the player chooses.
+
+An instance server asks for both at `GET /v1/instances/:id/chat-filter`, and carries nothing said until it has them. With no service, it reads both files from `../services/game-api/content` beside the game.
+
+**The service** keeps:
+- blocks: `GET /v1/blocks`, `POST /v1/blocks {username}`, `POST /v1/blocks/:id/unblock`; and from instance servers, `POST /v1/instances/:id/blocks`;
+- reports: `POST /v1/instances/:id/reports`, in `chat_reports`, deleted after thirty days by the hourly `forget` sweep in `index.ts`.
+
+**Trying it:**
+- the instance smoke's third instance, where Mira, Nell, Oak and Pell talk, block and report;
+- the play smoke's Hale and Iris, against the real service.
+
+In a development build, a `--steps=` list may include:
+- `say:<words>`, with underscores for spaces and `/p_` for the party;
+- for the probe, `mute`, `unmute`, `block` and `report`, about the nearest player, or `mute:line` and `report:line`, about whoever said the last unseen line.
+
+### Voice
+
+Decision 0058, milestone 11g.
+
+**In play:**
+- Hold V to speak aloud. A seen speaker has three bars beside their name.
+- The settings' TALK page turns voices on or off, and sets their volume and the microphone.
+
+**The pieces:**
+- `VoiceMic` (node `Mic`) encodes 20 ms Opus frames with TwoVoIP while the key is held. Its encoder is made when the floor opens.
+- `VoiceFeed` (node `Voice`, in all three scenes) carries frames unreliably, in order, on channel 2.
+- The instance server's `InstanceVoice` (node `Speech`) passes each frame on: checked by `VoiceRules.is_voice`, held to sixty a second by `VoiceTraffic`, judged by `VoiceRules.reach` and chat's mutes and blocks.
+- `VoiceSpeakers` (node `Speakers`) decodes and plays each stream, on the `Voice` bus, or `VoiceMuffled` for one through a wall.
+
+**The library** reaches scripts only through `ClassDB`, so a build without it still runs. After adding or upgrading it, run the headless import twice. The second run loads the extension at start, as the editor does, and would have caught 6.6's crash.
+
+**ENet's throttle** on unreliable packets is turned off on every connection (`InstanceLink.keep_unreliable`). Left on, it dropped most of a voice, and Netfox's inputs, while a floor was first shown.
+
+**Trying it:**
+- the instance smoke's fourth instance, where Quill speaks to Rook, floods, sends junk and is muted;
+- in a development build, the probe's `voice:<seconds>`, `flood` and `junk` steps. `voice` speaks a tone through the game's own encoder.
+
+To look at it windowed without sound, start the game with `--audio-driver Dummy` before the `--`.
+
+### Load, floods and reconnects
+
+Decision 0059, milestone 11h.
+
+**The load test** puts eighteen players in one instance for a minute, and judges what the server reports:
+
+```powershell
+node game/tools/instance_load.mjs                     # 12 bots and 6 real players
+$env:LOAD_BOTS=0; node game/tools/instance_load.mjs   # all 18 real, for a machine with cores enough
+```
+
+- **The server's report.** Every ten seconds the instance server prints `INSTANCE LOAD ...`: players, connected, bots, ticks, passes (mean, worst, slow), frames, physics, rollback, and the parts of a look.
+- **What a bot is.** Bots come from `--test-hooks --bots=<n>` (`InstanceBots`): players the server simulates and looks for, telling them nothing.
+- **Cores.** The tool pins the server to half the cores and the players to the rest.
+- **Headroom** is reported beside the checks as a target, not tested.
+
+**The sight benchmark** times looks alone:
+
+```powershell
+.	oolsgodotGodot_v4.7.1-stable_win64_console.exe --headless --path game res://tools/sight_bench.tscn -- --players=18
+```
+
+**Floods.** `RpcGate` holds each request kind to an allowance. A machine refused a hundred times in five seconds is let go (`InstanceServer.admit`). The probe's `spam:<count>` floods.
+
+**Reconnects.** A fresh ticket for a player still connected takes over (`_displace`), and six connections are kept spare.
+
+**Sight shortcuts:** things beyond sight are not asked about, nor lasting things told and unchanged. A still viewer keeps its polygon. Looks run on worker threads, spread over the ticks. Each shortcut has a test checking it against the long way; keep those tests passing if sight changes.
+
+The probe's `warp:player:<name>` and `invite:<name>` make two test players meet and party wherever the floor put them.
 
 ### Trailer
 

@@ -45,6 +45,19 @@ func join(host: String, port: int, ticket: String) -> int:
 	return OK
 
 
+## Keeps ENet from dropping what goes unreliably between this machine and [param peer] when the
+## line is busy, as it is while a floor is first shown. Left to itself, ENet drops more of it the
+## busier the line. What goes that way is small, and worse lost than late: voices (decision 0058),
+## and Netfox's inputs and states.
+static func keep_unreliable(multiplayer_peer: MultiplayerPeer, peer: int) -> void:
+	var enet: ENetMultiplayerPeer = multiplayer_peer as ENetMultiplayerPeer
+	if enet == null:
+		return
+	var line: ENetPacketPeer = enet.get_peer(peer)
+	if line != null:
+		line.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
+
+
 ## Leaves the instance, if in one, and goes back offline.
 func leave() -> void:
 	if multiplayer.multiplayer_peer != null:
@@ -59,6 +72,7 @@ func _exit_tree() -> void:
 
 func _on_authenticating(peer: int) -> void:
 	if peer == MultiplayerPeer.TARGET_PEER_SERVER:
+		keep_unreliable(multiplayer.multiplayer_peer, peer)
 		(multiplayer as SceneMultiplayer).send_auth(peer, _ticket.to_utf8_buffer())
 
 

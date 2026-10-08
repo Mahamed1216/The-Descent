@@ -26,6 +26,10 @@ signal field_updated(field: VisionField)
 ## Group used by child components to find the controller without a hard path.
 const GROUP: String = "visibility_controller"
 
+## The meta a node names the controller of everything beneath it by, where a scene holds more
+## than one: an instance server runs several floors at once, each with its own (decision 0055).
+const SCOPE: StringName = &"visibility_controller"
+
 ## The viewer must move at least this far before the polygon is rebuilt. The
 ## sweep is the most expensive thing in the frame and sub pixel movement cannot
 ## change what is visible.
@@ -84,6 +88,10 @@ var _remembered_at: Vector2 = Vector2(INF, INF)
 ## Counts every time the walls change, so the field keeps what each light can see for as
 ## long as the walls are the ones it was worked out against.
 var _walls_version: int = 0
+## The walls bucketed by where they are, made again when they change, for those that ask only
+## after the walls near them.
+var _wall_grid: WallGrid = null
+var _wall_grid_version: int = -1
 var _glow_source: LightSource = null
 var _glow_light: PointLight2D = null
 
@@ -101,8 +109,17 @@ var _dark_vision_light: PointLight2D = null
 var _adapted_dark_sight: float = 0.0
 
 
-## Returns the controller governing [param node], or [code]null[/code].
+## Returns the controller governing [param node], or [code]null[/code]: the one something above
+## it names ([constant SCOPE]), as the floor it is on does in an instance, or else the scene's.
 static func find(node: Node) -> VisibilityController:
+	var scope: Node = node
+	while scope != null:
+		if scope.has_meta(SCOPE):
+			# Read as a Variant first: one freed with its floor must not be cast.
+			var named: Variant = scope.get_meta(SCOPE)
+			if is_instance_valid(named):
+				return named as VisibilityController
+		scope = scope.get_parent()
 	return node.get_tree().get_first_node_in_group(GROUP) as VisibilityController
 
 
@@ -238,6 +255,18 @@ func get_segments() -> PackedVector2Array:
 func get_walls_version() -> int:
 	_rebuild_segments()
 	return _walls_version
+
+
+## The walls within [param radius] of [param point]: every one that can stand between it and
+## anything that near, found without measuring every wall on the floor. A creature asks this many
+## times a second for each player it looks for; on a floor of forty-eight rooms the whole list is
+## thousands of walls (decision 0059).
+func get_segments_near(point: Vector2, radius: float) -> PackedVector2Array:
+	_rebuild_segments()
+	if _wall_grid == null or _wall_grid_version != _walls_version:
+		_wall_grid = WallGrid.of(_segments)
+		_wall_grid_version = _walls_version
+	return _wall_grid.near(point, radius)
 
 
 ## Every light currently burning on this floor.

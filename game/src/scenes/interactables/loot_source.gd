@@ -40,10 +40,6 @@ const SCATTER_RADIUS: float = 32.0
 ## Stable index assigned when the floor was built. Never a kill order.
 var source_id: int = 0
 
-## Which of the floor's declared sources this is, when the server decides what it holds; -1
-## offline, where it rolls its own. See decision 0036.
-var server_index: int = -1
-
 ## The floor's treasure hidden here, offline: placed by [TreasureTable] when the floor was built,
 ## and given up with whatever this source rolls. Online the server places it. Decision 0042.
 var treasure: Array[ItemInstance] = []
@@ -56,6 +52,21 @@ func is_searched() -> bool:
 	return _searched
 
 
+## Marks this searched without rolling anything here: online, the instance server decides what it
+## held, and every player's machine shows it searched when told (decision 0055).
+func mark_searched() -> void:
+	if _searched:
+		return
+	_searched = true
+	prompt = searched_prompt
+	_on_marked()
+
+
+## Subclass hook: whatever searching changes about how it stands and looks.
+func _on_marked() -> void:
+	pass
+
+
 func can_interact(actor: Node) -> bool:
 	return not _searched and super.can_interact(actor)
 
@@ -63,30 +74,9 @@ func can_interact(actor: Node) -> bool:
 func _on_interact(actor: Node) -> void:
 	_searched = true
 	prompt = searched_prompt
-	if server_index >= 0 and Online.is_online():
-		_open_from_server(actor)
-		return
-
 	var dropped: Array[ItemInstance] = roll_loot()
 	var gold: int = roll_gold()
 	_finish_search(actor, dropped, gold)
-
-
-## What the server says this source held, scattered as if rolled here. Nothing is shown until
-## it answers, so nothing can be shown that it did not make.
-func _open_from_server(actor: Node) -> void:
-	var answer: Dictionary = await Online.claim(server_index)
-	if not is_inside_tree():
-		return
-	if not bool(answer.get("ok", false)):
-		_searched = false
-		prompt = get_prompt(actor)
-		if actor != null and actor.has_method("tell"):
-			actor.call("tell", "The vault did not answer. Try again.")
-		return
-	var dropped: Array[ItemInstance] = []
-	dropped.assign(answer.get("items", []))
-	_finish_search(actor, dropped, int(answer.get("gold", 0)))
 
 
 func _finish_search(actor: Node, dropped: Array[ItemInstance], gold: int) -> void:

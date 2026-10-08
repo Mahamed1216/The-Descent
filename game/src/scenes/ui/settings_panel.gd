@@ -1,6 +1,7 @@
 class_name SettingsPanel
 extends Control
-## The settings: the window and how the floor is drawn, the sound, and the keys.
+## The settings: the window and how the floor is drawn, the sound, the keys, and talking: what chat
+## hides, and voices.
 ##
 ## Every change is made as it is chosen and saved at once, through [code]Settings[/code],
 ## so what a player sees is what they have. A key is rebound by choosing its action and
@@ -11,9 +12,9 @@ extends Control
 ## Emitted when the panel is closed.
 signal closed
 
-enum Tab { VIDEO, AUDIO, CONTROLS }
+enum Tab { VIDEO, AUDIO, TALK, CONTROLS }
 
-const TABS: Array[String] = ["VIDEO", "AUDIO", "CONTROLS"]
+const TABS: Array[String] = ["VIDEO", "AUDIO", "TALK", "CONTROLS"]
 
 ## The plate the panel is drawn on, centred on the screen and tall enough for every key,
 ## and where its rows start inside it.
@@ -105,6 +106,11 @@ func rows() -> Array[Array]:
 					keys = "press a key"
 				shown.append([GameSettings.ACTION_NAMES.get(action, String(action)), keys])
 			shown.append(["Reset keys to default", ""])
+		Tab.TALK:
+			shown.append(["Strong language", "Hidden" if settings.chat_strong_filter else "Shown"])
+			shown.append(["Voices", "On" if settings.voice_enabled else "Off"])
+			shown.append(["Voice volume", _percent(settings.voice_volume)])
+			shown.append(["Microphone", settings.microphone.left(24)])
 	shown.append(["Back", ""])
 	return shown
 
@@ -198,6 +204,20 @@ func _nudge(step: int) -> void:
 					changed.music_volume = clampf(changed.music_volume + amount, 0.0, 1.0)
 				2:
 					changed.effects_volume = clampf(changed.effects_volume + amount, 0.0, 1.0)
+				_:
+					return
+		Tab.TALK:
+			match index:
+				0:
+					changed.chat_strong_filter = not changed.chat_strong_filter
+				1:
+					changed.voice_enabled = not changed.voice_enabled
+				2:
+					changed.voice_volume = clampf(
+						changed.voice_volume + VOLUME_STEP * float(step), 0.0, 1.0
+					)
+				3:
+					changed.microphone = _next_microphone(changed.microphone, step)
 				_:
 					return
 		_:
@@ -369,6 +389,14 @@ static func _keys_of(action: StringName) -> String:
 	for event in InputMap.action_get_events(action):
 		names.append(GameSettings.describe_event(event))
 	return ", ".join(names)
+
+
+## The microphone [param step] along from [param current] in this machine's list, round again.
+static func _next_microphone(current: String, step: int) -> String:
+	var microphones: PackedStringArray = AudioServer.get_input_device_list()
+	if microphones.is_empty():
+		return "Default"
+	return microphones[wrapi(microphones.find(current) + step, 0, microphones.size())]
 
 
 static func _cap_name(cap: int) -> String:

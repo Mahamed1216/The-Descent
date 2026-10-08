@@ -46,6 +46,14 @@ func is_armed() -> bool:
 	return _armed
 
 
+## Shows the trap armed or sprung as the instance server says it is, on a player's machine where
+## it never fires itself (decision 0055).
+func show_armed(armed: bool) -> void:
+	_armed = armed
+	if is_node_ready():
+		_visual.queue_redraw()
+
+
 ## Fires the trap at [param victim].
 func spring(victim: Node) -> void:
 	if not _armed:
@@ -78,6 +86,7 @@ func _packet() -> DamagePacket:
 	# nor a parry applies. Being caught is the mistake; the cost is not optional.
 	packet.parryable = false
 	packet.blockable = false
+	packet.source = "trap"
 	return packet
 
 

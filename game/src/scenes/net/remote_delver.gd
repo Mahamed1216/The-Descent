@@ -14,9 +14,13 @@ extends Node2D
 const BEHIND_TICKS: float = 4.0
 ## The most words kept.
 const KEPT: int = 16
+## The poses the server may name: how the offline delver is drawn (decision 0055).
+const POSES: Array[StringName] = [&"idle", &"walk", &"attack", &"block", &"hit", &"death"]
 
-## The name the server gave for them.
+## The name the server gave for them, and the skulls they carry: games of red in x, of purple in y
+## (decision 0056).
 var username: String = ""
+var skulls: Vector2i = Vector2i.ZERO
 var facing: Facing.Direction = Facing.Direction.SOUTH
 var velocity: Vector2 = Vector2.ZERO
 var torch_lit: bool = false
@@ -31,6 +35,9 @@ var swing_timing: Vector3 = Vector3(-1.0, 0.0, 0.0)
 
 ## The server's words, oldest first: [tick, position, velocity, facing].
 var _words: Array = []
+## The pose the server last named, and whether its guard is up.
+var _pose: StringName = &""
+var _guarding: bool = false
 
 
 func _ready() -> void:
@@ -43,8 +50,15 @@ func _ready() -> void:
 ## Takes what the server says of them as of network tick [param tick]. An older word than the
 ## newest is ignored: it was overtaken on the way.
 func take(tick: int, state: Dictionary) -> void:
-	username = str(state.get("name", username))
+	username = str(state.get("name", username)).left(32)
+	skulls = Vector2i(clampi(int(state.get("rs", 0)), 0, 3), clampi(int(state.get("ps", 0)), 0, 10))
 	torch_lit = bool(state.get("t", torch_lit))
+	var named: StringName = StringName(str(state.get("p", "")))
+	_pose = named if POSES.has(named) else &""
+	_guarding = bool(state.get("g", false))
+	var timing: Variant = state.get("sw")
+	swing_timing = timing if timing is Vector3 else Vector3(-1.0, 0.0, 0.0)
+	_hold(state)
 	var at: Vector2 = Vector2(float(state.get("x", position.x)), float(state.get("y", position.y)))
 	var moving: Vector2 = Vector2(float(state.get("vx", 0.0)), float(state.get("vy", 0.0)))
 	var turned: int = clampi(int(state.get("f", facing)), 0, Facing.Direction.size() - 1)
@@ -81,12 +95,32 @@ func get_facing_vector() -> Vector2:
 
 
 func pose() -> StringName:
+	if not _pose.is_empty():
+		return _pose
 	return &"walk" if velocity.length() > 6.0 else &"idle"
 
 
+## What it holds, as the server names it: only ever the game's own items, by their ids.
+func _hold(state: Dictionary) -> void:
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	if catalogue == null:
+		return
+	weapon = _held(catalogue, state.get("w", ""))
+	shield = _held(catalogue, state.get("s", ""))
+	var light: ItemDefinition = _held(catalogue, state.get("l", ""))
+	light_item = light as LightItem if light is LightItem else null
+
+
+static func _held(catalogue: ItemCatalogue, id: Variant) -> ItemDefinition:
+	var named: String = str(id)
+	if named.is_empty() or named.length() > 64:
+		return null
+	return catalogue.find_definition(StringName(named))
+
+
 func is_carrying_torch() -> bool:
-	return true
+	return light_item != null
 
 
 func is_guarding() -> bool:
-	return false
+	return _guarding

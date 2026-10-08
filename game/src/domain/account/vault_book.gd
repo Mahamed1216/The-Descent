@@ -25,8 +25,10 @@ var explorer: String = ""
 var decimals: int = 18
 ## The account's linked wallet, or empty.
 var wallet: String = ""
-## The name other players see (decision 0052), or empty while the account has none.
+## The name other players see (decision 0052), or empty while the account has none; and the skulls
+## shown beside it (decision 0056): games of red left in x, of purple in y.
 var username: String = ""
+var skulls: Vector2i = Vector2i.ZERO
 ## In base units, as decimal strings: the coin in the game, what the wallet holds on chain, and
 ## what the entry needs it to hold.
 var balance: String = "0"
@@ -79,6 +81,10 @@ func take_account(status: int, body: Dictionary) -> void:
 		return
 	wallet = _text_or_empty(body.get("wallet_address", null))
 	username = _text_or_empty(body.get("username", null))
+	var marks: Dictionary = body.get("skulls", {}) if body.get("skulls") is Dictionary else {}
+	skulls = Vector2i(
+		clampi(int(marks.get("red", 0)), 0, 3), clampi(int(marks.get("purple", 0)), 0, 10)
+	)
 	changed.emit()
 
 

@@ -26,6 +26,9 @@ signal toggled(open: bool)
 
 ## Emitted when something is let go of out of the pack, onto the floor at the delver's feet.
 signal item_dropped(item: ItemInstance)
+## Emitted to use [param item] where no [Supplies] are bound to use it here: online, where the
+## instance server uses it (decision 0055).
+signal use_requested(item: ItemInstance)
 
 ## How long something the pack has to say stays on screen, in seconds.
 const MESSAGE_SECONDS: float = 4.0
@@ -244,7 +247,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			act_on_hovered(true)
 	elif belt_key != -1:
-		if not assign_hovered_to_belt(belt_key) and _supplies != null:
+		if not assign_hovered_to_belt(belt_key):
 			_use_kind(Settings.data.belt[belt_key])
 	else:
 		handled = false
@@ -282,12 +285,20 @@ func _act_on_bag_item(placement: InventoryGrid.Placement, ask: bool) -> void:
 
 func _use(item: ItemInstance) -> void:
 	if _supplies == null:
+		use_requested.emit(item)
 		return
 	_supplies.use(item)
 	_after_use()
 
 
 func _use_kind(kind: StringName) -> void:
+	if _supplies == null:
+		var found: ItemInstance = _equipment.find_in_bag(
+			func(base: ItemDefinition) -> bool: return base.id == kind
+		)
+		if found != null:
+			use_requested.emit(found)
+		return
 	_supplies.use_kind(kind)
 	_after_use()
 
@@ -298,6 +309,14 @@ func _after_use() -> void:
 	_refresh()
 	if _supplies.is_climbing():
 		set_open(false)
+
+
+## Shows the pack again as it now is, for whatever changed it from outside: online, the instance
+## server's word on what is carried.
+func refresh() -> void:
+	if _equipment != null:
+		_equipment.refresh()
+	_refresh()
 
 
 func _put_on_belt(index: int, base: ItemDefinition) -> void:

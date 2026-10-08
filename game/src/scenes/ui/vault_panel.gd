@@ -421,15 +421,17 @@ func _draw() -> void:
 	draw_rect(PLATE, COLOUR_FRAME, false, 2.0)
 	PixelText.draw(self, "VAULT", PLATE.position + Vector2(20.0, 16.0), COLOUR_TEXT)
 	if Online.is_online():
-		PixelText.draw_right(
-			self,
-			(
-				book.username
-				if not book.username.is_empty()
-				else "account %s" % GameApi.account_id.substr(0, 8)
-			),
-			PLATE.position + Vector2(PLATE.size.x - 20.0, 16.0),
-			COLOUR_FAINT
+		var named: String = (
+			book.username
+			if not book.username.is_empty()
+			else "account %s" % GameApi.account_id.substr(0, 8)
+		)
+		var right: Vector2 = PLATE.position + Vector2(PLATE.size.x - 20.0, 16.0)
+		PixelText.draw_right(self, named, right, COLOUR_FAINT)
+		# The skulls the account carries, beside its name, as everywhere a name is written.
+		var marks: float = SkullMark.width_of(book.skulls)
+		SkullMark.draw(
+			self, right - Vector2(float(PixelText.width_of(named)) + marks + 2.0, -1.0), book.skulls
 		)
 	if showing_vault():
 		_draw_vault()

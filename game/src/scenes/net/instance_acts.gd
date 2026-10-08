@@ -1,0 +1,500 @@
+class_name InstanceActs
+extends Node
+## What players do on an instance's floors besides walking and fighting, and how their runs end
+## (decision 0055). The instance server decides every one of them, by the offline rules:
+##
+## - **Using what they were shown**, from within reach: a door opens, or a locked one opens for the
+##   player carrying its key; an urn, a chest, a body or a fallen delver's remains is searched and
+##   what it held laid on the floor round it; an item, gold or a key on the floor is picked up,
+##   an item only if the bag has room; the gate takes them out; the stairs take them down.
+## - **What they carry**: laid out as they ask, if it fits; put down at their feet; a draught
+##   drunk.
+## - **How a run ends**: through the gate, home with everything carried; by dying, struck down by
+##   a player, a creature or a trap, everything at risk left lying where they fell; by walking away,
+##   which is a death too. Every death is reported with what caused it.
+##
+## What a source holds, and who owns what, is the service's ([InstanceService]). With no service,
+## as for a test, the instance rolls loot by the offline rules from its own seed and keeps nothing.
+
+## How much further than offline a delver reaches: the server's delver is where its player was a
+## moment ago.
+const REACH_SLACK: float = 32.0
+## How long a fallen delver lies before only its remains do, in seconds.
+const FALL_SECONDS: float = 1.5
+## How loud searching something is, as offline.
+const SEARCH_LOUDNESS: float = 384.0
+## The most entries an arrangement may hold: more than any pack has cells.
+const MOST_ARRANGED: int = 96
+
+## The instance this acts for.
+var server: InstanceServer = null
+
+
+## Tells the service what [param built] holds, so its sources can be opened. Without a service,
+## they can be at once.
+func declare(built: InstanceFloor) -> void:
+	if not server.service.is_enabled():
+		built.declared = true
+		return
+	var answer: InstanceService.Answer = await server.service.declare_floor(
+		built.depth, built.declaration()
+	)
+	built.declared = answer.ok
+	if not answer.ok:
+		Log.error(
+			"Instance", "the service would not keep floor %d: %s" % [built.depth, answer.error()]
+		)
+
+
+## What [param player] brought, as the service says; or the run's issued supplies alone, with no
+## service. Null when the service knows of no run of theirs here.
+func pack_for(player: InstancePlayer) -> DelverPack:
+	if not server.service.is_enabled():
+		var issued: DelverPack = DelverPack.new()
+		issued.issue(true)
+		return issued
+	var answer: InstanceService.Answer = await server.service.loadout(player.account)
+	if not answer.ok:
+		return null
+	var skulls: Dictionary = answer.body.get("skulls", {}) as Dictionary
+	player.skulls = Vector2i(int(skulls.get("red", 0)), int(skulls.get("purple", 0)))
+	var blocked: Variant = answer.body.get("blocked", [])
+	server.chat.know_blocks(player, blocked if blocked is Array else [])
+	return DelverPack.from_service(answer.body, Profile.get_catalogue())
+
+
+## [param player] uses the thing they were shown as [param id].
+func use(player: InstancePlayer, id: int) -> void:
+	var here: InstanceFloor = player.floor
+	var thing: SightLedger.Thing = here.things.thing(id)
+	# A thing never shown is, to the player, no thing at all.
+	if thing == null or not player.ledger.knows(id) or thing.state.get("gone", false):
+		return
+	var door: Door = here.things.doors.get(id, null)
+	if door != null:
+		_use_door(player, door)
+		return
+	if not _within_reach(player, thing):
+		server.tell(player, "Too far away.")
+		return
+	match thing.kind:
+		SightLedger.CONTAINER, SightLedger.CREATURE:
+			_search(player, thing)
+		SightLedger.REMAINS:
+			_search_remains(player, thing)
+		SightLedger.ITEM:
+			_take_item(player, thing)
+		SightLedger.GOLD:
+			_take_gold(player, thing)
+		SightLedger.KEY:
+			_take_key(player, thing)
+		SightLedger.EXIT:
+			extract(player)
+		SightLedger.STAIRS:
+			_go_down(player)
+
+
+## Lays out what [param player] carries as [param proposal] says, if it holds what they carry and
+## fits; otherwise they are shown how it really lies.
+func arrange(player: InstancePlayer, proposal: Dictionary) -> void:
+	var entries: int = 0
+	for part: String in ["bag", "box", "worn"]:
+		var listed: Variant = proposal.get(part, [])
+		entries += (listed as Array).size() if listed is Array else MOST_ARRANGED
+	var refusal: String = "too_much" if entries > MOST_ARRANGED else player.pack.arrange(proposal)
+	if not refusal.is_empty():
+		Log.info("Instance", "%s's arrangement refused: %s" % [player.username, refusal])
+	server.repack(player)
+
+
+## [param player] puts [param item_id] down at their feet.
+func drop(player: InstancePlayer, item_id: String) -> void:
+	var item: ItemInstance = player.pack.find(item_id)
+	if item == null:
+		server.repack(player)
+		return
+	if item.bound:
+		server.tell(player, "It is bound to you.")
+		server.repack(player)
+		return
+	player.busy = true
+	if not item.issued and server.service.is_enabled():
+		var answer: InstanceService.Answer = await server.service.drop(player.account, [item_id])
+		if not answer.ok:
+			player.busy = false
+			server.repack(player)
+			return
+	player.busy = false
+	player.pack.remove(item_id)
+	if player.delver != null:
+		player.floor.lay_item(item, player.delver.global_position + Vector2(0.0, 14.0))
+	server.repack(player)
+
+
+## [param player] drinks a draught from their bag, if they are hurt and have one.
+func drink(player: InstancePlayer) -> void:
+	var combat: Combatant = player.delver.get_combatant()
+	var health: HealthPool = combat.get_health()
+	var missing: float = health.get_capacity() - health.get_current()
+	if missing <= 0.0 and not combat.get_poison().is_poisoned() and not combat.curse.is_cursed():
+		server.tell(player, "You are not hurt.")
+		return
+	var draught: ItemInstance = player.pack.draught()
+	if draught == null:
+		server.tell(player, "You have nothing to drink.")
+		return
+	player.pack.remove(draught.item_id)
+	var kind: DraughtItem = draught.definition as DraughtItem
+	health.heal(kind.heal_for(health.get_capacity(), missing))
+	combat.get_poison().cure()
+	if kind.lifts_curse:
+		combat.curse.lift()
+	server.tell(player, "You drink a %s." % draught.get_display_name().to_lower())
+	server.repack(player)
+	if not draught.issued and server.service.is_enabled():
+		server.service.use(player.account, draught.item_id)
+
+
+## [param player]'s delver fell, struck last by [param source]. Bound to each delver's
+## [signal NetDelver.fell].
+func fall(source: String, player: InstancePlayer) -> void:
+	if player.ended or player.falling:
+		return
+	player.falling = true
+	var ending: Dictionary = {"outcome": "died"}
+	if source.begins_with("player:"):
+		ending["killer"] = source.trim_prefix("player:")
+		ending["cause"] = "player"
+	elif source.begins_with("creature:"):
+		ending["creature"] = source.trim_prefix("creature:")
+		ending["cause"] = "creature"
+	elif source == "trap":
+		ending["cause"] = "trap"
+	else:
+		ending["cause"] = "other"
+	# A killer who is themselves is no killer: a trap of their own making, or a bolt reflected.
+	if ending.get("killer", "") == player.account:
+		ending.erase("killer")
+		ending["cause"] = "other"
+	if ending.has("killer"):
+		_judge(player, str(ending["killer"]), ending)
+	await get_tree().create_timer(FALL_SECONDS).timeout
+	await _end(player, ending)
+
+
+## [param player] walks away from their run, by leaving or by being held too long: a death,
+## caused by nothing.
+func abandon(player: InstancePlayer) -> void:
+	if player.ended or player.falling:
+		return
+	await _end(player, {"outcome": "abandoned", "cause": "abandoned"})
+
+
+## [param player] goes out through the gate, home with everything they carry.
+func extract(player: InstancePlayer) -> void:
+	if player.ended or player.falling:
+		return
+	NoiseBus.announce(player.delver, player.delver.global_position, 300.0, &"extract")
+	await _end(player, {"outcome": "extracted"})
+
+
+## Settles [param player]'s run as [param ending] says, tells them what it came to, and lets them
+## go. A loss leaves what they carried at risk lying where they fell.
+func _end(player: InstancePlayer, ending: Dictionary) -> void:
+	player.ended = true
+	var at: Vector2 = (
+		player.delver.global_position if player.delver != null else player.floor.offset()
+	)
+	ending["safe_box"] = player.pack.safe_box_ids()
+	var lost: bool = ending["outcome"] != "extracted"
+	var left: Array[ItemInstance] = []
+	var summary: Dictionary = {"outcome": ending["outcome"]}
+	if server.service.is_enabled():
+		var answer: InstanceService.Answer = await server.service.settle(player.account, ending)
+		summary = answer.body if answer != null else {}
+		summary["outcome"] = ending["outcome"]
+		var catalogue: ItemCatalogue = Profile.get_catalogue()
+		for row: Variant in summary.get("dropped", []):
+			var item: ItemInstance = Online.item_from_server(row as Dictionary, catalogue)
+			if item != null:
+				left.append(item)
+	for item in _at_risk(player.pack):
+		# What is issued goes nowhere the service knows of, but lies with the rest all the same;
+		# and with no service, everything at risk does, bar what is bound to its owner.
+		if lost and (item.issued or (not server.service.is_enabled() and not item.bound)):
+			left.append(item)
+	Log.info(
+		"Instance", "%s's run ended: %s%s" % [player.username, ending["outcome"], _cause_of(ending)]
+	)
+	if player.is_connected_now():
+		server.feed.end_run.rpc_id(player.peer, str(ending["outcome"]), summary)
+	if lost:
+		player.floor.lay_remains(player.username, left, at)
+	server.fell_from_floor(player)
+	if not player.is_connected_now():
+		server.let_go(player)
+
+
+## Whether [param killer]'s killing of [param player] was unprovoked or a betrayal, judged as it
+## happens; the killer carries the skull it earns from now, as others see them (decision 0056).
+func _judge(player: InstancePlayer, killer: String, ending: Dictionary) -> void:
+	var at: float = server.clock()
+	var skulled: bool = player.skulls.x > 0 or player.skulls.y > 0
+	var unprovoked: bool = server.judge.unprovoked(killer, player.account, skulled, at)
+	var betrayal: bool = server.judge.betrayal(
+		killer,
+		player.account,
+		server.parties.party_of(killer),
+		server.parties.party_of(player.account),
+		at
+	)
+	ending["unprovoked"] = unprovoked
+	ending["betrayal"] = betrayal
+	var marked: InstancePlayer = server.players.get(killer, null)
+	if marked == null:
+		return
+	if unprovoked:
+		marked.skulls.x = 3
+	if betrayal:
+		marked.skulls.y = 10
+
+
+static func _cause_of(ending: Dictionary) -> String:
+	if ending.get("betrayal", false):
+		return ", killed by a player, betrayal"
+	if ending.get("unprovoked", false):
+		return ", killed by a player, unprovoked"
+	if ending.has("killer"):
+		return ", killed by a player"
+	if ending.has("creature"):
+		return ", killed by %s" % ending["creature"]
+	return ""
+
+
+## Everything a death forfeits: the bag and the body, never the safe box.
+static func _at_risk(pack: DelverPack) -> Array[ItemInstance]:
+	return pack.carried.items_at_risk()
+
+
+func _within_reach(player: InstancePlayer, thing: SightLedger.Thing) -> bool:
+	var from: Vector2 = player.delver.global_position
+	var at: Vector2 = Vector2(float(thing.state.get("x", 0.0)), float(thing.state.get("y", 0.0)))
+	var source: InstanceThings.Source = player.floor.things.source_of.get(thing.id, null)
+	if source != null and source.node is Interactable:
+		at = (source.node as Interactable).interaction_point(from)
+	return at.distance_to(from) <= NetDelver.REACH + REACH_SLACK
+
+
+func _use_door(player: InstancePlayer, door: Door) -> void:
+	var from: Vector2 = player.delver.global_position
+	if door.interaction_point(from).distance_to(from) > NetDelver.REACH + REACH_SLACK:
+		server.tell(player, "Too far away.")
+		return
+	if door.closed and door.locked:
+		if not player.pack.keys.has(door.key_id):
+			server.tell(player, door.refusal())
+			return
+		door.locked = false
+		server.tell(player, "The key turns.")
+	door.closed = not door.closed
+
+
+## Searches an urn, a chest or a body: what it held, decided by the service, is laid round it.
+func _search(player: InstancePlayer, thing: SightLedger.Thing) -> void:
+	var here: InstanceFloor = player.floor
+	var source: InstanceThings.Source = here.things.source_of.get(thing.id, null)
+	if source == null or source.opened:
+		return
+	if source.kind == "creature" and not thing.state.get("dead", false):
+		return
+	source.opened = true
+	player.busy = true
+	var opened: Dictionary = await _open(player, here, source)
+	player.busy = false
+	if opened.is_empty():
+		source.opened = false
+		server.tell(player, "The vault did not answer. Try again.")
+		return
+	var at: Vector2 = Vector2(float(thing.state.get("x", 0.0)), float(thing.state.get("y", 0.0)))
+	NoiseBus.announce(source.node, at, SEARCH_LOUDNESS, &"search")
+	thing.state["searched"] = true
+	var searched: LootSource = source.node as LootSource
+	if searched != null:
+		searched.mark_searched()
+	var found: Array = opened.get("items", [])
+	var gold: int = int(opened.get("gold", 0))
+	var spots: Array[Vector2] = here.scatter(at, found.size() + (1 if gold > 0 else 0))
+	for index in found.size():
+		here.lay_item(found[index] as ItemInstance, spots[index])
+	if gold > 0:
+		here.lay_gold(str(opened.get("pile", "")), gold, spots[found.size()])
+	if found.is_empty() and gold <= 0:
+		server.tell(player, "Nothing of use.")
+
+
+## What [param source] held: {"items": Array[ItemInstance], "gold", "pile"}, or nothing when the
+## service did not answer.
+func _open(
+	player: InstancePlayer, here: InstanceFloor, source: InstanceThings.Source
+) -> Dictionary:
+	if not server.service.is_enabled():
+		return _roll_here(here, source)
+	while not here.declared:
+		await get_tree().create_timer(0.25).timeout
+	var answer: InstanceService.Answer = await server.service.claim(
+		player.account, here.depth, source.index
+	)
+	if not answer.ok:
+		return {}
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var items: Array = []
+	for row: Variant in answer.body.get("items", []):
+		var item: ItemInstance = Online.item_from_server(row as Dictionary, catalogue)
+		if item != null:
+			items.append(item)
+	return {
+		"items": items,
+		"gold": int(answer.body.get("gold", 0)),
+		"pile": str(answer.body.get("pile", "")),
+	}
+
+
+## What [param source] holds by the offline rules, from the instance's own seed: for an instance
+## no service keeps, as a test's is.
+func _roll_here(here: InstanceFloor, source: InstanceThings.Source) -> Dictionary:
+	var stream: DeterministicRng = DeterministicRng.new(server.run_seed).derive(
+		"loot:%d" % here.depth
+	)
+	var table: LootTable = null
+	if source.node is LootSource:
+		table = (source.node as LootSource).loot_table
+	elif source.node is Enemy:
+		table = (source.node as Enemy).definition.loot_table
+	var items: Array = LootRoller.roll_for_source(table, here.depth, source.index, stream)
+	var gold: int = LootRoller.gold_for_source(table, here.depth, source.index, stream)
+	return {"items": items, "gold": gold, "pile": ""}
+
+
+## Searches what a fallen delver left: everything they lost is laid round it.
+func _search_remains(player: InstancePlayer, thing: SightLedger.Thing) -> void:
+	var here: InstanceFloor = player.floor
+	if thing.state.get("searched", false):
+		return
+	thing.state["searched"] = true
+	var left: Array = here.remains.get(thing.id, [])
+	here.remains.erase(thing.id)
+	var at: Vector2 = Vector2(float(thing.state.get("x", 0.0)), float(thing.state.get("y", 0.0)))
+	NoiseBus.announce(player.delver, at, SEARCH_LOUDNESS, &"search")
+	var spots: Array[Vector2] = here.scatter(at, left.size())
+	for index in left.size():
+		here.lay_item(left[index] as ItemInstance, spots[index])
+	if left.is_empty():
+		server.tell(player, "Nothing of use.")
+
+
+## Picks up an item lying on the floor, if the bag has room: the one way an item comes into it.
+func _take_item(player: InstancePlayer, thing: SightLedger.Thing) -> void:
+	var here: InstanceFloor = player.floor
+	var item: ItemInstance = here.items.get(thing.id, null)
+	if item == null:
+		return
+	if item.definition is ReagentItem:
+		# Counted into the satchel, never into a cell; the service counted it when it was found.
+		here.take(thing.id)
+		player.pack.carried.satchel.add(item.definition.id, 1)
+		server.repack(player)
+		return
+	if not player.pack.carried.bag.find_fit(item).found:
+		server.tell(player, "No room in the pack.")
+		return
+	here.items.erase(thing.id)
+	player.busy = true
+	if not item.issued and server.service.is_enabled():
+		var answer: InstanceService.Answer = await server.service.pick_up(
+			player.account, item.item_id
+		)
+		if not answer.ok:
+			player.busy = false
+			if answer.status != 404:
+				here.items[thing.id] = item
+			else:
+				here.take(thing.id)
+			return
+	player.busy = false
+	here.take(thing.id)
+	if not player.pack.take(item):
+		# The bag filled while the service answered: it lies at their feet instead.
+		here.lay_item(item, player.delver.global_position + Vector2(0.0, 14.0))
+	server.repack(player)
+
+
+## Picks up gold: a pile of the floor's own, opened by whoever reaches it first, or gold tipped out
+## of something.
+func _take_gold(player: InstancePlayer, thing: SightLedger.Thing) -> void:
+	var here: InstanceFloor = player.floor
+	var source: InstanceThings.Source = here.things.source_of.get(thing.id, null)
+	var amount: int = 0
+	player.busy = true
+	if source != null:
+		if source.opened:
+			player.busy = false
+			return
+		source.opened = true
+		var opened: Dictionary = await _open_pile(player, here, source)
+		amount = int(opened.get("gold", 0))
+		if opened.is_empty():
+			source.opened = false
+	elif here.piles.has(thing.id):
+		var pile: String = here.piles[thing.id]
+		var held: int = int(here.pile_gold.get(thing.id, 0))
+		here.piles.erase(thing.id)
+		amount = held
+		if not pile.is_empty() and server.service.is_enabled():
+			var answer: InstanceService.Answer = await server.service.pick_up_gold(
+				player.account, pile
+			)
+			amount = int(answer.body.get("gold", 0)) if answer.ok else 0
+	player.busy = false
+	if amount <= 0:
+		return
+	here.take(thing.id)
+	player.pack.purse += amount
+	server.tell(player, "Took %d gold." % amount)
+	server.repack(player)
+
+
+func _open_pile(
+	player: InstancePlayer, here: InstanceFloor, source: InstanceThings.Source
+) -> Dictionary:
+	if not server.service.is_enabled():
+		var pile: GoldPile = source.node as GoldPile
+		return {"gold": 0 if pile == null else pile.amount}
+	return await _open(player, here, source)
+
+
+## Picks up a key for a locked door on this floor.
+func _take_key(player: InstancePlayer, thing: SightLedger.Thing) -> void:
+	var key: DungeonKey = player.floor.things.keys.get(thing.id, null)
+	if key == null:
+		return
+	player.floor.take(thing.id)
+	player.pack.keys[key.key_id] = true
+	server.tell(player, "Took a key for a locked door.")
+
+
+## Goes down the stairs to the next floor: the service is told first, so the run is as deep as
+## the delver.
+func _go_down(player: InstancePlayer) -> void:
+	player.busy = true
+	if server.service.is_enabled():
+		var answer: InstanceService.Answer = await server.service.descend(player.account)
+		if not answer.ok:
+			player.busy = false
+			server.tell(player, "The way down will not open.")
+			return
+	player.busy = false
+	if player.ended or player.delver == null:
+		return
+	# Keys open this floor's locks only.
+	player.pack.keys.clear()
+	server.move_to_floor(player, player.floor.depth + 1)

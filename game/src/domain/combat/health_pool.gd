@@ -91,6 +91,14 @@ func heal(amount: float) -> float:
 
 
 ## Refills the pool and clears death. For run start and respawn.
+## Shows [param current] of [param capacity] as another machine says it is: online, the instance
+## server's word on a player's health, which nothing here decides (decision 0055).
+func mirror(current: float, capacity: float) -> void:
+	_capacity = maxf(1.0, capacity)
+	_current = clampf(current, 0.0, _capacity)
+	_dead = _current <= 0.0
+
+
 func reset() -> void:
 	_current = _capacity
 	_dead = false

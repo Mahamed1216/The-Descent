@@ -61,6 +61,20 @@ func known_bounds() -> Rect2:
 	return _bounds
 
 
+## Forgets the floor, as on going down to the next (decision 0055).
+func clear() -> void:
+	for piece: Vector2i in _pieces.keys():
+		var holder: Node2D = _pieces[piece]
+		var walls: Node = holder.get_node_or_null("Walls")
+		if walls != null and _controller != null:
+			_controller.clear_blocker(walls)
+		holder.queue_free()
+	_pieces.clear()
+	_waiting.clear()
+	_bounds = Rect2()
+	ground = KnownGround.new()
+
+
 func _build(piece: Vector2i) -> void:
 	var shape: FloorShape = ground.shape_of_piece(piece)
 	var old: Node2D = _pieces.get(piece, null)

@@ -216,8 +216,9 @@ describe('PLAY', () => {
     expect(busy.instance_id).toBe(lone.instance_id);
     // A second instance, made emptier: the next player still goes to the fuller one.
     await harness.db.query(
-      `INSERT INTO instances (floor, seed, host, port, token_hash, open_until, status, parties)
-       VALUES (1, 7, '127.0.0.1', 17150, '\\x00', now() + interval '1 minute', 'running', 1)`,
+      `INSERT INTO instances (floor, seed, host, port, token_hash, open_until, status, parties,
+                              loot_seed)
+       VALUES (1, 7, '127.0.0.1', 17150, '\\x00', now() + interval '1 minute', 'running', 1, 11)`,
     );
     const next = seatOf(await play(await player('Cedar')));
     expect(next.instance_id).toBe(lone.instance_id);

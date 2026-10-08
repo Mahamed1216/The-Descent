@@ -1,26 +1,45 @@
 class_name SeenThings
 extends Node2D
-## Everything a player's machine has been shown online, as the floor's own nodes (decision 0053).
+## Everything a player's machine has been shown online, as the floor's own nodes (decisions 0053
+## and 0055).
 ##
 ## Each thing the instance server says is in sight becomes what it is offline: a [Door], a
-## brazier or a [WallSconce], a piece of furniture, another player. So it blocks the player's own
-## predicted steps, casts its light into their darkness and is drawn by the 3D view exactly as it
-## would be offline, with nothing written twice. Lasting things stay once shown, as remembered;
-## passing things go when the server says they are out of sight.
+## brazier or a [WallSconce], a piece of furniture, an urn or a chest, gold, an item or a key on
+## the floor, a trap, the gate out, the stairs down, a creature, another player, what a fallen
+## delver left. So it blocks the player's own predicted steps, casts its light into their darkness
+## and is drawn by the 3D view exactly as it would be offline, with nothing written twice.
+## Lasting things stay once shown, as remembered, until they are seen gone; passing things go when
+## the server says they are out of sight.
+##
+## Nothing shown here acts: a trap here never springs and an urn here is never searched by this
+## machine. The player asks the server to use what they were shown, and the server decides.
 ##
 ## The server's words are read with care: a value of the wrong type is ignored rather than
-## trusted, and furniture is only ever loaded from the game's own props by a plain name.
+## trusted, and nothing is ever loaded but the game's own furniture, traps, items and creatures by
+## a plain name.
 
 const DOOR_SCENE: String = "res://src/scenes/interactables/door.tscn"
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 const SCONCE_SCENE: String = "res://src/scenes/vision/wall_sconce.tscn"
+const URN_SCENE: String = "res://src/scenes/interactables/loot_urn.tscn"
+const CRATE_SCENE: String = "res://src/scenes/interactables/loot_crate.tscn"
+const GOLD_SCENE: String = "res://src/scenes/items/gold_pile.tscn"
+const ITEM_SCENE: String = "res://src/scenes/items/ground_item.tscn"
+const KEY_SCENE: String = "res://src/scenes/interactables/dungeon_key.tscn"
+const EXIT_SCENE: String = "res://src/scenes/interactables/extraction_point.tscn"
+const STAIRS_SCENE: String = "res://src/scenes/interactables/descent_point.tscn"
 const PROPS: String = "res://src/resources/props/%s.tres"
+const TRAPS: String = "res://src/scenes/interactables/%s.tscn"
+
+## A name the server gives for something of the game's own: plain, short, and nothing else.
+const PLAIN_NAME: String = "^[a-z0-9_]{1,40}$"
 
 ## Each thing shown, by its id in the feed.
 var _things: Dictionary = {}
 ## The kind of each, by id.
 var _kinds: Dictionary = {}
 var _atlas: Texture2D = null
+var _plain: RegEx = RegEx.create_from_string(PLAIN_NAME)
 
 
 ## Things seen for the first time, or seen again: [code]{"id", "kind", "state"}[/code] each.
@@ -33,6 +52,8 @@ func appear(entries: Array) -> void:
 		var state: Dictionary = _state_of(entry)
 		if _things.has(id):
 			_change(id, state, NetworkTime.tick)
+			continue
+		if state.get("gone", false):
 			continue
 		var made: Node2D = _make(kind, state)
 		if made == null:
@@ -61,11 +82,13 @@ func move(tick: int, entries: Array) -> void:
 ## Moving things no longer in sight.
 func vanish(ids: PackedInt32Array) -> void:
 	for id in ids:
-		var thing: Node2D = _things.get(id, null)
-		if thing != null:
-			thing.queue_free()
-		_things.erase(id)
-		_kinds.erase(id)
+		_forget(id)
+
+
+## Forgets everything shown, as on going down a floor.
+func clear() -> void:
+	for id: int in _things.keys():
+		_forget(id)
 
 
 ## How many things are shown now.
@@ -78,6 +101,28 @@ func get_thing(id: int) -> Node2D:
 	return _things.get(id, null)
 
 
+## The kind of the thing shown as [param id].
+func kind_of(id: int) -> StringName:
+	return _kinds.get(id, &"")
+
+
+## The other players shown now.
+func delvers() -> Array[RemoteDelver]:
+	var found: Array[RemoteDelver] = []
+	for id: int in _things.keys():
+		if _kinds[id] == SightLedger.DELVER:
+			found.append(_things[id] as RemoteDelver)
+	return found
+
+
+## The id [param thing] was shown by, or -1.
+func id_of(thing: Node2D) -> int:
+	for id: int in _things.keys():
+		if _things[id] == thing:
+			return id
+	return -1
+
+
 ## The doors shown, by id.
 func doors() -> Dictionary:
 	var found: Dictionary = {}
@@ -87,25 +132,60 @@ func doors() -> Dictionary:
 	return found
 
 
+## Everything shown that the player could use now, by id: doors, what can be searched, what can
+## be picked up, and the ways out and down.
+func usable() -> Dictionary:
+	var found: Dictionary = {}
+	for id: int in _things.keys():
+		var thing: Node2D = _things[id]
+		match _kinds[id]:
+			SightLedger.DOOR, SightLedger.ITEM, SightLedger.GOLD, SightLedger.KEY:
+				found[id] = thing
+			SightLedger.EXIT, SightLedger.STAIRS:
+				found[id] = thing
+			SightLedger.CONTAINER:
+				if not (thing as LootSource).is_searched():
+					found[id] = thing
+			SightLedger.CREATURE:
+				if (thing as RemoteCreature).can_be_searched():
+					found[id] = thing
+			SightLedger.REMAINS:
+				if not (thing as RemoteRemains).searched:
+					found[id] = thing
+	return found
+
+
+func _forget(id: int) -> void:
+	var thing: Node2D = _things.get(id, null)
+	if thing != null:
+		thing.queue_free()
+	_things.erase(id)
+	_kinds.erase(id)
+
+
 func _make(kind: StringName, state: Dictionary) -> Node2D:
+	var made: Node2D = null
 	match kind:
 		SightLedger.DELVER:
-			return RemoteDelver.new()
+			made = RemoteDelver.new()
+		SightLedger.CREATURE:
+			# What it is, known before it comes in: the 3D view reads its look as it enters.
+			var creature: RemoteCreature = RemoteCreature.new()
+			creature.definition = RemoteCreature.definition_of(str(state.get("d", "")))
+			made = _placed(creature, state)
+		SightLedger.EYES:
+			made = RemoteEyes.new()
+		SightLedger.REMAINS:
+			made = _placed(RemoteRemains.new(), state)
 		SightLedger.GLOW:
 			var glow: Torch = (load(TORCH_SCENE) as PackedScene).instantiate()
 			# Only the light: whoever carries it is drawn holding it, if they are in sight at all.
 			glow.fixture = &""
 			glow.carried_icon = &""
 			glow.carried_flame = &""
-			return glow
+			made = glow
 		SightLedger.DOOR:
-			var door: Door = (load(DOOR_SCENE) as PackedScene).instantiate()
-			var panel: Variant = state.get("panel")
-			if panel is Rect2:
-				door.panel = panel
-			door.side = int(state.get("side", door.side))
-			door.position = _position_of(state)
-			return door
+			made = _make_door(state)
 		SightLedger.LIGHT:
 			var sconce: bool = bool(state.get("sconce", false))
 			var lamp: Torch = (
@@ -114,52 +194,171 @@ func _make(kind: StringName, state: Dictionary) -> Node2D:
 			if not sconce:
 				lamp.fixture = &"brazier"
 			lamp.position = _position_of(state)
-			return lamp
+			made = lamp
 		SightLedger.PROP:
-			return _make_prop(state)
-	return null
+			made = _make_prop(state)
+		_:
+			made = _make_loot(kind, state)
+	return made
 
 
-func _make_prop(state: Dictionary) -> Node2D:
-	var id: String = str(state.get("prop", ""))
-	# A plain name and nothing else, so no word from the server loads anything but furniture.
-	if not RegEx.create_from_string("^[a-z0-9_]{1,40}$").search(id):
+func _make_door(state: Dictionary) -> Door:
+	var door: Door = (load(DOOR_SCENE) as PackedScene).instantiate()
+	var panel: Variant = state.get("panel")
+	if panel is Rect2:
+		door.panel = panel
+	door.side = int(state.get("side", door.side))
+	door.position = _position_of(state)
+	return door
+
+
+## What lies on the floor or stands in it to be used: an urn, a chest, gold, an item, a key, a
+## trap, the gate, the stairs. Every one inert here.
+func _make_loot(kind: StringName, state: Dictionary) -> Node2D:
+	var made: Node2D = null
+	match kind:
+		SightLedger.CONTAINER:
+			made = _make_container(state)
+		SightLedger.GOLD:
+			var pile: GoldPile = (load(GOLD_SCENE) as PackedScene).instantiate()
+			# How much, the server alone knows until it is taken, as offline online.
+			pile.amount_hidden = true
+			pile.setup(1)
+			made = pile
+		SightLedger.ITEM:
+			made = _make_item(state)
+		SightLedger.KEY:
+			made = (load(KEY_SCENE) as PackedScene).instantiate()
+		SightLedger.EXIT:
+			made = (load(EXIT_SCENE) as PackedScene).instantiate()
+		SightLedger.STAIRS:
+			made = (load(STAIRS_SCENE) as PackedScene).instantiate()
+		SightLedger.TRAP:
+			made = _make_trap(state)
+	if made == null:
 		return null
-	if not ResourceLoader.exists(PROPS % id):
-		return null
-	var definition: PropDefinition = load(PROPS % id) as PropDefinition
+	_still(made)
+	return _placed(made, state)
+
+
+func _make_container(state: Dictionary) -> Node2D:
+	if str(state.get("kind", "")) != "crate":
+		return (load(URN_SCENE) as PackedScene).instantiate()
+	var definition: PropDefinition = _prop_named(state.get("prop", ""))
 	if definition == null:
 		return null
-	if _atlas == null:
-		_atlas = LitTexture.load_from(FloorBuilder.PROP_ATLAS)
 	var placement: PropPlacement = PropPlacement.new()
 	placement.definition = definition
 	placement.position = _position_of(state)
 	placement.flip = bool(state.get("flip", false))
-	var sprite: Sprite2D = FloorBuilder.make_prop_sprite(placement, _atlas)
+	var crate: LootCrate = (load(CRATE_SCENE) as PackedScene).instantiate()
+	crate.position = placement.position
+	crate.setup(placement, _prop_atlas())
+	return crate
+
+
+func _make_item(state: Dictionary) -> Node2D:
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var named: String = str(state.get("def", ""))
+	if catalogue == null or not _plain.search(named):
+		return null
+	var definition: ItemDefinition = catalogue.find_definition(StringName(named))
+	if definition == null:
+		return null
+	var shown: ItemInstance = ItemInstance.new(definition)
+	shown.rarity = clampi(
+		int(state.get("rarity", ItemRarity.Tier.COMMON)),
+		ItemRarity.Tier.WORN,
+		ItemRarity.Tier.NAMED_UNIQUE
+	)
+	var ground: GroundItem = (load(ITEM_SCENE) as PackedScene).instantiate()
+	ground.setup(shown)
+	return ground
+
+
+func _make_trap(state: Dictionary) -> Node2D:
+	var named: String = str(state.get("scene", ""))
+	if not _plain.search(named) or not ResourceLoader.exists(TRAPS % named):
+		return null
+	var trap: Trap = (load(TRAPS % named) as PackedScene).instantiate() as Trap
+	return trap
+
+
+## Makes [param made] something that only shows: no trap of it springs, nothing reaches it.
+static func _still(made: Node2D) -> void:
+	var area: Area2D = made as Area2D
+	if area != null:
+		area.monitoring = false
+
+
+func _make_prop(state: Dictionary) -> Node2D:
+	var definition: PropDefinition = _prop_named(state.get("prop", ""))
+	if definition == null:
+		return null
+	var placement: PropPlacement = PropPlacement.new()
+	placement.definition = definition
+	placement.position = _position_of(state)
+	placement.flip = bool(state.get("flip", false))
+	var sprite: Sprite2D = FloorBuilder.make_prop_sprite(placement, _prop_atlas())
 	sprite.position = placement.position
 	return sprite
+
+
+## The game's own furniture called [param id], or null: a plain name and nothing else, so no word
+## from the server loads anything but furniture.
+func _prop_named(id: Variant) -> PropDefinition:
+	var named: String = str(id)
+	if not _plain.search(named) or not ResourceLoader.exists(PROPS % named):
+		return null
+	return load(PROPS % named) as PropDefinition
+
+
+func _prop_atlas() -> Texture2D:
+	if _atlas == null:
+		_atlas = LitTexture.load_from(FloorBuilder.PROP_ATLAS)
+	return _atlas
+
+
+func _placed(made: Node2D, state: Dictionary) -> Node2D:
+	made.position = _position_of(state, made.position)
+	return made
 
 
 func _change(id: int, state: Dictionary, tick: int) -> void:
 	var thing: Node2D = _things.get(id, null)
 	if thing == null:
 		return
+	if state.get("gone", false):
+		_forget(id)
+		return
 	if thing is RemoteDelver:
 		(thing as RemoteDelver).take(tick, state)
+	elif thing is RemoteCreature:
+		(thing as RemoteCreature).take(tick, state)
+	elif thing is RemoteEyes:
+		(thing as RemoteEyes).take(state)
+	elif thing is RemoteRemains:
+		(thing as RemoteRemains).take(state)
 	elif thing is Door:
 		var door: Door = thing
 		door.locked = bool(state.get("locked", door.locked))
 		door.closed = bool(state.get("closed", door.closed))
 	elif thing is Torch:
-		var light: Torch = thing
-		light.position = _position_of(state, light.position)
-		light.radius = clampf(float(state.get("r", light.radius)), 8.0, 800.0)
-		var colour: Variant = state.get("c")
-		if colour is Color:
-			light.colour = colour
-		light.energy = clampf(float(state.get("e", light.energy)), 0.0, 4.0)
-		light.lit = bool(state.get("lit", true))
+		_change_light(thing as Torch, state)
+	elif thing is LootSource and state.get("searched", false):
+		(thing as LootSource).mark_searched()
+	elif thing is Trap:
+		(thing as Trap).show_armed(bool(state.get("armed", true)))
+
+
+func _change_light(light: Torch, state: Dictionary) -> void:
+	light.position = _position_of(state, light.position)
+	light.radius = clampf(float(state.get("r", light.radius)), 8.0, 800.0)
+	var colour: Variant = state.get("c")
+	if colour is Color:
+		light.colour = colour
+	light.energy = clampf(float(state.get("e", light.energy)), 0.0, 4.0)
+	light.lit = bool(state.get("lit", true))
 
 
 static func _state_of(entry: Variant) -> Dictionary:

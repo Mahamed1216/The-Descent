@@ -1,20 +1,37 @@
 class_name NetDelver
 extends CharacterBody2D
-## A player's delver in an instance (decision 0053).
+## A player's delver in an instance (decisions 0053 and 0055).
 ##
 ## The instance server decides where it is. It moves only in Netfox's rollback tick, by
 ## [DelverStep] from the input its player sent, against the same walls, doors and furniture as
 ## offline. The player's own machine runs the same tick ahead of the server's answer, so moving
 ## feels immediate, and winds back to the answer when it comes.
 ##
+## It fights by the offline rules ([DelverActions]): swinging, guarding and dodging are part of its
+## rollback state, so its own player feels them at once. Where a blow lands, and what it does, the
+## instance server alone decides, once a swing, when its blow can land, through the same
+## [Combatant] as offline. What the server decides that changes how the delver moves, a guard
+## costing stamina, a stagger, a death, is written down against the tick it happened on, so every
+## running of that tick, the server's own and its player's, gives the same answer.
+##
 ## Its state goes to the server and to its own player only: Netfox's visibility filter keeps it
 ## from everyone else. Other players learn of it through what they can see ([SightLedger]), as a
 ## [RemoteDelver], never as this.
 ##
 ## The 3D view draws it as it draws the offline delver: it answers the same questions about
-## facing and what it holds.
+## facing, pose and what it holds.
+
+## On the instance server: it fell, struck last by [param source] ("player:" and an account,
+## "creature:" and what it was, "trap", or nothing).
+signal fell(source: String)
+## On the instance server: it was struck by [param source].
+signal struck(source: String)
+## On the instance server: something it does not see for itself changed how it moves: a stagger,
+## a death, a guard that cost stamina. For its player's machine to be told.
+signal moved_by(tick: int, kind: StringName, amount: float)
 
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
+## The light a delver carries when told nothing else: a pitch torch, as offline.
 const LIGHT: String = "res://src/resources/items/lights/pitch_torch.tres"
 
 ## Where a carried torch sits: chest height, as offline.
@@ -33,6 +50,17 @@ const SIGHT_POINTS: PackedVector2Array = [
 ## How far a delver reaches to open a door, as offline.
 const REACH: float = 88.0
 
+## How far its steps carry, and a swing, as offline.
+const SPRINT_LOUDNESS: float = 600.0
+const WALK_LOUDNESS: float = 272.0
+const SWING_LOUDNESS: float = 380.0
+
+## How long what the server decided is remembered by tick, in ticks: longer than any rollback.
+const KEPT_TICKS: int = 256
+
+## A tick no event has reached: the far future.
+const NEVER: int = 1 << 40
+
 @export var movement_profile: MovementProfile
 @export var stamina_profile: StaminaProfile
 
@@ -42,7 +70,8 @@ var peer_id: int = 1
 var account_id: String = ""
 var username: String = ""
 
-## Rollback state: how it faces, how much stamina it has, and whether its torch burns.
+## Rollback state: how it faces, how much stamina it has, and whether its torch burns. Its swing,
+## guard and dodge are its [DelverActions]'.
 var facing: Facing.Direction = Facing.Direction.SOUTH
 var torch_lit: bool = true
 var stamina_state: Vector3:
@@ -53,6 +82,11 @@ var stamina_state: Vector3:
 
 ## Whether it sprinted on its last tick, for the picture.
 var sprinting: bool = false
+## Whether it is dead: decided by the instance server, and told to its player.
+var dead: bool = false
+
+## What its gear does to it; see [method equip].
+var effects: LoadoutEffects = LoadoutEffects.new()
 
 ## What it holds, for the 3D view, which asks the offline delver the same.
 var light_item: LightItem = null
@@ -60,7 +94,13 @@ var weapon: ItemDefinition = null
 var shield: ItemDefinition = null
 var held_dyes: Dictionary = {}
 var climb_height: float = 0.0
-var swing_timing: Vector3 = Vector3(-1.0, 0.0, 0.0)
+var swing_timing: Vector3:
+	get:
+		if _actions == null:
+			return SwingTiming.of(null, 0.0)
+		return SwingTiming.of(
+			_actions.current_attack(effects), _actions.swing_seconds(NetworkTime.ticktime)
+		)
 
 ## Its own faint glow: lets its own player see their silhouette, and shows it to nobody else.
 var glow: LightSource = null
@@ -68,8 +108,23 @@ var glow: LightSource = null
 var _stamina: StaminaPool = null
 var _torch: Torch = null
 
+## What the server decided, by tick: stamina a guard cost, and when a stagger and a death began
+## and a stagger ends.
+var _drains: Dictionary = {}
+var _stagger_from: int = NEVER
+var _stagger_until: int = NEVER
+var _dead_from: int = NEVER
+## The last swing whose blow has been landed, so each lands once.
+var _landed_swing: int = 0
+## Who struck it last, for whoever asks who killed it.
+var _last_source: String = ""
+var _footstep_timer: float = 0.0
+
 @onready var _input: DelverInput = $Input
+@onready var _actions: DelverActions = $Actions
 @onready var _rollback: RollbackSynchronizer = $RollbackSynchronizer
+@onready var _combat: Combatant = %Combatant
+@onready var _attack_sensor: Area2D = %AttackSensor
 
 
 func _enter_tree() -> void:
@@ -79,16 +134,14 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	light_item = load(LIGHT) as LightItem
 	_torch = (load(TORCH_SCENE) as PackedScene).instantiate()
 	_torch.name = "Torch"
 	_torch.position = TORCH_OFFSET
-	_torch.radius = light_item.light_radius
-	_torch.colour = light_item.light_colour
-	_torch.energy = light_item.light_energy
-	_torch.carried_icon = light_item.id
 	_torch.carried_flame = &"sconce_flame"
 	add_child(_torch)
+	if effects.light == null and effects.weapon == null:
+		effects.light = load(LIGHT) as LightItem
+	_show_kit()
 	var profile: VisionProfile = VisionProfile.new()
 	glow = LightSource.new(global_position, profile.personal_glow_radius)
 	glow.dazzles = false
@@ -101,6 +154,8 @@ func _ready() -> void:
 	_rollback.visibility_filter.default_visibility = false
 	_rollback.visibility_filter.set_visibility_for(peer_id, true)
 	_rollback.visibility_filter.update_visibility()
+	_combat.staggered.connect(_on_staggered)
+	_combat.died.connect(_on_died)
 
 
 ## Whether this machine steers it.
@@ -121,6 +176,24 @@ func get_torch() -> Torch:
 	return _torch
 
 
+func get_combatant() -> Combatant:
+	return _combat if _combat != null else get_node_or_null("%Combatant") as Combatant
+
+
+## Who struck it last.
+func last_struck_by() -> String:
+	return _last_source
+
+
+## Gives it what [param worn] does to it: the weapon it swings, the shield or light it holds, how
+## its armour slows it and what it resists. The same on the instance server and on its player's
+## machine, which works its steps out by them.
+func equip(worn: LoadoutEffects) -> void:
+	effects = worn if worn != null else LoadoutEffects.new()
+	if is_node_ready():
+		_show_kit()
+
+
 ## Where another player looks for it, in world space.
 func sight_points() -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
@@ -134,33 +207,125 @@ func get_facing_vector() -> Vector2:
 
 
 func is_carrying_torch() -> bool:
-	return true
+	return light_item != null
 
 
 func is_guarding() -> bool:
-	return false
+	return _actions != null and _actions.guard_up
 
 
-## The pose to draw: walking while it moves, standing otherwise.
+## The pose to draw, as the offline delver is drawn: fallen, rocked, swinging, behind its guard,
+## walking or standing.
 func pose() -> StringName:
+	if dead:
+		return &"death"
+	if is_staggered_at(NetworkTime.tick):
+		return &"hit"
+	if _actions == null:
+		return &"idle"
+	if _actions.swing != DelverActions.Swing.NONE:
+		return &"attack"
+	if _actions.guard_up:
+		return &"block"
 	return &"walk" if velocity.length() > movement_profile.stop_threshold else &"idle"
 
 
-func _rollback_tick(delta: float, _tick: int, _is_fresh: bool) -> void:
-	var step: DelverStep.Result = DelverStep.step(
-		velocity,
-		facing,
+## Whether a stagger holds it on [param tick].
+func is_staggered_at(tick: int) -> bool:
+	return tick >= _stagger_from and tick < _stagger_until
+
+
+## Takes something the instance server decided about its movement, written against [param tick]:
+## a stagger of [param amount] ticks, a death, or stamina a guard cost. On its player's machine,
+## as the server tells it; on the server, as it decides.
+func take_effect(tick: int, kind: StringName, amount: float) -> void:
+	match kind:
+		&"stagger":
+			_stagger_from = tick
+			_stagger_until = tick + maxi(1, roundi(amount))
+		&"death":
+			_dead_from = mini(_dead_from, tick)
+			dead = true
+		&"drain":
+			_drains[tick] = float(_drains.get(tick, 0.0)) + amount
+
+
+## Takes a blow, on the instance server: routed through [Combatant], as everything is hurt. A
+## player's machine decides nothing of the kind, and answers nothing.
+func receive_attack(packet: DamagePacket) -> DefenceOutcome:
+	if dead or not multiplayer.is_server():
+		return null
+	# Worked out against a copy of its stamina: what a guard costs is written against the tick, so
+	# it is spent inside the rollback tick that every running of it agrees on.
+	var guarded: StaminaPool = StaminaPool.new(stamina_profile)
+	guarded.from_vector(_pool().to_vector())
+	var outcome: DefenceOutcome = _combat.receive(packet, get_facing_vector(), guarded)
+	if outcome != null and outcome.stamina_cost > 0.0:
+		_decide(&"drain", outcome.stamina_cost)
+	if not packet.source.is_empty():
+		_last_source = packet.source
+		struck.emit(packet.source)
+	return outcome
+
+
+## On the instance server, after every network tick loop: raises or lowers the guard to match,
+## lands a swing whose blow can land, and makes the noise its steps make.
+func after_ticks(delta: float) -> void:
+	if dead:
+		return
+	_sync_guard()
+	_land_due_blow()
+	_emit_footsteps(delta)
+	_forget_old(NetworkTime.tick - KEPT_TICKS)
+
+
+func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
+	var drain: float = _drains.get(tick, 0.0)
+	if drain > 0.0:
+		_pool().drain(drain)
+	var down: bool = tick >= _dead_from
+	var rocked: bool = is_staggered_at(tick)
+	var step: DelverActions.Step = _actions.tick(
+		_input,
+		get_facing_vector(),
+		effects,
 		_pool(),
-		_input.steer,
-		_input.sprint,
 		movement_profile,
 		stamina_profile,
-		delta
+		delta,
+		not (down or rocked)
 	)
-	velocity = step.velocity
-	facing = step.facing
-	sprinting = step.sprinting
-	torch_lit = _input.torch_on
+	torch_lit = _input.torch_on and light_item != null
+	if down:
+		velocity = Vector2.ZERO
+		return
+	if step.dodging:
+		if step.dodge_velocity != Vector2.ZERO:
+			velocity = step.dodge_velocity
+			facing = Facing.from_vector(step.dodge_velocity, facing)
+		velocity = MovementSolver.solve_dodge(velocity, movement_profile, delta)
+		_pool().tick(delta)
+	else:
+		var gait: DelverStep.Gait = DelverStep.Gait.new()
+		gait.load_ratio = effects.load_ratio
+		gait.speed_multiplier = effects.move_multiplier
+		gait.cost_multiplier = effects.stamina_multiplier
+		gait.throttle = step.throttle
+		gait.may_sprint = step.may_sprint
+		var result: DelverStep.Result = DelverStep.step(
+			velocity,
+			facing,
+			_pool(),
+			Vector2.ZERO if rocked else _input.steer,
+			_input.sprint,
+			movement_profile,
+			stamina_profile,
+			delta,
+			gait
+		)
+		velocity = result.velocity
+		facing = result.facing
+		sprinting = result.sprinting
 	# move_and_slide steps by the physics frame, not the network tick: scaled for the one and
 	# back, as Netfox asks.
 	velocity *= NetworkTime.physics_factor
@@ -173,6 +338,120 @@ func _process(_delta: float) -> void:
 		_torch.lit = torch_lit
 	if glow != null:
 		glow.position = global_position
+
+
+## Shows what it holds, and composes its armour onto its body and its shield into its guard.
+func _show_kit() -> void:
+	light_item = effects.light
+	weapon = effects.weapon
+	shield = effects.shield
+	held_dyes = effects.dyes
+	if light_item != null and _torch != null:
+		_torch.radius = light_item.light_radius
+		_torch.colour = light_item.light_colour
+		_torch.energy = light_item.light_energy
+		_torch.carried_icon = light_item.id
+		_torch.carried_flame = &"sconce_flame" if light_item.occupies_a_hand() else &""
+	elif _torch != null:
+		_torch.carried_icon = &""
+		_torch.carried_flame = &""
+	var combat: Combatant = get_combatant()
+	if combat == null:
+		return
+	var own: Resistances = combat.get_meta(&"own_resistances", combat.resistances)
+	combat.set_meta(&"own_resistances", own)
+	combat.set_resistances(Resistances.combine(own, effects.resistances))
+	combat.use_guard(null if effects.shield == null else effects.shield.guard)
+
+
+## Writes down what the server just decided, against the tick about to run, and says so.
+func _decide(kind: StringName, amount: float) -> void:
+	var tick: int = NetworkTime.tick
+	take_effect(tick, kind, amount)
+	moved_by.emit(tick, kind, amount)
+
+
+func _on_staggered() -> void:
+	if not multiplayer.is_server():
+		return
+	_decide(&"stagger", ceilf(_combat.stagger_duration / NetworkTime.ticktime))
+
+
+func _on_died() -> void:
+	if not multiplayer.is_server():
+		return
+	_decide(&"death", 0.0)
+	# Nothing to strike now: a blow aimed at a fallen delver lands on whatever else is there.
+	set_deferred("collision_layer", 0)
+	fell.emit(_last_source)
+
+
+func _sync_guard() -> void:
+	var guard: GuardState = _combat.get_guard()
+	if guard == null:
+		return
+	if _actions.guard_up and not guard.is_raised():
+		guard.raise_guard(float(Time.get_ticks_msec()) / 1000.0)
+	elif not _actions.guard_up and guard.is_raised():
+		guard.lower_guard()
+
+
+## Lands the swing under way once its blow can land, once: on whatever it connects with, as
+## offline. A swing whose window came and went inside a winding back still lands, late, rather
+## than never.
+func _land_due_blow() -> void:
+	if _actions.swing == DelverActions.Swing.NONE or _actions.swing_id == _landed_swing:
+		return
+	var blow: AttackDefinition = _actions.current_attack(effects)
+	if blow == null or _actions.swing_seconds(NetworkTime.ticktime) < blow.windup:
+		return
+	_landed_swing = _actions.swing_id
+	NoiseBus.announce(self, global_position, SWING_LOUDNESS * effects.noise_multiplier, &"swing")
+	var candidates: Array[Node] = []
+	var positions: PackedVector2Array = PackedVector2Array()
+	for body in _attack_sensor.get_overlapping_bodies():
+		if body == self or not body.has_method("receive_attack"):
+			continue
+		candidates.append(body)
+		positions.append(body.global_position)
+	var index: int = HitResolver.nearest_connecting_index(
+		global_position, get_facing_vector(), blow, positions, HitResolver.BODY_RADIUS
+	)
+	if index == HitResolver.NONE:
+		return
+	var packet: DamagePacket = blow.make_packet(global_position)
+	packet.amount *= maxf(0.0, effects.weapon_damage_scale)
+	packet.guard_break = maxf(0.0, effects.weapon_guard_break_scale)
+	if _actions.swing_guarded and effects.shield != null:
+		packet.amount *= effects.shield.guarded_strike_share
+		packet.stagger *= effects.shield.guarded_strike_share
+	packet.source = "player:%s" % account_id
+	var outcome: DefenceOutcome = candidates[index].call("receive_attack", packet)
+	# A parried swing turns straight back on whoever swung it.
+	if outcome != null and outcome.kind == DefenceOutcome.Kind.PARRIED:
+		_combat.get_stagger().accumulate(outcome.attacker_stagger)
+
+
+## The noise its steps make, as offline: a sprint carries through a wall, a walk does not.
+func _emit_footsteps(delta: float) -> void:
+	if velocity.length() < 24.0:
+		_footstep_timer = 0.0
+		return
+	_footstep_timer -= delta
+	if _footstep_timer > 0.0:
+		return
+	_footstep_timer = 0.32 if sprinting else 0.52
+	var loudness: float = (
+		(SPRINT_LOUDNESS if sprinting else WALK_LOUDNESS) * effects.noise_multiplier
+	)
+	if loudness > 0.0:
+		NoiseBus.announce(self, global_position, loudness, &"footstep")
+
+
+func _forget_old(before: int) -> void:
+	for tick: int in _drains.keys():
+		if tick < before:
+			_drains.erase(tick)
 
 
 func _pool() -> StaminaPool:

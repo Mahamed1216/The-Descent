@@ -55,7 +55,7 @@ func test_a_tap_lands_a_light_swing() -> void:
 	var before: float = dummy.get_combatant().get_health().get_current()
 
 	runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	await runner.simulate_frames(30)
+	await runner.simulate_frames(30, 16)
 
 	assert_float(dummy.get_combatant().get_health().get_current()).is_less(before)
 
@@ -78,8 +78,9 @@ func test_holding_the_button_commits_to_a_heavy_swing() -> void:
 	player.attack_started.connect(func(attack: AttackDefinition) -> void: seen.append(attack))
 
 	runner.simulate_mouse_button_press(MOUSE_BUTTON_LEFT)
-	# Held well past the 0.28s heavy threshold.
-	await runner.simulate_frames(40)
+	# Held well past the 0.28s heavy threshold, whatever the frame rate: forty frames sixteen
+	# milliseconds apart. Forty frames alone took under 0.28s on an idle machine.
+	await runner.simulate_frames(40, 16)
 	runner.simulate_mouse_button_release(MOUSE_BUTTON_LEFT)
 	await runner.simulate_frames(4)
 
@@ -109,17 +110,19 @@ func test_a_heavy_swing_hurts_more_than_a_light_one() -> void:
 	var dummy: PracticeDummy = _dummy_in_front(player)
 	var health: HealthPool = dummy.get_combatant().get_health()
 
+	# Frames sixteen milliseconds apart throughout, so each wait is long enough whatever the frame
+	# rate: on an idle machine the frames alone could end before a swing landed or a hold counted.
 	runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	await runner.simulate_frames(35)
+	await runner.simulate_frames(35, 16)
 	var light_damage: float = health.get_capacity() - health.get_current()
 
 	health.heal(health.get_capacity())
 	player.get_stamina().restore(100.0)
 
 	runner.simulate_mouse_button_press(MOUSE_BUTTON_LEFT)
-	await runner.simulate_frames(25)
+	await runner.simulate_frames(25, 16)
 	runner.simulate_mouse_button_release(MOUSE_BUTTON_LEFT)
-	await runner.simulate_frames(45)
+	await runner.simulate_frames(45, 16)
 	var heavy_damage: float = health.get_capacity() - health.get_current()
 
 	assert_float(light_damage).is_greater(0.0)
@@ -175,7 +178,8 @@ func test_repeated_swings_eventually_kill() -> void:
 
 	for i in 8:
 		runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		await runner.simulate_frames(45)
+		# Sixteen milliseconds apart: long enough for each swing to land whatever the frame rate.
+		await runner.simulate_frames(45, 16)
 		# Stamina has to come back or the swings stop landing.
 		player.get_stamina().restore(40.0)
 

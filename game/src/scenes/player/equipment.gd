@@ -173,9 +173,7 @@ func take_draught() -> ItemInstance:
 			chosen = placement
 	if chosen == null:
 		return null
-	var drunk: ItemInstance = _inventory.take(grid.index_at(chosen.origin))
-	_report_used(drunk)
-	return drunk
+	return _inventory.take(grid.index_at(chosen.origin))
 
 
 ## The first thing in the bag [param matches] says yes to, or [code]null[/code].
@@ -192,17 +190,8 @@ func take_from_bag(item: ItemInstance) -> bool:
 	var grid: InventoryGrid = _inventory.get_grid()
 	for placement in grid.get_placements():
 		if placement.item == item:
-			var taken: bool = _inventory.take(grid.index_at(placement.origin)) != null
-			if taken:
-				_report_used(item)
-			return taken
+			return _inventory.take(grid.index_at(placement.origin)) != null
 	return false
-
-
-## Tells the server [param item] was used up, so extraction cannot bring it home.
-static func _report_used(item: ItemInstance) -> void:
-	if item != null and Online.is_online():
-		Online.use_item(item)
 
 
 ## How many draughts the bag holds.
@@ -289,51 +278,31 @@ func _recompute() -> void:
 	recomputed.emit(_summary)
 
 
-## The light being carried, as the item it is: the body's before the hand's, as the loadout
-## chooses it.
-func _held_light() -> ItemInstance:
-	for slot in [ItemSlot.Slot.LIGHT, ItemSlot.Slot.OFFHAND]:
-		var held: ItemInstance = _loadout.get_item(slot)
-		if held != null and held.definition is LightItem:
-			return held
-	return null
-
-
-## Pushes the totals out to the actor that owns this.
+## Pushes the totals out to the actor that owns this. What they are is [LoadoutEffects]'s to
+## work out, which a delver online is given by the same rules.
 func _apply_to_actor() -> void:
 	var player: Player = get_parent() as Player
 	if player == null:
 		return
 
-	player.carried_load_ratio = _inventory.get_load_ratio()
-	player.weapon = _loadout.get_weapon()
-	player.noise_multiplier = _summary.get_noise_multiplier()
+	var effects: LoadoutEffects = LoadoutEffects.of(_loadout, _inventory.get_carried_weight())
+	player.carried_load_ratio = effects.load_ratio
+	player.weapon = effects.weapon
+	player.noise_multiplier = effects.noise_multiplier
 
 	# Weight and armour slow an actor for two different reasons, so both are
 	# pushed. Without this pair the Knight set would be heavy and nothing else,
 	# and the difference between plate and leather would be invisible in play.
-	player.equipment_move_multiplier = _summary.get_move_multiplier()
-	player.stamina_cost_multiplier = _summary.get_stamina_multiplier()
-
-	# Read from the held instance rather than the composed summary: the summary
-	# multiplies every equipped item's damage scale together, and a breastplate
-	# has no business changing how hard a sword hits.
-	var held: ItemInstance = _loadout.get_item(ItemSlot.Slot.WEAPON)
-	var stats: ItemStats = null if held == null else held.get_stats()
-	player.weapon_damage_scale = 1.0 if stats == null else stats.damage_scale
-	player.weapon_guard_break_scale = 1.0 if stats == null else stats.guard_break_scale
+	player.equipment_move_multiplier = effects.move_multiplier
+	player.stamina_cost_multiplier = effects.stamina_multiplier
+	player.weapon_damage_scale = effects.weapon_damage_scale
+	player.weapon_guard_break_scale = effects.weapon_guard_break_scale
 
 	# The shield before the light: with a shield in the hand the light has nothing to be
 	# held in, and the player needs to know which to say when F is pressed.
-	var held_off: ItemInstance = _loadout.get_item(ItemSlot.Slot.OFFHAND)
-	var shield: ShieldItem = null if held_off == null else held_off.definition as ShieldItem
-	player.shield = shield
-	player.set_light_item(_loadout.get_light())
-	player.held_dyes = {
-		&"weapon": DyeBook.tint_of(held),
-		&"shield": DyeBook.tint_of(held_off) if shield != null else Color.WHITE,
-		&"light": DyeBook.tint_of(_held_light()),
-	}
+	player.shield = effects.shield
+	player.set_light_item(effects.light)
+	player.held_dyes = effects.dyes
 
 	_feed_abilities(player)
 
@@ -347,11 +316,11 @@ func _apply_to_actor() -> void:
 	# slashing because of what it is wearing. Both apply.
 	if _base_resistances == null:
 		_base_resistances = combat.resistances
-	combat.set_resistances(Resistances.combine(_base_resistances, _summary.to_resistances()))
+	combat.set_resistances(Resistances.combine(_base_resistances, effects.resistances))
 
 	# A shield in the off hand is how the actor guards while it is held, and
 	# putting it down gives the actor its own guard back.
-	combat.use_guard(null if shield == null else shield.guard)
+	combat.use_guard(null if effects.shield == null else effects.shield.guard)
 
 
 ## Hands the abilities of everything worn, and of every resonance woken, to the delver's

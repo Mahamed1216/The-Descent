@@ -285,6 +285,17 @@ func _exit_tree() -> void:
 		_controller.remove_light(self)
 
 
+## Lights the floor its carrier is on now rather than the one it was carried from: a delver who
+## goes down a floor in an instance takes their torch with them (decision 0055).
+func rehome() -> void:
+	if _controller != null:
+		_controller.remove_light(self)
+	_controller = VisibilityController.find(self)
+	if _controller != null:
+		_controller.add_light(self, _source)
+		_controller.mark_lights_dirty()
+
+
 func _process(delta: float) -> void:
 	if global_position.distance_to(_last_position) > 0.5:
 		_sync_light()

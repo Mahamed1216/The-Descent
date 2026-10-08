@@ -2,6 +2,10 @@ extends Node
 ## The game played against the authoritative server: signing in, and every call that decides
 ## what a player owns. Registered as the [code]Online[/code] autoload.
 ##
+## Online, every run is played in an instance (decision 0055): the instance server runs the floor
+## and reports it to the service under its own credential, so nothing here declares a floor, opens
+## a source or settles a run any more. A run starts with [method play].
+##
 ## Off unless a server is configured ([member GameApi.enabled]), so the game and the whole test
 ## suite run with no network, as `CLAUDE.md` requires. Signed in, the server is the truth about
 ## the stash, gold and every run: it decides what each container holds and what comes home,
@@ -23,10 +27,6 @@ const TEST_SESSION_PATH: String = "user://test_saves/session.cfg"
 ## The biome every run starts in, as the server names it.
 const FIRST_BIOME: String = "forgotten_catacombs"
 
-## The run the server has open, while one is.
-var run_id: String = ""
-
-var _floor_depth: int = 0
 var _signing_in: bool = false
 ## Titles of the contracts the last extraction finished, until the hub has said so.
 var _finished_contracts: PackedStringArray = PackedStringArray()
@@ -151,141 +151,17 @@ func push_stash(stash: InventoryGrid) -> bool:
 # --- A run ------------------------------------------------------------------------------------
 
 
-## Opens a run carrying [param carry] out of the stash. The layout seed the floors are built
-## from, or -1 when the server refused.
-func start_run(carry: Array[ItemInstance]) -> int:
-	var ids: Array = []
-	for item in carry:
-		if item != null and not item.issued and not item.item_id.is_empty():
-			ids.append(item.item_id)
-	var answer: GameApi.Response = await GameApi.post(
-		"/v1/runs", {"biome": FIRST_BIOME, "carry": ids}
-	)
-	if answer.status == 409 and answer.error_code() == "run_already_open":
-		# One left open by a crash or a closed window: given up, then started again.
-		var open: Dictionary = answer.body.get("run", {}) as Dictionary
-		if not open.is_empty():
-			await GameApi.post("/v1/runs/%s/abandon" % str(open.get("id", "")))
-			answer = await GameApi.post("/v1/runs", {"biome": FIRST_BIOME, "carry": ids})
-	if not answer.is_ok():
-		Log.warn("Online", "the run was refused: %s" % answer.error_code())
-		return -1
-	var run: Dictionary = answer.body.get("run", {}) as Dictionary
-	run_id = str(run.get("id", ""))
-	_floor_depth = 0
-	return str(run.get("layoutSeed", "0")).to_int()
-
-
-## Puts [param items] in the safe box, by the server's ids.
-func set_safe_box(items: Array[ItemInstance]) -> bool:
-	var ids: Array = []
-	for item in items:
-		if item != null and not item.issued:
-			ids.append(item.item_id)
-	var answer: GameApi.Response = await GameApi.put(
-		"/v1/runs/%s/safe-box" % run_id, {"items": ids}
-	)
-	return answer.is_ok()
-
-
-## Says what is on the floor at [param depth]: each source as {kind, table | creature}.
-func declare_floor(depth: int, sources: Array) -> bool:
-	var path: String = "/v1/runs/%s/floor" % run_id
-	var answer: GameApi.Response = await GameApi.post(path, {"sources": sources})
-	# Declaring is kept once on the server, so asking again after silence is safe.
-	if answer.was_unreachable():
-		answer = await GameApi.post(path, {"sources": sources})
-	if answer.is_ok():
-		_floor_depth = depth
-	else:
-		Log.warn("Online", "the floor was refused: %s" % str(answer.body.get("reason", "")))
-	return answer.is_ok()
-
-
-## Whether the floor at [param depth] has been declared.
-func is_floor_declared(depth: int) -> bool:
-	return _floor_depth == depth
-
-
-## Opens source [param index] of the floor: what it held, made by the server.
-## {"ok": bool, "items": Array[ItemInstance], "gold": int}.
-func claim(index: int) -> Dictionary:
-	var answer: GameApi.Response = await GameApi.post(
-		"/v1/runs/%s/claims" % run_id, {"index": index}
-	)
-	var items: Array[ItemInstance] = []
-	if not answer.is_ok():
-		return {"ok": false, "items": items, "gold": 0}
-	var catalogue: ItemCatalogue = Profile.get_catalogue()
-	for row: Variant in answer.body.get("items", []):
-		var item: ItemInstance = item_from_server(row as Dictionary, catalogue)
-		if item != null:
-			item.provenance.found_on_depth = RunState.floor_number
-			items.append(item)
-	# Reagents are counted on the server, not minted as items: shown here as one on the floor
-	# for each, so picking them up looks like picking up anything else. Decision 0039.
-	var reagents: Dictionary = answer.body.get("reagents", {}) as Dictionary
-	for id: Variant in reagents.keys():
-		var reagent: ItemDefinition = catalogue.find_definition(StringName(str(id)))
-		if reagent == null:
-			continue
-		for unit in clampi(int(reagents[id]), 0, 9):
-			items.append(
-				ItemFactory.roll(reagent, 0, RunState.floor_number, [], null, _unit_rng(unit))
-			)
-	return {"ok": true, "items": items, "gold": int(answer.body.get("gold", 0))}
-
-
-static func _unit_rng(unit: int) -> DeterministicRng:
-	return DeterministicRng.new(unit + 1)
-
-
-## Tells the server [param item] was used up, so it cannot come home.
-func use_item(item: ItemInstance) -> void:
-	if item == null or item.issued or item.item_id.is_empty() or run_id.is_empty():
-		return
-	await GameApi.post("/v1/runs/%s/use" % run_id, {"itemId": item.item_id})
-
-
-## Goes a floor deeper.
-func descend() -> bool:
-	var answer: GameApi.Response = await GameApi.post("/v1/runs/%s/descend" % run_id)
-	return answer.is_ok()
-
-
-## Ends the run as [param outcome] (a [enum RunOutcome.Kind]). The server's settlement, or an
-## empty dictionary when it could not be reached.
-func settle(outcome: int) -> Dictionary:
-	if run_id.is_empty():
-		return {}
-	var path: String = (
-		"extract"
-		if outcome == RunOutcome.Kind.EXTRACTED
-		else "die" if outcome == RunOutcome.Kind.DIED else "abandon"
-	)
-	var answer: GameApi.Response = await GameApi.post("/v1/runs/%s/%s" % [run_id, path])
-	run_id = ""
-	_floor_depth = 0
-	if not answer.is_ok():
-		return {}
-	var settlement: Dictionary = answer.body.get("settlement", {}) as Dictionary
-	for moved: Variant in settlement.get("contracts", []):
-		var row: Dictionary = moved as Dictionary
-		if row != null and bool(row.get("completed", false)):
-			_finished_contracts.append(str(row.get("title", "")))
-	return answer.body
-
-
-# --- Contracts ---------------------------------------------------------------------------------
-
-
-## Asks the server for a seat in an instance, among others (decision 0054). Where to join and the
-## ticket, as {"host", "port", "ticket"}; or {"error"} saying why not: needs_name, not_entitled,
-## unavailable, unreachable or offline.
-func play() -> Dictionary:
+## Asks the server for a seat in an instance, among others (decisions 0054 and 0055), carrying
+## [param carry] out of the stash, [param safe_box] of it in the safe box: a player already in an
+## instance is given it back, carrying nothing new. Where to join and the ticket, as
+## {"host", "port", "ticket"}; or {"error"} saying why not: needs_name, not_entitled,
+## cannot_carry, safe_box_too_full, unavailable, unreachable or offline.
+func play(carry: Array[ItemInstance] = [], safe_box: Array[ItemInstance] = []) -> Dictionary:
 	if not is_online():
 		return {"error": "offline"}
-	var answer: GameApi.Response = await GameApi.post("/v1/play", {})
+	var answer: GameApi.Response = await GameApi.post(
+		"/v1/play", {"carry": _ids_of(carry), "safe_box": _ids_of(safe_box)}
+	)
 	if answer.status == 200:
 		return {
 			"host": str(answer.body.get("host", "")),
@@ -295,6 +171,86 @@ func play() -> Dictionary:
 	if answer.status == 0:
 		return {"error": "unreachable"}
 	return {"error": str(answer.body.get("error", "unavailable"))}
+
+
+## The service's ids of [param items], leaving out what was issued and so is nobody's.
+static func _ids_of(items: Array[ItemInstance]) -> Array:
+	var ids: Array = []
+	for item in items:
+		if item != null and not item.issued and not item.item_id.is_empty():
+			ids.append(item.item_id)
+	return ids
+
+
+# --- Parties ----------------------------------------------------------------------------------
+
+
+## The player's party and the invitations waiting for them (decision 0056):
+## {"party": {"id", "leader", "members": [...]} or null, "invitations": [...]}, or nothing when the
+## vault did not answer.
+func party_state() -> Dictionary:
+	if not is_online():
+		return {}
+	var answer: GameApi.Response = await GameApi.get_json("/v1/party")
+	return answer.body if answer.is_ok() else {}
+
+
+## Invites the player called [param username] to the party. Why not, or nothing.
+func invite_to_party(username: String) -> String:
+	var answer: GameApi.Response = await GameApi.post("/v1/party/invites", {"username": username})
+	return _refusal_of(answer)
+
+
+## Answers invitation [param invite_id]. Why not, or nothing.
+func answer_party_invite(invite_id: String, accepted: bool) -> String:
+	var path: String = (
+		"/v1/party/invites/%s/%s" % [invite_id.uri_encode(), "accept" if accepted else "decline"]
+	)
+	var answer: GameApi.Response = await GameApi.post(path, {})
+	return _refusal_of(answer)
+
+
+## Leaves the party. Why not, or nothing.
+func leave_party() -> String:
+	var answer: GameApi.Response = await GameApi.post("/v1/party/leave", {})
+	return _refusal_of(answer)
+
+
+## Whom the player has blocked (decision 0057): [{"account_id", "username"}], or nothing offline
+## or unanswered.
+func blocked_players() -> Array:
+	if not is_online():
+		return []
+	var answer: GameApi.Response = await GameApi.get_json("/v1/blocks")
+	var blocked: Variant = answer.body.get("blocked", []) if answer.is_ok() else []
+	return blocked if blocked is Array else []
+
+
+## Stops blocking [param account_id]. Why not, or nothing.
+func unblock(account_id: String) -> String:
+	var answer: GameApi.Response = await GameApi.post(
+		"/v1/blocks/%s/unblock" % account_id.uri_encode(), {}
+	)
+	return _refusal_of(answer)
+
+
+static func _refusal_of(answer: GameApi.Response) -> String:
+	if answer.is_ok():
+		return ""
+	if answer.status == 0:
+		return "unreachable"
+	return answer.error_code()
+
+
+# --- Contracts ---------------------------------------------------------------------------------
+
+
+## Notes the contracts [param settlement] says a run finished, for the camp to say so.
+func note_contracts(settlement: Dictionary) -> void:
+	for moved: Variant in settlement.get("contracts", []):
+		var row: Dictionary = moved as Dictionary
+		if row != null and bool(row.get("completed", false)):
+			_finished_contracts.append(str(row.get("title", "")))
 
 
 ## The contracts the last extraction finished, handed over once.

@@ -122,13 +122,19 @@ owning the best item in the game — exactly what
 `BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` forbids. It is the load-bearing anti
 pay-to-win rule in the design, which is why it is guarded twice.
 
-### T5 — Lying about the journey — **open, and closes in Phase 11**
+### T5 — Lying about the journey — **closed online by decision 0055**
 
 **Attack.** A modified client claims a container it never walked to, survives a
 fight it should have lost, moves at impossible speed, or opens a locked door
 without the key.
 
-**Answer.** *None today.* Movement and combat are client-side until Phase 11.
+**Answer (decision 0055, milestone 11d).** Online, every run is played in an instance, and the
+instance server runs it: movement, combat, creatures, doors, traps, every opening and every pick-up.
+A player's machine sends input and nothing else. A container is opened only from within reach, a
+locked door only with its key, and a fight is won or lost by the server's own rules. The service
+refuses the routes through which a player's machine once drove its own run (`410
+played_in_instances`), and a testnet server cannot be started to allow them. What follows is kept
+as the record of what was open until then; offline, nothing is at stake.
 
 **What it is worth.** Time, and since the Night Market (decision 0043) time is
 value. The loot for a run is decided before the client can ask for any of it,
@@ -150,7 +156,7 @@ cost to honest play, and each is the owner's to choose:
 
 Stated here rather than left as an impression that Phase 9 is airtight.
 
-### T5a — Declaring a richer floor — **bounded, closes in Phase 11**
+### T5a — Declaring a richer floor — **closed online by decision 0055**
 
 Added with decision 0036, when the server stopped guessing what a floor held and began
 asking.
@@ -180,8 +186,9 @@ containers a floor really holds.
 container at its most at once, unknown containers and creatures, too many bodies or piles, and
 a floor kept once).
 
-**Closes with** T5: when the server simulates the dungeon, it knows the floor rather than being
-told it.
+**Closed with** T5 (decision 0055): the instance server builds the floor itself and tells the
+service its sources under the instance's own credential; the service still checks them against the
+biome's limits, in case an instance server is ever wrong. A player's machine is no longer asked.
 
 ### T5b — Banking what was used up or left behind
 
@@ -704,7 +711,7 @@ Added with decision 0053, milestone 11b.
 - **Opening doors from afar, or doors never seen.**
   - *Answer:* the server opens only a door the player was shown and is within reach of, and a locked door stays locked.
 - **Lying about what was found or carried out.**
-  - *Not yet answered online:* settlement moves to the server in 11d, which closes T5 and T5a for online runs.
+  - *Answer (decision 0055):* the instance server settles every run and reports it to the service under its own credential. See T23.
 
 **Checked by.**
 - `instance_ticket_test.gd`, `sight_ledger_test.gd`, `known_ground_test.gd`, `delver_step_test.gd` and `online_floor_parts_test.gd`.
@@ -714,7 +721,7 @@ Added with decision 0053, milestone 11b.
 **Open.**
 - **Floods.** A client can send as many packets as it likes: rate limits and dropping a flooding peer are 11h.
 - **Load.** Eighteen players an instance, measured in 11h.
-- **Creatures, loot and settlement** are 11d. Reconnecting is built (T22).
+- **Creatures, loot and settlement** are built (T23). Reconnecting is built (T22).
 
 ### T22 — Matchmaking and the instance credential — **built and tested locally**
 
@@ -744,6 +751,164 @@ Added with decision 0054, milestone 11c.
 - **Many machines.** A host agent, and opening the instance servers' UDP ports to the internet: deployment work.
 - **The secret rotating.** One secret for every instance server; rotating it ends the instances running under the old one.
 
+### T23 — Runs in instances: loot, deaths and the instance credential — **built and tested locally**
+
+Added with decision 0055, milestone 11d.
+
+- **Minting loot through the instance server.**
+  - *Answer:* the instance server never rolls anything. What a source holds is rolled by the service from the instance's own loot seed, which never leaves the service. Each source is opened once, by the first to reach it.
+  - A repeated claim by the same player answers as before; a claim by another is refused.
+  - The floor itself is checked against the biome's limits, as a declared floor was.
+- **Claiming loot never reached, or carrying more than fits.**
+  - *Answer:* the instance server opens a source or picks an item up only from within reach of the delver it moves, and only if the bag has room, by the game's own grid.
+  - An arrangement from a player's machine is taken only if it holds exactly what is carried and fits.
+- **Passing items between accounts.**
+  - *Answer:* only by being picked up from the floor. A bound item can be neither put down nor taken.
+  - A dead player's gold is lost rather than dropped, since gold is never traded (decision 0035).
+  - *Open for the owner:* a player can pass gear from one of their own accounts to another by dying with it. The related-account rule of decision 0044 covers the Night Market, not a death.
+- **Keeping insured gear by having a friend loot it.**
+  - *Answer:* cover pays only when the instance ends and only for an item nobody took. One somebody took is theirs, and its policy records that another looted it.
+- **Losing gear to a failure that is not a death.**
+  - *Answer:* a run whose instance never started, or whose player never came in before their ticket ran out, is cancelled and its gear goes home.
+  - A run left open by an instance server that died is settled when its instance is ended, by its report or by the launcher seeing its process stop.
+- **Death without a cause, or a kill nobody answers for.**
+  - *Answer:* every death is recorded with the player whose blow killed, the creature, or the trap; walking away is a death caused by nothing. 11e counts skulls from these records.
+- **Speaking for an instance.**
+  - *Answer:* every route under `/v1/instances/:id/` takes only that instance's own credential, compared in constant time against its hash, and nothing once the instance is over. A player's session opens none of it.
+- **Test hooks reaching a real instance.**
+  - *Answer:* only an instance server started with `--test-hooks` moves a test player about. The service passes it only where `INSTANCE_TEST_HOOKS=1`, and a testnet server refuses to start with it, as it refuses `ALLOW_CLIENT_RUNS`.
+
+**Checked by.**
+- `instance_runs.test.ts` (18).
+- The game's `delver_actions_test.gd`, `delver_pack_test.gd`, `sight_ledger_test.gd` and `instance_floor_test.gd`.
+- `node game/tools/instance_smoke.mjs` and `node game/tools/play_smoke.mjs`.
+- Nine deliberate breaks, each caught.
+
+**Open.**
+- **Floods, and impossible rates of claims or pick-ups** from one instance server: 11h. The service bounds the instance routes at 6,000 a minute per instance.
+- **Many machines:** the instance credential crosses the network only to the service, which on one machine is local. Across machines it needs TLS, as every service route does.
+
+### T24 — Parties and skulls — **built and tested locally**
+
+Added with decision 0056, milestone 11e.
+
+- **Giving yourself, or a rival, a skull, or shedding one.**
+  - *Answer:* only the service writes a skull, from a kill an instance server reports under its own credential. The instance server judges each killing from the blows and leavings it saw itself.
+  - A game counts a skull down only after five minutes in the dungeon, and never the game that earned it, so going in and out again sheds nothing.
+- **Dodging the purple skull by leaving first.**
+  - *Answer:* a killing of anybody in a party the killer left in the last minute is a betrayal all the same.
+- **Learning where a party member, or anybody else, is.**
+  - *Answer:* the party bars carry name, skulls, health and whether a member is in, held or down. Never a position.
+  - A name and its skulls are drawn only over a player the server shows, which is only one in sight.
+- **Inviting from across the floor, or somebody never seen.**
+  - *Answer:* the server sends an invitation only if the inviter is shown the player now and stands within twelve tiles.
+- **Flooding invitations.**
+  - *Answer:* one open invitation from a party to a player at a time, in the menu and in the dark. The menu routes are rate-limited per account.
+
+**Checked by.**
+- `parties.test.ts` (9), `kill_judge_test.gd` and `instance_parties_test.gd`.
+- The instance smoke and the play smoke.
+- Four deliberate breaks, each caught.
+
+**Open.**
+- **Collusion.** Two friends can each kill the other's alts unprovoked, or trade kills, to farm nothing; skulls cost only reputation. Whether a skull should cost more, a fee or a mark the market sees, is the owner's call.
+
+### T25 — Chat — **built and tested locally**
+
+Added with decision 0057, milestone 11f.
+
+- **Learning who or where an unseen player is.**
+  - *Answer:* a line from a speaker the listener is not shown carries the words alone: no name, no id, no position. The server, not the client, decides who is shown.
+  - Party members are told each other's names, never their positions.
+  - A line from the dark can be muted and reported, never blocked: a block lists the name in the menu, and would tell who it was.
+  - The answer to *mute* and *unmute* reads the same whether or not the player was muted, so asking learns nothing.
+- **Hearing from across the floor or through walls.**
+  - *Answer:* the server judges range and walls itself, twelve tiles through open air and four through a wall, by the same rule as every noise. A party line reaches the party, and only them.
+- **Slurs and harassment.**
+  - *Answer:* every line is cleaned of the service's slurs on the server before it goes anywhere, and not carried at all until the server has the list. The milder words are hidden too, by default.
+  - Mute lasts the instance. Block lasts for good, works both ways, and stops party invitations both ways.
+  - Report keeps what was said.
+- **Text that misleads.**
+  - *Answer:* control characters, joiners and the marks that turn text round are stripped.
+  - A line is 120 letters at most, and one a second. A payload past four times the limit is dropped unread.
+- **False or flooding reports, and blocks made for others.**
+  - *Answer:* a player's machine cannot report directly. It asks; the instance server sends the lines it delivered itself.
+  - Reports come once per pair and five per player in an instance, and the service takes one only about two players who held seats in that instance. The same holds for blocks.
+- **Keeping what people say.**
+  - *Answer:* nothing said is stored but a report's lines: fifty at most, deleted after thirty days.
+  - Instance servers keep the last fifty lines said to each player in memory, for the instance's life only.
+
+**Checked by.**
+- `chat.test.ts` (9), `chat_filter_test.gd`, `chat_rules_test.gd`, `chat_room_test.gd` and `chat_box_test.gd`.
+- The instance smoke and the play smoke.
+- Five deliberate breaks, each caught.
+
+**Open.**
+- **Reviewing reports.** Nobody can read a report yet but through the database, and what a report leads to is the owner's to decide.
+- **The word lists.** Both are short and English. A maintained list could replace either.
+- **Flooding RPCs** of every kind, chat included: per-peer limits arrive with 11h.
+
+### T26 — Voice — **built and tested locally**
+
+Added with decision 0058, milestone 11g.
+
+- **Learning who or where an unseen player is by their voice.**
+  - *Answer:* a voice from a speaker the listener is not shown comes under a number below nought, new for each thing said. It plays from nowhere in particular, at one loudness.
+  - Only a speaker in sight is named, by the id of what is seen, and played from where they stand.
+  - The voice itself can still be known by its sound; that is the speaker's to risk.
+- **Hearing across the floor, or through walls.**
+  - *Answer:* the server judges reach and walls itself, as for chat: twelve tiles, and four through a wall, muffled.
+- **Attacking other players' decoders with crafted packets.**
+  - *Answer:* the server passes on only what reads as one mono Opus frame of 20 ms, 400 bytes at most; everything else is dropped.
+  - It never decodes anything itself.
+- **Flooding.**
+  - *Answer:* sixty frames a second at most per speaker, and the rest dropped.
+- **An open microphone.**
+  - *Answer:* the microphone opens only while the voice key is held, and closes when the window loses the keys.
+- **Recording.**
+  - *Answer:* nothing is recorded or kept, on the server or any machine.
+- **Harassment.**
+  - *Answer:* mute and block from chat govern voices too. A report carries chat, not voice, since none is kept.
+
+**Checked by.**
+- `voice_rules_test.gd`, `voice_traffic_test.gd` and `voice_round_trip_test.gd`.
+- The instance smoke's fourth instance.
+- Five deliberate breaks, each caught.
+
+**Open.**
+- **The library.** TwoVoIP 6.5 is native code, and only as safe as it is. 6.6's fixes wait on an upstream guard.
+- **Abuse by voice.** It cannot be reported with evidence: there is nothing to report. Mute and block are the answer, and the owner may want more.
+
+### T27 — Floods, load and reconnection — **built and tested locally**
+
+Added with decision 0059, milestone 11h.
+
+- **Flooding the instance server with requests.**
+  - *Answer:* every request a player's machine can make passes an allowance per kind before anything is done for it.
+  - A machine refused a hundred times in five seconds is let go at once, what it still sent dropped, and its player held.
+  - Chat's and voice's own limits stand beneath.
+- **Flooding Netfox's inputs.**
+  - *Answer, partly:* Netfox keeps a bounded history and ignores what it does not expect. It is not rationed by the gate. *Open.*
+- **Making the server slow for everybody.**
+  - *Answer:* eighteen players hold at thirty ticks a second on four cores of this machine, with a pass at 27 to 29 ms of a 33 ms tick.
+  - That headroom is thin. *Open*, for the owner: native code for sight, more cores, or fewer players.
+- **Moving faster than allowed, or teleporting.**
+  - *Answer:* the server simulates every step from inputs it bounds. Steering is cut to one unit, sprinting needs stamina, and a dodge is one a press on its cooldown.
+  - Unchanged since 11b and 11d, and tested by the delver suites and the instance smoke's sprint.
+- **Taking over somebody's place.**
+  - *Answer:* only with a fresh ticket for that player, signed by the service for their session and short-lived. Anybody holding it could play as them anyway.
+- **Being locked out after a crash.**
+  - *Answer:* a fresh ticket takes over from the old connection, and six connections are kept spare for it.
+
+**Checked by.**
+- `rpc_gate_test.gd`, and the new sight and vision tests that the shortcuts hide nothing in sight.
+- `tools/instance_load.mjs` with eighteen players, a flooder and a storm of reconnections.
+- Five deliberate breaks, each caught.
+
+**Open.**
+- **Headroom under a full instance.** See decision 0059.
+- **Netfox's inputs** are unrationed.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:
@@ -756,7 +921,7 @@ Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md
 - **The marketplace on chain** — the Night Market (T13) trades on the server's
   ledger. Settling sales or proving ownership on chain is not built, and would
   bring the chain's own attacks: front-running, replay and reorgs.
-- **Server-authoritative simulation** — T5.
+- **Server-authoritative simulation** — built for online play by decision 0055 (T5, T5a, T23).
 
 ## How to check these claims
 

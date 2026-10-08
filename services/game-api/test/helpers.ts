@@ -63,6 +63,9 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     allowAccountsWithoutWallet: true,
     // No instances unless a suite brings its own launcher (decision 0054).
     instances: null,
+    // The suites still drive runs as a player's machine once did, to test what settling, claiming
+    // and the rest decide; a deployed server refuses them (decision 0055).
+    clientRuns: true,
     ...overrides,
   };
 }

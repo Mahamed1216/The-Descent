@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "note": "Words the stronger chat filter in the game's settings hides, beyond the slurs every instance server filters (decision 0057), which are the 'offensive' words of names.json. Mild profanity: a starting list for the owner to extend; a maintained list could replace it. Matching ignores case and reads digits and look-alike letters as the letters they stand for. 'strong' words are hidden wherever they appear in a word; 'strong_whole' words are innocent inside longer ones (hello, scrap, class), so are hidden only as a whole word, or with an ending such as -s, -ed or -ing.",
+  "strong": ["fuck", "shit", "bitch", "bastard", "bollocks", "wanker", "twat", "tosser", "bugger"],
+  "strong_whole": ["damn", "hell", "crap", "piss", "bloody", "arse", "ass", "dick", "cock", "prick", "slag"]
+}

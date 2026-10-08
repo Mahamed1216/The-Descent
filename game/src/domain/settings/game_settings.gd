@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## How the player likes the game: the window, the frame rate, how the floor is drawn, how
-## loud it is, and which keys do what.
+## loud it is, which keys do what, what chat hides, and how voices are heard and spoken.
 ##
 ## Plain data with rules for reading it back. Applying it to the engine is the
 ## [code]Settings[/code] autoload's job, so these rules can be tested without a window,
@@ -39,6 +39,8 @@ const BINDABLE: Array[StringName] = [
 	&"map",
 	&"show_labels",
 	&"lock_on",
+	&"chat",
+	&"voice",
 	&"quick_1",
 	&"quick_2",
 	&"quick_3",
@@ -63,6 +65,8 @@ const ACTION_NAMES: Dictionary = {
 	&"map": "Map",
 	&"show_labels": "Show names",
 	&"lock_on": "Lock on",
+	&"chat": "Chat",
+	&"voice": "Speak aloud (hold)",
 	&"quick_1": "Belt slot 1",
 	&"quick_2": "Belt slot 2",
 	&"quick_3": "Belt slot 3",
@@ -95,6 +99,15 @@ var bindings: Dictionary = {}
 ## nothing about it is anything the game has to trust.
 var belt: Array[StringName] = DEFAULT_BELT.duplicate()
 
+## Whether chat hides the milder words too, as well as the slurs it hides from everybody
+## (decision 0057). On until the player turns it off.
+var chat_strong_filter: bool = true
+## Whether voices are heard, and the voice key speaks (decision 0058); how loud voices are; and the
+## microphone spoken into, by the name the sound system gives it.
+var voice_enabled: bool = true
+var voice_volume: float = 1.0
+var microphone: String = "Default"
+
 
 ## Everything, as plain values for a settings file.
 func to_dictionary() -> Dictionary:
@@ -109,6 +122,10 @@ func to_dictionary() -> Dictionary:
 		"effects_volume": effects_volume,
 		"bindings": bindings.duplicate(true),
 		"belt": Array(belt).map(func(id: StringName) -> String: return String(id)),
+		"chat_strong_filter": chat_strong_filter,
+		"voice_enabled": voice_enabled,
+		"voice_volume": voice_volume,
+		"microphone": microphone,
 	}
 
 
@@ -130,6 +147,11 @@ static func from_dictionary(data: Dictionary) -> GameSettings:
 	settings.master_volume = clampf(_fraction(data.get("master_volume"), 1.0), 0.0, 1.0)
 	settings.music_volume = clampf(_fraction(data.get("music_volume"), 0.8), 0.0, 1.0)
 	settings.effects_volume = clampf(_fraction(data.get("effects_volume"), 0.9), 0.0, 1.0)
+	settings.chat_strong_filter = _flag(data.get("chat_strong_filter"), true)
+	settings.voice_enabled = _flag(data.get("voice_enabled"), true)
+	settings.voice_volume = clampf(_fraction(data.get("voice_volume"), 1.0), 0.0, 1.0)
+	var named: Variant = data.get("microphone")
+	settings.microphone = str(named).left(200) if named is String and named != "" else "Default"
 	var saved: Variant = data.get("bindings", {})
 	if saved is Dictionary:
 		for action: Variant in (saved as Dictionary).keys():

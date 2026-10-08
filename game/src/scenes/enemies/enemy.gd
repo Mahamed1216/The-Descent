@@ -156,6 +156,12 @@ var _bus: NoiseBus = null
 ## [method _sense] may read it.
 var _sense_candidate: Node2D = null
 
+## Where several might be perceived, as in an instance with many delvers (decision 0055): answers
+## every living one on this creature's floor. Each look, the creature tries the one it can see,
+## nearest first, by the same sight rule perception applies; seeing none, it goes on looking for
+## the last. Nothing is decided by where any of them really is.
+var _sense_candidates: Callable = Callable()
+
 ## Gold it has cut from purses, carried until it falls; and how much longer it runs.
 var _stolen: int = 0
 var _flee_left: float = 0.0
@@ -283,6 +289,12 @@ func set_sense_candidate(node: Node2D) -> void:
 	_sense_candidate = node
 
 
+## Offers every delver [param provider] answers, an array of them, as what this creature may try
+## to perceive; see [member _sense_candidates].
+func set_sense_candidates(provider: Callable) -> void:
+	_sense_candidates = provider
+
+
 ## Takes a blow. The same entry point every combatant exposes.
 func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 	# Struck, a sleeper wakes.
@@ -293,7 +305,7 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 		global_position,
 		NoiseEvent.new(packet.origin, 1600.0, &"struck"),
 		definition.perception_profile,
-		_segments()
+		_segments_near(1600.0 * definition.perception_profile.hearing_sensitivity)
 	)
 	return _combat.receive(packet, _facing, _stamina)
 
@@ -346,6 +358,11 @@ func _sense(delta: float) -> void:
 	var interval: float = 1.0 / SENSE_HZ
 	if _sense_accumulator < interval:
 		return
+	if _sense_candidates.is_valid():
+		_sense_candidate = _choose_candidate()
+		if _sense_candidate == null:
+			_sense_nothing()
+			return
 	if _sense_candidate == null or not is_instance_valid(_sense_candidate):
 		return
 
@@ -356,8 +373,56 @@ func _sense(delta: float) -> void:
 		_facing,
 		_sense_candidate.global_position,
 		definition.perception_profile,
-		_segments(),
+		_segments_for(_sense_candidate.global_position),
 		_lights(),
+		elapsed
+	)
+
+
+## Which of the delvers on offer to look for: the nearest it can see, by its own sight; seeing
+## none, the one it was looking for, while it is still on offer. Null with nobody on offer.
+func _choose_candidate() -> Node2D:
+	var offered: Array = _sense_candidates.call()
+	var profile: PerceptionProfile = definition.perception_profile
+	var segments: PackedVector2Array = PackedVector2Array()
+	var looked_up: bool = false
+	var lights: Array[LightSource] = _lights()
+	var seen: Node2D = null
+	var nearest: float = INF
+	var still_offered: bool = false
+	for entry: Variant in offered:
+		if not is_instance_valid(entry):
+			continue
+		var body: Node2D = entry as Node2D
+		if body == _sense_candidate:
+			still_offered = true
+		var distance: float = global_position.distance_to(body.global_position)
+		if distance >= nearest or distance > profile.sight_range:
+			continue
+		# The walls looked up once, and only for somebody near enough to be seen at all.
+		if not looked_up:
+			segments = _segments_near(_sight_reach())
+			looked_up = true
+		if Sight.can_see(global_position, _facing, body.global_position, profile, segments, lights):
+			seen = body
+			nearest = distance
+	if seen != null:
+		return seen
+	return _sense_candidate if still_offered else null
+
+
+## A look with nobody to look for: what it knew fades as it would have, unseen.
+func _sense_nothing() -> void:
+	var elapsed: float = _sense_accumulator
+	_sense_accumulator = 0.0
+	var no_lights: Array[LightSource] = []
+	_perception.sense(
+		global_position,
+		_facing,
+		global_position + Vector2(1.0e6, 1.0e6),
+		definition.perception_profile,
+		PackedVector2Array(),
+		no_lights,
 		elapsed
 	)
 
@@ -561,6 +626,7 @@ func _land_swing() -> void:
 
 	var packet: DamagePacket = _attack.make_packet(global_position)
 	packet.amount *= damage_scale
+	packet.source = "creature:%s" % definition.id
 	var outcome: DefenceOutcome = candidates[index].call("receive_attack", packet)
 	if outcome != null and outcome.kind == DefenceOutcome.Kind.PARRIED:
 		# Parried. The reward for the player's timing is this opening.
@@ -767,6 +833,7 @@ func _process_flee(delta: float) -> void:
 func _loose() -> void:
 	var packet: DamagePacket = _attack.make_packet(global_position)
 	packet.amount *= damage_scale
+	packet.source = "creature:%s" % definition.id
 	var muzzle: Vector2 = global_position + Vector2(0.0, -20.0) + _facing * 20.0
 	Bolt.loose(
 		get_parent(),
@@ -809,7 +876,11 @@ func _on_noise(event: NoiseEvent) -> void:
 	# would gather on each other. Only a creature's death cry is worth going to see.
 	if event.source is Enemy and event.kind != &"death":
 		return
-	_perception.hear(global_position, event, definition.perception_profile, _segments())
+	var reach: float = event.loudness * definition.perception_profile.hearing_sensitivity
+	# Out of earshot even through open air: nothing to hear, and no wall to look up.
+	if global_position.distance_to(event.position) > reach:
+		return
+	_perception.hear(global_position, event, definition.perception_profile, _segments_near(reach))
 
 
 func _on_staggered() -> void:
@@ -855,8 +926,28 @@ func _leave_behind() -> void:
 		)
 
 
-func _segments() -> PackedVector2Array:
-	return PackedVector2Array() if _controller == null else _controller.get_segments()
+## The walls that can stand between this creature and anything within [param reach] of it.
+func _segments_near(reach: float) -> PackedVector2Array:
+	if _controller == null:
+		return PackedVector2Array()
+	return _controller.get_segments_near(global_position, reach)
+
+
+## The walls that can matter to whether [param target] is seen: none, past all sight, since sight
+## ends at its range before any wall is asked about.
+func _segments_for(target: Vector2) -> PackedVector2Array:
+	if global_position.distance_to(target) > definition.perception_profile.sight_range:
+		return PackedVector2Array()
+	return _segments_near(_sight_reach())
+
+
+## How far what this creature sees by reaches: its sight, and past it the widest light, since
+## whether a player in sight is lit is asked of every light near them.
+func _sight_reach() -> float:
+	var widest: float = 0.0
+	for light in _lights():
+		widest = maxf(widest, light.radius)
+	return definition.perception_profile.sight_range + widest
 
 
 func _lights() -> Array[LightSource]:

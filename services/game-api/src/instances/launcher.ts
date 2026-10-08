@@ -47,6 +47,8 @@ export interface LocalLauncherSettings {
   readonly apiUrl: string;
   /** How long a server may take to start listening, in milliseconds. */
   readonly startMs?: number;
+  /** Whether servers are started with their test hooks; see [InstanceSettings.testHooks]. */
+  readonly testHooks?: boolean;
 }
 
 /**
@@ -91,6 +93,7 @@ export class LocalLauncher implements Launcher {
         `--floor=${request.floor}`,
         `--port=${request.port}`,
         `--window=${request.windowSeconds}`,
+        ...(this.settings.testHooks === true ? ['--test-hooks'] : []),
       ],
       {
         env: {

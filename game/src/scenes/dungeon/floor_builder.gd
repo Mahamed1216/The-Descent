@@ -92,19 +92,29 @@ static func build(
 	return built
 
 
-## The floor an instance server runs (decision 0053): its walls, pits and furniture, its doors,
-## and the lights burning in its rooms. Nothing a run puts in it yet, no creature, loot, trap or
-## way out, which the server takes on in milestone 11d; and no painted floor, which nobody sees.
+## The floor an instance server runs (decisions 0053 and 0055): everything [method build] makes
+## that the game's rules act on, its walls, pits, furniture, doors and lights, its traps,
+## containers, gold, creatures and keys, and the ways out and down. Nothing only to be looked at:
+## no painted floor, which nobody sees, and none yet of the climbs, rifts, gloom and inscriptions
+## of the deeper biomes.
+##
+## [param parent] stands where the instance keeps this floor, apart from its others, so
+## everything is built that far from the origin; the walls are registered with
+## [param controller] where they really stand, as everything else registers itself.
 static func build_for_instance(
 	plan: FloorPlan, config: FloorConfig, parent: Node2D, controller: VisibilityController
 ) -> Built:
 	var built: Built = Built.new()
-	WallGeometry.build(parent, _wall_rects(plan, config), controller)
+	var rects: Array[Rect2] = _wall_rects(plan, config)
+	var walls: StaticBody2D = WallGeometry.build(parent, rects, null)
+	var placed: Array[Rect2] = []
+	for rect in rects:
+		placed.append(Rect2(rect.position + parent.global_position, rect.size))
+	controller.set_blocker(walls, WallGeometry.segments_for(placed), placed)
 	_build_pits(plan, parent, built)
 	_build_props(plan, parent, built)
 	_build_doors(plan, config, parent, built)
-	for room in plan.rooms:
-		built.torches.append_array(build_lights(room, config, parent))
+	_build_contents(plan, config, parent, built, false)
 	return built
 
 
@@ -540,8 +550,10 @@ static func _pack_offset(member: int, size: int) -> Vector2:
 	return Vector2(cos(turn), sin(turn)) * PACK_SPREAD
 
 
+## Everything a run puts on the floor. Without [param everything], as an instance builds it,
+## only what the game's rules act on online: no climbs, rifts, gloom or inscriptions.
 static func _build_contents(
-	plan: FloorPlan, config: FloorConfig, parent: Node2D, built: Built
+	plan: FloorPlan, config: FloorConfig, parent: Node2D, built: Built, everything: bool = true
 ) -> void:
 	var urn_scene: PackedScene = load(URN_SCENE)
 	# The biome's own traps, chosen from a stream of the floor's seed; spike plates for a
@@ -552,8 +564,9 @@ static func _build_contents(
 		trap_scenes.append(load(TRAP_SCENE) as PackedScene)
 		trap_weights = PackedFloat32Array([1.0])
 	var trap_rng: DeterministicRng = DeterministicRng.new(plan.plan_seed).derive("traps")
-	_build_rifts(plan, parent, built)
-	_build_inscriptions(plan, parent, built)
+	if everything:
+		_build_rifts(plan, parent, built)
+		_build_inscriptions(plan, parent, built)
 
 	for room in plan.rooms:
 		for position in room.traps:
@@ -564,8 +577,9 @@ static func _build_contents(
 			built.traps.append(trap)
 
 		built.torches.append_array(build_lights(room, config, parent))
-		_build_climbs(plan, room, parent, built)
-		_build_gloom(plan, room, parent, built)
+		if everything:
+			_build_climbs(plan, room, parent, built)
+			_build_gloom(plan, room, parent, built)
 
 		for position in room.containers:
 			var urn: LootUrn = urn_scene.instantiate()

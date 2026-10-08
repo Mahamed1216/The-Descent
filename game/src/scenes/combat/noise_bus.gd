@@ -17,9 +17,21 @@ signal noise_emitted(event: NoiseEvent)
 ## Group used by emitters and listeners to find the bus without a hard path.
 const GROUP: String = "noise_bus"
 
+## The meta a node names the bus of everything beneath it by, where a scene holds more than one
+## floor: each floor of an instance hears only itself (decision 0055).
+const SCOPE: StringName = &"noise_bus"
 
-## Returns the bus for [param node], or [code]null[/code].
+
+## Returns the bus for [param node], or [code]null[/code]: the one something above it names
+## ([constant SCOPE]), as the floor it is on does in an instance, or else the scene's.
 static func find(node: Node) -> NoiseBus:
+	var scope: Node = node
+	while scope != null:
+		if scope.has_meta(SCOPE):
+			var named: Variant = scope.get_meta(SCOPE)
+			if is_instance_valid(named):
+				return named as NoiseBus
+		scope = scope.get_parent()
 	return node.get_tree().get_first_node_in_group(GROUP) as NoiseBus
 
 

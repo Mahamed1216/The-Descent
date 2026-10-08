@@ -287,7 +287,10 @@ export function registerWalletRoutes(app: FastifyInstance, deps: Dependencies): 
     },
   );
 
-  /** Who this session is: the account, its wallet and its username, each if it has one. */
+  /**
+   * Who this session is: the account, its wallet and its username, each if it has one, and the
+   * skulls it carries (decision 0056), which others see beside the name.
+   */
   app.get(
     '/v1/account',
     {
@@ -296,14 +299,21 @@ export function registerWalletRoutes(app: FastifyInstance, deps: Dependencies): 
     },
     async (request) => {
       const accountId = accountOf(request);
-      const { rows } = await db.query<{ wallet_address: string | null; username: string | null }>(
-        'SELECT wallet_address, username FROM accounts WHERE id = $1',
+      const { rows } = await db.query<{
+        wallet_address: string | null;
+        username: string | null;
+        red: number;
+        purple: number;
+      }>(
+        `SELECT wallet_address, username, red_skull_games AS red, purple_skull_games AS purple
+           FROM accounts WHERE id = $1`,
         [accountId],
       );
       return {
         account_id: accountId,
         wallet_address: rows[0]?.wallet_address ?? null,
         username: rows[0]?.username ?? null,
+        skulls: { red: rows[0]?.red ?? 0, purple: rows[0]?.purple ?? 0 },
       };
     },
   );

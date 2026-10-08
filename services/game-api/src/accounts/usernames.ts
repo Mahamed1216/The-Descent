@@ -103,6 +103,18 @@ function normalised(text: string): string {
 
 let lists: NameLists | null = null;
 
+/**
+ * The words no name may hold anywhere, and those it may not hold as a whole word, normalised: what
+ * chat filters too (decision 0057).
+ */
+export function offensiveWords(): {
+  offensive: readonly string[];
+  offensiveWhole: readonly string[];
+} {
+  lists ??= loadLists();
+  return { offensive: lists.offensive, offensiveWhole: lists.offensiveWhole };
+}
+
 /** Why `name` may not be anybody's, or null when it may. Does not ask who holds it. */
 export function refusalOf(name: string): UsernameRefusal | null {
   if (!SHAPE.test(name)) return 'bad_shape';

@@ -9,6 +9,42 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 7 
   - the floor reaches a client a tile at a time, as its player sees it, never as a seed or a plan;
   - a player's own glow shows nobody else anything, so darkness can hide a player.
 - 11c, matchmaking and instances, is built ([decision 0054](decisions/0054-matchmaking-and-instances.md)): rolling instances, six entrances, a 90 second hold for a dropped player, and the PARTY panel's way in. Parties are of one until 11e brings invitations.
+- 11d, combat, creatures and settlement on the server, is built ([decision 0055](decisions/0055-combat-creatures-and-settlement-on-the-server.md)):
+  - the instance server runs creatures, combat, traps, loot and the stairs;
+  - the service rolls every source from a secret of the instance's own, and settles every run as the instance server reports it;
+  - deaths leave remains anybody may search, and every death is recorded with its cause;
+  - the client-driven online path is retired, which closes T5 and T5a.
+
+  Four questions are flagged for the owner in the decision: whether a dead player's gold drops, looting between one player's own accounts, held players being killable, and insurance paying at the instance's end.
+- 11e, parties and skulls, is built ([decision 0056](decisions/0056-parties-and-skulls.md)):
+  - parties of three, invited by name in the menu or by right-click in the dark, and seated together;
+  - health bars at the top left;
+  - unprovoked kills and betrayals judged by the instance server;
+  - skulls kept by the service, counted per game of five minutes, and shown wherever a name is.
+- 11f, proximity text chat, is built ([decision 0057](decisions/0057-talking-in-the-dark.md)):
+  - a line carries twelve tiles, through a wall only four;
+  - it shows over the head of a speaker the listener sees, for five seconds, and reaches those who only hear as words alone;
+  - `/p ` speaks to the party anywhere;
+  - slurs are filtered on the server, and milder words by choice;
+  - mute for the instance, block for good, and reports kept thirty days.
+
+  Four questions are flagged for the owner in the decision: anonymous unseen speakers, reports keeping lines as said, the strong filter on by default, and who reads reports.
+- 11g, proximity voice, is built ([decision 0058](decisions/0058-voices-in-the-dark.md)):
+  - push to talk on V, through TwoVoIP 6.5 (Opus with RNNoise), relayed by the instance server and never kept;
+  - twelve tiles, or four muffled through a wall;
+  - a seen speaker named and placed, and an unseen one from nowhere;
+  - sixty frames a second, and only well-formed frames;
+  - chat's mutes and blocks.
+
+  ENet's throttle on unreliable packets is now off, since it dropped most of a voice, and Netfox's inputs, while a floor was first shown. Three questions for the owner are in the decision.
+- 11h, hardening, is built ([decision 0059](decisions/0059-hardening-the-instance.md)):
+  - requests rationed per kind, and a flooding machine let go and its player held;
+  - a fresh ticket takes over from a dead connection;
+  - impossible speeds already refused by the server's own steps.
+
+  Eighteen players hold at thirty ticks a second on four cores of this machine, each real player told what they see twelve times a second or more. Sight was cut to a sixth: shortcuts proven against the long way, looks on every core and spread over the ticks, creatures using only the walls near them, and server physics at thirty. Headroom is thin, a pass at 27 to 29 ms of a 33 ms tick; the options are in the decision for the owner.
+
+**Phase 11 is built.** Every milestone from 11a to 11h is in place and tested on this machine; 11d to 11h await commits. What remains open, for the owner: the questions flagged in decisions 0055 to 0059, and 10b, the testnet deployment, which waits on the owner's wallet.
 
 ## What Phase 11 is for
 

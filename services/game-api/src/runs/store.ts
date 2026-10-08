@@ -16,7 +16,7 @@ import type { RolledItem } from '../items/roll.js';
 /** How long a run may stay open before the sweeper closes it. */
 export const RUN_LIFETIME_MINUTES = 180;
 
-export type RunState = 'active' | 'extracted' | 'died' | 'abandoned';
+export type RunState = 'active' | 'extracted' | 'died' | 'abandoned' | 'cancelled';
 
 export interface Run {
   readonly id: string;
@@ -35,6 +35,8 @@ export interface Run {
   readonly layoutSeed: bigint;
   /** Gold picked up on this run, at risk until the gate. */
   readonly gold: number;
+  /** The instance the run is in, when it is played among others; decision 0055. */
+  readonly instanceId: string | null;
 }
 
 export interface StoredItem {
@@ -46,7 +48,7 @@ export interface StoredItem {
   readonly affixes: readonly string[];
   readonly chargesRemaining: number;
   readonly rerollCount: number;
-  readonly location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed' | 'market' | 'body';
+  readonly location: ItemLocation;
   /** Which copy it is, for a thing that exists in a fixed number. Decision 0039. */
   readonly serial: number | null;
   /** The recipe it was made from at the crucible, or null for a thing found. */
@@ -56,6 +58,10 @@ export interface StoredItem {
   /** The dye it is coloured with, or null. Cosmetic only. */
   readonly dye: string | null;
 }
+
+/** Where an item can be. 'floor' is lying in an instance; decision 0055. */
+export type ItemLocation =
+  'stash' | 'run' | 'lost' | 'sold' | 'consumed' | 'market' | 'body' | 'floor';
 
 export class RunConflict extends Error {
   constructor(message: string) {
@@ -76,6 +82,7 @@ interface RunRow {
   expires_at: Date;
   layout_seed: string;
   gold: number;
+  instance_id: string | null;
 }
 
 function toRun(row: RunRow): Run {
@@ -93,11 +100,13 @@ function toRun(row: RunRow): Run {
     expiresAt: row.expires_at.toISOString(),
     layoutSeed: BigInt(row.layout_seed),
     gold: row.gold,
+    instanceId: row.instance_id,
   };
 }
 
 const RUN_COLUMNS = `id, account_id, biome, seed::text AS seed, depth, state,
-                     manifest_size, started_at, expires_at, layout_seed::text AS layout_seed, gold`;
+                     manifest_size, started_at, expires_at, layout_seed::text AS layout_seed, gold,
+                     instance_id`;
 
 /** Gear asked to be carried in that is not this account's, or not in its stash. */
 export class CarryRefused extends Error {
@@ -121,51 +130,66 @@ export async function startRun(
   biome: Biome,
   carry: readonly string[] = [],
 ): Promise<Run> {
-  return inTransaction(db, async (tx) => {
-    const { rows } = await tx
-      .query<RunRow>(
-        `INSERT INTO runs (account_id, biome, seed, layout_seed, depth, manifest_size, expires_at)
-       VALUES ($1, $2, $3, $4, 1, $5, now() + ($6 || ' minutes')::interval)
+  return inTransaction(db, (tx) => startRunIn(tx, accountId, biomeName, biome, carry, null));
+}
+
+/**
+ * Starts a run inside [tx], in [instanceId] when it is played among others (decision 0055).
+ * Everything [startRun] promises, and nothing is written unless all of it is.
+ */
+export async function startRunIn(
+  tx: Transaction,
+  accountId: string,
+  biomeName: string,
+  biome: Biome,
+  carry: readonly string[],
+  instanceId: string | null,
+): Promise<Run> {
+  const { rows } = await tx
+    .query<RunRow>(
+      `INSERT INTO runs (account_id, biome, seed, layout_seed, depth, manifest_size, expires_at,
+                           instance_id)
+       VALUES ($1, $2, $3, $4, 1, $5, now() + ($6 || ' minutes')::interval, $7)
        RETURNING ${RUN_COLUMNS}`,
-        [
-          accountId,
-          biomeName,
-          mintRunSeed().toString(),
-          mintRunSeed().toString(),
-          manifestSize(biome),
-          RUN_LIFETIME_MINUTES,
-        ],
-      )
-      .catch((error: unknown) => {
-        // The single-active-run index. Reported as a conflict rather than a 500,
-        // because "you already have a run open" is an answer, not a fault.
-        if (String(error).includes('runs_one_active_per_account')) {
-          throw new RunConflict('a run is already open for this account');
-        }
-        throw error;
-      });
+      [
+        accountId,
+        biomeName,
+        mintRunSeed().toString(),
+        mintRunSeed().toString(),
+        manifestSize(biome),
+        RUN_LIFETIME_MINUTES,
+        instanceId,
+      ],
+    )
+    .catch((error: unknown) => {
+      // The single-active-run index. Reported as a conflict rather than a 500,
+      // because "you already have a run open" is an answer, not a fault.
+      if (String(error).includes('runs_one_active_per_account')) {
+        throw new RunConflict('a run is already open for this account');
+      }
+      throw error;
+    });
 
-    const run = rows[0];
-    if (run === undefined) throw new Error('run insert returned nothing');
+  const run = rows[0];
+  if (run === undefined) throw new Error('run insert returned nothing');
 
-    // What the player packed, taken out of the stash and put at risk. Only their own, only
-    // from the stash, every one or none: a run that started with half its gear would be a run
-    // the player did not choose.
-    if (carry.length > 0) {
-      const moved = await tx.query<{ id: string }>(
-        `UPDATE items SET location = 'run', run_id = $1, stash_x = NULL, stash_y = NULL,
+  // What the player packed, taken out of the stash and put at risk. Only their own, only
+  // from the stash, every one or none: a run that started with half its gear would be a run
+  // the player did not choose.
+  if (carry.length > 0) {
+    const moved = await tx.query<{ id: string }>(
+      `UPDATE items SET location = 'run', run_id = $1, stash_x = NULL, stash_y = NULL,
                           updated_at = now()
           WHERE id = ANY($2::uuid[]) AND account_id = $3 AND location = 'stash'
           RETURNING id`,
-        [run.id, carry, accountId],
-      );
-      if (moved.rows.length !== new Set(carry).size) {
-        const found = new Set(moved.rows.map((row) => row.id));
-        throw new CarryRefused(carry.filter((id) => !found.has(id)));
-      }
+      [run.id, carry, accountId],
+    );
+    if (moved.rows.length !== new Set(carry).size) {
+      const found = new Set(moved.rows.map((row) => row.id));
+      throw new CarryRefused(carry.filter((id) => !found.has(id)));
     }
-    return toRun(run);
-  });
+  }
+  return toRun(run);
 }
 
 /** The run this account currently has open, if any. */
@@ -177,6 +201,35 @@ export async function activeRun(db: Database, accountId: string): Promise<Run | 
   );
   const run = rows[0];
   return run === undefined ? null : toRun(run);
+}
+
+/**
+ * The run [accountId] has open in [instanceId], if any; locked for the rest of [db]'s transaction
+ * when [lock] is set. Decision 0055.
+ */
+export async function instanceRun(
+  db: Database | Transaction,
+  instanceId: string,
+  accountId: string,
+  lock = false,
+): Promise<Run | null> {
+  const { rows } = await db.query<RunRow>(
+    `SELECT ${RUN_COLUMNS} FROM runs
+      WHERE instance_id = $1 AND account_id = $2 AND state = 'active'
+      ${lock ? 'FOR UPDATE' : ''}`,
+    [instanceId, accountId],
+  );
+  const run = rows[0];
+  return run === undefined ? null : toRun(run);
+}
+
+/** Every run still open in [instanceId]. */
+export async function openInstanceRuns(db: Database, instanceId: string): Promise<Run[]> {
+  const { rows } = await db.query<RunRow>(
+    `SELECT ${RUN_COLUMNS} FROM runs WHERE instance_id = $1 AND state = 'active'`,
+    [instanceId],
+  );
+  return rows.map(toRun);
 }
 
 /** One run belonging to this account. Null covers "not theirs" and "not there"
@@ -207,7 +260,7 @@ export async function endRun(
   db: Database,
   accountId: string,
   runId: string,
-  state: Exclude<RunState, 'active'>,
+  state: Exclude<RunState, 'active' | 'cancelled'>,
 ): Promise<Run | null> {
   const { rows } = await db.query<RunRow>(
     `UPDATE runs SET state = $3, ended_at = now()
@@ -232,8 +285,10 @@ export async function endRun(
 export async function sweepExpiredRuns(db: Database): Promise<number> {
   return inTransaction(db, async (tx) => {
     const { rows } = await tx.query<{ id: string }>(
+      // A run in an instance is its instance server's to settle, or its instance's end's: never
+      // the clock's, which would take what it carries while its player still stands in the dark.
       `UPDATE runs SET state = 'abandoned', ended_at = now()
-        WHERE state = 'active' AND expires_at <= now()
+        WHERE state = 'active' AND expires_at <= now() AND instance_id IS NULL
         RETURNING id`,
     );
     if (rows.length === 0) return 0;
@@ -262,7 +317,7 @@ export async function itemsFromClaim(
   return rows.map(toItem);
 }
 
-interface ItemRow {
+export interface ItemRow {
   id: string;
   definition: string;
   rarity: number;
@@ -271,7 +326,7 @@ interface ItemRow {
   affixes: string[];
   charges_remaining: number;
   reroll_count: number;
-  location: 'stash' | 'run' | 'lost' | 'sold' | 'consumed' | 'market' | 'body';
+  location: ItemLocation;
   serial: number | null;
   crafted_from: string | null;
   bound: boolean;
@@ -284,11 +339,11 @@ function mintedFrom(depth: number, index: number): string {
   return `loot:${depth}:${index}`;
 }
 
-const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
+export const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
                       charges_remaining, reroll_count, location, serial, crafted_from,
                       bound, dye`;
 
-function toItem(row: ItemRow): StoredItem {
+export function toItem(row: ItemRow): StoredItem {
   return {
     id: row.id,
     definition: row.definition,

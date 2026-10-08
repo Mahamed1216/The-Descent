@@ -88,9 +88,8 @@ func test_a_key_is_rebound_by_choosing_it_and_pressing_the_new_one() -> void:
 	await get_tree().process_frame
 	menu.choose(MainMenu.Entry.SETTINGS)
 	var settings: SettingsPanel = menu.get_node("%Settings")
-	# Over to the controls, down to the first action, and choose it.
-	settings.handle(_key(KEY_RIGHT))
-	settings.handle(_key(KEY_RIGHT))
+	# Over to the controls, the last tab, down to the first action, and choose it.
+	settings.handle(_key(KEY_LEFT))
 	assert_int(settings.get_tab()).is_equal(SettingsPanel.Tab.CONTROLS)
 	settings.handle(_key(KEY_DOWN))
 	settings.handle(_key(KEY_ENTER))

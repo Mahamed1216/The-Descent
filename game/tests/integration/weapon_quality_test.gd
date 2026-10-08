@@ -57,7 +57,9 @@ func _swing_damage(quality: float, condition: float = 1.0, path: String = SWORD)
 	var before: float = health.get_current()
 
 	_runner.simulate_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	await _runner.simulate_frames(30)
+	# Long enough for the swing to land whatever the frame rate: thirty frames sixteen milliseconds
+	# apart. Thirty frames alone could end before it did on an idle machine.
+	await _runner.simulate_frames(30, 16)
 
 	var taken: float = before - health.get_current()
 	dummy.queue_free()

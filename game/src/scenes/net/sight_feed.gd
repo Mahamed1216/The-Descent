@@ -10,11 +10,27 @@ extends Node
 ##
 ## Reliable for what must arrive, the ground, things appearing and leaving, doors and lamps
 ## changing; unordered loss allowed for where moving things are, which is said again next look.
+##
+## From milestone 11d (decision 0055) a player also asks to use what they were shown, to arrange,
+## put down or drink from what they carry, and is told what they carry, how hurt they are, what
+## the server decided that moves them, when their run is over, and when they go down a floor.
 
 ## On the server: a player asks to open or shut a door.
 signal door_asked(peer: int, door_id: int)
 ## On the server: a player leaves on purpose, rather than being held as a dropped player is.
 signal leave_asked(peer: int)
+## On the server: a player asks to use the thing they were shown as [param thing_id]: search it,
+## take it, go through it.
+signal use_asked(peer: int, thing_id: int)
+## On the server: a player asks for what they carry to be laid out as [param proposal] says.
+signal arrange_asked(peer: int, proposal: Dictionary)
+## On the server: a player asks to put [param item_id] down.
+signal drop_asked(peer: int, item_id: String)
+## On the server: a player asks to drink a draught.
+signal drink_asked(peer: int)
+## On the server, started for tests only: a test player asks to be stood beside the nearest thing
+## of [param kind] on their floor.
+signal warp_asked(peer: int, kind: String)
 
 ## On a player's machine: the server says who they are and where they stand.
 signal welcomed(facts: Dictionary)
@@ -30,6 +46,16 @@ signal things_moved(tick: int, entries: Array)
 signal things_vanished(ids: PackedInt32Array)
 ## Something for the player to read.
 signal told(text: String)
+## What the player carries, in full; see [method DelverPack.snapshot].
+signal packed(snapshot: Dictionary)
+## How hurt the player is.
+signal vitals_shown(state: Dictionary)
+## Something the server decided that moves the player's delver, against a network tick.
+signal effect_taken(tick: int, kind: StringName, amount: float)
+## The player's run is over, as [param outcome] says, and what it came to.
+signal run_ended(outcome: String, summary: Dictionary)
+## The player went down a floor: who and where they are now.
+signal floor_changed(facts: Dictionary)
 
 
 ## Sends [param news] to [param peer] alone, each part by the channel it needs. [param tick] is
@@ -42,10 +68,12 @@ func send(peer: int, news: SightLedger.News, tick: int) -> void:
 	var lasting: Array[Dictionary] = []
 	var passing: Array[Dictionary] = []
 	for entry in news.changed:
-		if entry["kind"] == SightLedger.DELVER or entry["kind"] == SightLedger.GLOW:
-			passing.append(entry)
-		else:
+		# Where a moving thing is, said again every look while it is seen, may be lost on the
+		# way; a door opening, or a creature falling, may not.
+		if entry.get("lasting", true):
 			lasting.append(entry)
+		else:
+			passing.append(entry)
 	if not lasting.is_empty():
 		change_things.rpc_id(peer, lasting)
 	if not passing.is_empty():
@@ -66,6 +94,42 @@ func ask_door(door_id: int) -> void:
 func leave() -> void:
 	if multiplayer.is_server():
 		leave_asked.emit(multiplayer.get_remote_sender_id())
+
+
+## A player asks to use the thing they were shown as [param thing_id].
+@rpc("any_peer", "call_remote", "reliable")
+func ask_use(thing_id: int) -> void:
+	if multiplayer.is_server():
+		use_asked.emit(multiplayer.get_remote_sender_id(), thing_id)
+
+
+## A player asks for what they carry to be laid out as [param proposal] says.
+@rpc("any_peer", "call_remote", "reliable")
+func arrange(proposal: Dictionary) -> void:
+	if multiplayer.is_server():
+		arrange_asked.emit(multiplayer.get_remote_sender_id(), proposal)
+
+
+## A player asks to put [param item_id] down at their feet.
+@rpc("any_peer", "call_remote", "reliable")
+func drop(item_id: String) -> void:
+	if multiplayer.is_server():
+		drop_asked.emit(multiplayer.get_remote_sender_id(), item_id)
+
+
+## A player asks to drink a draught from their bag.
+@rpc("any_peer", "call_remote", "reliable")
+func drink() -> void:
+	if multiplayer.is_server():
+		drink_asked.emit(multiplayer.get_remote_sender_id())
+
+
+## A test player asks to be stood beside the nearest thing of [param kind]. Heard only by an
+## instance server started with its test hooks, which no instance a player can reach ever is.
+@rpc("any_peer", "call_remote", "reliable")
+func warp(kind: String) -> void:
+	if multiplayer.is_server():
+		warp_asked.emit(multiplayer.get_remote_sender_id(), kind)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -101,3 +165,28 @@ func hide_things(ids: PackedInt32Array) -> void:
 @rpc("authority", "call_remote", "reliable")
 func tell(text: String) -> void:
 	told.emit(text)
+
+
+@rpc("authority", "call_remote", "reliable")
+func pack(snapshot: Dictionary) -> void:
+	packed.emit(snapshot)
+
+
+@rpc("authority", "call_remote", "reliable")
+func vitals(state: Dictionary) -> void:
+	vitals_shown.emit(state)
+
+
+@rpc("authority", "call_remote", "reliable")
+func effect(tick: int, kind: StringName, amount: float) -> void:
+	effect_taken.emit(tick, kind, amount)
+
+
+@rpc("authority", "call_remote", "reliable")
+func end_run(outcome: String, summary: Dictionary) -> void:
+	run_ended.emit(outcome, summary)
+
+
+@rpc("authority", "call_remote", "reliable")
+func change_floor(facts: Dictionary) -> void:
+	floor_changed.emit(facts)

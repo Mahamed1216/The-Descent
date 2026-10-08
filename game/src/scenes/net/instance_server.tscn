@@ -1,29 +1,56 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/net/instance_server.gd" id="1_server"]
-[ext_resource type="Script" path="res://src/scenes/vision/visibility_controller.gd" id="2_visibility"]
-[ext_resource type="Script" path="res://src/scenes/net/sight_feed.gd" id="3_feed"]
-[ext_resource type="Script" path="res://src/domain/vision/vision_profile.gd" id="4_profile"]
-[ext_resource type="Script" path="res://src/scenes/net/instance_reporter.gd" id="5_reporter"]
-
-[sub_resource type="Resource" id="Resource_registry"]
-script = ExtResource("4_profile")
-personal_glow_radius = 0.0
+[ext_resource type="Script" path="res://src/scenes/net/sight_feed.gd" id="2_feed"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_reporter.gd" id="3_reporter"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_service.gd" id="4_service"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_acts.gd" id="5_acts"]
+[ext_resource type="Script" path="res://src/scenes/net/talk_feed.gd" id="99_talk"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_chat.gd" id="98_chat"]
+[ext_resource type="Script" path="res://src/scenes/net/voice_feed.gd" id="97_voice"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_voice.gd" id="96_speech"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_load.gd" id="95_load"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_bots.gd" id="94_bots"]
+[ext_resource type="Script" path="res://src/scenes/net/instance_invites.gd" id="93_invites"]
 
 [node name="Instance" type="Node2D"]
 script = ExtResource("1_server")
 
 [node name="World" type="Node2D" parent="."]
 
-[node name="Visibility" type="Node2D" parent="World"]
-script = ExtResource("2_visibility")
-vision_profile = SubResource("Resource_registry")
-track_explored = false
+[node name="Floors" type="Node2D" parent="World"]
 
 [node name="Delvers" type="Node2D" parent="World"]
 
 [node name="Feed" type="Node" parent="."]
-script = ExtResource("3_feed")
+script = ExtResource("2_feed")
 
 [node name="Reporter" type="Node" parent="."]
-script = ExtResource("5_reporter")
+script = ExtResource("3_reporter")
+
+[node name="Service" type="Node" parent="."]
+script = ExtResource("4_service")
+
+[node name="Acts" type="Node" parent="."]
+script = ExtResource("5_acts")
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("99_talk")
+
+[node name="Chat" type="Node" parent="."]
+script = ExtResource("98_chat")
+
+[node name="Voice" type="Node" parent="."]
+script = ExtResource("97_voice")
+
+[node name="Speech" type="Node" parent="."]
+script = ExtResource("96_speech")
+
+[node name="Load" type="Node" parent="."]
+script = ExtResource("95_load")
+
+[node name="Bots" type="Node" parent="."]
+script = ExtResource("94_bots")
+
+[node name="Invites" type="Node" parent="."]
+script = ExtResource("93_invites")

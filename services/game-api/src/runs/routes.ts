@@ -20,7 +20,7 @@
  * exists.
  */
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Catalogue } from '../content/catalogue.js';
 import type { Database } from '../db.js';
 import type { Cache } from '../redis.js';
@@ -66,6 +66,12 @@ interface Dependencies {
   readonly entry: EntryPolicy;
   /** Where a wallet's holding is read again when the last reading is stale (decision 0047). */
   readonly chain: ChainAccess | null;
+  /**
+   * Whether a player's machine may drive a run itself: start it, say what its floor held, open its
+   * sources and settle it. Refused on a deployed server, where runs are played in instances and
+   * their servers report them (decision 0055); the suites allow it, to test what the rules decide.
+   */
+  readonly clientRuns: boolean;
 }
 
 /** A uuid, so a malformed id is a 400 rather than a database error. */
@@ -143,8 +149,23 @@ export function publicItem(item: StoredItem): Record<string, unknown> {
 }
 
 export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): void {
-  const { db, cache, catalogue, contracts, accountMarkKey, entry, chain } = deps;
+  const { db, cache, catalogue, contracts, accountMarkKey, entry, chain, clientRuns } = deps;
   const authenticated = { preHandler: requireSession(db, cache) };
+  // What a player's machine could once say about a run of its own: what its floor held, what it
+  // opened, how it ended. Gone wherever runs are played in instances, which is what closes T5 and
+  // T5a: the client is no longer asked.
+  // One function, as the session guard alone is: the rate limiter keys by the account the guard
+  // finds, and runs after a route's own guard only when that is a single function.
+  const session = requireSession(db, cache);
+  const playedByClient = {
+    preHandler: async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+      if (!clientRuns) {
+        await reply.code(410).send({ error: 'played_in_instances' });
+        return;
+      }
+      await session(request, reply);
+    },
+  };
 
   /**
    * Opens a run.
@@ -159,7 +180,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   app.post(
     '/v1/runs',
     {
-      ...authenticated,
+      ...playedByClient,
       config: {
         // A run is cheap to start and expensive to have running. Tight, because
         // nobody legitimately starts more than one of these a minute.
@@ -245,7 +266,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   app.post(
     '/v1/runs/:runId/floor',
     {
-      ...authenticated,
+      ...playedByClient,
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
       schema: {
         params: RUN_PARAMS,
@@ -306,7 +327,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   app.post(
     '/v1/runs/:runId/claims',
     {
-      ...authenticated,
+      ...playedByClient,
       config: {
         // Generous, because a fast player genuinely opens a lot of urns, and the
         // manifest bound is the real cap. This is here to stop a script hammering
@@ -354,7 +375,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   app.put(
     '/v1/runs/:runId/safe-box',
     {
-      ...authenticated,
+      ...playedByClient,
       schema: {
         params: RUN_PARAMS,
         body: {
@@ -392,7 +413,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   /** Going deeper. The depth is the server's, so this is the only way it moves. */
   app.post(
     '/v1/runs/:runId/descend',
-    { ...authenticated, schema: { params: RUN_PARAMS, body: NO_BODY } },
+    { ...playedByClient, schema: { params: RUN_PARAMS, body: NO_BODY } },
     async (request, reply) => {
       const accountId = accountOf(request);
       const { runId } = request.params as { runId: string };
@@ -429,7 +450,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
     app.post(
       `/v1/runs/:runId/${path}`,
       {
-        ...authenticated,
+        ...playedByClient,
         config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
         schema: { params: RUN_PARAMS, body: NO_BODY },
       },
@@ -462,7 +483,7 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
   app.post(
     '/v1/runs/:runId/use',
     {
-      ...authenticated,
+      ...playedByClient,
       config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
       schema: {
         params: RUN_PARAMS,

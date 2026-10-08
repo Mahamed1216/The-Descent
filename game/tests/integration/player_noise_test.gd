@@ -142,13 +142,15 @@ func test_quiet_armour_reduces_how_far_a_step_carries() -> void:
 	var runner: GdUnitSceneRunner = _runner()
 	var player: Player = runner.scene()
 
+	# Frames sixteen milliseconds apart, so steps are taken whatever the frame rate: on an idle
+	# machine the frames alone could end before the first step.
 	runner.simulate_key_press(KEY_D)
-	await runner.simulate_frames(30)
+	await runner.simulate_frames(30, 16)
 	var at_full: float = _loudest(&"footstep")
 
 	_forget()
 	player.noise_multiplier = 0.35
-	await runner.simulate_frames(45)
+	await runner.simulate_frames(45, 16)
 	var muffled: float = _loudest(&"footstep")
 
 	assert_float(muffled).is_less(at_full)

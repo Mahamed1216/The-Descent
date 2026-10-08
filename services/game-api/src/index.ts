@@ -16,6 +16,7 @@ import { buildServer } from './server.js';
 import { assetDecimals } from './economy/ledger.js';
 import { settleEnded } from './market/market.js';
 import { forgetOldMarks } from './accounts/marks.js';
+import { forgetOldReports } from './chat/chat.js';
 
 /** How often auctions whose time is up are settled when nobody has looked at them. */
 const SETTLE_EVERY_MS = 60_000;
@@ -49,10 +50,14 @@ async function main(): Promise<void> {
       app.log.error({ err: error }, 'settling ended listings failed'),
     );
   }, SETTLE_EVERY_MS);
-  // What ties accounts to one player is kept for 180 days after it was last seen, and no longer.
+  // What ties accounts to one player is kept for 180 days after it was last seen, and no longer;
+  // a chat report, thirty days (decision 0057).
   const forget = setInterval(() => {
     forgetOldMarks(db).catch((error: unknown) =>
       app.log.error({ err: error }, 'forgetting old account marks failed'),
+    );
+    forgetOldReports(db).catch((error: unknown) =>
+      app.log.error({ err: error }, 'forgetting old chat reports failed'),
     );
   }, FORGET_EVERY_MS);
 

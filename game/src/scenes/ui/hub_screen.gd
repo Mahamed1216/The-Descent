@@ -779,7 +779,7 @@ func descend() -> void:
 	_return_held()
 	Profile.save_profile()
 	if Online.is_online():
-		_descend_on_server()
+		_descend_with_others()
 		return
 
 	RunState.start_run(DeterministicRng.seed_from_text(""), _entry)
@@ -787,22 +787,39 @@ func descend() -> void:
 	SceneRouter.goto(SceneRouter.DUNGEON)
 
 
-## Starts the run on the server, carrying what was packed out of its stash, and builds the
-## floors from the layout seed it issues. The stash's new arrangement is sent once the packed
-## gear has left it, so nothing it held is in the way.
-func _descend_on_server() -> void:
-	var carry: Array[ItemInstance] = []
-	carry.append_array(_items_of(_entry.bag))
+## Online, every descent is among others (decision 0055): the bag and the safe box go with the
+## player into an instance, carried out of the stash by the service, and the camp's stash is sent
+## its new arrangement once the packed gear has left it. What the run comes to is the service's,
+## and the camp reads the stash back when the player returns.
+func _descend_with_others() -> void:
+	var carry: Array[ItemInstance] = _items_of(_entry.bag)
 	carry.append_array(_items_of(_entry.safe_box))
-	var seed_value: int = await Online.start_run(carry)
-	if seed_value < 0:
-		_say("The vault refused the run.")
+	_say("Finding the way down...")
+	var seat: Dictionary = await Online.play(carry, _items_of(_entry.safe_box))
+	if seat.has("error"):
+		_say(_why_not(str(seat["error"])))
 		return
-	await Online.set_safe_box(_items_of(_entry.safe_box))
+	# The run carries them now: what comes home is read back from the server afterwards.
+	_entry.bag.clear()
+	_entry.safe_box.clear()
 	await Online.push_stash(Profile.data.stash)
-	RunState.start_run(seed_value, _entry)
 	descended.emit(_entry)
-	SceneRouter.goto(SceneRouter.DUNGEON)
+	OnlineFloor.pending = seat
+	SceneRouter.goto(OnlineFloor.SCENE)
+
+
+## What a refusal to go down means, to the player.
+static func _why_not(refusal: String) -> String:
+	match refusal:
+		"needs_name":
+			return "Choose a name before going down among others."
+		"not_entitled":
+			return "The way down is for holders of the token."
+		"cannot_carry", "safe_box_too_full":
+			return "The vault refused what was packed."
+		"unreachable", "offline":
+			return "The vault does not answer."
+	return "The way down is closed for now."
 
 
 static func _items_of(grid: InventoryGrid) -> Array[ItemInstance]:

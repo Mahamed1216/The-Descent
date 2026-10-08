@@ -43,24 +43,35 @@ export async function factsOf(
   runId: string,
   banked: readonly string[],
 ): Promise<RunFacts> {
-  const { rows: runRows } = await tx.query<{ depth: number; started_at: Date }>(
-    `SELECT depth, started_at FROM runs WHERE id = $1`,
-    [runId],
-  );
+  const { rows: runRows } = await tx.query<{
+    depth: number;
+    started_at: Date;
+    instance_id: string | null;
+  }>(`SELECT depth, started_at, instance_id FROM runs WHERE id = $1`, [runId]);
   const run = runRows[0];
   if (run === undefined) throw new Error(`no run ${runId}`);
 
+  // A run in an instance (decision 0055) went down the instance's floors as far as it reached,
+  // and opened what its instance server says it opened.
   const { rows: biomeRows } = await tx.query<{ biome: string }>(
-    `SELECT DISTINCT biome FROM run_floors WHERE run_id = $1`,
-    [runId],
+    run.instance_id === null
+      ? `SELECT DISTINCT biome FROM run_floors WHERE run_id = $1`
+      : `SELECT DISTINCT biome FROM instance_floors WHERE instance_id = $1 AND depth <= $2`,
+    run.instance_id === null ? [runId] : [run.instance_id, run.depth],
   );
   const { rows: claimRows } = await tx.query<{ kind: string; creature: string | null; n: string }>(
-    `SELECT s.kind, s.creature, count(*)::text AS n
-       FROM run_loot_claims c
-       JOIN run_floor_sources s
-         ON s.run_id = c.run_id AND s.depth = c.depth AND s.source_index = c.claim_index
-      WHERE c.run_id = $1 AND s.kind IN ('container', 'creature')
-      GROUP BY s.kind, s.creature`,
+    run.instance_id === null
+      ? `SELECT s.kind, s.creature, count(*)::text AS n
+           FROM run_loot_claims c
+           JOIN run_floor_sources s
+             ON s.run_id = c.run_id AND s.depth = c.depth AND s.source_index = c.claim_index
+          WHERE c.run_id = $1 AND s.kind IN ('container', 'creature')
+          GROUP BY s.kind, s.creature`
+      : `SELECT s.kind, s.creature, count(*)::text AS n
+           FROM instance_claims c
+           JOIN instance_floor_sources s USING (instance_id, depth, source_index)
+          WHERE c.run_id = $1 AND s.kind IN ('container', 'creature')
+          GROUP BY s.kind, s.creature`,
     [runId],
   );
   // Found on this run: minted by one of its claims, which is after it started. What was

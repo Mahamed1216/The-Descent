@@ -59,6 +59,10 @@ var curse_seconds: float = 0.0
 ## cares nothing where it lands. A void assassin's knife.
 var backstab: float = 1.0
 
+## Who or what struck it, for an instance to say who killed whom (decision 0055): "player:" and
+## an account, "creature:" and what it was, "trap", or nothing.
+var source: String = ""
+
 
 func _init(
 	damage_amount: float = 0.0,
@@ -85,4 +89,5 @@ func duplicate_packet() -> DamagePacket:
 	copy.leaves_fire = leaves_fire
 	copy.curse_seconds = curse_seconds
 	copy.backstab = backstab
+	copy.source = source
 	return copy

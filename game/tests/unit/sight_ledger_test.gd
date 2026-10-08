@@ -210,3 +210,114 @@ func test_a_lamp_is_seen_by_what_it_lights() -> void:
 	lamp.light.enabled = false
 	news = _look(ledger, Vector2(100, 128), [lamp])
 	assert_bool(ledger.knows(7)).is_true()
+
+
+func _creature(id: int, at: Vector2) -> SightLedger.Thing:
+	var thing: SightLedger.Thing = SightLedger.Thing.new(id, SightLedger.CREATURE)
+	thing.points = PackedVector2Array([at, at + Vector2(0, -24)])
+	thing.state = {"x": at.x, "y": at.y, "st": 0}
+	return thing
+
+
+func _eyes_of(id: int, body: SightLedger.Thing, alert: bool) -> SightLedger.Thing:
+	var eyes: SightLedger.Thing = SightLedger.Thing.new(id, SightLedger.EYES)
+	eyes.of = body
+	eyes.alert = alert
+	eyes.points = PackedVector2Array([body.points[1]])
+	eyes.state = {"x": body.points[1].x, "y": body.points[1].y}
+	return eyes
+
+
+func test_a_creature_that_is_a_shadow_is_seen_only_up_close() -> void:
+	# Decision 0055: a creature written to be seen only within so far, or one hanging from the
+	# ceiling, is not shown however well lit until the viewer is that near.
+	var ledger: SightLedger = SightLedger.new()
+	var brazier: LightSource = LightSource.new(Vector2(160, 128), 400.0)
+	var shadow: SightLedger.Thing = _creature(7, Vector2(280, 128))
+	shadow.near = 120.0
+	var news: SightLedger.News = _look(ledger, Vector2(40, 128), [shadow], [brazier])
+	assert_bool(ledger.knows(7)).is_false()
+	news = _look(ledger, Vector2(200, 128), [shadow], [brazier])
+	assert_array(_ids(news.appeared)).is_equal([7])
+
+
+func test_eyes_glint_only_from_a_creature_that_noticed_near_in_sight_and_unseen() -> void:
+	# The offline rule for a glint, kept by the server: eyes are told only of a creature that has
+	# noticed something, in line of sight and near, and never while its body is seen.
+	var ledger: SightLedger = SightLedger.new()
+	var body: SightLedger.Thing = _creature(7, Vector2(260, 128))
+	var calm: SightLedger.Thing = _eyes_of(8, body, false)
+	var news: SightLedger.News = _look(ledger, Vector2(80, 128), [body, calm])
+	assert_array(news.appeared).is_empty()
+
+	var watching: SightLedger.Thing = _eyes_of(8, body, true)
+	news = _look(ledger, Vector2(80, 128), [body, watching])
+	assert_array(_ids(news.appeared)).is_equal([8])
+	assert_bool(ledger.knows(7)).is_false()
+
+	# Lit, its body is seen, and its eyes no longer glint: they are on the body that is shown.
+	var brazier: LightSource = LightSource.new(Vector2(260, 128), 200.0)
+	news = _look(ledger, Vector2(80, 128), [body, watching], [brazier])
+	assert_array(_ids(news.appeared)).is_equal([7])
+	assert_array(Array(news.vanished)).is_equal([8])
+
+	# Across the floor, or behind a wall, nothing glints however it watches.
+	var far_ledger: SightLedger = SightLedger.new()
+	var far_body: SightLedger.Thing = _creature(9, Vector2(650, 128))
+	news = _look(far_ledger, Vector2(30, 128), [far_body, _eyes_of(10, far_body, true)])
+	assert_array(news.appeared).is_empty()
+	var hidden_ledger: SightLedger = SightLedger.new()
+	var hidden_body: SightLedger.Thing = _creature(11, Vector2(420, 30))
+	news = _look(hidden_ledger, Vector2(200, 200), [hidden_body, _eyes_of(12, hidden_body, true)])
+	assert_array(news.appeared).is_empty()
+
+
+func test_a_creature_that_falls_is_remembered_where_it_fell() -> void:
+	var ledger: SightLedger = SightLedger.new()
+	var brazier: LightSource = LightSource.new(Vector2(200, 128), 400.0)
+	var body: SightLedger.Thing = _creature(7, Vector2(250, 128))
+	_look(ledger, Vector2(100, 128), [body], [brazier])
+	assert_bool(ledger.knows(7)).is_true()
+
+	# It dies in sight: told so, by the reliable channel a lasting thing changes by.
+	body.lasting = true
+	body.state = {"x": 250.0, "y": 128.0, "dead": true}
+	var news: SightLedger.News = _look(ledger, Vector2(100, 128), [body], [brazier])
+	assert_array(_ids(news.changed)).is_equal([7])
+	assert_bool(news.changed[0]["lasting"]).is_true()
+
+	# Out of sight now, a body is remembered rather than taken away, as a door is.
+	var corner: Vector2 = Vector2(40, 30)
+	_walls.append(Rect2(64, 0, 32, 96))
+	_walls_version += 1
+	news = _look(ledger, corner, [body], [brazier])
+	assert_array(Array(news.vanished)).is_empty()
+	assert_bool(ledger.knows(7)).is_true()
+
+
+func test_skipping_what_is_too_far_or_unchanged_never_hides_anything_in_sight() -> void:
+	# Things everywhere about both rooms and well past them, lasting and passing, some lights:
+	# whatever the server leaves unasked is exactly what asking could not have shown (decision
+	# 0059).
+	var things: Array[SightLedger.Thing] = []
+	var id: int = 100
+	for x in range(-400, 1200, 70):
+		for y in range(-200, 500, 70):
+			var thing: SightLedger.Thing = SightLedger.Thing.new(id, SightLedger.PROP, id % 2 == 0)
+			thing.points = PackedVector2Array([Vector2(x, y), Vector2(x, y - 20.0)])
+			thing.state = {"x": x, "y": y}
+			things.append(thing)
+			id += 1
+	things.append(_torch(id, Vector2(600, 128)))
+	var ledger: SightLedger = SightLedger.new()
+	var at: Vector2 = Vector2(160, 128)
+	for step in 3:
+		var news: SightLedger.News = _look(ledger, at + Vector2(float(step) * 60.0, 0.0), things)
+		for thing in things:
+			var shown: bool = ledger.knows(thing.id)
+			# Seen now means known now; a passing thing known is one seen now.
+			if ledger.sees(thing):
+				assert_bool(shown).is_true()
+			elif not thing.lasting:
+				assert_bool(shown).is_false()
+		assert_object(news).is_not_null()

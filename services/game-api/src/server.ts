@@ -16,6 +16,8 @@ import { AUDIT_CACHE_MS, registerObservability } from './observability.js';
 import { registerEconomyRoutes } from './economy/routes.js';
 import { registerSinkRoutes } from './economy/sink_routes.js';
 import { registerRunRoutes } from './runs/routes.js';
+import { registerPartyRoutes } from './parties/routes.js';
+import { registerChatRoutes } from './chat/routes.js';
 import { registerGoldRoutes } from './economy/gold_routes.js';
 import { loadCatalogue, type Catalogue } from './content/catalogue.js';
 import { assetDecimals } from './economy/ledger.js';
@@ -166,6 +168,8 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   registerAuthRoutes(app, { db, cache, config });
   registerWalletRoutes(app, { db, cache, config, chain });
   registerUsernameRoutes(app, { db, cache });
+  registerPartyRoutes(app, { db, cache });
+  registerChatRoutes(app, { db, cache });
   registerEconomyRoutes(app, { db, cache, entry });
 
   // Read once at boot rather than per request. The content is checked into the
@@ -182,6 +186,7 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     accountMarkKey: config.accountMarkKey,
     entry,
     chain,
+    clientRuns: config.clientRuns,
   });
   registerSinkRoutes(app, { db, cache, catalogue, decimals });
   registerChainRoutes(app, { db, cache, config, decimals });
@@ -202,7 +207,7 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     caps: config.contractTokenCaps,
     decimals,
   });
-  await registerInstances(app, options, entry, chain);
+  await registerInstances(app, options, entry, chain, catalogue, contracts);
 
   return app;
 }
@@ -216,6 +221,8 @@ async function registerInstances(
   options: BuildOptions,
   entry: EntryPolicy,
   chain: ReturnType<typeof connectChain>,
+  catalogue: Catalogue,
+  contracts: ContractBook | null,
 ): Promise<void> {
   const { config, db, cache } = options;
   const settings = config.instances;
@@ -228,15 +235,16 @@ async function registerInstances(
       ports: settings.ports,
       ticketSecret: settings.ticketSecret,
       apiUrl: settings.apiUrl,
+      testHooks: settings.testHooks === true,
     });
     // A launcher that has just started holds no instance: any left from before it are over.
-    const orphaned = await endOrphanedInstances(db);
+    const orphaned = await endOrphanedInstances(db, catalogue);
     if (orphaned > 0) app.log.warn({ orphaned }, 'ended instances left from before');
   }
   if (launcher !== null) {
     const started = launcher;
     started.onEnded((instanceId) => {
-      endInstance(db, instanceId).catch((error: unknown) =>
+      endInstance(db, catalogue, instanceId).catch((error: unknown) =>
         app.log.warn({ err: error, instanceId }, 'could not mark an instance ended'),
       );
     });
@@ -245,6 +253,8 @@ async function registerInstances(
   registerInstanceRoutes(app, {
     db,
     cache,
+    catalogue,
+    contracts,
     entry,
     chain,
     accountMarkKey: config.accountMarkKey,

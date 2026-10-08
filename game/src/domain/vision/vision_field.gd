@@ -39,6 +39,10 @@ var _lights: Array[LightSource] = []
 var _lights_in_view: Array[LightSource] = []
 var _sight_bound: float = 0.0
 
+## How far the viewer saw at the last update: with the origin and the walls unchanged, the polygon
+## then stands as it was.
+var _sight: float = -1.0
+
 var _polygon: PackedVector2Array = PackedVector2Array()
 var _display_polygon: PackedVector2Array = PackedVector2Array()
 var _angles: PackedFloat64Array = PackedFloat64Array()
@@ -73,9 +77,11 @@ func update(
 	solids: Array[Rect2] = [],
 	walls_version: int = -1
 ) -> void:
-	if walls_version < 0 or walls_version != _walls_version or _grid == null:
+	var same_walls: bool = walls_version >= 0 and walls_version == _walls_version and _grid != null
+	if not same_walls:
 		_light_sight.clear()
 		_grid = WallGrid.of(segments)
+	var same_place: bool = same_walls and origin == _origin
 	_walls_version = walls_version
 	_origin = origin
 	_profile = profile
@@ -93,6 +99,11 @@ func update(
 	# depends on how much light it is standing in, and that cannot be measured
 	# until there is something to measure it against.
 	var sight: float = effective_view_distance()
+	# Standing where it stood, among the same walls and seeing as far: what is in reach is what was.
+	# An instance server looks for every player many times a second, most of them standing still.
+	if same_place and sight == _sight and solids.is_empty() and not _polygon.is_empty():
+		return
+	_sight = sight
 	_polygon = VisibilityPolygon.compute(origin, _grid.near(origin, sight), sight)
 	_angles = VisibilityPolygon.sweep_angles(origin, _polygon)
 	_display_polygon = WallReveal.extend(origin, _polygon, solids)
@@ -241,6 +252,12 @@ func _sight_of(light: LightSource) -> SightLines:
 		known = SightLines.around(light.position, near, light.radius)
 		_light_sight[light] = known
 	return known
+
+
+## The furthest this viewer could see at the last update, dazzled or not, by light or without
+## it: nothing further from its origin is ever visible.
+func sight_bound() -> float:
+	return _sight_bound
 
 
 ## The furthest this viewer could see, dazzled or not, by light or without it: an

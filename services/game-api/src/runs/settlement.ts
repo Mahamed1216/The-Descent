@@ -18,6 +18,10 @@
  * 5. extraction returns everything
  * ```
  *
+ * In an instance (decision 0055) a loss does not destroy what it forfeits: it lies where the
+ * player fell, for anybody to take, and an insured item with it. What nobody took is settled when
+ * the instance ends: insured items go home, the rest are lost.
+ *
  * Nothing here pays currency. A run pays out in loot: decision 0013 took the
  * faucet out of play entirely, because a hard-capped supply cannot fund one.
  */
@@ -62,6 +66,8 @@ export interface SettlementResult {
   readonly reagentsBanked: Readonly<Record<string, number>>;
   /** Contracts on the board this extraction moved. Empty for anything but an extraction. */
   readonly contracts: readonly ContractAdvance[];
+  /** In an instance, what the loss left lying where the player fell, insured or not. */
+  readonly dropped: readonly string[];
 }
 
 interface CarriedRow {
@@ -99,99 +105,137 @@ export async function settleRun(
   outcome: Outcome,
   contracts: ContractBook | null = null,
   now: Date = new Date(),
+  dropIn: string | null = null,
 ): Promise<SettlementResult> {
-  return inTransaction(db, async (tx) => {
-    // Locked before anything is read. Two requests settling one run is exactly
-    // the race that duplicates loot, and the run row is the thing they both
-    // have to go through.
-    const { rows: locked } = await tx.query<{ state: string; gold: number }>(
-      `SELECT state, gold FROM runs WHERE id = $1 AND account_id = $2 FOR UPDATE`,
-      [run.id, run.accountId],
-    );
-    const current = locked[0];
-    if (current === undefined || current.state !== 'active') {
-      return EMPTY;
-    }
+  return inTransaction(db, (tx) =>
+    settleRunIn(tx, catalogue, run, outcome, contracts, now, dropIn),
+  );
+}
 
-    const carried = await carriedItems(tx, run.id);
-    const policies = await livePolicies(tx, run.accountId);
-    const decided = decide(catalogue, carried, policies, outcome);
+/**
+ * Settles [run] inside [tx]: everything [settleRun] promises. With [dropIn], the instance the run
+ * was in, a loss leaves what it forfeits lying on that instance's floor rather than lost, insured
+ * items with it; see the top of this file.
+ */
+export async function settleRunIn(
+  tx: Transaction,
+  catalogue: Catalogue,
+  run: Run,
+  outcome: Outcome,
+  contracts: ContractBook | null,
+  now: Date,
+  dropIn: string | null,
+): Promise<SettlementResult> {
+  // Locked before anything is read. Two requests settling one run is exactly
+  // the race that duplicates loot, and the run row is the thing they both
+  // have to go through.
+  const { rows: locked } = await tx.query<{ state: string; gold: number }>(
+    `SELECT state, gold FROM runs WHERE id = $1 AND account_id = $2 FOR UPDATE`,
+    [run.id, run.accountId],
+  );
+  const current = locked[0];
+  if (current === undefined || current.state !== 'active') {
+    return EMPTY;
+  }
 
-    await tx.query(`UPDATE runs SET state = $2, ended_at = now() WHERE id = $1`, [run.id, outcome]);
+  const carried = await carriedItems(tx, run.id);
+  const policies = await livePolicies(tx, run.accountId);
+  const decided = decide(catalogue, carried, policies, outcome);
+  // In an instance, cover pays out only once the instance ends and nobody took the item, so
+  // until then it lies on the floor with everything else the loss forfeited.
+  const dropped = dropIn === null ? [] : [...decided.lost, ...decided.returnedByInsurance];
+  if (dropIn !== null) {
+    const insured = new Set(decided.returnedByInsurance);
+    decided.toStash = decided.toStash.filter((id) => !insured.has(id));
+    decided.lost = [];
+    decided.returnedByInsurance = [];
+  }
 
-    if (decided.chargesSpent > 0 && decided.relicId !== null) {
-      // Spent whether or not anything was actually at risk to save, matching
-      // the client: the relic answers for the death, not for the inventory.
-      await tx.query(
-        `UPDATE items SET charges_remaining = charges_remaining - 1, updated_at = now()
+  await tx.query(`UPDATE runs SET state = $2, ended_at = now() WHERE id = $1`, [run.id, outcome]);
+
+  if (decided.chargesSpent > 0 && decided.relicId !== null) {
+    // Spent whether or not anything was actually at risk to save, matching
+    // the client: the relic answers for the death, not for the inventory.
+    await tx.query(
+      `UPDATE items SET charges_remaining = charges_remaining - 1, updated_at = now()
           WHERE id = $1 AND charges_remaining > 0`,
-        [decided.relicId],
-      );
-    }
+      [decided.relicId],
+    );
+  }
 
-    for (const policyId of decided.policiesUsed) {
-      await tx.query(
-        `UPDATE insurance_policies SET consumed_at = now(), consumed_by_run = $2
+  for (const policyId of decided.policiesUsed) {
+    await tx.query(
+      `UPDATE insurance_policies SET consumed_at = now(), consumed_by_run = $2
           WHERE id = $1 AND consumed_at IS NULL`,
-        [policyId, run.id],
-      );
-    }
+      [policyId, run.id],
+    );
+  }
 
-    if (decided.lost.length > 0) {
-      await tx.query(
-        `UPDATE items SET location = 'lost', run_id = NULL, stash_x = NULL, stash_y = NULL,
+  if (decided.lost.length > 0) {
+    await tx.query(
+      `UPDATE items SET location = 'lost', run_id = NULL, stash_x = NULL, stash_y = NULL,
                           in_safe_box = false, updated_at = now()
           WHERE id = ANY($1::uuid[])`,
-        [decided.lost],
-      );
-    }
+      [decided.lost],
+    );
+  }
 
-    // What binding saved from a death comes home broken; see `decide`.
-    if (decided.returnedByBinding.length > 0) {
-      await tx.query(
-        `UPDATE items SET condition = 0, updated_at = now() WHERE id = ANY($1::uuid[])`,
-        [decided.returnedByBinding],
-      );
-    }
+  if (dropped.length > 0) {
+    await tx.query(
+      `UPDATE items SET location = 'floor', run_id = NULL, stash_x = NULL, stash_y = NULL,
+                          in_safe_box = false, dropped_in = $2, dropped_from_run = $3,
+                          updated_at = now()
+          WHERE id = ANY($1::uuid[])`,
+      [dropped, dropIn, run.id],
+    );
+  }
 
-    const noRoom = await bankIntoStash(tx, catalogue, run.accountId, decided.toStash);
-    const banked = decided.toStash.filter((id) => !noRoom.includes(id));
+  // What binding saved from a death comes home broken; see `decide`.
+  if (decided.returnedByBinding.length > 0) {
+    await tx.query(
+      `UPDATE items SET condition = 0, updated_at = now() WHERE id = ANY($1::uuid[])`,
+      [decided.returnedByBinding],
+    );
+  }
 
-    // The run's purse comes home through the gate, or under a relic that saved the run, and a
-    // death takes it: no policy covers gold. Keyed by the run, so it banks once.
-    let goldBanked = 0;
-    if ((!isLoss(outcome) || decided.protectedByRelic) && current.gold > 0) {
-      await changeGold(tx, run.accountId, current.gold, 'run', `run:${run.id}`, { runId: run.id });
-      goldBanked = current.gold;
-    }
+  const noRoom = await bankIntoStash(tx, catalogue, run.accountId, decided.toStash);
+  const banked = decided.toStash.filter((id) => !noRoom.includes(id));
 
-    // Reagents come home the way gold does: through the gate, or under a relic that saved the
-    // run. A death takes them. Keyed by the run, so they bank once. Decision 0039.
-    const reagentsBanked =
-      !isLoss(outcome) || decided.protectedByRelic
-        ? await bankRunReagents(tx, run.accountId, run.id)
-        : {};
+  // The run's purse comes home through the gate, or under a relic that saved the run, and a
+  // death takes it: no policy covers gold. Keyed by the run, so it banks once.
+  let goldBanked = 0;
+  if ((!isLoss(outcome) || decided.protectedByRelic) && current.gold > 0) {
+    await changeGold(tx, run.accountId, current.gold, 'run', `run:${run.id}`, { runId: run.id });
+    goldBanked = current.gold;
+  }
 
-    // Contracts pay for proof brought home, so only an extraction moves them, and only here,
-    // where the run's state has just changed: settling it again returns before this.
-    const advances =
-      outcome === 'extracted' && contracts !== null
-        ? await creditRun(tx, contracts, run.accountId, await factsOf(tx, run.id, banked), now)
-        : [];
+  // Reagents come home the way gold does: through the gate, or under a relic that saved the
+  // run. A death takes them. Keyed by the run, so they bank once. Decision 0039.
+  const reagentsBanked =
+    !isLoss(outcome) || decided.protectedByRelic
+      ? await bankRunReagents(tx, run.accountId, run.id)
+      : {};
 
-    return {
-      toStash: banked,
-      lost: decided.lost,
-      returnedByInsurance: decided.returnedByInsurance.filter((id) => !noRoom.includes(id)),
-      policiesUsed: decided.policiesUsed,
-      chargesSpent: decided.chargesSpent,
-      protectedByRelic: decided.protectedByRelic,
-      noRoom,
-      goldBanked,
-      reagentsBanked,
-      contracts: advances,
-    };
-  });
+  // Contracts pay for proof brought home, so only an extraction moves them, and only here,
+  // where the run's state has just changed: settling it again returns before this.
+  const advances =
+    outcome === 'extracted' && contracts !== null
+      ? await creditRun(tx, contracts, run.accountId, await factsOf(tx, run.id, banked), now)
+      : [];
+
+  return {
+    toStash: banked,
+    lost: decided.lost,
+    returnedByInsurance: decided.returnedByInsurance.filter((id) => !noRoom.includes(id)),
+    policiesUsed: decided.policiesUsed,
+    chargesSpent: decided.chargesSpent,
+    protectedByRelic: decided.protectedByRelic,
+    noRoom,
+    goldBanked,
+    reagentsBanked,
+    contracts: advances,
+    dropped,
+  };
 }
 
 const EMPTY: SettlementResult = {
@@ -205,6 +249,7 @@ const EMPTY: SettlementResult = {
   goldBanked: 0,
   reagentsBanked: {},
   contracts: [],
+  dropped: [],
 };
 
 /**
@@ -331,7 +376,7 @@ async function livePolicies(tx: Transaction, accountId: string): Promise<PolicyR
  * items stay attached to the run and the response names them, so the client can
  * say "your stash is full" and mean it.
  */
-async function bankIntoStash(
+export async function bankIntoStash(
   tx: Transaction,
   catalogue: Catalogue,
   accountId: string,

@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://tools/instance_probe.gd" id="1_probe"]
 [ext_resource type="Script" path="res://src/scenes/net/sight_feed.gd" id="2_feed"]
 [ext_resource type="Script" path="res://src/scenes/net/instance_link.gd" id="3_link"]
 [ext_resource type="Script" path="res://src/scenes/net/scripted_player.gd" id="4_player"]
+[ext_resource type="Script" path="res://src/scenes/net/talk_feed.gd" id="99_talk"]
+[ext_resource type="Script" path="res://src/scenes/net/voice_feed.gd" id="98_voice"]
 
 [node name="Instance" type="Node2D"]
 script = ExtResource("1_probe")
@@ -20,3 +22,9 @@ script = ExtResource("3_link")
 
 [node name="Player" type="Node" parent="."]
 script = ExtResource("4_player")
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("99_talk")
+
+[node name="Voice" type="Node" parent="."]
+script = ExtResource("98_voice")

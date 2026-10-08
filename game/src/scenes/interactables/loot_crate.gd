@@ -90,6 +90,11 @@ func is_broken() -> bool:
 	return _broken
 
 
+## Whether it is drawn mirrored, as its placement says.
+func get_flip() -> bool:
+	return _placement != null and _placement.flip
+
+
 ## The nearest point of what it stands on to [param from]: a tomb is searched from
 ## whichever side the player comes to it, not only from the middle of its front.
 func interaction_point(from: Vector2) -> Vector2:
@@ -139,6 +144,10 @@ func _on_interact(actor: Node) -> void:
 	NoiseBus.announce(self, global_position, OPEN_LOUDNESS, &"search")
 	_empty()
 	super._on_interact(actor)
+
+
+func _on_marked() -> void:
+	_empty()
 
 
 func _process(delta: float) -> void:

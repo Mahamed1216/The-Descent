@@ -7,9 +7,18 @@
 //   apart, each in a party of their own;
 // - a player whose connection drops gets the same instance back, and stands where they were held;
 // - once its window has shut, the instance takes nobody new and the next player starts another;
-// - the service follows each seat by what the instance server reports.
+// - the service follows each seat by what the instance server reports;
+// - and from milestone 11d (decision 0055): a player carries packed gear in, opens a chest the
+//   service rolls, picks up what it held and goes out through the gate, the stash holding it all
+//   afterwards; a player who walks away loses what they carried to the floor, and an insured item
+//   nobody took goes home when the instance ends;
+// - and from milestone 11e (decision 0056): two players who make a party in the menu go down
+//   together, into the same instance at the same entrance;
+// - and from milestone 11f (decision 0057): there, what one says reaches the other with the
+//   service's slurs hidden, and the other blocks and reports them, both kept by the service.
 
 import { spawn, execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +50,8 @@ const env = {
   INSTANCE_JOIN_WINDOW_SECONDS: String(WINDOW_SECONDS),
   INSTANCE_API_URL: API,
   INSTANCE_GODOT: GODOT,
+  // A test player may be stood beside what it needs to reach (decision 0055); never on testnet.
+  INSTANCE_TEST_HOOKS: '1',
   LOG_LEVEL: 'warn',
 };
 
@@ -120,6 +131,40 @@ async function play(player) {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${player.access_token}` },
     body: '{}',
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+function sql(query) {
+  const out = execFileSync('docker', [
+    'exec',
+    'descent-postgres',
+    'psql',
+    '-U',
+    'descent',
+    '-d',
+    'descent',
+    '-tAc',
+    query,
+  ]);
+  return out.toString().trim();
+}
+
+/** Puts an item of the game's in [player]'s stash at [x], and answers its id. */
+function stashItem(player, x, definition = 'iron_sword') {
+  return sql(
+    `INSERT INTO items (account_id, definition, rarity, quality, condition, location, stash_x, stash_y, minted_from)
+     VALUES ('${player.account_id}', '${definition}', 1, 0.5, 1.0, 'stash', ${x}, 0, 'smoke') RETURNING id`,
+  )
+    .split('\n')[0]
+    .trim();
+}
+
+async function playCarrying(player, carry, safeBox = []) {
+  const response = await fetch(`${API}/v1/play`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${player.access_token}` },
+    body: JSON.stringify({ carry, safe_box: safeBox }),
   });
   return { status: response.status, body: await response.json() };
 }
@@ -236,6 +281,120 @@ try {
   probes.push(c);
   await c.done;
   check(events(c).some((e) => e.event === 'welcome'), 'and comes in to it');
+
+  // Fern goes down carrying a sword from the stash, opens the nearest chest, takes what it held
+  // and walks out through the gate: the service rolled the chest and keeps everything.
+  const fern = await register(fresh('Fern'));
+  const sword = stashItem(fern, 0);
+  const fernSeat = await playCarrying(fern, [sword]);
+  check(fernSeat.status === 200, `Fern goes down carrying a sword (${fernSeat.status})`);
+  check(sql(`SELECT location FROM items WHERE id = '${sword}'`) === 'run', 'the sword left the stash for the run');
+  const f = probe(
+    fernSeat.body,
+    'wait:1,warp:container,wait:1.5,use:container,wait:2,use:item,wait:2,use:item,wait:2,warp:exit,wait:1.5,use:exit,wait:4,quit',
+  );
+  probes.push(f);
+  await f.done;
+  const fernSaw = events(f);
+  check(
+    fernSaw.some((e) => e.event === 'pack' && e.items >= 2),
+    'the instance server knew what Fern brought, with the draught every run is issued',
+  );
+  const opened = Number(sql(`SELECT count(*) FROM instance_claims WHERE account_id = '${fern.account_id}'`));
+  check(opened >= 1, `the chest Fern opened was claimed from the service (${opened})`);
+  const fernEnd = fernSaw.find((e) => e.event === 'ended');
+  check(fernEnd?.outcome === 'extracted', `Fern went out through the gate (${fernEnd?.outcome})`);
+  await until(
+    () => sql(`SELECT state FROM runs WHERE account_id = '${fern.account_id}' ORDER BY started_at DESC LIMIT 1`) === 'extracted',
+    15,
+    "Fern's run to be settled",
+  );
+  check(sql(`SELECT location FROM items WHERE id = '${sword}'`) === 'stash', 'the sword came home');
+  const picked = fernSaw.filter((e) => e.event === 'pack').map((e) => e.items);
+  const home = Number(sql(`SELECT count(*) FROM items WHERE account_id = '${fern.account_id}' AND location = 'stash'`));
+  console.log(`     Fern carried ${picked.join(' then ')} things; ${home} are in the stash now`);
+  check(home >= 1 + Math.max(0, Math.max(...picked) - 2), 'everything Fern picked up and carried out is in the stash');
+
+  // Gale goes down with an insured ring and walks away at once: a death. The ring lies where
+  // Gale stood until the instance ends, and nobody having taken it, it goes home under its cover.
+  const gale = await register(fresh('Gale'));
+  const ring = stashItem(gale, 0);
+  sql(`INSERT INTO insurance_policies (account_id, item_id, premium) VALUES ('${gale.account_id}', '${ring}', 0)`);
+  const galeSeat = await playCarrying(gale, [ring]);
+  check(galeSeat.status === 200, 'Gale goes down carrying an insured ring');
+  const g = probe(galeSeat.body, 'wait:2,leave');
+  probes.push(g);
+  await g.done;
+  await until(() => sql(`SELECT location FROM items WHERE id = '${ring}'`) === 'floor', 15, 'the ring to fall');
+  check(sql(`SELECT location FROM items WHERE id = '${ring}'`) === 'floor', 'walking away left the ring where Gale stood');
+  check(
+    sql(`SELECT cause FROM instance_kills WHERE victim = '${gale.account_id}'`) === 'abandoned',
+    'the service recorded the run as walked away from',
+  );
+  await until(
+    () => sql(`SELECT status FROM instances WHERE id = '${galeSeat.body.instance_id}'`) === 'ended',
+    WINDOW_SECONDS + 30,
+    'the instance to end',
+  );
+  check(sql(`SELECT location FROM items WHERE id = '${ring}'`) === 'stash', 'nobody took the ring, so it went home under its cover');
+
+  // Hale invites Iris by name in the menu; Iris accepts; both press PLAY, apart.
+  const [hale, iris] = [await register(fresh('Hale')), await register(fresh('Iris'))];
+  const asked = await fetch(`${API}/v1/party/invites`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${hale.access_token}` },
+    body: JSON.stringify({ username: sql(`SELECT username FROM accounts WHERE id = '${iris.account_id}'`) }),
+  });
+  check(asked.status === 201, `Hale invites Iris by name (${asked.status})`);
+  const { invitation } = await asked.json();
+  const joined = await fetch(`${API}/v1/party/invites/${invitation}/accept`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${iris.access_token}` },
+    body: '{}',
+  });
+  check(joined.status === 200, 'Iris accepts, and they are a party');
+  const haleSeat = await play(hale);
+  await wait(1500);
+  const irisSeat = await play(iris);
+  check(
+    haleSeat.status === 200 && irisSeat.status === 200 && haleSeat.body.instance_id === irisSeat.body.instance_id,
+    'the party goes down together, into one instance',
+  );
+  // A word the service hides from everybody, read from its list rather than written here.
+  const slur = JSON.parse(readFileSync(join(SERVICE, 'content', 'names.json'), 'utf8')).offensive[0];
+  const h = probe(haleSeat.body, `wait:3,say:${slur},wait:1.5,say:are_you_there,wait:5,leave`);
+  const i = probe(irisSeat.body, 'wait:7,report,wait:1,block,wait:2,leave');
+  probes.push(h, i);
+  await until(() => events(h).some((e) => e.event === 'position') && events(i).some((e) => e.event === 'position'), 40, 'the party to come in');
+  const at = (child) => events(child).find((e) => e.event === 'position');
+  const [hp, ip] = [at(h), at(i)];
+  const gap = hp && ip ? Math.hypot(hp.x - ip.x, hp.y - ip.y) : Infinity;
+  console.log(`     the party came in ${gap.toFixed(0)} px apart`);
+  check(gap < 200, 'at the same entrance');
+  await Promise.all([h.done, i.done]);
+  const irisHeard = events(i).filter((e) => e.event === 'heard');
+  check(
+    irisHeard.some((e) => e.text === '*'.repeat(slur.length)) &&
+      !irisHeard.some((e) => e.text.includes(slur)),
+    "Hale's slur reached Iris as stars, the words to hide asked of the service",
+  );
+  check(
+    irisHeard.some((e) => e.text === 'are you there' && e.name !== undefined),
+    'and the rest as said, named, since they stood in the same light',
+  );
+  check(
+    events(i).some((e) => e.event === 'words' && e.strong > 0),
+    'Iris was given the milder words to hide, from the service',
+  );
+  check(
+    sql(`SELECT count(*) FROM account_blocks WHERE blocker = '${iris.account_id}' AND blocked = '${hale.account_id}'`) === '1',
+    'Iris blocked Hale in the dark, and the service keeps it',
+  );
+  const report = sql(
+    `SELECT jsonb_array_length(lines) || ' ' || (lines::text LIKE '%are you there%')
+       FROM chat_reports WHERE reporter = '${iris.account_id}' AND reported = '${hale.account_id}'`,
+  );
+  check(report === '2 true', `Iris's report keeps the two lines Hale said to her (${report})`);
 
   const errors = probes.flatMap((child) => child.lines.filter((line) => line.includes('SCRIPT ERROR')));
   check(errors.length === 0, `no script errors in any player (${errors.length})`);

@@ -29,6 +29,11 @@ func _on_interact(actor: Node) -> void:
 	_visual.queue_redraw()
 
 
+func _on_marked() -> void:
+	if is_node_ready():
+		_visual.queue_redraw()
+
+
 ## A searched urn is cracked open rather than merely a different colour, so a floor
 ## can be read at a glance without reopening everything on it.
 func drawn_fixtures() -> Array[StringName]:

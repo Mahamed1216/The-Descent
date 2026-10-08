@@ -97,10 +97,9 @@ func _ready() -> void:
 		WorldMaterials.tint_stone(config.stone_tint)
 		_show_in_3d()
 
-	if Online.is_online():
-		_declare_floor()
-	else:
-		_place_treasure()
+	# Offline the floor's treasure is hidden here. Online a run is played in an instance, never on
+	# this floor (decision 0055).
+	_place_treasure()
 
 	var sound: FloorAudio = FloorAudio.new()
 	sound.name = "FloorAudio"
@@ -319,9 +318,6 @@ func _on_run_abandoned() -> void:
 func _on_descended(_actor: Node, floor_number: int) -> void:
 	Log.info("Floor", "descending to floor %d" % floor_number)
 	AudioService.play(&"descend")
-	# The server's floor moves first: the next floor is declared at the depth it says.
-	if Online.is_online():
-		await Online.descend()
 	SceneRouter.goto(scene_file_path)
 
 
@@ -356,9 +352,6 @@ func _on_player_died() -> void:
 ## Settlement is refused for a run id already paid, so arriving here twice by any
 ## route cannot duplicate anything.
 func _settle(outcome: int) -> void:
-	if Online.is_online():
-		await _settle_on_server(outcome)
-		return
 	var result: RunSettlement.Result = RunSettlement.settle(
 		RunState.carried, outcome, Profile.data.policies
 	)
@@ -418,28 +411,6 @@ func _living_enemies() -> int:
 	return alive
 
 
-## Says what this floor holds to the server: its containers, then its bodies, then its gold, in
-## the order it built them, and tells each one its place. Decision 0036.
-func _declare_floor() -> void:
-	var sources: Array = []
-	for urn in _built.urns:
-		urn.server_index = sources.size()
-		sources.append({"kind": "container", "table": _table_name(urn.loot_table)})
-	for container in _built.containers:
-		container.server_index = sources.size()
-		sources.append({"kind": "container", "table": _table_name(container.loot_table)})
-	for enemy in _built.enemies:
-		var corpse: Node = enemy.get_node_or_null("%Corpse")
-		if corpse != null:
-			corpse.set(&"server_index", sources.size())
-		sources.append({"kind": "creature", "creature": String(enemy.definition.id)})
-	for pile in _built.gold_piles:
-		pile.server_index = sources.size()
-		sources.append({"kind": "gold"})
-	if not await Online.declare_floor(_plan.depth, sources):
-		_player.tell("The vault would not take this floor; nothing here can be looted.")
-
-
 ## Hides the floor's treasure in its sources, offline, in the order the server would be told of
 ## them: urns, then containers, then bodies, then gold. Online the server does this, from a seed
 ## the client never sees. Decision 0042.
@@ -465,18 +436,3 @@ func _place_treasure() -> void:
 		var holder: LootSource = holders[index]
 		if holder != null:
 			holder.treasure.assign(hidden[index])
-
-
-## The run ended as [param outcome], settled by the server. What was learned on the way stays
-## this machine's for now, and comes home only through the gate.
-func _settle_on_server(outcome: int) -> void:
-	await Online.settle(outcome)
-	if outcome == RunOutcome.Kind.EXTRACTED and RunState.carried != null:
-		for discovery in RunState.carried.discoveries:
-			if not Profile.data.discoveries.has(discovery):
-				Profile.data.discoveries.append(discovery)
-	Profile.save_profile()
-
-
-static func _table_name(table: LootTable) -> String:
-	return "" if table == null else table.resource_path.get_file().get_basename()

@@ -153,6 +153,7 @@ describe('signing a wallet in', () => {
       account_id: signedIn.account_id,
       wallet_address: wallet.address.toLowerCase(),
       username: null,
+      skulls: { red: 0, purple: 0 },
     });
 
     // The refresh token is an ordinary device's, and rotates like one.

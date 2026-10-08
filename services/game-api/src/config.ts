@@ -69,6 +69,14 @@ export interface Config {
   readonly allowAccountsWithoutWallet: boolean;
   /** Playing online with others (decision 0054), or null when this server runs no instances. */
   readonly instances: InstanceSettings | null;
+  /**
+   * Whether a player's machine may still run a floor itself and say what it held, what it opened
+   * and how its run ended: the way online runs were played before instances (decision 0055). Off
+   * unless `ALLOW_CLIENT_RUNS=1` on a local server or in tests, and never on testnet: online, the
+   * game is played in instances, whose servers report under their own credential. That is what
+   * closes T5 and T5a.
+   */
+  readonly clientRuns: boolean;
 }
 
 /** How this server seats players in instances and starts them (decision 0054). */
@@ -89,6 +97,12 @@ export interface InstanceSettings {
   readonly maxParties: number;
   /** This service's address, which instance servers report back to. */
   readonly apiUrl: string;
+  /**
+   * Whether instance servers are started with their test hooks, which let a test player be moved
+   * beside what it needs to reach. Only where `INSTANCE_TEST_HOOKS=1` says so, and never on
+   * testnet.
+   */
+  readonly testHooks?: boolean;
 }
 
 /** Anvil's chain, which a local server signs wallets in to when no other is named. */
@@ -312,9 +326,13 @@ function readExplorerUrl(): string | null {
  * that it is unavailable, unless the secret is set. The secret is at least 32 characters, and the
  * same one goes to every instance server.
  */
-function readInstanceSettings(port: number): InstanceSettings | null {
+function readInstanceSettings(port: number, environment: Environment): InstanceSettings | null {
   const secret = process.env['INSTANCE_TICKET_SECRET']?.trim() ?? '';
   if (secret === '') return null;
+  const testHooks = process.env['INSTANCE_TEST_HOOKS']?.trim() === '1';
+  if (testHooks && environment === 'testnet') {
+    throw new Error('INSTANCE_TEST_HOOKS is for tests, and a testnet server refuses it.');
+  }
   if (secret.length < 32) throw new Error('INSTANCE_TICKET_SECRET must be at least 32 characters.');
   const launcher = process.env['INSTANCE_LAUNCHER']?.trim() || 'local';
   if (launcher !== 'local' && launcher !== 'none') {
@@ -342,7 +360,19 @@ function readInstanceSettings(port: number): InstanceSettings | null {
     joinWindowSeconds: optionalNumber('INSTANCE_JOIN_WINDOW_SECONDS', 240),
     maxParties: optionalNumber('INSTANCE_MAX_PARTIES', 6),
     apiUrl: process.env['INSTANCE_API_URL']?.trim() || `http://127.0.0.1:${port}`,
+    testHooks,
   };
+}
+
+/** Whether a player's machine may run its own floors; see [Config.clientRuns]. */
+function readClientRuns(environment: Environment): boolean {
+  const allowed = process.env['ALLOW_CLIENT_RUNS']?.trim() === '1';
+  if (allowed && environment === 'testnet') {
+    throw new Error(
+      'ALLOW_CLIENT_RUNS would let players declare their own floors, and a testnet server refuses it.',
+    );
+  }
+  return allowed;
 }
 
 export function loadConfig(): Config {
@@ -368,7 +398,8 @@ export function loadConfig(): Config {
     vaultAddress: readAddress('VAULT_CONTRACT_ADDRESS'),
     explorerUrl: readExplorerUrl(),
     allowAccountsWithoutWallet: environment !== 'testnet',
-    instances: readInstanceSettings(port),
+    instances: readInstanceSettings(port, environment),
+    clientRuns: readClientRuns(environment),
   };
 }
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/net/online_floor.gd" id="1_floor"]
 [ext_resource type="Script" path="res://src/scenes/vision/visibility_controller.gd" id="2_visibility"]
@@ -8,6 +8,17 @@
 [ext_resource type="Script" path="res://src/scenes/net/sight_feed.gd" id="6_feed"]
 [ext_resource type="Script" path="res://src/scenes/net/instance_link.gd" id="7_link"]
 [ext_resource type="Script" path="res://src/scenes/ui/pixel_label.gd" id="8_label"]
+[ext_resource type="Script" path="res://src/scenes/ui/run_hud.gd" id="9_run_hud"]
+[ext_resource type="PackedScene" path="res://src/scenes/ui/inventory_screen.tscn" id="10_inventory"]
+[ext_resource type="PackedScene" path="res://src/scenes/ui/run_menu.tscn" id="11_run_menu"]
+[ext_resource type="Script" path="res://src/scenes/ui/party_hud.gd" id="12_party"]
+[ext_resource type="Script" path="res://src/scenes/ui/nameplates.gd" id="13_names"]
+[ext_resource type="Script" path="res://src/scenes/net/talk_feed.gd" id="99_talk"]
+[ext_resource type="Script" path="res://src/scenes/ui/chat_box.gd" id="14_chat"]
+[ext_resource type="Script" path="res://src/scenes/ui/player_menu.gd" id="15_players"]
+[ext_resource type="Script" path="res://src/scenes/net/voice_feed.gd" id="16_voice"]
+[ext_resource type="Script" path="res://src/scenes/net/voice_mic.gd" id="17_mic"]
+[ext_resource type="Script" path="res://src/scenes/net/voice_speakers.gd" id="18_speakers"]
 
 [node name="Instance" type="Node2D"]
 script = ExtResource("1_floor")
@@ -34,6 +45,38 @@ script = ExtResource("7_link")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 
+[node name="RunHud" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("9_run_hud")
+
+[node name="Nameplates" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("13_names")
+
+[node name="PartyHud" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("12_party")
+
+[node name="ChatBox" type="Control" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("14_chat")
+
 [node name="Status" type="Control" parent="Hud"]
 unique_name_in_owner = true
 offset_left = 300.0
@@ -44,22 +87,27 @@ mouse_filter = 2
 script = ExtResource("8_label")
 ink = Color(0.82, 0.8, 0.76, 1)
 
-[node name="Message" type="Control" parent="Hud"]
+[node name="PlayerMenu" type="Control" parent="Hud"]
 unique_name_in_owner = true
-offset_left = 8.0
-offset_top = 6.0
-offset_right = 600.0
-offset_bottom = 30.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
-script = ExtResource("8_label")
-ink = Color(0.82, 0.8, 0.76, 1)
+script = ExtResource("15_players")
 
-[node name="Prompt" type="Control" parent="Hud"]
+[node name="InventoryScreen" parent="." instance=ExtResource("10_inventory")]
 unique_name_in_owner = true
-offset_left = 440.0
-offset_top = 496.0
-offset_right = 700.0
-offset_bottom = 520.0
-mouse_filter = 2
-script = ExtResource("8_label")
-ink = Color(0.95, 0.72, 0.38, 1)
+
+[node name="RunMenuLayer" parent="." instance=ExtResource("11_run_menu")]
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("99_talk")
+
+[node name="Voice" type="Node" parent="."]
+script = ExtResource("16_voice")
+
+[node name="Mic" type="Node" parent="."]
+script = ExtResource("17_mic")
+
+[node name="Speakers" type="Node" parent="."]
+script = ExtResource("18_speakers")

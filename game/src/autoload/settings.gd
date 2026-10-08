@@ -154,6 +154,10 @@ func _apply_sound() -> void:
 	_set_volume("Ambience", data.effects_volume)
 	_set_volume("Effects", data.effects_volume)
 	_set_volume("UI", data.effects_volume)
+	_set_volume("Voice", data.voice_volume if data.voice_enabled else 0.0)
+	# The microphone chosen, if this machine still has it; otherwise the system's own.
+	var microphones: PackedStringArray = AudioServer.get_input_device_list()
+	AudioServer.input_device = data.microphone if microphones.has(data.microphone) else "Default"
 
 
 ## Sets a bus the audio layout has; a bus it does not have yet is left for when it does.

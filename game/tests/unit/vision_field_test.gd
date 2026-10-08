@@ -289,3 +289,29 @@ func test_a_wall_inside_the_lighting_reach_is_still_obeyed() -> void:
 	field.update(Vector2.ZERO, profile, _two_rooms_with_doorway(), lights)
 	# Behind the wall from the viewer, and the torch is on the far side of it.
 	assert_bool(field.is_point_visible(Vector2(ROOM_WALL_X - 10.0, 90.0))).is_false()
+
+
+func test_standing_still_keeps_the_polygon_and_a_wall_changed_makes_it_again() -> void:
+	# An instance server looks many times a second for players standing still: the polygon stands
+	# while nothing it rests on changes, and is made again the moment a wall does (decision 0059).
+	var field: VisionField = VisionField.new()
+	var profile: VisionProfile = VisionProfile.new()
+	var origin: Vector2 = Vector2(100.0, 100.0)
+	# A light beyond where the wall will stand, lighting what is there whether or not it is seen.
+	var lights: Array[LightSource] = [
+		LightSource.new(origin, 300.0), LightSource.new(Vector2(250.0, 100.0), 200.0)
+	]
+	var open: PackedVector2Array = PackedVector2Array()
+	field.update(origin, profile, open, lights, [], 1)
+	var before: PackedVector2Array = field.get_polygon()
+	field.update(origin, profile, open, lights, [], 1)
+	assert_array(Array(field.get_polygon())).is_equal(Array(before))
+	assert_bool(field.is_point_visible(Vector2(200.0, 100.0))).is_true()
+	# A wall stands up beside the viewer: the same place, other walls, another polygon.
+	var walled: PackedVector2Array = PackedVector2Array(
+		[Vector2(130.0, 0.0), Vector2(130.0, 200.0)]
+	)
+	field.update(origin, profile, walled, lights, [], 2)
+	# Still lit by the light beyond, and hidden only by the wall between: by the polygon.
+	assert_bool(field.is_point_visible(Vector2(200.0, 100.0))).is_false()
+	assert_bool(field.is_point_visible(Vector2(110.0, 100.0))).is_true()

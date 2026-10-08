@@ -1,0 +1,27 @@
+; TwoVoIP 6.5 (MIT), github.com/goatchurchprime/two-voip-godot-4, release v6.5, vendored for voice
+; (decision 0058). Only the Windows and Linux libraries are kept: the game is built for those, and
+; the release's other platforms add a hundred megabytes. The rest are in the release's TwoVoIP.zip,
+; whose SHA-256 is 811ac96d4b75314f90855e3136f9939f7a4bc4a01e51850640cff967afc20fc7.
+;
+; Not 6.6: its encoder's current_chunk getter divides by nought before the encoder is set up, and
+; the editor reads every getter to document the class, so the editor crashes on opening.
+
+[configuration]
+
+entry_symbol = "two_voip_library_init"
+compatibility_minimum = "4.6.0"
+reloadable = false
+
+[dependencies]
+
+windows.x86_64 = { }
+linux.x86_64 = { }
+windows.template_release.x86_64 = { }
+linux.template_release.x86_64 = { }
+
+[libraries]
+
+windows.x86_64 = "libs/libtwovoip.windows.template_debug.x86_64.dll"
+linux.x86_64 = "libs/libtwovoip.linux.template_debug.x86_64.so"
+windows.template_release.x86_64 = "libs/libtwovoip.windows.template_release.x86_64.dll"
+linux.template_release.x86_64 = "libs/libtwovoip.linux.template_release.x86_64.so"
