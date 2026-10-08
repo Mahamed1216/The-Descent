@@ -19,6 +19,10 @@ extends Control
 ## locked. Both are about what is right in front of the player, and neither says
 ## anything the room itself has not already shown.
 ##
+## A third, across the top, only while a player is new: the first time each core rule
+## matters, a line on how it works (decision 0060). It says how the dark works, never
+## what the dark holds.
+##
 ## Drawn rather than built from controls, in the painted font and on the locked
 ## palette, so the interface is the same material as the floor behind it.
 
@@ -47,6 +51,10 @@ const BELT_GAP: float = 6.0
 ## How long the name of a floor just arrived on stays across the screen, in seconds.
 const BANNER_SECONDS: float = 4.0
 
+## Where a hint's first line sits, from the top of the screen: under the floor's name and the keys
+## carried, and clear above the banner.
+const HINT_TOP: float = 60.0
+
 ## The biome the floor is, written after its number.
 var biome_name: String = ""
 
@@ -65,6 +73,9 @@ var _belt_counts: Array[int] = []
 var _gold: int = 0
 var _progress_label: String = ""
 var _progress: float = 0.0
+## The hint showing, a line at a time, and how much of it can be seen.
+var _hint: PackedStringArray = PackedStringArray()
+var _hint_opacity: float = 0.0
 
 var _ink_frame: Color = Color.BLACK
 var _ink_empty: Color = Color.BLACK
@@ -174,6 +185,24 @@ func announce(title: String, subtitle: String) -> void:
 	_banner_left = BANNER_SECONDS
 
 
+## Whether the name of the floor is still across the screen. A hint waits for it to go.
+func is_announcing() -> bool:
+	return _banner_left > 0.0
+
+
+## Shows a first lesson across the top of the screen (decision 0060), a line at a time, as much
+## as [param opacity] lets it be seen. No lines show nothing. A key, written in square brackets,
+## is drawn in the light's colour.
+func show_hint(lines: PackedStringArray, opacity: float) -> void:
+	_hint = lines
+	_hint_opacity = clampf(opacity, 0.0, 1.0)
+
+
+## The hint being shown, a line at a time, for tests.
+func get_hint() -> PackedStringArray:
+	return _hint if _hint_opacity > 0.0 else PackedStringArray()
+
+
 ## The lines being shown, oldest first, for tests.
 func get_messages() -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
@@ -190,21 +219,39 @@ static func key_label(action: StringName) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for event in InputMap.action_get_events(action):
-		var key: InputEventKey = event as InputEventKey
-		if key == null:
-			continue
-		var code: Key = key.keycode
-		if key.physical_keycode != KEY_NONE:
-			# What the player's own layout prints on that key. A headless process has no layout to
-			# ask, and logged an error on every frame the HUD drew, so it reads the key as a US
-			# keyboard would.
-			code = (
-				key.physical_keycode
-				if DisplayServer.get_name() == "headless"
-				else DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
-			)
-		return OS.get_keycode_string(code)
+		if event is InputEventKey:
+			return event_label(event)
 	return ""
+
+
+## The key or the mouse button bound to [param action], as a player would name it: a key as
+## [method key_label] reads it, or which button. Nothing when neither is bound.
+static func input_label(action: StringName) -> String:
+	var key: String = key_label(action)
+	if key != "" or not InputMap.has_action(action):
+		return key
+	for event in InputMap.action_get_events(action):
+		if event is InputEventMouseButton:
+			return event_label(event)
+	return ""
+
+
+## [param event], a key or a mouse button, as a player would name it; nothing for anything else.
+static func event_label(event: InputEvent) -> String:
+	var key: InputEventKey = event as InputEventKey
+	if key == null:
+		return GameSettings.describe_event(event) if event is InputEventMouseButton else ""
+	var code: Key = key.keycode
+	if key.physical_keycode != KEY_NONE:
+		# What the player's own layout prints on that key. A headless process has no layout to
+		# ask, and logged an error on every frame the HUD drew, so it reads the key as a US
+		# keyboard would.
+		code = (
+			key.physical_keycode
+			if DisplayServer.get_name() == "headless"
+			else DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+		)
+	return OS.get_keycode_string(code)
 
 
 func _process(delta: float) -> void:
@@ -238,6 +285,49 @@ func _draw() -> void:
 	_draw_prompt(prompt_top)
 	_draw_messages(prompt_top - float(GlyphPainter.LINE_HEIGHT) - PROMPT_PAD.y * 4.0)
 	_draw_banner()
+	_draw_hint()
+
+
+## The hint showing, each line centred under the top of the screen, on one dark plate framed so it
+## reads as a lesson rather than as something the world said.
+func _draw_hint() -> void:
+	if _hint.is_empty() or _hint_opacity <= 0.0:
+		return
+	var line: float = float(GlyphPainter.LINE_HEIGHT)
+	var widest: float = 0.0
+	for text in _hint:
+		widest = maxf(widest, float(PixelText.width_of(text)))
+	var height: float = line * float(_hint.size() - 1) + float(GlyphPainter.CELL.y)
+	var plate: Rect2 = Rect2(floorf((size.x - widest) * 0.5), HINT_TOP, widest, height).grow(
+		PROMPT_PAD.x
+	)
+	draw_rect(plate, Color(_ink_frame, 0.82 * _hint_opacity), true)
+	draw_rect(plate, Color(_ink_faint, _hint_opacity), false, 1.0)
+	for index in _hint.size():
+		var text: String = _hint[index]
+		var left: float = floorf((size.x - float(PixelText.width_of(text))) * 0.5)
+		_draw_marked(text, Vector2(left, HINT_TOP + line * float(index)), _hint_opacity)
+
+
+## [param text] at [param at], with whatever is in square brackets, a key, in the light's colour.
+func _draw_marked(text: String, at: Vector2, opacity: float) -> void:
+	var pen: Vector2 = at
+	var keyed: bool = false
+	var piece: String = ""
+	for letter in text + "\n":
+		var ends: bool = (
+			letter == "\n" or (letter == "[" and not keyed) or (keyed and letter == "]")
+		)
+		if not ends:
+			piece += letter
+			continue
+		if keyed and letter == "]":
+			piece += letter
+		if piece != "":
+			PixelText.draw(self, piece, pen, Color(_ink_lit if keyed else _ink_text, opacity))
+			pen.x += float(piece.length() * GlyphPainter.ADVANCE)
+		keyed = letter == "["
+		piece = letter if keyed else ""
 
 
 ## The biome just arrived in, centred near the top, fading out over its last second.

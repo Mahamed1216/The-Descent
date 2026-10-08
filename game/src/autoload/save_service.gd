@@ -54,10 +54,17 @@ func _ready() -> void:
 ## [code]res://tools/[/code] that capture and measure the game, from the way it was
 ## started. The capture of the hub resets the profile to show an empty stash, and
 ## run as the game it did that to the real one.
+##
+## The game itself played by scripted steps ([code]--steps=[/code], as the instance smoke plays
+## it) is a tool too: it told the first lessons to nobody, and wrote them down as told in the
+## settings of whoever plays on that machine (decision 0060).
 static func is_test_run() -> bool:
 	for argument in OS.get_cmdline_args():
 		var lowered: String = argument.to_lower()
 		if lowered.contains("gdunit") or lowered.begins_with("res://tools/"):
+			return true
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--steps="):
 			return true
 	return false
 

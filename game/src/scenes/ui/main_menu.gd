@@ -5,18 +5,19 @@ extends Control
 ##
 ## Play and the stash both lead to the camp, where a bag is packed and the quartermaster
 ## keeps shop; the crucible is a section of its own, apart from him (decision 0039), and so is
-## the Night Market, where players trade (decision 0043); the party, the wallet (decision
-## 0047), the vault (decision 0051) and the settings open over the menu itself. Driven by
-## the keys a menu is always driven by, and by the mouse.
+## the Night Market, where players trade (decision 0043); how to play (decision 0060), the
+## party, the wallet (decision 0047), the vault (decision 0051) and the settings open over the
+## menu itself. Driven by the keys a menu is always driven by, and by the mouse.
 ##
 ## Drawn rather than built from controls, in the painted font, like the rest of the
 ## interface.
 
 ## What the menu offers, in order.
-enum Entry { PLAY, STASH, CRUCIBLE, MARKET, PARTY, WALLET, VAULT, SETTINGS, QUIT }
+enum Entry { PLAY, HOW_TO_PLAY, STASH, CRUCIBLE, MARKET, PARTY, WALLET, VAULT, SETTINGS, QUIT }
 
 const ENTRIES: Array[String] = [
 	"PLAY",
+	"HOW TO PLAY",
 	"STASH AND QUARTERMASTER",
 	"THE CRUCIBLE",
 	"THE NIGHT MARKET",
@@ -28,6 +29,7 @@ const ENTRIES: Array[String] = [
 ]
 const HINTS: Array[String] = [
 	"Pack a bag in the camp, and go down",
+	"The keys, the dark, a run and the camp",
 	"What you own, and what the quartermaster will sell you",
 	"Craft from recipe books, torn pages and what you brought home",
 	"Buy from other players and sell to them, for coin",
@@ -44,7 +46,7 @@ const TITLE_SCALE: float = 4.0
 ## Where the list starts and how far apart its entries are: high enough that the last entry
 ## clears the hint under the list.
 const LIST_AT: Vector2 = Vector2(84.0, 204.0)
-const ROW: float = 32.0
+const ROW: float = 28.0
 
 const COLOUR_TITLE: Color = Color(0.9, 0.84, 0.72, 1.0)
 const COLOUR_TEXT: Color = Color(0.82, 0.8, 0.76, 1.0)
@@ -56,6 +58,7 @@ const COLOUR_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
 var _selected: int = 0
 
 @onready var _settings: SettingsPanel = %Settings
+@onready var _how: HowToPlayPanel = %HowToPlay
 @onready var _party: PartyPanel = %Party
 @onready var _wallet: WalletPanel = %Wallet
 @onready var _vault: VaultPanel = %Vault
@@ -65,6 +68,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_settings.closed.connect(queue_redraw)
+	_how.closed.connect(queue_redraw)
 	_party.closed.connect(queue_redraw)
 	_party.enter_requested.connect(_enter_together)
 	_wallet.closed.connect(queue_redraw)
@@ -91,6 +95,8 @@ func choose(entry: int) -> void:
 			SceneRouter.goto_crucible()
 		Entry.MARKET:
 			SceneRouter.goto_market()
+		Entry.HOW_TO_PLAY:
+			_how.open()
 		Entry.PARTY:
 			_party.open()
 		Entry.WALLET:
@@ -129,24 +135,21 @@ func entry_rect(index: int) -> Rect2:
 
 ## Whether a panel is open over the menu.
 func is_panel_open() -> bool:
-	return _settings.visible or _party.visible or _wallet.visible or _vault.visible
+	return _open_panel() != null
+
+
+## The panel open over the menu, which takes the keys while it is open, or nothing.
+func _open_panel() -> Control:
+	for panel: Control in [_settings, _how, _party, _wallet, _vault]:
+		if panel.visible:
+			return panel
+	return null
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _settings.visible:
-		_settings.handle(event)
-		get_viewport().set_input_as_handled()
-		return
-	if _party.visible:
-		_party.handle(event)
-		get_viewport().set_input_as_handled()
-		return
-	if _wallet.visible:
-		_wallet.handle(event)
-		get_viewport().set_input_as_handled()
-		return
-	if _vault.visible:
-		_vault.handle(event)
+	var panel: Control = _open_panel()
+	if panel != null:
+		panel.call(&"handle", event)
 		get_viewport().set_input_as_handled()
 		return
 	if _pressed(event, [&"ui_up", &"move_up"]):

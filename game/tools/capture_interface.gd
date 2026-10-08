@@ -1,6 +1,7 @@
 extends Node
 ## Captures what the game says to the player: the prompt, the message line, the
-## names over loot, the torch in the hand, the map and an item's description.
+## names over loot, the torch in the hand, the map, an item's description, and the
+## first lessons told to a new player.
 ##
 ## Every one of these is judged by eye. A prompt can name the right action and sit
 ## under the health bar, a label can be correct and unreadable on lit stone, and a
@@ -153,9 +154,33 @@ func _run() -> void:
 	screen.set_process(false)
 	screen._update_tooltip()
 	await _capture("07_item_description")
+	screen.set_process(true)
+	screen.set_open(false)
 
+	await _capture_lessons(player, built)
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
+
+
+## The first lessons (decision 0060), as a new player meets them: the torch's on arriving, and a
+## door's when the use key's prompt first names one. Told from a fresh book, whatever this
+## machine's settings have told before.
+func _capture_lessons(player: Player, built: FloorBuilder.Built) -> void:
+	var hud: RunHud = _floor.get_node("%RunHud")
+	var hints: HintWatch = _floor.get_node("Hints")
+	hud.set("_banner_left", 0.0)
+	hints.book = HintBook.new()
+	player.global_position = (_floor.get("_plan") as FloorPlan).entrance_position
+	player.facing = Facing.Direction.SOUTH
+	hints.begin()
+	await _capture("11_first_lesson_torch")
+	if built.doors.is_empty():
+		return
+	hints.book = HintBook.new()
+	_face(player, built.doors[0])
+	for _frame in 30:
+		await get_tree().physics_frame
+	await _capture("12_first_lesson_door")
 
 
 ## Stands [param player] just inside the room in front of [param door], facing it.

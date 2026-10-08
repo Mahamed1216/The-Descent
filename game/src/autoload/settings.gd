@@ -113,6 +113,22 @@ func set_belt_slot(index: int, id: StringName) -> void:
 	changed.emit()
 
 
+## Remembers that the hint [param id] has been told, so it is never told again (decision 0060).
+func note_hint(id: StringName) -> void:
+	if not HintBook.ALL.has(id) or data.hints_seen.has(id):
+		return
+	data.hints_seen.append(id)
+	save()
+	changed.emit()
+
+
+## Forgets every hint told, so each is told again when its moment next comes.
+func forget_hints() -> void:
+	data.hints_seen.clear()
+	save()
+	changed.emit()
+
+
 ## Puts every action back on the key the game ships with.
 func reset_bindings() -> void:
 	data.bindings.clear()

@@ -14,6 +14,11 @@ const GROUND_ITEM_SCENE: String = "res://src/scenes/items/ground_item.tscn"
 const DROP_OFFSET: Vector2 = Vector2(0.0, 14.0)
 const DROP_LOUDNESS: float = 140.0
 
+## How long a death stays on screen before the camp, in seconds; longer the first time, while what
+## a death costs is told (decision 0060).
+const DEATH_SECONDS: float = 1.5
+const DEATH_LESSON_SECONDS: float = 6.0
+
 ## The biome this floor is, found on the [BiomeLadder] by the floor the run is on.
 var config: FloorConfig:
 	get:
@@ -27,6 +32,8 @@ var _config: FloorConfig = null
 
 ## The interact key's name, for the hud's prompt. Read once from the input map.
 var _interact_key: String = ""
+## What notices the moment each first lesson matters.
+var _hints: HintWatch = null
 
 @onready var _player: Player = %Player
 @onready var _camera: Camera2D = %Camera
@@ -93,6 +100,7 @@ func _ready() -> void:
 	# Where the run has got to: named on the hud, and across the screen on arriving.
 	_run_hud.biome_name = config.biome_name
 	_run_hud.announce(config.biome_name, "floor %d" % _plan.depth)
+	_watch_for_lessons()
 	if WorldView.is_enabled():
 		WorldMaterials.tint_stone(config.stone_tint)
 		_show_in_3d()
@@ -107,6 +115,28 @@ func _ready() -> void:
 	sound.start(_player, _visibility, config.ambience)
 
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
+
+
+## Watches for the moment each first lesson matters, and tells it once (decision 0060). Only what
+## the player is shown: the use key's prompt, a creature the dark does not conceal, the gate or the
+## stairs lit and in sight.
+func _watch_for_lessons() -> void:
+	_hints = HintWatch.new()
+	_hints.name = "Hints"
+	_hints.hud = _run_hud
+	_hints.combatant = _player.get_combatant()
+	_hints.stamina = _player.get_stamina()
+	_hints.target_of = func() -> Node:
+		var target: Node = _player.get_interaction_target()
+		return target if _prompt_for(target) != "" else null
+	_hints.covered = func() -> bool:
+		return _inventory.is_open() or _map.is_open() or _run_menu.is_open()
+	_hints.visibility = _visibility
+	_hints.watch_landmark(_built.extraction, HintBook.GATE, ExtractionPoint.SIZE * 0.5)
+	if _built.descent != null:
+		_hints.watch_landmark(_built.descent, HintBook.STAIRS, DescentPoint.SIZE * 0.5)
+	add_child(_hints)
+	_hints.begin()
 
 
 ## Draws the floor in 3D rather than in 2D. Only the picture changes: every rule of the
@@ -338,12 +368,16 @@ func _on_climbed_out() -> void:
 ## Dying. Everything carried and worn is forfeit, minus the safe box and
 ## whatever a policy or a relic protects.
 func _on_player_died() -> void:
-	# The dungeon did not wait: a player can die standing in the menu.
+	# The dungeon did not wait: a player can die standing in the menu, or in the pack, and a
+	# dead body packs nothing.
 	_run_menu.close()
+	if _inventory.is_open():
+		_inventory.set_open(false)
+	var lesson: bool = _hints != null and _hints.notice_death()
 	RunState.end_run(false)
 	await _settle(RunOutcome.Kind.DIED)
 	Log.info("Floor", "the run ended in the dark")
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(DEATH_LESSON_SECONDS if lesson else DEATH_SECONDS).timeout
 	SceneRouter.goto_hub()
 
 

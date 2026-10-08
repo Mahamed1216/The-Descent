@@ -94,11 +94,31 @@ Only after the single player loop is stable, add server authoritative movement, 
 
 **Planned, 7 October 2026:** [PHASE_11_PLAN.md](PHASE_11_PLAN.md), in eight milestones (11a to 11h). It adds the owner's asks of that day: usernames, parties formed in the dungeon, betrayal, red and purple skulls, proximity text and voice chat, and matchmaking for a small population. The owner settled its four decisions the same day: rolling instances, red skulls for unprovoked kills only, voice through the game's own servers, and parties of three.
 
-**Built:** 11a, usernames ([0052](decisions/0052-usernames.md)); 11b, the instance server ([0053](decisions/0053-the-instance-server.md)); 11c, matchmaking and instances ([0054](decisions/0054-matchmaking-and-instances.md)).
+**Built, by 8 October 2026:**
+- 11a, usernames ([0052](decisions/0052-usernames.md));
+- 11b, the instance server ([0053](decisions/0053-the-instance-server.md));
+- 11c, matchmaking and instances ([0054](decisions/0054-matchmaking-and-instances.md));
+- 11d, combat, creatures and settlement on the server ([0055](decisions/0055-combat-creatures-and-settlement-on-the-server.md)), which closes the hole Phase 9 left open: a modified client can no longer lie about its own run;
+- 11e, parties and skulls ([0056](decisions/0056-parties-and-skulls.md));
+- 11f, proximity text chat ([0057](decisions/0057-talking-in-the-dark.md));
+- 11g, proximity voice ([0058](decisions/0058-voices-in-the-dark.md));
+- 11h, hardening ([0059](decisions/0059-hardening-the-instance.md)).
+
+Acceptance met on this machine. Eighteen players hold an instance at thirty ticks a second on four cores, with thin headroom; the options for more are in decision 0059. Each decision from 0055 to 0059 lists questions for the owner.
 
 ## Phase 12: Content and polish
 
 Expand rooms, biomes, weapons, sets, monsters, organs, audio, effects, onboarding, accessibility, performance, telemetry, balancing, and marketplace UX.
+
+**Planned, 8 October 2026:** [PHASE_12_PLAN.md](PHASE_12_PLAN.md), in twelve milestones (12a to 12l), with five decisions for the owner. The owner settled them the same day, taking every recommendation:
+- telemetry opt-in, to our own service, for ninety days;
+- the visibility polygon in native code;
+- arrows and bolts as items;
+- one utility focus with no damage spells;
+- three hidden floors past the fourth.
+
+**Built, 8 October 2026:**
+- 12a, the first descent ([0060](decisions/0060-the-first-descent.md)): ten first lessons, each told once at the moment it matters and never of anything the dark hides, offline and online, and a HOW TO PLAY page in the menu.
 
 ## Phase 13: Production review
 

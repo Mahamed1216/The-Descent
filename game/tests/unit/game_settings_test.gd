@@ -115,3 +115,24 @@ func test_every_bindable_action_exists_and_has_a_name() -> void:
 	for action in GameSettings.BINDABLE:
 		assert_bool(InputMap.has_action(action)).is_true()
 		assert_bool(GameSettings.ACTION_NAMES.has(action)).is_true()
+
+
+func test_the_hints_told_and_whether_hints_are_on_come_back_as_written() -> void:
+	var settings: GameSettings = GameSettings.new()
+	assert_bool(settings.hints_enabled).is_true()
+	assert_array(settings.hints_seen).is_empty()
+	settings.hints_enabled = false
+	settings.hints_seen.assign([HintBook.TORCH, HintBook.GATE])
+	var again: GameSettings = GameSettings.from_dictionary(settings.to_dictionary())
+	assert_bool(again.hints_enabled).is_false()
+	assert_array(again.hints_seen).contains_exactly([HintBook.TORCH, HintBook.GATE])
+
+
+func test_a_hand_written_file_can_name_only_hints_the_game_has_and_each_once() -> void:
+	var read: GameSettings = GameSettings.from_dictionary(
+		{"hints_enabled": "yes", "hints_seen": ["torch", "torch", "nothing", 4, "death"]}
+	)
+	assert_bool(read.hints_enabled).is_true()
+	assert_array(read.hints_seen).contains_exactly([HintBook.TORCH, HintBook.DEATH])
+	var none: GameSettings = GameSettings.from_dictionary({"hints_seen": "torch"})
+	assert_array(none.hints_seen).is_empty()

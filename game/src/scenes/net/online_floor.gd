@@ -22,6 +22,9 @@ extends Node2D
 ## whoever is near enough to hear (decision 0058): a voice from a speaker in sight comes from them,
 ## with a mark beside their name, and one from the dark from nowhere in particular.
 ##
+## A new player is taught each core rule the first time it matters ([HintWatch], decision 0060),
+## from what the server shows and nothing else, so a hint can know no more than the player does.
+##
 ## Joined through matchmaking ([method Online.play]), or from the command line, with
 ## [code]--join=host:port --ticket=...[/code] (or [code]DESCENT_JOIN[/code] and
 ## [code]DESCENT_TICKET[/code]).
@@ -33,8 +36,10 @@ const DELVER_SCENE: String = "res://src/scenes/net/net_delver.tscn"
 ## the server holds: a little less than it holds it.
 const REJOIN_TRYING_MS: int = 80_000
 const REJOIN_EVERY: float = 3.0
-## How long the end of a run stays on screen before the camp, in seconds.
+## How long the end of a run stays on screen before the camp, in seconds; longer after the first
+## death, while what a death costs is told (decision 0060).
 const END_SECONDS: float = 4.0
+const DEATH_LESSON_SECONDS: float = 6.0
 
 ## In a development build, pictures are kept this often, in seconds, when asked for.
 const CAPTURE_EVERY: float = 1.5
@@ -61,6 +66,8 @@ var _ended: bool = false
 var _interact_key: String = ""
 ## The development run's scripted player, while one plays.
 var _scripted: ScriptedPlayer = null
+## What notices the moment each first lesson matters (decision 0060), from what the server shows.
+var _hints: HintWatch = null
 
 @onready var _visibility: VisibilityController = $World/Visibility
 @onready var _stone: KnownStone = $World/Stone
@@ -158,6 +165,7 @@ func _ready() -> void:
 	_party.leave_chosen.connect(
 		func() -> void: _talk.leave_party.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
 	)
+	_watch_for_lessons()
 	if target.is_empty():
 		_status.text = "No instance to join."
 		return
@@ -167,12 +175,31 @@ func _ready() -> void:
 		_on_refused(error_string(error))
 
 
+## Watches for the moment each first lesson matters, and tells it once (decision 0060). Online the
+## moments come from what the instance server shows, which is only what the player can see, and
+## from the use key's prompt, which only names what it showed.
+func _watch_for_lessons() -> void:
+	_hints = HintWatch.new()
+	_hints.name = "Hints"
+	_hints.hud = _hud
+	_hints.target_of = func() -> Node: return _target() if _may_use() else null
+	_hints.covered = func() -> bool: return _pack.is_open() or _menu.is_open() or _chat.is_open()
+	_hints.typing = _chat.is_open
+	add_child(_hints)
+	_feed.things_appeared.connect(_hints.notice_shown)
+
+
+## Whether the delver may use what is in reach now, as the prompt for it is shown.
+func _may_use() -> bool:
+	return _delver != null and _delver.get_input().enabled and not _delver.dead
+
+
 func _process(delta: float) -> void:
 	if _delver == null:
 		return
 	var target: Node2D = _target()
 	var prompt: String = ""
-	if target != null and _delver.get_input().enabled and not _delver.dead:
+	if target != null and _may_use():
 		prompt = (
 			str(target.call(&"get_prompt", _delver)) if target.has_method(&"get_prompt") else ""
 		)
@@ -227,6 +254,9 @@ func _stand(facts: Dictionary) -> void:
 	_hud.watch(_delver.get_combatant(), _delver.get_stamina(), _delver.get_torch())
 	_hud.biome_name = config.biome_name
 	_hud.announce(config.biome_name, "floor %d" % _depth)
+	_hints.combatant = _delver.get_combatant()
+	_hints.stamina = _delver.get_stamina()
+	_hints.begin()
 	if WorldView.is_enabled():
 		WorldMaterials.tint_stone(config.stone_tint)
 		_view = WorldView.new()
@@ -554,7 +584,8 @@ func _on_run_ended(outcome: String, summary: Dictionary) -> void:
 	_hud.announce(text, "")
 	_hud.show_message(text)
 	AudioService.play(&"extract" if outcome == "extracted" else &"death")
-	await get_tree().create_timer(END_SECONDS).timeout
+	var lesson: bool = outcome == "died" and _hints.notice_death()
+	await get_tree().create_timer(DEATH_LESSON_SECONDS if lesson else END_SECONDS).timeout
 	leave()
 
 

@@ -58,6 +58,19 @@ func _run() -> void:
 	await _capture("07_party")
 	_menu.get_node("%Party").close()
 
+	# How to play (decision 0060): the keys as bound, how the dark works, and the hints.
+	_menu.choose(MainMenu.Entry.HOW_TO_PLAY)
+	var how: HowToPlayPanel = _menu.get_node("%HowToPlay")
+	await _settle()
+	await _capture("07b_how_to_play_keys")
+	how.show_page(HowToPlayPanel.Page.DARK)
+	await _settle()
+	await _capture("07c_how_to_play_dark")
+	how.show_page(HowToPlayPanel.Page.HINTS)
+	await _settle()
+	await _capture("07d_how_to_play_hints")
+	how.close()
+
 	await _capture_wallet()
 	await _capture_vault()
 	get_tree().quit(0)

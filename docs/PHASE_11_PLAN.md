@@ -44,7 +44,7 @@ Status: Accepted as the plan. The owner took all four decisions at the end on 7 
 
   Eighteen players hold at thirty ticks a second on four cores of this machine, each real player told what they see twelve times a second or more. Sight was cut to a sixth: shortcuts proven against the long way, looks on every core and spread over the ticks, creatures using only the walls near them, and server physics at thirty. Headroom is thin, a pass at 27 to 29 ms of a 33 ms tick; the options are in the decision for the owner.
 
-**Phase 11 is built.** Every milestone from 11a to 11h is in place and tested on this machine; 11d to 11h await commits. What remains open, for the owner: the questions flagged in decisions 0055 to 0059, and 10b, the testnet deployment, which waits on the owner's wallet.
+**Phase 11 is built.** Every milestone from 11a to 11h is in place, tested on this machine and committed (11d to 11h together in 53f8f0a). What remains open, for the owner: the questions flagged in decisions 0055 to 0059, and 10b, the testnet deployment, which waits on the owner's wallet.
 
 ## What Phase 11 is for
 

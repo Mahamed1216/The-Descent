@@ -209,7 +209,9 @@ stash. Both used to do it in `user://saves`, the folder the game plays from, so 
 full run wiped the stash of whoever had been playing the build on the same machine.
 `SaveService` now uses `user://test_saves` whenever the process was started by
 GdUnit or with a scene under `res://tools/`, and `save_service_test.gd` holds it
-there.
+there. So does the game itself played by scripted steps (`--steps=`, as the instance
+smoke plays it), which would otherwise mark the first lessons told in the player's own
+settings (decision 0060).
 
 A new `class_name` is invisible to the test runner until the project is scanned,
 because global class names live in `game/.godot/global_script_class_cache.cfg`
@@ -1232,6 +1234,31 @@ The menu and every panel are captured by `tools/capture_menu.tscn`
 (`.\scripts\capture_all.ps1 -Only menu`). The menu's crypt is drawn from the floor's own
 pieces in `MenuBackdrop`, and the panels are held to fitting their words by
 `test_every_word_on_the_panels_fits_inside_them`.
+
+### First lessons and how to play
+
+A new player is taught each core rule the first time it matters (decision 0060).
+
+- **The lessons:** `HintBook` (`src/domain/ui/hint_book.gd`) holds the ten lessons, their words in
+  `HintBook.WORDS`, and the rules for telling them: once, in turn, ten seconds or until done, three
+  at least.
+- **The moments:** `HintWatch` (`src/scenes/ui/hint_watch.gd`) notices them on both floors and puts
+  the line on `RunHud`.
+- **Remembered:** what has been told is kept in the settings (`hints_seen`, `hints_enabled`).
+- **HOW TO PLAY:** `HowToPlayPanel` is the menu's second entry. Its HINTS page turns hints off, or
+  tells them all again, which is the way to see them again while working on them.
+
+**The darkness rule binds every moment.** A hint may follow only from what the player is shown:
+- **Offline:** a creature its `Concealable` does not hide, or the gate and stairs in the player's
+  own `VisionField`.
+- **Online:** what the instance server shows.
+- **Either:** the use key's prompt.
+
+A new hint needs a test in `hint_watch_test.gd` that the dark keeps it quiet, like those for the
+creature and the gate. Each of those was broken on purpose and caught.
+
+`tools/capture_interface.tscn` captures the torch's lesson and a door's on a real floor, and
+`tools/capture_menu.tscn` captures the HOW TO PLAY pages.
 
 ### Fire, and anything else that glows
 

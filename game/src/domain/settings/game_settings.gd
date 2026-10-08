@@ -1,7 +1,8 @@
 class_name GameSettings
 extends RefCounted
 ## How the player likes the game: the window, the frame rate, how the floor is drawn, how
-## loud it is, which keys do what, what chat hides, and how voices are heard and spoken.
+## loud it is, which keys do what, what chat hides, how voices are heard and spoken, and
+## which of the first lessons have been told.
 ##
 ## Plain data with rules for reading it back. Applying it to the engine is the
 ## [code]Settings[/code] autoload's job, so these rules can be tested without a window,
@@ -108,6 +109,12 @@ var voice_enabled: bool = true
 var voice_volume: float = 1.0
 var microphone: String = "Default"
 
+## Whether the first lessons are told on the floor (decision 0060), and which have been: a hint
+## is told once, ever, on this machine. How the player likes to be taught, like a key they chose,
+## so nothing about it is anything the game has to trust.
+var hints_enabled: bool = true
+var hints_seen: Array[StringName] = []
+
 
 ## Everything, as plain values for a settings file.
 func to_dictionary() -> Dictionary:
@@ -126,6 +133,8 @@ func to_dictionary() -> Dictionary:
 		"voice_enabled": voice_enabled,
 		"voice_volume": voice_volume,
 		"microphone": microphone,
+		"hints_enabled": hints_enabled,
+		"hints_seen": Array(hints_seen).map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -152,6 +161,14 @@ static func from_dictionary(data: Dictionary) -> GameSettings:
 	settings.voice_volume = clampf(_fraction(data.get("voice_volume"), 1.0), 0.0, 1.0)
 	var named: Variant = data.get("microphone")
 	settings.microphone = str(named).left(200) if named is String and named != "" else "Default"
+	settings.hints_enabled = _flag(data.get("hints_enabled"), true)
+	var seen: Variant = data.get("hints_seen")
+	if seen is Array:
+		# Only hints the game has, each once: a hand-written file can name nothing else.
+		for id: Variant in seen:
+			var hint: StringName = StringName(id) if id is String else &""
+			if HintBook.ALL.has(hint) and not settings.hints_seen.has(hint):
+				settings.hints_seen.append(hint)
 	var saved: Variant = data.get("bindings", {})
 	if saved is Dictionary:
 		for action: Variant in (saved as Dictionary).keys():
