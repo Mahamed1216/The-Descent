@@ -11,6 +11,9 @@ extends RefCounted
 
 enum WindowMode { WINDOWED, BORDERLESS, FULLSCREEN }
 enum Quality { LOW, MEDIUM, HIGH }
+## Whether the player has said the game may send crash reports and play statistics (decision 0063).
+## Nothing is sent until they say yes.
+enum TelemetryConsent { UNASKED, YES, NO }
 
 ## Names for [enum WindowMode] and [enum Quality], for the settings screen.
 const WINDOW_NAMES: Array[String] = ["Windowed", "Borderless", "Fullscreen"]
@@ -115,6 +118,10 @@ var microphone: String = "Default"
 var hints_enabled: bool = true
 var hints_seen: Array[StringName] = []
 
+## Whether crash reports and play statistics may be sent (decision 0063). Unasked until the player
+## answers, which is no as far as sending goes.
+var telemetry_consent: TelemetryConsent = TelemetryConsent.UNASKED
+
 
 ## Everything, as plain values for a settings file.
 func to_dictionary() -> Dictionary:
@@ -135,6 +142,7 @@ func to_dictionary() -> Dictionary:
 		"microphone": microphone,
 		"hints_enabled": hints_enabled,
 		"hints_seen": Array(hints_seen).map(func(id: StringName) -> String: return String(id)),
+		"telemetry_consent": int(telemetry_consent),
 	}
 
 
@@ -162,6 +170,13 @@ static func from_dictionary(data: Dictionary) -> GameSettings:
 	var named: Variant = data.get("microphone")
 	settings.microphone = str(named).left(200) if named is String and named != "" else "Default"
 	settings.hints_enabled = _flag(data.get("hints_enabled"), true)
+	# Anything a file says that is not one of the three answers is no answer at all: asked again.
+	var consent: int = _whole(data.get("telemetry_consent"), TelemetryConsent.UNASKED)
+	settings.telemetry_consent = (
+		consent as TelemetryConsent
+		if consent >= 0 and consent < TelemetryConsent.size()
+		else TelemetryConsent.UNASKED
+	)
 	var seen: Variant = data.get("hints_seen")
 	if seen is Array:
 		# Only hints the game has, each once: a hand-written file can name nothing else.

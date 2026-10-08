@@ -1,7 +1,8 @@
 class_name SettingsPanel
 extends Control
-## The settings: the window and how the floor is drawn, the sound, the keys, and talking: what chat
-## hides, and voices.
+## The settings: the window and how the floor is drawn, the sound, the keys, talking: what chat
+## hides, and voices; and privacy: whether crash reports and play statistics are sent, and having
+## what was sent forgotten (decision 0063).
 ##
 ## Every change is made as it is chosen and saved at once, through [code]Settings[/code],
 ## so what a player sees is what they have. A key is rebound by choosing its action and
@@ -12,9 +13,9 @@ extends Control
 ## Emitted when the panel is closed.
 signal closed
 
-enum Tab { VIDEO, AUDIO, TALK, CONTROLS }
+enum Tab { VIDEO, AUDIO, TALK, PRIVACY, CONTROLS }
 
-const TABS: Array[String] = ["VIDEO", "AUDIO", "TALK", "CONTROLS"]
+const TABS: Array[String] = ["VIDEO", "AUDIO", "TALK", "PRIVACY", "CONTROLS"]
 
 ## The plate the panel is drawn on, centred on the screen and tall enough for every key,
 ## and where its rows start inside it.
@@ -49,6 +50,8 @@ var _listening: StringName = &""
 ## The first row shown. A tab with more rows than the plate holds scrolls, following the
 ## row the keys are on, and the wheel scrolls it too.
 var _scroll: int = 0
+## What became of the last request to forget what was sent.
+var _forgotten: String = ""
 
 
 func _ready() -> void:
@@ -106,6 +109,9 @@ func rows() -> Array[Array]:
 					keys = "press a key"
 				shown.append([GameSettings.ACTION_NAMES.get(action, String(action)), keys])
 			shown.append(["Reset keys to default", ""])
+		Tab.PRIVACY:
+			shown.append(["Crash reports and statistics", _consent_name()])
+			shown.append(["Forget what was sent", _forgotten])
 		Tab.TALK:
 			shown.append(["Strong language", "Hidden" if settings.chat_strong_filter else "Shown"])
 			shown.append(["Voices", "On" if settings.voice_enabled else "Off"])
@@ -169,8 +175,12 @@ func _nudge(step: int) -> void:
 		_tab = wrapi(int(_tab) + step, 0, TABS.size()) as Tab
 		_scroll = 0
 		return
-	var changed: GameSettings = GameSettings.from_dictionary(Settings.data.to_dictionary())
 	var index: int = _row - 1
+	if _tab == Tab.PRIVACY:
+		if index == 0:
+			Telemetry.answer(not Telemetry.is_consented())
+		return
+	var changed: GameSettings = GameSettings.from_dictionary(Settings.data.to_dictionary())
 	match _tab:
 		Tab.VIDEO:
 			match index:
@@ -233,6 +243,9 @@ func _activate() -> void:
 	if _row == shown.size():
 		close()
 		return
+	if _tab == Tab.PRIVACY and _row == 2:
+		_forget()
+		return
 	if _tab == Tab.CONTROLS:
 		var index: int = _row - 1
 		if index < GameSettings.BINDABLE.size():
@@ -293,7 +306,7 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Where tab [param index] is drawn.
 func tab_rect(index: int) -> Rect2:
-	return Rect2(PLATE.position + Vector2(16.0 + float(index) * 120.0, 16.0), Vector2(110.0, 20.0))
+	return Rect2(PLATE.position + Vector2(16.0 + float(index) * 106.0, 16.0), Vector2(100.0, 20.0))
 
 
 ## Where row [param index] of the tab showing is drawn, or nowhere while it is scrolled
@@ -389,6 +402,28 @@ static func _keys_of(action: StringName) -> String:
 	for event in InputMap.action_get_events(action):
 		names.append(GameSettings.describe_event(event))
 	return ", ".join(names)
+
+
+## Asks the service to forget everything this game sent, and says what became of it.
+func _forget() -> void:
+	if not Telemetry.available:
+		_forgotten = "Nothing is sent"
+		queue_redraw()
+		return
+	_forgotten = "Asking..."
+	queue_redraw()
+	_forgotten = "Forgotten" if await Telemetry.forget_sent() else "The server did not answer"
+	queue_redraw()
+
+
+## Whether crash reports and play statistics are sent, as the row says it.
+static func _consent_name() -> String:
+	match Settings.data.telemetry_consent:
+		GameSettings.TelemetryConsent.YES:
+			return "Sent"
+		GameSettings.TelemetryConsent.NO:
+			return "Not sent"
+	return "Not asked"
 
 
 ## The microphone [param step] along from [param current] in this machine's list, round again.

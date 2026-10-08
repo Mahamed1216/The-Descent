@@ -37,8 +37,10 @@ export interface Launcher {
 }
 
 export interface LocalLauncherSettings {
+  /** The engine, or an exported build of the game (decision 0062). */
   readonly godot: string;
-  readonly gamePath: string;
+  /** The project folder, or null when [godot] is an exported build that carries its own. */
+  readonly gamePath: string | null;
   readonly publicHost: string;
   readonly ports: { readonly first: number; readonly last: number };
   /** The secret tickets are signed with, handed to each server in its environment. */
@@ -49,6 +51,37 @@ export interface LocalLauncherSettings {
   readonly startMs?: number;
   /** Whether servers are started with their test hooks; see [InstanceSettings.testHooks]. */
   readonly testHooks?: boolean;
+  /**
+   * Told when a server never started listening, with why and the last it printed, so an operator
+   * can see it: a player is only told the way down is closed (decision 0062).
+   */
+  readonly onFailure?: (instanceId: string, reason: string, output: string) => void;
+}
+
+/**
+ * What an instance server is started with: headless, the instance it is, and where it listens.
+ * The game's own engine is pointed at the project folder and told the scene; an exported build
+ * carries the game in its own pack and is told no scene, since Godot's release builds refuse one
+ * named on the command line, so the beta host makes the instance server its build's main scene,
+ * in override.cfg (decision 0062).
+ */
+export function instanceArguments(
+  settings: LocalLauncherSettings,
+  request: LaunchRequest,
+): string[] {
+  return [
+    '--headless',
+    ...(settings.gamePath === null
+      ? []
+      : ['--path', settings.gamePath, 'res://src/scenes/net/instance_server.tscn']),
+    '--',
+    `--instance=${request.instanceId}`,
+    `--seed=${request.seed}`,
+    `--floor=${request.floor}`,
+    `--port=${request.port}`,
+    `--window=${request.windowSeconds}`,
+    ...(settings.testHooks === true ? ['--test-hooks'] : []),
+  ];
 }
 
 /**
@@ -80,56 +113,65 @@ export class LocalLauncher implements Launcher {
   }
 
   launch(request: LaunchRequest): Promise<void> {
-    const child = spawn(
-      this.settings.godot,
-      [
-        '--headless',
-        '--path',
-        this.settings.gamePath,
-        'res://src/scenes/net/instance_server.tscn',
-        '--',
-        `--instance=${request.instanceId}`,
-        `--seed=${request.seed}`,
-        `--floor=${request.floor}`,
-        `--port=${request.port}`,
-        `--window=${request.windowSeconds}`,
-        ...(this.settings.testHooks === true ? ['--test-hooks'] : []),
-      ],
-      {
-        env: {
-          ...process.env,
-          DESCENT_INSTANCE_SECRET: this.settings.ticketSecret,
-          DESCENT_INSTANCE_TOKEN: request.token,
-          DESCENT_API_URL: this.settings.apiUrl,
-        },
-        stdio: ['ignore', 'pipe', 'pipe'],
+    const child = spawn(this.settings.godot, instanceArguments(this.settings, request), {
+      env: {
+        ...process.env,
+        DESCENT_INSTANCE_SECRET: this.settings.ticketSecret,
+        DESCENT_INSTANCE_TOKEN: request.token,
+        DESCENT_API_URL: this.settings.apiUrl,
       },
-    );
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
     this.children.set(request.instanceId, { child, port: request.port });
-    child.on('exit', () => {
+    let ended = false;
+    const end = (): void => {
+      if (ended) return;
+      ended = true;
       this.children.delete(request.instanceId);
       this.used.delete(request.port);
       for (const handler of this.endedHandlers) handler(request.instanceId);
-    });
+    };
+    child.on('exit', end);
     return new Promise((resolve, reject) => {
       let heard = '';
+      // The last of what it printed while starting, for the operator if it never starts.
+      let said = '';
+      let started = false;
+      const fail = (reason: string): void => {
+        if (started) return;
+        started = true;
+        this.settings.onFailure?.(request.instanceId, reason, said);
+        reject(new Error(`instance ${request.instanceId} ${reason}`));
+      };
+      const keep = (chunk: Buffer): void => {
+        if (!started) said = (said + chunk.toString()).slice(-2000);
+      };
       const timer = setTimeout(() => {
         child.kill();
-        reject(new Error(`instance ${request.instanceId} did not start listening`));
+        fail('did not start listening');
       }, this.settings.startMs ?? 30_000);
       child.stdout?.on('data', (chunk: Buffer) => {
+        keep(chunk);
         if (heard.length < 10_000) heard += chunk.toString();
-        if (heard.includes('INSTANCE READY')) {
+        if (!started && heard.includes('INSTANCE READY')) {
+          started = true;
           clearTimeout(timer);
           resolve();
         }
       });
       child.on('exit', (code) => {
         clearTimeout(timer);
-        reject(new Error(`instance ${request.instanceId} stopped with ${String(code)}`));
+        fail(`stopped with ${String(code)}`);
       });
-      // Read, and dropped: a full pipe would stall the server.
-      child.stderr?.on('data', () => undefined);
+      // A binary that is not there, or may not be run, never starts and never exits: unheard,
+      // the error would bring down the whole service with it (decision 0062).
+      child.on('error', (error: Error) => {
+        clearTimeout(timer);
+        end();
+        fail(`could not be started: ${error.message}`);
+      });
+      // Kept while it starts, then read and dropped: a full pipe would stall the server.
+      child.stderr?.on('data', keep);
     });
   }
 

@@ -17,6 +17,8 @@ import { assetDecimals } from './economy/ledger.js';
 import { settleEnded } from './market/market.js';
 import { forgetOldMarks } from './accounts/marks.js';
 import { forgetOldReports } from './chat/chat.js';
+import { forgetOldTelemetry } from './telemetry/telemetry.js';
+import { endExpiredSuspensions } from './beta/beta.js';
 
 /** How often auctions whose time is up are settled when nobody has looked at them. */
 const SETTLE_EVERY_MS = 60_000;
@@ -51,13 +53,21 @@ async function main(): Promise<void> {
     );
   }, SETTLE_EVERY_MS);
   // What ties accounts to one player is kept for 180 days after it was last seen, and no longer;
-  // a chat report, thirty days (decision 0057).
+  // a chat report, thirty days (decision 0057); telemetry, ninety (decision 0063).
   const forget = setInterval(() => {
     forgetOldMarks(db).catch((error: unknown) =>
       app.log.error({ err: error }, 'forgetting old account marks failed'),
     );
     forgetOldReports(db).catch((error: unknown) =>
       app.log.error({ err: error }, 'forgetting old chat reports failed'),
+    );
+    // Telemetry and crash reports, after the owner's ninety days (decision 0063).
+    forgetOldTelemetry(db, config.telemetryKeepDays).catch((error: unknown) =>
+      app.log.error({ err: error }, 'forgetting old telemetry failed'),
+    );
+    // A suspension with an end is over once it has passed (decision 0064).
+    endExpiredSuspensions(db).catch((error: unknown) =>
+      app.log.error({ err: error }, 'ending expired suspensions failed'),
     );
   }, FORGET_EVERY_MS);
 

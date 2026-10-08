@@ -15,7 +15,7 @@ import type { Database } from '../db.js';
 import type { Config } from '../config.js';
 import { inTransaction } from '../db.js';
 import { hashToken, mintToken } from './tokens.js';
-import { bearerToken, issueSession, revokeSession } from './sessions.js';
+import { bearerToken, isSuspended, issueSession, revokeSession } from './sessions.js';
 import { noteMarks, originOf } from '../accounts/marks.js';
 
 interface Dependencies {
@@ -123,8 +123,13 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Dependencies): vo
       const accountId = await inTransaction(db, async (tx) => {
         // Locked for the length of the transaction, so two refreshes racing
         // cannot both rotate from the same starting token.
-        const { rows } = await tx.query<{ id: string; account_id: string; status: string }>(
-          `SELECT d.id, d.account_id, a.status
+        const { rows } = await tx.query<{
+          id: string;
+          account_id: string;
+          status: string;
+          suspended_until: Date | null;
+        }>(
+          `SELECT d.id, d.account_id, a.status, a.suspended_until
              FROM devices d
              JOIN accounts a ON a.id = d.account_id
             WHERE d.refresh_token_hash = $1
@@ -134,7 +139,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Dependencies): vo
           [hashToken(presented)],
         );
         const device = rows[0];
-        if (device === undefined || device.status !== 'active') return null;
+        if (device === undefined || isSuspended(device)) return null;
 
         await tx.query(
           `UPDATE devices

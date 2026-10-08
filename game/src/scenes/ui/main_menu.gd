@@ -56,12 +56,15 @@ const COLOUR_SHADE: Color = Color(0.0, 0.0, 0.0, 0.72)
 const COLOUR_DIM: Color = Color(0.0, 0.0, 0.0, 0.6)
 
 var _selected: int = 0
+## What the server last said this account needs before it may play (decision 0064); empty offline.
+var _door: Dictionary = {}
 
 @onready var _settings: SettingsPanel = %Settings
 @onready var _how: HowToPlayPanel = %HowToPlay
 @onready var _party: PartyPanel = %Party
 @onready var _wallet: WalletPanel = %Wallet
 @onready var _vault: VaultPanel = %Vault
+@onready var _first_run: FirstRunPanel = %FirstRun
 
 
 func _ready() -> void:
@@ -73,6 +76,12 @@ func _ready() -> void:
 	_party.enter_requested.connect(_enter_together)
 	_wallet.closed.connect(queue_redraw)
 	_vault.closed.connect(queue_redraw)
+	_first_run.closed.connect(_on_first_run_closed)
+	GameApi.outdated.connect(_on_outdated)
+	GameApi.door_refused.connect(_on_door_refused)
+	# A beta build asks its player, before anything else, what the server and this machine still
+	# need (decisions 0063 and 0064).
+	_ask_first_run.call_deferred()
 	AudioService.play_ambience(&"")
 	AudioService.play_music(&"music_menu")
 	# Asked on the command line to join an instance (decision 0053): straight there.
@@ -90,6 +99,11 @@ func choose(entry: int) -> void:
 	AudioService.play(&"ui_back" if entry == Entry.QUIT else &"ui_accept")
 	match entry:
 		Entry.PLAY, Entry.STASH:
+			# The beta's door first, if it still stands in the way (decision 0064).
+			if not Online.door_needs(_door).is_empty():
+				await _ask_first_run()
+				if not Online.door_needs(_door).is_empty():
+					return
 			SceneRouter.goto_hub()
 		Entry.CRUCIBLE:
 			SceneRouter.goto_crucible()
@@ -140,7 +154,7 @@ func is_panel_open() -> bool:
 
 ## The panel open over the menu, which takes the keys while it is open, or nothing.
 func _open_panel() -> Control:
-	for panel: Control in [_settings, _how, _party, _wallet, _vault]:
+	for panel: Control in [_first_run, _settings, _how, _party, _wallet, _vault]:
 		if panel.visible:
 			return panel
 	return null
@@ -238,6 +252,64 @@ func _draw() -> void:
 	PixelText.draw_right(
 		self, "build %s" % GameVersion.BUILD, Vector2(size.x - 16.0, size.y - 28.0), COLOUR_FAINT
 	)
+	_draw_outdated()
+
+
+## The server will not serve this build (decision 0061): said where the build is named, with
+## where to get a newer one.
+func _draw_outdated() -> void:
+	var right: float = size.x - 16.0
+	if not GameApi.suspended_until.is_empty():
+		PixelText.draw_right(
+			self,
+			"This account is suspended until %s." % GameApi.suspended_until,
+			Vector2(right, size.y - 108.0),
+			COLOUR_CHOSEN
+		)
+	if GameApi.outdated_minimum.is_empty():
+		return
+	PixelText.draw_right(
+		self,
+		"This build is too old to play online. Get build %s." % GameApi.outdated_minimum,
+		Vector2(right, size.y - 88.0),
+		COLOUR_CHOSEN
+	)
+	if not GameApi.outdated_download.is_empty():
+		PixelText.draw_right(
+			self, GameApi.outdated_download.left(60), Vector2(right, size.y - 68.0), COLOUR_FAINT
+		)
+
+
+func _on_outdated(_minimum: String, _download: String) -> void:
+	queue_redraw()
+
+
+## What a beta build asks before anyone goes down (decisions 0063 and 0064): what the server's door
+## still needs, once signed in, and whether telemetry may be sent.
+func _ask_first_run() -> void:
+	var status: Dictionary = {}
+	if GameApi.enabled and await Online.ensure_signed_in():
+		status = await Online.door_status()
+	_door = status
+	if is_inside_tree() and not is_panel_open() and FirstRunPanel.needed(status):
+		_first_run.open(status)
+
+
+## The door's panel closed: what the server says now, for the next time PLAY is chosen.
+func _on_first_run_closed() -> void:
+	queue_redraw()
+	if GameApi.enabled and Online.is_online():
+		_door = await Online.door_status()
+
+
+## The server turned a request away at the door: what it needs is asked again before PLAY.
+func _on_door_refused(reason: String) -> void:
+	if reason == "terms_needed":
+		_door["terms_needed"] = true
+	elif reason == "not_invited":
+		_door["invite_only"] = true
+		_door["invited"] = false
+	queue_redraw()
 
 
 func _draw_title() -> void:

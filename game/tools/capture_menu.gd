@@ -71,9 +71,50 @@ func _run() -> void:
 	await _capture("07d_how_to_play_hints")
 	how.close()
 
+	await _capture_first_run()
+
 	await _capture_wallet()
 	await _capture_vault()
 	get_tree().quit(0)
+
+
+## What a beta build asks before anyone goes down (decisions 0063 and 0064): the terms, an invite
+## code, and telemetry, as a closed beta's server would have it for a new account; and the
+## settings' PRIVACY page.
+func _capture_first_run() -> void:
+	var first_run: FirstRunPanel = _menu.get_node("%FirstRun")
+	var status: Dictionary = {
+		"invite_only": true,
+		"invited": false,
+		"terms_needed": true,
+		"terms_version": "2026-10-08-draft",
+		"minimum_age": 18,
+	}
+	Telemetry.available = true
+	first_run.open(status)
+	await _settle()
+	await _capture("07e_first_run_terms")
+	first_run.close()
+	status["terms_needed"] = false
+	first_run.open(status)
+	first_run.type_code("7KQ2-M9PX-4TRB-HW8C")
+	await _settle()
+	await _capture("07f_first_run_invite")
+	first_run.close()
+	status["invited"] = true
+	first_run.open(status)
+	await _settle()
+	await _capture("07g_first_run_telemetry")
+	first_run.close()
+	Telemetry.available = false
+
+	_menu.choose(MainMenu.Entry.SETTINGS)
+	var settings: SettingsPanel = _menu.get_node("%Settings")
+	for _tab in SettingsPanel.Tab.PRIVACY:
+		_press(&"ui_right")
+	await _settle()
+	await _capture("07h_settings_privacy")
+	settings.close()
 
 
 ## The wallet panel (decision 0047): offline, signed in with no wallet, each step of a link, and

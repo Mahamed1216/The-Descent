@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/scenes/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://src/scenes/ui/menu_backdrop.gd" id="2_backdrop"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://src/scenes/ui/wallet_panel.gd" id="5_wallet"]
 [ext_resource type="Script" path="res://src/scenes/ui/vault_panel.gd" id="6_vault"]
 [ext_resource type="Script" path="res://src/scenes/ui/how_to_play_panel.gd" id="7_how"]
+[ext_resource type="Script" path="res://src/scenes/ui/first_run_panel.gd" id="8_first"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -74,3 +75,14 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("6_vault")
+
+[node name="FirstRun" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_first")

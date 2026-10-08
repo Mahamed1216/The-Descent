@@ -93,6 +93,45 @@ func adopt_session(answer: Dictionary) -> void:
 	signed_in.emit()
 
 
+# --- The beta's door (decision 0064) ----------------------------------------------------------
+
+
+## What this account still needs before it may play, from the server: {"terms_needed",
+## "terms_version", "invite_only", "invited", "minimum_age", "terms_url", "privacy_url"}; or empty
+## when it cannot be asked, offline or unreached.
+func door_status() -> Dictionary:
+	if not is_online():
+		return {}
+	var answer: GameApi.Response = await GameApi.get_json("/v1/beta/status")
+	return answer.body if answer.is_ok() else {}
+
+
+## Accepts the terms [param version], as a player who said they are old enough. Empty when it
+## worked, or why not: terms_changed, too_young, unreachable or refused.
+func accept_terms(version: String) -> String:
+	var answer: GameApi.Response = await GameApi.post(
+		"/v1/beta/terms", {"version": version, "adult": true}
+	)
+	return "" if answer.is_ok() else _refusal_of(answer)
+
+
+## Redeems the invite [param code] for this account. Empty when it worked, or why not: invalid_code,
+## unreachable or refused.
+func redeem_invite(code: String) -> String:
+	var answer: GameApi.Response = await GameApi.post("/v1/beta/redeem", {"code": code.left(40)})
+	return "" if answer.is_ok() else _refusal_of(answer)
+
+
+## Whether the door still stands in the way, by what [param status] says it needs.
+static func door_needs(status: Dictionary) -> PackedStringArray:
+	var needs: PackedStringArray = PackedStringArray()
+	if bool(status.get("terms_needed", false)):
+		needs.append("terms")
+	if bool(status.get("invite_only", false)) and not bool(status.get("invited", true)):
+		needs.append("invite")
+	return needs
+
+
 # --- The stash and gold ---------------------------------------------------------------------
 
 

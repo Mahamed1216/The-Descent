@@ -23,6 +23,32 @@ declare module 'fastify' {
     /** Set only by `requireSession`. Never populated from a body or a query. */
     accountId?: string;
   }
+  interface FastifyInstance {
+    /** Who may play beyond signing in (decision 0064), set once as the server is built. */
+    access?: AccessRules;
+  }
+  interface FastifyContextConfig {
+    /** A route an account may use before it is let in: the beta's own door (decision 0064). */
+    betaOpen?: boolean;
+  }
+}
+
+/**
+ * Who may play beyond signing in (decision 0064): only accounts that came in with an invite, when
+ * the door is invite only; and only those that accepted the terms named, when there are terms.
+ */
+export interface AccessRules {
+  readonly inviteOnly: boolean;
+  readonly termsVersion: string | null;
+}
+
+/** Whether an account is suspended now: a suspension with an end that has passed is over. */
+export function isSuspended(
+  account: { status: string; suspended_until: Date | null },
+  now: Date = new Date(),
+): boolean {
+  if (account.status !== 'suspended') return false;
+  return account.suspended_until === null || account.suspended_until > now;
 }
 
 export interface IssuedSession {
@@ -78,18 +104,38 @@ export function requireSession(db: Database, cache: Cache) {
       return;
     }
 
-    const { rows } = await db.query<{ status: string }>(
-      'SELECT status FROM accounts WHERE id = $1',
-      [accountId],
-    );
+    const { rows } = await db.query<{
+      status: string;
+      suspended_until: Date | null;
+      invited_at: Date | null;
+      terms_version: string | null;
+    }>('SELECT status, suspended_until, invited_at, terms_version FROM accounts WHERE id = $1', [
+      accountId,
+    ]);
     const account = rows[0];
-    if (account === undefined || account.status !== 'active') {
+    if (account === undefined || isSuspended(account)) {
       await revokeSession(cache, token);
-      await reply.code(403).send({ error: 'account_suspended' });
+      await reply
+        .code(403)
+        .send({ error: 'account_suspended', until: account?.suspended_until ?? null });
       return;
     }
 
     request.accountId = accountId;
+
+    // The beta's door (decision 0064): the terms first, then the invite. Its own routes are open,
+    // so an account can be let in at all.
+    const access = request.server.access;
+    if (access !== undefined && request.routeOptions.config.betaOpen !== true) {
+      if (access.termsVersion !== null && account.terms_version !== access.termsVersion) {
+        await reply.code(403).send({ error: 'terms_needed', version: access.termsVersion });
+        return;
+      }
+      if (access.inviteOnly && account.invited_at === null) {
+        await reply.code(403).send({ error: 'not_invited' });
+        return;
+      }
+    }
   };
 }
 

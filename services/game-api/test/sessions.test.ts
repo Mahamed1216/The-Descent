@@ -142,7 +142,8 @@ describe('ending access', () => {
     });
 
     expect(response.statusCode).toBe(403);
-    expect(response.json()).toEqual({ error: 'account_suspended' });
+    // With when it ends (decision 0064): never, for one set by hand with no end.
+    expect(response.json()).toEqual({ error: 'account_suspended', until: null });
   });
 
   it('drops the session of an account it just suspended', async () => {

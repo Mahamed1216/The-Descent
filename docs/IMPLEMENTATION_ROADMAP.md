@@ -119,6 +119,18 @@ Expand rooms, biomes, weapons, sets, monsters, organs, audio, effects, onboardin
 
 **Built, 8 October 2026:**
 - 12a, the first descent ([0060](decisions/0060-the-first-descent.md)): ten first lessons, each told once at the moment it matters and never of anything the dark hides, offline and online, and a HOW TO PLAY page in the menu.
+- 12c, telemetry and crash reports ([0063](decisions/0063-telemetry-and-crash-reports.md)), built as part of the beta track below.
+
+### The beta track
+
+The owner asked on 8 October 2026 for what a closed beta needs, ahead of the rest of Phase 12. **Built and rehearsed the same day:**
+- B1, builds for players ([0061](decisions/0061-builds-for-players.md)): Windows and Linux builds from one script, the server's address beside the build, and old builds refused;
+- B2, hosting ([0062](decisions/0062-hosting-the-beta.md)): the whole beta on one server in Docker, with HTTPS, backups, instance servers from the exported game, and a `beta` environment as strict as testnet;
+- 12c, telemetry and crash reports ([0063](decisions/0063-telemetry-and-crash-reports.md)): opt-in, to our own service, for ninety days;
+- B3, the door ([0064](decisions/0064-the-beta-door.md)): invite codes, terms with an age, draft pages, suspensions and the operator's command;
+- B4, the dress rehearsal ([0065](decisions/0065-the-dress-rehearsal.md)): 25 checks across the whole beta, all passed.
+
+Launching it waits on the owner: a server, a domain, the pages' blanks, and the three choices in decision 0064. [BETA_LAUNCH.md](BETA_LAUNCH.md) is the runbook.
 
 ## Phase 13: Production review
 

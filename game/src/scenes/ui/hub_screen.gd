@@ -819,6 +819,14 @@ static func _why_not(refusal: String) -> String:
 			return "The vault refused what was packed."
 		"unreachable", "offline":
 			return "The vault does not answer."
+		"client_outdated":
+			return "This build is too old to go down. Get build %s." % GameApi.outdated_minimum
+		"terms_needed":
+			return "Accept the beta's terms first: the main menu asks."
+		"not_invited":
+			return "This account needs an invite code: the main menu asks for it."
+		"account_suspended":
+			return "This account is suspended."
 	return "The way down is closed for now."
 
 

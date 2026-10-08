@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Build version, mirrored from the [code]application/config/version[/code]
 ## project setting.
-const BUILD: String = "0.0.1"
+const BUILD: String = "0.1.0"
 
 ## Current on disk save format. Raise together with a migration.
 ##

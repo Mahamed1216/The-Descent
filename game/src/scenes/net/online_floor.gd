@@ -68,6 +68,8 @@ var _interact_key: String = ""
 var _scripted: ScriptedPlayer = null
 ## What notices the moment each first lesson matters (decision 0060), from what the server shows.
 var _hints: HintWatch = null
+## When the floor was arrived on, for how long it took (decision 0063).
+var _arrived_msec: int = 0
 
 @onready var _visibility: VisibilityController = $World/Visibility
 @onready var _stone: KnownStone = $World/Stone
@@ -257,6 +259,7 @@ func _stand(facts: Dictionary) -> void:
 	_hints.combatant = _delver.get_combatant()
 	_hints.stamina = _delver.get_stamina()
 	_hints.begin()
+	_arrived_msec = Time.get_ticks_msec()
 	if WorldView.is_enabled():
 		WorldMaterials.tint_stone(config.stone_tint)
 		_view = WorldView.new()
@@ -584,6 +587,14 @@ func _on_run_ended(outcome: String, summary: Dictionary) -> void:
 	_hud.announce(text, "")
 	_hud.show_message(text)
 	AudioService.play(&"extract" if outcome == "extracted" else &"death")
+	# For the statistics, if the player said yes (decision 0063).
+	Telemetry.note_run(
+		outcome if outcome in ["extracted", "died"] else "abandoned",
+		_depth,
+		BiomeLadder.load_default().config_for(_depth).resource_path.get_file().get_basename(),
+		int((Time.get_ticks_msec() - _arrived_msec) / 1000),
+		true
+	)
 	var lesson: bool = outcome == "died" and _hints.notice_death()
 	await get_tree().create_timer(DEATH_LESSON_SECONDS if lesson else END_SECONDS).timeout
 	leave()

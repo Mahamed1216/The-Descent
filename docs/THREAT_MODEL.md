@@ -909,6 +909,83 @@ Added with decision 0059, milestone 11h.
 - **Headroom under a full instance.** See decision 0059.
 - **Netfox's inputs** are unrationed.
 
+### T28 — A server strangers can reach — **built and rehearsed locally**
+
+Added with decisions 0061 and 0062, milestones B1 and B2 of the beta track.
+
+- **Running a public server on development defaults.**
+  - *Answer:* `DESCENT_ENV=beta` is held to every testnet rule that guards players. It refuses to start without its own mark key, or with an origin that is not https, test hooks, client runs, mainnet, a chain other than the testnet, or a download address that is not https.
+  - `/metrics` is not served without its token, and Caddy answers it with 404 from outside anyway.
+- **Reading or changing traffic on the way.**
+  - *Answer:* HTTPS through Caddy, with a certificate from Let's Encrypt, and HSTS.
+  - The build script refuses a plain-http server address for anything but this machine.
+  - The game verifies the certificate: it had to be given the rehearsal's local authority to trust it.
+- **Naming one's own address to dodge a rate limit.**
+  - *Answer:* only one proxy hop is trusted (`TRUST_PROXY=1`): Caddy's word, and nobody else's.
+- **An instance server taking the service down.**
+  - *Answer:* a game binary that cannot be started is now heard and reported. Unheard, the error would have stopped the whole service.
+  - A server that never starts is logged with what it printed, and its port given back.
+- **Instance servers signing in as players.**
+  - *Found and closed:* every instance server registered a device account as it started, spending the sign-up rate limit. A process holding an instance credential never signs in now.
+- **Old builds talking to a newer server.**
+  - *Answer:* `MIN_CLIENT_BUILD`. A request naming an older build is refused before anything is done for it.
+  - A request naming no build is let through: the browser's sign-in page and the operator's tools are not the game. Every build handed out names itself.
+- **Losing everything with the server.**
+  - *Answer, partly:* a daily dump, written whole or not at all, kept fourteen days, and checked restorable by the rehearsal.
+  - *Open:* they sit on the same machine until the owner copies them off.
+
+**Checked by.**
+- `config.test.ts` (10), `launcher.test.ts` (4), `client_build.test.ts` (7) and `client_build_test.gd` (8).
+- `deploy/rehearse.mjs`: 25 checks against the whole stack running locally.
+- Four deliberate breaks, each caught.
+
+### T29 — Telemetry and crash reports — **built and rehearsed locally**
+
+Added with decision 0063, milestone 12c.
+
+- **Collecting from somebody who never agreed.**
+  - *Answer:* nothing is even held before the player says yes, and a no lets go of everything waiting. Only a build with a server asks.
+- **Tying what is sent to a person.**
+  - *Answer:* a random id made for telemetry alone. It is not the account or the install mark, and travels with no session.
+  - The tables have no column for an account, an address or an install mark.
+  - The rehearsal checked that nothing sent named the account.
+- **Leaking a player's name, address or keys in a log.**
+  - *Answer:* folders under a person's name, emails, wallet addresses, long hex, key-shaped tokens and IP addresses are taken out on the player's machine before sending.
+- **Smuggling data, or filling the database.**
+  - *Answer:* every field of every kind is listed and limited. One unlisted field refuses the whole batch, and words are printable ASCII.
+  - Batches are capped at fifty events, crash logs at 20,000 characters.
+  - Rate limits apply per address, and nothing older than ninety days is kept.
+- **Somebody deleting somebody else's telemetry.**
+  - *Answer:* deletion is by the random 128-bit id only that game knows. The answer is the same whether there was anything.
+
+**Checked by.**
+- `telemetry.test.ts` (9), `telemetry_rules_test.gd` (12) and `telemetry_test.gd` (9).
+- The rehearsal: session, crash, scrubbing and forgetting.
+- Three deliberate breaks, each caught.
+
+### T30 — The beta's door and its operator — **built and rehearsed locally**
+
+Added with decision 0064, milestone B3.
+
+- **Playing without being invited.**
+  - *Answer:* every signed-in route but the door's own answers `not_invited` until a code is redeemed, in the session check every route already passes.
+- **Guessing or sharing codes.**
+  - *Answer:* eighty-bit codes, kept only as SHA-256, with one answer for unknown, used up and expired, and ten tries an hour.
+  - Each code has a number of uses taken under a row lock, and who redeemed it is kept, so a code passed around can be withdrawn.
+- **Playing without agreeing to the terms, or under age.**
+  - *Answer:* `terms_needed` until the version served is accepted with `adult: true`. A change to the pages changes the version, and everybody accepts again.
+  - *Open:* the age is a player's word. Checking it is the owner's and counsel's.
+- **Abuse by a player.**
+  - *Answer:* reports are read on the server, and an account is suspended with a reason, for a time or until lifted. Every request it makes is refused at once.
+  - *Open:* there is one operator at a terminal, and no policy yet for what a report leads to.
+- **The operator's command reached by others.**
+  - *Answer:* it is not on HTTP at all. It runs on the server with the database's credentials, by somebody already trusted with them.
+
+**Checked by.**
+- `beta.test.ts` (8) and `beta_door_test.gd` (8).
+- The rehearsal: terms, invite, suspension and restore.
+- Two deliberate breaks, each caught.
+
 ## Phase 10 and beyond
 
 Out of scope here, listed so nothing is assumed to be covered. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) proposes answers to the first three, which become threats here as they are built:

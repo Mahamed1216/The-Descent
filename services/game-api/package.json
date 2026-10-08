@@ -26,7 +26,8 @@
     "test:watch": "vitest",
     "test:cheat": "vitest run test/cheat.test.ts",
     "test:chain": "vitest run --config vitest.chain.config.ts",
-    "test:load": "k6 run test/load/descent.load.js"
+    "test:load": "k6 run test/load/descent.load.js",
+    "admin": "tsx src/admin.ts"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10.2.2",

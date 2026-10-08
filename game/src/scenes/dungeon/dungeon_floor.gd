@@ -34,6 +34,8 @@ var _config: FloorConfig = null
 var _interact_key: String = ""
 ## What notices the moment each first lesson matters.
 var _hints: HintWatch = null
+## When the floor was arrived on, for how long it took (decision 0063).
+var _arrived_msec: int = 0
 
 @onready var _player: Player = %Player
 @onready var _camera: Camera2D = %Camera
@@ -57,6 +59,7 @@ func _ready() -> void:
 
 	if not _generate():
 		return
+	_arrived_msec = Time.get_ticks_msec()
 
 	# Where every step, swing and alarm is announced, for the creatures that hear by it and
 	# the floor's sound alike. Made before anything that listens to it is built.
@@ -390,6 +393,14 @@ func _settle(outcome: int) -> void:
 		RunState.carried, outcome, Profile.data.policies
 	)
 	var gained: Array[ItemInstance] = Profile.settle_run(RunState.run_id, result)
+	# For the statistics, if the player said yes (decision 0063).
+	Telemetry.note_run(
+		RunOutcome.to_name(outcome),
+		_plan.depth,
+		config.resource_path.get_file().get_basename(),
+		int((Time.get_ticks_msec() - _arrived_msec) / 1000),
+		false
+	)
 
 	Log.info(
 		"Floor",

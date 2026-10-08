@@ -25,17 +25,50 @@ signal unreachable(detail: String)
 ## Emitted when the session is refused, so screens can send the player back.
 signal session_lost
 
+## Emitted when the server will not serve this build (decision 0061): [param minimum] is the
+## oldest build it serves, and [param download] where to get one, or empty.
+signal outdated(minimum: String, download: String)
+
+## Emitted when the beta's door turns a request away (decision 0064): [param reason] is
+## terms_needed, not_invited or account_suspended.
+signal door_refused(reason: String)
+
 ## How long to wait before giving up on one request.
 const TIMEOUT_SECONDS: float = 10.0
 
 ## Where this install of the game keeps its id.
 const INSTALL_PATH: String = "user://install.cfg"
 
+## The project setting a build names its server in (decision 0061). The build script writes it
+## into [code]override.cfg[/code] beside the exported game, which Godot reads at start, so a beta
+## build finds its server with nothing set by hand, and the address can change without a rebuild.
+const URL_SETTING: String = "descent/server/api_url"
+
+## The header every request names this build in, so a server can refuse one older than it serves.
+const BUILD_HEADER: String = "X-Descent-Build"
+
+## What the beta's door may answer instead of what was asked (decision 0064).
+const DOOR_REFUSALS: Array[String] = ["terms_needed", "not_invited", "account_suspended"]
+
+## Where an instance server is handed its own credential (decision 0054). A process with one is an
+## instance server: it reports to the service under that credential, through [InstanceReporter],
+## and is nobody's player, so it never signs in as one. Each used to register a device account of
+## its own as it started (decision 0062).
+const INSTANCE_TOKEN_VARIABLE: String = "DESCENT_INSTANCE_TOKEN"
+
 ## Where the service lives. Empty means there is none and the game is offline.
 ##
-## From the environment rather than a constant, so a build does not have a
-## server address baked into it and a developer can point at a local one.
+## From the environment first, so a developer can point any build at a server of their own, then
+## from the address the build was made with; see [method configured_url].
 var base_url: String = ""
+
+## The oldest build the server serves, once it has refused this one as older; empty until then.
+var outdated_minimum: String = ""
+## Until when the server says this account is suspended, once it has said so; empty until then,
+## and "until it is lifted" for a suspension with no end (decision 0064).
+var suspended_until: String = ""
+## Where the server says a newer build is, when it has refused this one.
+var outdated_download: String = ""
 
 ## Whether anything here actually reaches the network.
 var enabled: bool = false
@@ -71,10 +104,22 @@ class Response:
 
 
 func _ready() -> void:
-	base_url = OS.get_environment("DESCENT_API_URL").strip_edges()
+	base_url = configured_url()
 	enabled = not base_url.is_empty()
 	if enabled:
 		Log.info("Api", "talking to %s" % base_url)
+
+
+## Where the service is: [code]DESCENT_API_URL[/code] in the environment, or else the address the
+## build was made with, in [constant URL_SETTING]; with no trailing slash. Empty for neither, and
+## the game plays offline; and empty in an instance server, which is no player.
+static func configured_url() -> String:
+	if not OS.get_environment(INSTANCE_TOKEN_VARIABLE).is_empty():
+		return ""
+	var named: String = OS.get_environment("DESCENT_API_URL").strip_edges()
+	if named.is_empty():
+		named = str(ProjectSettings.get_setting(URL_SETTING, "")).strip_edges()
+	return named.trim_suffix("/")
 
 
 ## Signs this client in with an access token the server issued.
@@ -160,14 +205,33 @@ func request(
 		# the player back rather than telling them their sword is invalid.
 		Log.info("Api", "the session was refused")
 		session_lost.emit()
+	elif answer.status == 426 and answer.error_code() == "client_outdated":
+		note_outdated(str(answer.body.get("minimum", "")), str(answer.body.get("download_url", "")))
+	elif answer.status == 403 and answer.error_code() in DOOR_REFUSALS:
+		if answer.error_code() == "account_suspended":
+			var until: Variant = answer.body.get("until")
+			suspended_until = str(until).left(10) if until is String else "it is lifted"
+		door_refused.emit(answer.error_code())
 
 	return answer
 
 
-## The headers a request carries: the session, the key of an act that spends, and the install it
-## comes from.
+## The server will serve nothing to a build older than [param minimum]: remembered, said once, and
+## shown wherever the player looks next. [param download] is where a newer build is, if anywhere.
+func note_outdated(minimum: String, download: String) -> void:
+	var first: bool = outdated_minimum.is_empty()
+	outdated_minimum = minimum if not minimum.is_empty() else "a newer build"
+	outdated_download = download if download.begins_with("https://") else ""
+	if first:
+		Log.warn("Api", "this build is older than the server serves (%s)" % outdated_minimum)
+		outdated.emit(outdated_minimum, outdated_download)
+
+
+## The headers a request carries: which build this is, the session, the key of an act that spends,
+## and the install it comes from.
 func headers_for(idempotency_key: String = "") -> PackedStringArray:
 	var headers: PackedStringArray = PackedStringArray(["Content-Type: application/json"])
+	headers.append("%s: %s" % [BUILD_HEADER, GameVersion.BUILD])
 	if not _access_token.is_empty():
 		headers.append("Authorization: Bearer %s" % _access_token)
 	if not idempotency_key.is_empty():

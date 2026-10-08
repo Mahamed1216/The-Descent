@@ -16,7 +16,7 @@ import type { FastifyInstance } from 'fastify';
 import { Registry, collectDefaultMetrics, Gauge, Histogram } from '@prometheus-io/client';
 import type { Cache } from './redis.js';
 import type { Database } from './db.js';
-import type { Environment } from './config.js';
+import { isPublic, type Environment } from './config.js';
 import { audit, supplyOf } from './economy/ledger.js';
 
 export interface ObservabilityDeps {
@@ -160,12 +160,12 @@ export function registerObservability(app: FastifyInstance, deps: ObservabilityD
 
   /**
    * For Prometheus, not for players: what the process is doing and how long routes take. Behind a
-   * bearer token when one is configured, and not served at all on a testnet server without one,
+   * bearer token when one is configured, and not served at all on a public server without one,
    * because every scrape runs the audit and a public one invites anybody to.
    */
   app.get('/metrics', async (request, reply) => {
     const token = deps.metricsToken;
-    if (token === null && deps.environment === 'testnet') {
+    if (token === null && isPublic(deps.environment)) {
       return reply.code(404).send({ error: 'not_found' });
     }
     if (token !== null && !bears(request.headers.authorization, token)) {

@@ -35,6 +35,9 @@ import { settleBurnsOnChain } from './economy/burns.js';
 import { LocalLauncher, type Launcher } from './instances/launcher.js';
 import { endInstance, endOrphanedInstances } from './instances/matchmaking.js';
 import { registerInstanceRoutes } from './instances/routes.js';
+import { registerClientBuildCheck } from './client_build.js';
+import { registerTelemetryRoutes } from './telemetry/routes.js';
+import { registerBetaRoutes } from './beta/routes.js';
 
 export interface BuildOptions {
   readonly config: Config;
@@ -104,6 +107,13 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     return payload;
   });
 
+  // A build older than the server serves is refused before anything is done for it (decision
+  // 0061), so it is told it needs a newer build rather than failing on whatever changed.
+  registerClientBuildCheck(app, {
+    minimum: config.minClientBuild,
+    downloadUrl: config.clientDownloadUrl,
+  });
+
   await app.register(rateLimit, {
     // Every route has a ceiling, three hundred a minute unless it names a tighter one: a route
     // with none at all, as most reads had, could be asked as fast as one account could send.
@@ -165,9 +175,17 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
     ...DEFAULT_POLICY,
     allowAccountsWithoutWallet: config.allowAccountsWithoutWallet,
   };
+  // Who may play beyond signing in (decision 0064): read by every signed-in route.
+  app.decorate('access', {
+    inviteOnly: config.betaInviteOnly,
+    termsVersion: config.termsVersion,
+  });
   registerAuthRoutes(app, { db, cache, config });
+  registerBetaRoutes(app, { db, cache, config });
   registerWalletRoutes(app, { db, cache, config, chain });
   registerUsernameRoutes(app, { db, cache });
+  // Only from a game whose player said yes, under an id that is nobody's (decision 0063).
+  registerTelemetryRoutes(app, { db });
   registerPartyRoutes(app, { db, cache });
   registerChatRoutes(app, { db, cache });
   registerEconomyRoutes(app, { db, cache, entry });
@@ -236,6 +254,8 @@ async function registerInstances(
       ticketSecret: settings.ticketSecret,
       apiUrl: settings.apiUrl,
       testHooks: settings.testHooks === true,
+      onFailure: (instanceId, reason, output) =>
+        app.log.warn({ instanceId, reason, output }, 'an instance server did not start'),
     });
     // A launcher that has just started holds no instance: any left from before it are over.
     const orphaned = await endOrphanedInstances(db, catalogue);

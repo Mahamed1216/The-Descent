@@ -15,7 +15,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { TokenCaps } from './contracts/payout.js';
 
-export type Environment = 'local' | 'test' | 'testnet';
+/**
+ * Where the service runs. `beta` is a server the public can reach with no chain behind it yet
+ * (decision 0062): as strict as `testnet` in everything that guards players, and without its
+ * chain. Neither is `local`: a server strangers can reach never takes a development default.
+ */
+export type Environment = 'local' | 'test' | 'beta' | 'testnet';
+
+/** Whether [environment] is a server strangers can reach, held to every rule that guards them. */
+export function isPublic(environment: Environment): boolean {
+  return environment === 'beta' || environment === 'testnet';
+}
 
 export interface Config {
   readonly environment: Environment;
@@ -70,6 +80,27 @@ export interface Config {
   /** Playing online with others (decision 0054), or null when this server runs no instances. */
   readonly instances: InstanceSettings | null;
   /**
+   * The oldest build of the game this server serves, such as `0.1.0`, or null to serve any
+   * (decision 0061). Older builds are refused with `426 client_outdated`.
+   */
+  readonly minClientBuild: string | null;
+  /** Where a player gets the current build, told to an outdated one; null for nowhere. */
+  readonly clientDownloadUrl: string | null;
+  /** How long telemetry and crash reports are kept, in days: ninety, the owner's (decision 0063). */
+  readonly telemetryKeepDays: number;
+  /**
+   * Whether only accounts that came in with an invite code may play (decision 0064): on a beta
+   * server unless `BETA_INVITE_ONLY=0`, and elsewhere only if `BETA_INVITE_ONLY=1`.
+   */
+  readonly betaInviteOnly: boolean;
+  /**
+   * The terms a player must have accepted to play, by version, or null for none: the current
+   * version on a public server, which serves the page it names (decision 0064).
+   */
+  readonly termsVersion: string | null;
+  /** How old a player must say they are, in years. A placeholder for the owner and counsel. */
+  readonly minimumAge: number;
+  /**
    * Whether a player's machine may still run a floor itself and say what it held, what it opened
    * and how its run ended: the way online runs were played before instances (decision 0055). Off
    * unless `ALLOW_CLIENT_RUNS=1` on a local server or in tests, and never on testnet: online, the
@@ -89,9 +120,12 @@ export interface InstanceSettings {
   readonly publicHost: string;
   /** The ports those servers may listen on. */
   readonly ports: { readonly first: number; readonly last: number };
-  /** The game's engine and its folder, for the local launcher. */
+  /**
+   * The game's engine and its folder, for the local launcher; or an exported build of the game,
+   * which carries its own, with no folder (`INSTANCE_GAME_PATH=none`, decision 0062).
+   */
   readonly godot: string;
-  readonly gamePath: string;
+  readonly gamePath: string | null;
   /** How long a new instance takes parties, in seconds, and how many it takes. */
   readonly joinWindowSeconds: number;
   readonly maxParties: number;
@@ -157,13 +191,39 @@ function optionalNumber(name: string, fallback: number): number {
 
 function readEnvironment(): Environment {
   const raw = (process.env['DESCENT_ENV'] ?? 'local').trim();
-  if (raw === 'local' || raw === 'test' || raw === 'testnet') return raw;
+  if (raw === 'local' || raw === 'test' || raw === 'beta' || raw === 'testnet') return raw;
   // 'mainnet' is deliberately not a value this service will accept. No mainnet
   // deployment is authorised, and refusing to boot is a better guard than a
   // comment saying so.
   throw new Error(
-    `DESCENT_ENV must be local, test or testnet, got ${JSON.stringify(raw)}. mainnet is not authorised.`,
+    `DESCENT_ENV must be local, test, beta or testnet, got ${JSON.stringify(raw)}. mainnet is not authorised.`,
   );
+}
+
+/** The oldest build served, from `MIN_CLIENT_BUILD`: three whole numbers, or null for any. */
+function readMinClientBuild(): string | null {
+  const raw = process.env['MIN_CLIENT_BUILD']?.trim() ?? '';
+  if (raw === '') return null;
+  if (!/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$/.test(raw)) {
+    throw new Error(`MIN_CLIENT_BUILD must be a build such as 0.1.0, got ${JSON.stringify(raw)}.`);
+  }
+  return raw;
+}
+
+/**
+ * Where the current build is downloaded, from `CLIENT_DOWNLOAD_URL`, or null. An outdated game is
+ * told it, so a public server names an https address.
+ */
+function readClientDownloadUrl(environment: Environment): string | null {
+  const raw = process.env['CLIENT_DOWNLOAD_URL']?.trim() ?? '';
+  if (raw === '') return null;
+  if (!/^https?:\/\/[^\s]+$/.test(raw) || raw.length > 300) {
+    throw new Error('CLIENT_DOWNLOAD_URL must be an http(s) address.');
+  }
+  if (isPublic(environment) && !raw.startsWith('https://')) {
+    throw new Error('CLIENT_DOWNLOAD_URL must be https on a public server.');
+  }
+  return raw;
 }
 
 function optionalWholeTokens(name: string): string | null {
@@ -217,8 +277,8 @@ function readTrustProxy(): false | number | string {
 function readMarkKey(environment: Environment): string {
   const raw = process.env['ACCOUNT_MARK_KEY']?.trim() ?? '';
   if (raw === '') {
-    if (environment === 'testnet') {
-      throw new Error('ACCOUNT_MARK_KEY is not set. A testnet server needs a key of its own.');
+    if (isPublic(environment)) {
+      throw new Error('ACCOUNT_MARK_KEY is not set. A public server needs a key of its own.');
     }
     return DEVELOPMENT_MARK_KEY;
   }
@@ -242,9 +302,9 @@ function readMetricsToken(): string | null {
 function readPublicOrigin(environment: Environment, port: number): string {
   const raw = process.env['PUBLIC_ORIGIN']?.trim() ?? '';
   if (raw === '') {
-    if (environment === 'testnet') {
+    if (isPublic(environment)) {
       throw new Error(
-        'PUBLIC_ORIGIN is not set. A testnet server must name where players reach it.',
+        'PUBLIC_ORIGIN is not set. A public server must name where players reach it.',
       );
     }
     return `http://127.0.0.1:${port}`;
@@ -263,8 +323,8 @@ function readPublicOrigin(environment: Environment, port: number): string {
   ) {
     throw new Error(`PUBLIC_ORIGIN must be only a scheme and a host, got ${JSON.stringify(raw)}.`);
   }
-  if (environment === 'testnet' && url.protocol !== 'https:') {
-    throw new Error('PUBLIC_ORIGIN must be https on testnet: wallets sign in there.');
+  if (isPublic(environment) && url.protocol !== 'https:') {
+    throw new Error('PUBLIC_ORIGIN must be https on a public server: players sign in there.');
   }
   return url.origin;
 }
@@ -275,15 +335,15 @@ function readPublicOrigin(environment: Environment, port: number): string {
  */
 function readChainId(environment: Environment): number {
   const raw = process.env['CHAIN_ID']?.trim() ?? '';
-  const id =
-    raw === '' ? (environment === 'testnet' ? TESTNET_CHAIN_ID : LOCAL_CHAIN_ID) : Number(raw);
+  // A beta server's wallets, once it has any, are on the testnet too.
+  const id = raw === '' ? (isPublic(environment) ? TESTNET_CHAIN_ID : LOCAL_CHAIN_ID) : Number(raw);
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new Error(`CHAIN_ID must be a chain id, got ${JSON.stringify(raw)}.`);
   }
   if (id === MAINNET_CHAIN_ID)
     throw new Error('CHAIN_ID 4663 is mainnet, which is not authorised.');
-  if (environment === 'testnet' && id !== TESTNET_CHAIN_ID) {
-    throw new Error(`A testnet server is on chain ${TESTNET_CHAIN_ID}, not ${id}.`);
+  if (isPublic(environment) && id !== TESTNET_CHAIN_ID) {
+    throw new Error(`A public server is on chain ${TESTNET_CHAIN_ID}, not ${id}.`);
   }
   return id;
 }
@@ -330,8 +390,8 @@ function readInstanceSettings(port: number, environment: Environment): InstanceS
   const secret = process.env['INSTANCE_TICKET_SECRET']?.trim() ?? '';
   if (secret === '') return null;
   const testHooks = process.env['INSTANCE_TEST_HOOKS']?.trim() === '1';
-  if (testHooks && environment === 'testnet') {
-    throw new Error('INSTANCE_TEST_HOOKS is for tests, and a testnet server refuses it.');
+  if (testHooks && isPublic(environment)) {
+    throw new Error('INSTANCE_TEST_HOOKS is for tests, and a public server refuses it.');
   }
   if (secret.length < 32) throw new Error('INSTANCE_TICKET_SECRET must be at least 32 characters.');
   const launcher = process.env['INSTANCE_LAUNCHER']?.trim() || 'local';
@@ -356,7 +416,7 @@ function readInstanceSettings(port: number, environment: Environment): InstanceS
     godot:
       process.env['INSTANCE_GODOT']?.trim() ||
       join(repository, 'tools', 'godot', 'Godot_v4.7.1-stable_win64_console.exe'),
-    gamePath: process.env['INSTANCE_GAME_PATH']?.trim() || join(repository, 'game'),
+    gamePath: readGamePath(repository),
     joinWindowSeconds: optionalNumber('INSTANCE_JOIN_WINDOW_SECONDS', 240),
     maxParties: optionalNumber('INSTANCE_MAX_PARTIES', 6),
     apiUrl: process.env['INSTANCE_API_URL']?.trim() || `http://127.0.0.1:${port}`,
@@ -364,12 +424,48 @@ function readInstanceSettings(port: number, environment: Environment): InstanceS
   };
 }
 
+/**
+ * The project folder the local launcher runs the engine in, from `INSTANCE_GAME_PATH`: the
+ * repository's own `game` when empty, or none at all when it says `none`, for an exported build
+ * of the game that carries its own pack, as the beta host runs (decision 0062).
+ */
+function readGamePath(repository: string): string | null {
+  const raw = process.env['INSTANCE_GAME_PATH']?.trim() ?? '';
+  if (raw === 'none') return null;
+  return raw === '' ? join(repository, 'game') : raw;
+}
+
+/**
+ * The version of the terms and privacy notice the service serves at /terms and /privacy (decision
+ * 0064). Changing either page means changing this, and every player accepts again before playing.
+ */
+export const TERMS_VERSION = '2026-10-08-draft';
+
+/** Whether the door is invite only, from `BETA_INVITE_ONLY`: on a beta server unless it says 0. */
+function readInviteOnly(environment: Environment): boolean {
+  const raw = process.env['BETA_INVITE_ONLY']?.trim() ?? '';
+  if (raw === '') return environment === 'beta';
+  if (raw !== '0' && raw !== '1') {
+    throw new Error(`BETA_INVITE_ONLY must be 0 or 1, got ${JSON.stringify(raw)}.`);
+  }
+  return raw === '1';
+}
+
+/** How old a player must say they are, from `BETA_MIN_AGE`: 18 unless it says otherwise. */
+function readMinimumAge(): number {
+  const age = optionalNumber('BETA_MIN_AGE', 18);
+  if (!Number.isInteger(age) || age < 13 || age > 21) {
+    throw new Error(`BETA_MIN_AGE must be a whole number from 13 to 21, got ${age}.`);
+  }
+  return age;
+}
+
 /** Whether a player's machine may run its own floors; see [Config.clientRuns]. */
 function readClientRuns(environment: Environment): boolean {
   const allowed = process.env['ALLOW_CLIENT_RUNS']?.trim() === '1';
-  if (allowed && environment === 'testnet') {
+  if (allowed && isPublic(environment)) {
     throw new Error(
-      'ALLOW_CLIENT_RUNS would let players declare their own floors, and a testnet server refuses it.',
+      'ALLOW_CLIENT_RUNS would let players declare their own floors, and a public server refuses it.',
     );
   }
   return allowed;
@@ -397,9 +493,18 @@ export function loadConfig(): Config {
     tokenAddress: readAddress('TOKEN_CONTRACT_ADDRESS'),
     vaultAddress: readAddress('VAULT_CONTRACT_ADDRESS'),
     explorerUrl: readExplorerUrl(),
+    // A wallet is the only way in on testnet (decision 0014). The closed beta, with no token
+    // deployed for anybody to hold, lets in the accounts it invited without one: decision 0064,
+    // flagged for the owner.
     allowAccountsWithoutWallet: environment !== 'testnet',
     instances: readInstanceSettings(port, environment),
     clientRuns: readClientRuns(environment),
+    minClientBuild: readMinClientBuild(),
+    clientDownloadUrl: readClientDownloadUrl(environment),
+    telemetryKeepDays: optionalNumber('TELEMETRY_KEEP_DAYS', 90),
+    betaInviteOnly: readInviteOnly(environment),
+    termsVersion: isPublic(environment) ? TERMS_VERSION : null,
+    minimumAge: readMinimumAge(),
   };
 }
 

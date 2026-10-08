@@ -1,0 +1,23 @@
+# HTTPS in front of the service (decision 0062). Caddy obtains and renews the certificate for
+# DESCENT_DOMAIN itself, from Let's Encrypt, once the domain points at this server and ports 80
+# and 443 are open. With DESCENT_DOMAIN=localhost it serves a certificate from its own local
+# authority instead, which is how the rehearsal runs it on one machine. Let's Encrypt needs no
+# email; to be told before a certificate would expire, add a global block naming one.
+
+{$DESCENT_DOMAIN} {
+	encode zstd gzip
+
+	# Nothing a player needs is behind /metrics, and every scrape runs the ledger's audit: it is
+	# for the operator, from the server itself, never through the domain.
+	@metrics path /metrics
+	respond @metrics 404
+
+	reverse_proxy api:8080
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

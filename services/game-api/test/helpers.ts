@@ -66,6 +66,14 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
     // The suites still drive runs as a player's machine once did, to test what settling, claiming
     // and the rest decide; a deployed server refuses them (decision 0055).
     clientRuns: true,
+    // Every build served, unless a suite names the oldest (decision 0061).
+    minClientBuild: null,
+    clientDownloadUrl: null,
+    telemetryKeepDays: 90,
+    // An open door unless a suite closes it (decision 0064).
+    betaInviteOnly: false,
+    termsVersion: null,
+    minimumAge: 18,
     ...overrides,
   };
 }

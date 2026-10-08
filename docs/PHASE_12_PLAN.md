@@ -1,7 +1,7 @@
 # Phase 12 plan: content and polish
 
 Date: 8 October 2026
-Status: Accepted. The owner settled the five decisions at the end on 8 October 2026, taking every recommendation. 12a, the first descent, is built and committed ([0060](decisions/0060-the-first-descent.md)).
+Status: Accepted. The owner settled the five decisions at the end on 8 October 2026, taking every recommendation. 12a, the first descent, is built and committed ([0060](decisions/0060-the-first-descent.md)). 12c, telemetry and crash reports, is built with the beta track ([0063](decisions/0063-telemetry-and-crash-reports.md)), not yet committed.
 
 ## What Phase 12 is for
 

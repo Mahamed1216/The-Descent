@@ -1260,6 +1260,47 @@ creature and the gate. Each of those was broken on purpose and caught.
 `tools/capture_interface.tscn` captures the torch's lesson and a door's on a real floor, and
 `tools/capture_menu.tscn` captures the HOW TO PLAY pages.
 
+### Builds and the beta
+
+The beta track (decisions 0061 to 0065) made the game buildable, hostable and launchable.
+[BETA_LAUNCH.md](BETA_LAUNCH.md) is the owner's runbook; this is what a developer needs.
+
+**Builds.** `.\scripts\build_client.ps1 -ApiUrl https://<server>` exports Windows and Linux into
+`exports/<version>-release/`. It writes the server's address beside each build in `override.cfg`,
+zips each one, and writes checksums. `-DebugBuild` is for rehearsals and scripted players only.
+- **Templates:** it needs Godot's export templates in
+  `%APPDATA%\Godot\export_templates\4.7.1.stable`, from `Godot_v4.7.1-stable_export_templates.tpz`
+  (1.28 GB, Godot's GitHub releases, checked against `tools/godot/SHA512-SUMS.txt`). Extract its
+  `templates/` folder there.
+- **The server's address:** the game reads `DESCENT_API_URL` first, then the project setting
+  `descent/server/api_url`, which `override.cfg` sets.
+- **Never commit `game/override.cfg`.** It would point the editor and the suite at a server.
+- **A release:** raise `config/version` and `GameVersion.BUILD` together. The service refuses
+  builds older than `MIN_CLIENT_BUILD`.
+
+**The host.** `deploy/compose.yaml` runs the whole beta, with the Linux build inside the API's image
+for instance servers.
+- `INSTANCE_GAME_PATH=none` tells the launcher it runs an exported build. Release builds refuse a
+  scene on the command line, so the image's `override.cfg` makes the instance server the main scene.
+- **Locally:** run it with `deploy/rehearsal.env`, which git ignores, with throwaway secrets and
+  `DESCENT_DOMAIN=localhost`. Caddy then serves its own local certificate.
+- **Rehearsing:** `node deploy/rehearse.mjs` runs the 25 checks against it.
+
+**Telemetry (decision 0063).** Only a build with a server ever asks for or sends anything; never the
+editor offline, a test or a tool.
+- **Trying it locally:** point a build at a local service, say yes when asked, and read
+  `crashes:list` or the `telemetry_events` table.
+- **What is sent:** `Telemetry` keeps the queue and the crash mark, `TelemetryScrub` decides what
+  leaves a machine, and the service's `EVENT_FIELDS` lists every field it will keep.
+
+**The door (decision 0064).** Locally and in tests the door is open. To try it:
+- start the service with `DESCENT_ENV=beta`, or with `BETA_INVITE_ONLY=1`;
+- make codes with `npm run admin -- invites:create`;
+- `npm run admin` with no command lists the rest.
+
+The terms and privacy pages are in `services/game-api/public/beta/`. Changing either means changing
+`TERMS_VERSION` in `config.ts`.
+
 ### Fire, and anything else that glows
 
 A fixture that burns is painted cold, and its fire is a separate region of the

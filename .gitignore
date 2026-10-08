@@ -19,6 +19,9 @@ build/
 .env
 .env.*
 !.env.example
+# The beta server's settings and secrets (decision 0062); only the example is kept.
+deploy/*.env
+!deploy/beta.env.example
 secrets/
 *.pem
 *.key
@@ -32,6 +35,12 @@ tools/godot/
 tools/foundry/
 tools/ffmpeg/
 tools/**/*.zip
+# Downloads kept for reinstalling tooling, such as Godot's export templates (1.3 GB).
+tools/downloads/
+
+# A build's server address (decision 0061), written beside an exported game by the build
+# script. One left in the project would point the editor and the test suite at a server.
+game/override.cfg
 
 # Original handoff archives
 *.zip
