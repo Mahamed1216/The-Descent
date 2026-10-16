@@ -27,7 +27,8 @@
 // Tickets are minted here as the service mints them, under a secret made fresh for the run.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { availableParallelism, constants, setPriority } from 'node:os';
+import { writeFileSync } from 'node:fs';
+import { availableParallelism, constants, setPriority, tmpdir } from 'node:os';
 import { createHmac, randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,6 +77,13 @@ function godot(args, env = {}) {
 
 function probe(name, steps) {
   const index = NAMES.indexOf(name);
+  // A soak's hour of walking is too long for a command line on Windows: given in a file instead.
+  let given = `--steps=${steps}`;
+  if (steps.length > 4000) {
+    const file = join(tmpdir(), `${INSTANCE}-${name}-${randomBytes(3).toString('hex')}.steps`);
+    writeFileSync(file, steps);
+    given = `--steps-file=${file}`;
+  }
   // A player's game draws as fast as their screen, not as fast as it can: left uncapped, eighteen
   // headless players here would spin every core.
   const child = godot([
@@ -85,7 +93,7 @@ function probe(name, steps) {
     '--',
     `--join=127.0.0.1:${PORT}`,
     `--ticket=${mint(`acct-load-${index}`, name, `party-${Math.floor(index / 3)}`)}`,
-    `--steps=${steps}`,
+    given,
   ]);
   // Players' machines are elsewhere: here they yield to the server, so what it measures is its own
   // work, not eighteen others' for the same cores.
@@ -217,7 +225,8 @@ try {
     );
   const busy = loads.filter((load) => load.connected + (load.bots ?? 0) >= 16);
   const columns = ['players', 'connected', 'bots', 'ticks', 'passes', 'pass_ms_mean', 'pass_ms_worst', 'slow', 'fps',
-    'refresh_ms', 'gather_ms', 'looks_ms', 'tell_ms', 'physics_ms', 'process_ms', 'rollback_ms', 'rollback_ticks'];
+    'refresh_ms', 'gather_ms', 'looks_ms', 'tell_ms', 'physics_ms', 'process_ms', 'rollback_ms', 'rollback_ticks',
+    'memory_mb', 'nodes'];
   console.log('     ' + columns.map((name) => name.replace('_ms', '').padStart(8)).join(''));
   for (const load of loads) {
     console.log('     ' + columns.map((name) => String(Number(load[name] ?? 0).toFixed(name.endsWith('_ms') ? 1 : 0)).padStart(8)).join(''));
@@ -233,6 +242,20 @@ try {
   console.log(
     `${headroom ? 'met ' : 'not '} headroom, the target: a pass well inside a tick (${mean.toFixed(1)} ms of 16.7) and almost none over (${slow} of ${passes}, of at most ${Math.floor(passes * 0.02)})`,
   );
+  // A soak, ten minutes or more (LOAD_SECONDS): what the server holds must settle, not keep
+  // growing. Measured from a fifth of the way in, once everybody is in and the floor is known,
+  // to the last busy line.
+  if (SECONDS >= 600 && busy.length >= 10) {
+    const settled = busy[Math.floor(busy.length / 5)];
+    const last = busy.at(-1);
+    const memoryGrowth = (last.memory_mb - settled.memory_mb) / Math.max(1, settled.memory_mb);
+    const nodeGrowth = (last.nodes - settled.nodes) / Math.max(1, settled.nodes);
+    check(
+      memoryGrowth < 0.25,
+      `over ${Math.round(SECONDS / 60)} minutes, memory settled (${settled.memory_mb} MB, then ${last.memory_mb} MB)`,
+    );
+    check(nodeGrowth < 0.1, `and the nodes held did not pile up (${settled.nodes}, then ${last.nodes})`);
+  }
 
   const stayers = NAMES.filter((name) => name !== FLOODER && !DROPPED.includes(name));
   const finished = (child) => events(child).find((e) => e.event === 'finished')?.how;

@@ -6,7 +6,8 @@ extends Node2D
 ##   Godot --headless --path game res://tools/instance_probe.tscn -- \
 ##       --join=127.0.0.1:17777 --ticket=<ticket> --steps=<steps>
 ##
-## The ticket may come from DESCENT_TICKET instead of the command line. Besides the scripted
+## The ticket may come from DESCENT_TICKET instead of the command line, and the steps from a file,
+## with [code]--steps-file=<path>[/code], when there are too many for one. Besides the scripted
 ## player's own steps, a probe knows:
 ## - door: asks for the nearest door it was shown, wherever it is, so the server's answer can be
 ##   judged too;
@@ -78,6 +79,9 @@ func _ready() -> void:
 			ticket = value
 		elif argument.begins_with("--steps="):
 			_steps = value.split(",", false)
+		elif argument.begins_with("--steps-file="):
+			# Steps too many for a command line, as an hour's walking is.
+			_steps = FileAccess.get_file_as_string(value).strip_edges().split(",", false)
 	var where: Dictionary = InstanceLink.parse_address(address)
 	if int(where["port"]) == 0 or ticket.is_empty():
 		_say("refused", {"reason": "no --join or ticket"})

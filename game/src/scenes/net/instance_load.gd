@@ -117,6 +117,9 @@ func _line() -> String:
 		"process_ms=%.2f" % (Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0),
 		"rollback_ms=%.2f" % (float(_rollback_usec) / 1000.0 / maxf(1.0, float(_passes))),
 		"rollback_ticks=%.1f" % (float(_rollback_ticks) / maxf(1.0, float(_passes))),
+		# What it holds, for a long run to see whether it keeps growing.
+		"memory_mb=%.1f" % (float(OS.get_static_memory_usage()) / 1048576.0),
+		"nodes=%d" % int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 	]
 	for part: StringName in [&"refresh", &"gather", &"looks", &"tell"]:
 		fields.append("%s_ms=%.2f" % [part, float(_parts.get(part, 0)) / 1000.0 / looks])
