@@ -4,6 +4,18 @@ What is ready, what only the owner can do, and the steps from a rented server to
 
 The closed beta has no token of any value and no real money anywhere. Nothing here authorises a mainnet deployment, a token sale or a liquidity launch.
 
+## The launch date
+
+**On 8 October 2026 the owner set a public launch for Friday 16 October 2026.** The launch trailer (`trailer/the_descent_launch_trailer.mp4`) announces it.
+
+**The token has no launch date.** None is authorised (`CLAUDE.md`), and the token is not yet on testnet. The trailer says only "Built for Robinhood Chain".
+
+A public launch, open to anyone, needs more than the closed beta did, and all of it by the 16th:
+- **Everything in "What only the owner can do"** below.
+- **A lawyer's reading of the terms and the privacy notice.** The Phase 12 plan requires it before any public test, and the owner chose a public launch knowing it.
+- **`BETA_INVITE_ONLY=0`** in `deploy/beta.env`, if anyone may sign up rather than only those with a code. The door then asks only for the terms.
+- **The age**, settled by counsel, and the other two choices in decision 0064.
+
 ## What only the owner can do
 
 | | What | Why |

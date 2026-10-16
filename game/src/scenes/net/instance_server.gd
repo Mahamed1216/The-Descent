@@ -888,10 +888,18 @@ func _on_struck(source: String, player: InstancePlayer) -> void:
 
 ## For tests only: stands a test player's delver beside the nearest thing of [param kind] on their
 ## floor that is there to be used, as if they had walked to it; or, for [code]player:<name>[/code],
-## beside that player, so two test players meet wherever the floor put them.
+## beside that player, so two test players meet wherever the floor put them; or, for
+## [code]wound:<health>[/code], leaves their delver that much health, as if hurt on the way, so
+## one blow can end it.
 func _on_warp_asked(peer: int, kind: String) -> void:
 	var player: InstancePlayer = player_of(peer)
 	if player == null or not admit(peer, &"warp") or not player.can_act() or not test_hooks:
+		return
+	if kind.begins_with("wound:"):
+		var health: HealthPool = player.delver.get_combatant().get_health()
+		var lost: float = health.get_current() - maxf(1.0, kind.trim_prefix("wound:").to_float())
+		if lost > 0.0:
+			health.apply(DamagePacket.new(lost, DamageType.Kind.SLASH), null)
 		return
 	var from: Vector2 = player.delver.global_position
 	var best: Vector2 = Vector2.INF

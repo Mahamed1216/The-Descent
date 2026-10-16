@@ -15,7 +15,8 @@ extends Node2D
 ## - seek:<kind>:<seconds>: steers straight at the nearest thing of that kind it was shown, or at
 ##   the nearest other delver for "delver", for so long;
 ## - warp:<kind>: asks a server started with its test hooks to stand it beside the nearest such
-##   thing, as if it had walked there; warp:player:<name>, beside that player;
+##   thing, as if it had walked there; warp:player:<name>, beside that player; warp:wound:<health>,
+##   left with that much health, so one blow ends it;
 ## - drink, drop: drinks a draught, or puts down the first thing in its bag;
 ## - invite, or invite:<name>: invites the nearest other player it was shown, or the one called
 ##   that, to its party; accept, decline: answers the last invitation (decision 0056);

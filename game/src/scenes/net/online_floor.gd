@@ -292,7 +292,8 @@ func _on_floor_changed(facts: Dictionary) -> void:
 
 ## A development build may be played from the command line instead of the keyboard, with
 ## [code]--steps=[/code] as [ScriptedPlayer] reads them, and pictures kept every so often in
-## [code]--capture=<folder>[/code]. With steps, the game quits when they end.
+## [code]--capture=<folder>[/code]; [code]--view-width=<metres>[/code] frames the camera closer, for
+## filming. With steps, the game quits when they end.
 func _start_development_run() -> void:
 	var steps: PackedStringArray = PackedStringArray()
 	for argument in OS.get_cmdline_user_args():
@@ -301,12 +302,16 @@ func _start_development_run() -> void:
 		elif argument.begins_with("--capture="):
 			_capture_dir = argument.substr(10)
 			DirAccess.make_dir_recursive_absolute(_capture_dir)
+		elif argument.begins_with("--view-width="):
+			# How many metres across the camera frames, closer than play's, for filming.
+			ViewCamera.view_width = clampf(argument.substr(13).to_float(), 8.0, 40.0)
 	if steps.is_empty():
 		return
 	var player: ScriptedPlayer = ScriptedPlayer.new()
 	player.name = "ScriptedPlayer"
 	add_child(player)
 	_scripted = player
+	player.aim_at = _aim_at
 	player.door_wanted.connect(_use_target)
 	player.use_wanted.connect(_use_target)
 	player.stepped.connect(_on_development_step)
@@ -315,6 +320,29 @@ func _start_development_run() -> void:
 	if not NetworkTime.is_initial_sync_done():
 		await NetworkTime.after_sync
 	player.play(_delver, steps)
+
+
+## Where the nearest thing of [param kind] shown now is, for a development run's seek step: the
+## nearest other delver for "delver", else the nearest of that kind that can be used (remains, a
+## container); nowhere when none is shown.
+func _aim_at(kind: String) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	if _delver == null:
+		return best
+	var candidates: Array[Node2D] = []
+	if kind == String(SightLedger.DELVER):
+		for other: Node2D in _things.delvers():
+			candidates.append(other)
+	else:
+		var usable: Dictionary = _things.usable()
+		for id: int in usable:
+			if String(_things.kind_of(id)) == kind:
+				candidates.append(usable[id])
+	var from: Vector2 = _delver.global_position
+	for thing in candidates:
+		if best == Vector2.INF or thing.global_position.distance_to(from) < best.distance_to(from):
+			best = thing.global_position
+	return best
 
 
 ## The steps only a development run against an instance with its test hooks knows: warp:<kind>,

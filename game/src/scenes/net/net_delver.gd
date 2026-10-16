@@ -259,11 +259,14 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 	# it is spent inside the rollback tick that every running of it agrees on.
 	var guarded: StaminaPool = StaminaPool.new(stamina_profile)
 	guarded.from_vector(_pool().to_vector())
+	# Who struck is noted before the blow lands: a blow that kills says who killed as it falls,
+	# so the first blow being the last still names its striker.
+	if not packet.source.is_empty():
+		_last_source = packet.source
 	var outcome: DefenceOutcome = _combat.receive(packet, get_facing_vector(), guarded)
 	if outcome != null and outcome.stamina_cost > 0.0:
 		_decide(&"drain", outcome.stamina_cost)
 	if not packet.source.is_empty():
-		_last_source = packet.source
 		struck.emit(packet.source)
 	return outcome
 

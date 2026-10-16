@@ -369,10 +369,12 @@ try {
   check(hurt.length > 0, `Fir was told each blow Elm landed (${hurt.length})`);
   const firEnd = firSaw.find((e) => e.event === 'ended');
   check(firEnd?.outcome === 'died', `Fir's run ended in death (${firEnd?.outcome})`);
-  check(
-    fightServer.lines.some((line) => line.includes("Fir's run ended: died, killed by a player")),
-    'the server put the death down to the player who struck the last blow',
-  );
+  const firJudged = fightServer.lines.some((line) => line.includes("Fir's run ended: died, killed by a player"));
+  check(firJudged, 'the server put the death down to the player who struck the last blow');
+  if (!firJudged) {
+    // What the server did say, since a creature wandering up to Fir can land the last blow first.
+    console.log(fightServer.lines.filter((line) => /Fir's run ended|Fir .*(hit|struck)/.test(line)).join('\n'));
+  }
   const elmSaw = events(elm);
   check(
     elmSaw.some((e) => e.event === 'appeared' && e.things.some((t) => t.kind === 'remains' && t.name === 'Fir')),
@@ -688,6 +690,33 @@ try {
   if (errors.length > 0) console.log(errors.slice(0, 12).join('\n'));
 } finally {
   voiceServer.kill();
+}
+
+// --- The fifth instance: a betrayal in one blow ----------------------------------------------
+//
+// Moss is left hurt by the test hooks, and Nim, of the same party, strikes once. The one blow that
+// kills must still name who struck it, and be judged as any killing is (a blow's striker used to
+// be noted only after the blow had landed, so the first blow being the last named nobody).
+
+const BLOW_PORT = PORT + 4;
+const BLOW = `blow-${randomBytes(4).toString('hex')}`;
+const blowServer = godot(
+  ['res://src/scenes/net/instance_server.tscn', '--', `--instance=${BLOW}`, `--seed=${SEED}`, `--port=${BLOW_PORT}`, '--test-hooks'],
+  { DESCENT_INSTANCE_SECRET: SECRET },
+);
+try {
+  if (!(await waitFor(blowServer, 'INSTANCE READY', 60))) throw new Error('the fifth instance server did not start');
+  const blowTicket = (account, name) => mint({ account, name, party: 'party-mn', instance: BLOW });
+  const moss = probe('moss', 'wait:1,warp:wound:5,wait:20,quit', blowTicket('acct-moss', 'Moss'), BLOW_PORT);
+  const nim = probe('nim', 'wait:4,warp:player:Moss,wait:1.2,seek:delver:0.8,attack:0.05,wait:4,quit', blowTicket('acct-nim', 'Nim'), BLOW_PORT);
+  await Promise.all([moss.done, nim.done]);
+  check(events(moss).some((e) => e.event === 'vitals' && e.hp > 0 && e.hp <= 5), 'the test hooks left Moss with five health');
+  check(
+    blowServer.lines.some((line) => line.includes("Moss's run ended: died, killed by a player, betrayal")),
+    "Nim's one blow killed Moss, and was put down to Nim as a betrayal",
+  );
+} finally {
+  blowServer.kill();
 }
 
 if (failures.length > 0) {
