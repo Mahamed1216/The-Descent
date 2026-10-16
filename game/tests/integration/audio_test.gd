@@ -103,6 +103,16 @@ func test_every_biome_has_an_ambience_and_the_music_loops() -> void:
 			. override_failure_message(biome.biome_name)
 			. is_true()
 		)
+		# Its own fight music, or the first, and looping either way (decision 0067).
+		var fight: SoundCue = bank.cue(biome.fight_music)
+		assert_object(fight).override_failure_message(biome.biome_name).is_not_null()
+		var stream: AudioStream = fight.streams[0]
+		var loops: bool = (
+			(stream as AudioStreamOggVorbis).loop
+			if stream is AudioStreamOggVorbis
+			else (stream as AudioStreamWAV).loop_mode != AudioStreamWAV.LOOP_DISABLED
+		)
+		assert_bool(loops).override_failure_message(String(biome.fight_music)).is_true()
 	for id in [&"music_menu", &"music_hub", &"ambience_dungeon", &"ambience_cavern"]:
 		var ogg: AudioStreamOggVorbis = bank.cue(id).streams[0] as AudioStreamOggVorbis
 		assert_bool(ogg.loop).override_failure_message(String(id)).is_true()

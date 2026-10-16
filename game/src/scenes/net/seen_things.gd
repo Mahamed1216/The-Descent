@@ -101,6 +101,11 @@ func get_thing(id: int) -> Node2D:
 	return _things.get(id, null)
 
 
+## Everything shown now, by id.
+func shown() -> Dictionary:
+	return _things.duplicate()
+
+
 ## The kind of the thing shown as [param id].
 func kind_of(id: int) -> StringName:
 	return _kinds.get(id, &"")

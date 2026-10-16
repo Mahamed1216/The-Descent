@@ -141,6 +141,9 @@ extends Resource
 ## The ambience bed its floors play under everything else, by cue id; see [SoundBank].
 @export var ambience: StringName = &"ambience_dungeon"
 
+## The music a fight worth it brings up on its floors, by cue id (decision 0067).
+@export var fight_music: StringName = &"music_combat"
+
 ## The first floor the biome is found on. It holds every floor down to the first floor of
 ## the next biome on the [BiomeLadder].
 @export_range(1, 99, 1) var first_floor: int = 1

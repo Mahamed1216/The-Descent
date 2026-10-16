@@ -49,6 +49,8 @@ static var pending: Dictionary = {}
 
 var _delver: NetDelver = null
 var _view: WorldView = null
+## What the floor sounds like, from what the player is shown (decision 0067).
+var _audio: OnlineAudio = null
 ## The pack as this machine shows it, over the copy of what is carried.
 var _equipment: Equipment = null
 ## What the server said is carried while the pack was open, to be shown once it shuts.
@@ -260,6 +262,10 @@ func _stand(facts: Dictionary) -> void:
 	_hints.stamina = _delver.get_stamina()
 	_hints.begin()
 	_arrived_msec = Time.get_ticks_msec()
+	_audio = OnlineAudio.new()
+	_audio.name = "FloorAudio"
+	add_child(_audio)
+	_audio.start_online(_delver, _visibility, _things, config.ambience, config.fight_music)
 	if WorldView.is_enabled():
 		WorldMaterials.tint_stone(config.stone_tint)
 		_view = WorldView.new()
@@ -274,6 +280,10 @@ func _stand(facts: Dictionary) -> void:
 func _on_floor_changed(facts: Dictionary) -> void:
 	if _delver == null:
 		return
+	# Gone before what was shown is, or the floor above would be heard emptied of its gold.
+	if _audio != null:
+		_audio.free()
+		_audio = null
 	_things.clear()
 	_stone.clear()
 	_speakers.clear()

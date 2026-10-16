@@ -20,6 +20,9 @@ const ENGAGED_RANGE: float = 640.0
 const COMBAT_HOLD: float = 8.0
 const THREAT_EVERY: float = 0.5
 
+## The fight music of a floor that names none of its own (decision 0067).
+const FIGHT_MUSIC: StringName = &"music_combat"
+
 ## How much quieter a sound is for each wall between it and the listener, and the most.
 const WALL_DB: float = -6.0
 const WALLS_HEARD: int = 3
@@ -66,8 +69,9 @@ const BODIES: Dictionary = {
 	&"revenant": &"hit_metal",
 }
 
-## The floor's ambience bed, set when the floor is entered.
+## The floor's ambience bed and fight music, set when the floor is entered.
 var ambience: StringName = &""
+var fight_music: StringName = FIGHT_MUSIC
 
 var _listener: Node2D = null
 var _visibility: VisibilityController = null
@@ -78,11 +82,17 @@ var _alerted: Dictionary = {}
 
 
 ## Starts the floor's sound: its ambience, and listening to everything on it from where
-## [param listener] stands.
-func start(listener: Node2D, visibility: VisibilityController, ambience_cue: StringName) -> void:
+## [param listener] stands, with [param fight_cue] for a fight worth it.
+func start(
+	listener: Node2D,
+	visibility: VisibilityController,
+	ambience_cue: StringName,
+	fight_cue: StringName = FIGHT_MUSIC
+) -> void:
 	_listener = listener
 	_visibility = visibility
 	ambience = ambience_cue
+	fight_music = fight_cue
 	AudioService.play_music(&"")
 	AudioService.play_ambience(ambience)
 	var bus: NoiseBus = NoiseBus.find(self)
@@ -109,7 +119,7 @@ func _process(delta: float) -> void:
 		_calm_left -= THREAT_EVERY
 	if engaged and not _in_combat:
 		_in_combat = true
-		AudioService.play_music(&"music_combat", 1.0)
+		AudioService.play_music(fight_music, 1.0)
 	elif _in_combat and _calm_left <= 0.0:
 		_in_combat = false
 		AudioService.play_music(&"", 4.0)

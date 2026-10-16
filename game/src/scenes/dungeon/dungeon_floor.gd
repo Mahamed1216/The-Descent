@@ -115,7 +115,7 @@ func _ready() -> void:
 	var sound: FloorAudio = FloorAudio.new()
 	sound.name = "FloorAudio"
 	add_child(sound)
-	sound.start(_player, _visibility, config.ambience)
+	sound.start(_player, _visibility, config.ambience, config.fight_music)
 
 	Log.info("Floor", "%s, %d creatures" % [_plan.describe(), _built.enemies.size()])
 
