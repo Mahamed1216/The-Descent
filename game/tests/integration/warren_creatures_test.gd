@@ -139,11 +139,12 @@ func test_only_a_carrier_bursts() -> void:
 # --- Their models ----------------------------------------------------------------
 
 
-func test_every_warren_creature_is_built_in_code() -> void:
+## Each is built in code, and drawn from its model made in Blender where the 3D view can.
+func test_every_warren_creature_is_built_in_code_and_modelled() -> void:
 	for path in [RAT, THIEF, CARRIER]:
 		var id: StringName = (load(path) as EnemyDefinition).id
 		assert_bool(CreatureModels.has_model(id)).is_true()
-		assert_bool(CharacterModels.has_model(id)).is_false()
+		assert_bool(CharacterModels.has_model(id)).is_true()
 		var parts: Array[CreatureModels.Part] = CreatureModels.parts_of(id)
 		assert_int(parts.size()).is_greater_equal(4)
 		for part in parts:

@@ -23,6 +23,9 @@ var ended: bool = false
 ## Whether they have fallen and are about to be settled: nothing more is done for them, and a
 ## dropped connection holds nobody.
 var falling: bool = false
+## The network tick they began to fall on, or -1: the body they leave is seen to go on falling from
+## where their delver was in its fall, not to fall again from its feet.
+var fell_tick: int = -1
 ## Whether something they asked for is still being done, so they ask for one thing at a time.
 var busy: bool = false
 ## Whether the server made them for itself, for measuring how hard it works: looked for as a

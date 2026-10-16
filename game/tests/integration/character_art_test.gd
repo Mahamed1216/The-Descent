@@ -165,6 +165,26 @@ func test_a_pose_that_loops_is_still_kept_running() -> void:
 	assert_bool(sprite.is_playing()).is_true()
 
 
+func test_a_body_found_already_fallen_rests_where_its_fall_ended() -> void:
+	# Online, a body that fell out of sight is drawn lying when it comes into sight, rather than
+	# seen to fall again from its feet (decision 0055).
+	var found: AnimatedSprite2D = _sprite(Vector2i(64, 64))
+	CharacterArt.play(found, &"death", &"south", false, INF)
+	var last: int = found.sprite_frames.get_frame_count(found.animation) - 1
+	assert_int(found.frame).is_equal(last)
+	await get_tree().process_frame
+	CharacterArt.play(found, &"death", &"south", false, INF)
+	assert_int(found.frame).is_equal(last)
+
+	# Seen to die, it falls from its feet; and a pose that loops is never moved on by it.
+	var seen: AnimatedSprite2D = _sprite(Vector2i(64, 64))
+	CharacterArt.play(seen, &"death", &"south")
+	assert_int(seen.frame).is_equal(0)
+	var walking: AnimatedSprite2D = _sprite(Vector2i(64, 64))
+	CharacterArt.play(walking, &"walk", &"south", false, INF)
+	assert_int(walking.frame).is_equal(0)
+
+
 func test_changing_pose_after_a_death_still_works() -> void:
 	# Holding must not mean stuck: a corpse that is reused, or a character that
 	# is revived in some later mode, has to be able to move again.

@@ -170,3 +170,41 @@ func test_another_player_comes_and_goes_and_a_late_word_is_ignored() -> void:
 	things.vanish(PackedInt32Array([1_000_000]))
 	assert_object(things.get_thing(1_000_000)).is_null()
 	assert_int(things.count()).is_equal(0)
+
+
+func test_a_body_lies_the_way_it_fell_and_one_found_dead_was_never_seen_to_fall() -> void:
+	var things: SeenThings = _things()
+	var east: int = Facing.Direction.EAST
+	var rattler: String = "skeleton_rattler"
+	(
+		things
+		. appear(
+			[
+				{
+					"id": 3_000_000,
+					"kind": "remains",
+					"state":
+					{"x": 10.0, "y": 20.0, "name": "Wren", "f": east, "fell": NetworkTime.tick},
+				},
+				{"id": 3_000_001, "kind": "remains", "state": {"x": 30.0, "y": 20.0}},
+				{"id": 4_000_000, "kind": "creature", "state": {"d": rattler, "dead": true}},
+				{"id": 4_000_001, "kind": "creature", "state": {"d": rattler, "st": 0}},
+			]
+		)
+	)
+	# Laid as its delver fell: facing as they faced, and fallen for as long as since then.
+	var wren: RemoteRemains = things.get_thing(3_000_000) as RemoteRemains
+	assert_vector(wren.get_facing_vector()).is_equal_approx(Vector2.RIGHT, Vector2.ONE * 0.001)
+	assert_float(wren.fallen_for()).is_equal_approx(0.0, 0.001)
+	# Nobody said when: down long ago.
+	assert_float((things.get_thing(3_000_001) as RemoteRemains).fallen_for()).is_equal(INF)
+	# A creature dead in the first word of it lies still; one seen to die falls from its feet.
+	var found: RemoteCreature = things.get_thing(4_000_000) as RemoteCreature
+	assert_bool(found.found_dead).is_true()
+	assert_float(CharacterArt.fallen_for(found)).is_equal(INF)
+	var seen: RemoteCreature = things.get_thing(4_000_001) as RemoteCreature
+	things.move(
+		NetworkTime.tick + 1, [{"id": 4_000_001, "kind": "creature", "state": {"dead": true}}]
+	)
+	assert_int(seen.state).is_equal(Enemy.State.DEAD)
+	assert_float(CharacterArt.fallen_for(seen)).is_equal(0.0)

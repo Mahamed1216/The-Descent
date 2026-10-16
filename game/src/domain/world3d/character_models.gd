@@ -14,10 +14,13 @@ const DIR: String = "res://assets/characters/models"
 ## The animation library a model's clips are kept in, on its [AnimationPlayer].
 const LIBRARY: StringName = &"moves"
 
-## The poses a model is animated in, named as [CharacterFrames] names them, and one more: the
-## guard behind a shield. A weapon's parry raises the weapon, and a shield held low while the
-## blade comes up reads, fairly, as the blade doing the blocking.
-const POSES: Array[StringName] = [&"idle", &"walk", &"attack", &"block", &"guard", &"hit", &"death"]
+## The poses a model is animated in, named as [CharacterFrames] names them, and three more: the
+## guard behind a shield, a creature's close blow swept with its tail, and a sleeper standing
+## stone still. A weapon's parry raises the weapon, and a shield held low while the blade comes
+## up reads, fairly, as the blade doing the blocking.
+const POSES: Array[StringName] = [
+	&"idle", &"walk", &"attack", &"block", &"guard", &"hit", &"death", &"sweep", &"dormant"
+]
 
 ## The poses that loop.
 const LOOPING: Array[StringName] = [&"idle", &"walk"]
@@ -40,6 +43,25 @@ const HEIGHTS: Dictionary = {
 	&"skeleton_rattler": 1.46,
 	&"skeleton_warrior": 1.69,
 	&"bone_hulk": 2.48,
+	# The deeper floors' creatures, modelled in Blender (`tools/art/blender`), as tall as built.
+	&"plague_rat": 0.5,
+	&"warren_thief": 1.36,
+	&"plague_carrier": 1.85,
+	&"cave_spider": 0.37,
+	&"web_weaver": 0.54,
+	&"abyss_lurker": 0.9,
+	&"royal_footman": 1.8,
+	&"fortress_crossbowman": 1.8,
+	&"blacksteel_knight": 2.1,
+	&"crypt_drakeling": 0.9,
+	&"crypt_salamander": 0.17,
+	&"crypt_drake": 2.7,
+	&"void_assassin": 1.78,
+	&"hollow_witch": 1.78,
+	&"rift_horror": 1.85,
+	&"ancient_sentinel": 2.12,
+	&"lamplighter": 1.78,
+	&"revenant_guard": 1.85,
 }
 
 ## The hands a creature carries things in.

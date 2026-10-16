@@ -34,6 +34,12 @@ The_Descent_Repo_Setup/.venv/
 tools/godot/
 tools/foundry/
 tools/ffmpeg/
+tools/blender/
+# The music model and the Python it runs in (decision 0067), with its downloaded weights.
+tools/acestep/
+tools/uv/
+# What Blender's Python leaves beside the art scripts it runs.
+__pycache__/
 tools/**/*.zip
 # Downloads kept for reinstalling tooling, such as Godot's export templates (1.3 GB).
 tools/downloads/

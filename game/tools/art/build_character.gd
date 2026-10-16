@@ -28,6 +28,11 @@ extends SceneTree
 ## its fall. An attack notes the moment its blow lands, when a hand moves fastest, and a
 ## guard the moment a hand is highest, which is the pose it is held in.
 ##
+## A creature modelled in Blender (`tools/art/blender`) comes the same way, one file a pose, with
+## a `notes.json` beside them saying what each clip would otherwise be measured for: its ground
+## speed, when its blow lands, when its guard is fullest. A rat has no hands to time a bite by,
+## and a spider no two feet to take a stride from, so what is noted is taken as given.
+##
 ## Run from the repository root, then import (`--import`) so the textures are compressed:
 ##   tools/godot/Godot_v4.7.1-stable_win64_console.exe --headless --path game \
 ##       --script res://tools/art/build_character.gd -- --id=<character> \
@@ -57,6 +62,10 @@ const SAMPLE_RATE: float = 60.0
 
 ## Each texture the model is painted with: what it is called, and whether it is a normal map.
 const TEXTURES: Array = [["albedo", false], ["normal", true], ["metal_rough", false]]
+
+## What the clips note about themselves, from `notes.json` beside them, by pose: nothing for a
+## generated character, whose clips are measured.
+var _notes: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -91,6 +100,7 @@ func _build(id: StringName, source: String, model_pose: String) -> int:
 	DirAccess.make_dir_recursive_absolute(CharacterModels.folder_of(id))
 	if not _save_textures(id, body):
 		return 1
+	_notes = _read_notes(source)
 
 	for library in player.get_animation_library_list():
 		player.remove_animation_library(library)
@@ -154,15 +164,21 @@ func _clip_for(pose: StringName, path: String, skeleton: Skeleton3D, metres: flo
 		_hold_in_place(clip, skeleton, looping)
 	# Held in place, a body's planted foot slides back under it exactly as fast as it would
 	# have walked: that is its ground speed, whether or not the clip travelled.
+	var noted: Dictionary = _notes.get(String(pose), {})
 	var speed: float = _stride_of(clip, skeleton) * metres if looping else 0.0
+	speed = float(noted.get("ground_speed", speed))
 	clip.set_meta(CharacterModels.GROUND_SPEED, speed)
 	var notes: String = "%.2fs, ground speed %.2f m/s" % [clip.length, speed]
-	if pose == &"attack":
-		var strike: float = _strike_of(clip, skeleton)
+	if pose == &"attack" or pose == &"sweep":
+		var strike: float = float(noted.get("strike_time", -1.0))
+		if strike < 0.0:
+			strike = _strike_of(clip, skeleton)
 		clip.set_meta(CharacterModels.STRIKE_TIME, strike)
 		notes += ", blow lands at %.2fs" % strike
 	if HELD.has(pose):
-		var hold: float = _guard_of(clip, skeleton)
+		var hold: float = float(noted.get("hold_time", -1.0))
+		if hold < 0.0:
+			hold = _guard_of(clip, skeleton)
 		clip.set_meta(CharacterModels.HOLD_TIME, hold)
 		notes += ", held at %.2fs" % hold
 	print("    %s" % notes)
@@ -488,6 +504,19 @@ func _own(node: Node, owner: Node) -> void:
 	for child in node.get_children():
 		child.owner = owner
 		_own(child, owner)
+
+
+## What `notes.json` in [param source] says of each pose, or nothing when there is none.
+func _read_notes(source: String) -> Dictionary:
+	var path: String = "%s/notes.json" % source
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		push_error("%s is not a dictionary of poses" % path)
+		return {}
+	print("  notes from %s" % path)
+	return parsed
 
 
 func _load(path: String) -> Node:

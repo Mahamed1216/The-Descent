@@ -74,9 +74,11 @@ func _ready() -> void:
 		_sprite = CharacterArt.attach(
 			self, _enemy.definition.id, _enemy.definition.silhouette_width
 		)
-		# A creature built in code is named here, for the 3D view to stand its model in.
-		if _sprite == null and CreatureModels.has_model(_enemy.definition.id):
-			set_meta(CharacterArt.CHARACTER, _enemy.definition.id)
+		# A creature with a model and no sheet, whether modelled in Blender or built in code, is
+		# named here, for the 3D view to stand its model in.
+		var id: StringName = _enemy.definition.id
+		if _sprite == null and (CharacterModels.has_model(id) or CreatureModels.has_model(id)):
+			set_meta(CharacterArt.CHARACTER, id)
 
 
 ## The shared layer glints are drawn on, created on first use.

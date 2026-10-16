@@ -161,6 +161,7 @@ func fall(source: String, player: InstancePlayer) -> void:
 	if player.ended or player.falling:
 		return
 	player.falling = true
+	player.fell_tick = NetworkTime.tick
 	var ending: Dictionary = {"outcome": "died"}
 	if source.begins_with("player:"):
 		ending["killer"] = source.trim_prefix("player:")
@@ -229,7 +230,13 @@ func _end(player: InstancePlayer, ending: Dictionary) -> void:
 	if player.is_connected_now():
 		server.feed.end_run.rpc_id(player.peer, str(ending["outcome"]), summary)
 	if lost:
-		player.floor.lay_remains(player.username, left, at)
+		# Lying the way they fell, and as far through falling as their delver was; one who walked
+		# away falls now.
+		var facing: int = (
+			int(player.delver.facing) if player.delver != null else Facing.Direction.SOUTH
+		)
+		var fell: int = player.fell_tick if player.fell_tick >= 0 else NetworkTime.tick
+		player.floor.lay_remains(player.username, left, at, facing, fell)
 	server.fell_from_floor(player)
 	if not player.is_connected_now():
 		server.let_go(player)

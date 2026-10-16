@@ -137,7 +137,7 @@ func test_a_drake_meets_what_comes_close_with_its_tail() -> void:
 	var drake: Enemy = _enemy(DRAKE, Vector2.ZERO)
 	assert_bool(drake._try_attack(90.0)).is_true()
 	assert_object(drake.current_attack).is_equal(drake.definition.close_attack)
-	assert_bool(CreatureView._is_sweeping(drake)).is_true()
+	assert_bool(CreatureView.is_sweeping(drake)).is_true()
 	# Its sensor reaches as far as the further of its two blows.
 	var shape: CircleShape2D = (
 		(drake.get_node("AttackSensor/AttackShape") as CollisionShape2D).shape

@@ -2006,6 +2006,13 @@ nearest one.
   then calls into it with no `multiplayer`.
 - **A fallen delver stays in the tree, unseen,** until its player leaves, so the input their
   machine still sends has somewhere to go.
+- **A body is drawn as far through its fall as it has got.** The server lays a fallen delver's
+  remains in place of the falling delver after `InstanceActs.FALL_SECONDS` (1.5 s), halfway
+  through the 3-second death clip, so the remains carry the tick the fall began (`fell`) and the
+  way the delver faced (`f`), and every view answers `fallen_for()` by going on from there
+  (`CharacterArt.fallen_for`). A creature that is dead in the first word a player is sent of it
+  lies still. A view that starts a death from its first frame shows the body getting up and dying
+  again.
 - **A creature mirror must know what it is before it enters the floor.** The 3D view reads a
   thing's pictures as it enters and watches only its direct children, so a look dressed later is
   never drawn.

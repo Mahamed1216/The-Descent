@@ -40,7 +40,8 @@ func _process(_delta: float) -> void:
 	if has_meta(CharacterArt.CHARACTER):
 		set_meta(CharacterArt.POSE, pose)
 	if _sprite != null:
-		CharacterArt.play(_sprite, pose, CharacterArt.facing_of(_creature.get_facing_vector()))
+		var facing: StringName = CharacterArt.facing_of(_creature.get_facing_vector())
+		CharacterArt.play(_sprite, pose, facing, false, CharacterArt.fallen_for(_creature))
 
 
 func _dress(definition: EnemyDefinition) -> void:

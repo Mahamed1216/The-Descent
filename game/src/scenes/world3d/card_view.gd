@@ -241,11 +241,20 @@ func sync() -> void:
 ## Whether it is drawn as a model.
 func _draw_character(feet: Vector3) -> bool:
 	_sheet = null
+	# What names the model: the sheet, for the cast drawn from sheets; for a creature with no
+	# sheet, the picture standing in for it (`enemy_visual.gd`).
+	var named: CanvasItem = null
 	for canvas in _canvases:
-		if is_instance_valid(canvas) and canvas is AnimatedSprite2D and canvas.is_visible_in_tree():
+		if not is_instance_valid(canvas) or not canvas.is_visible_in_tree():
+			continue
+		if _sheet == null and canvas is AnimatedSprite2D:
 			_sheet = canvas as AnimatedSprite2D
-			break
-	var id: StringName = &"" if _sheet == null else _sheet.get_meta(CharacterArt.CHARACTER, &"")
+		if (
+			named == null
+			and CharacterModels.has_model(canvas.get_meta(CharacterArt.CHARACTER, &""))
+		):
+			named = canvas
+	var id: StringName = &"" if named == null else named.get_meta(CharacterArt.CHARACTER, &"")
 	if not CharacterModels.has_model(id):
 		if _character != null:
 			_character.visible = false
@@ -262,9 +271,9 @@ func _draw_character(feet: Vector3) -> bool:
 	_character.update(
 		get_process_delta_time(),
 		_actor,
-		_sheet.get_meta(CharacterArt.POSE, &"idle"),
+		named.get_meta(CharacterArt.POSE, &"idle"),
 		feet,
-		_tint_of(_sheet),
+		_tint_of(named),
 		_masking == Masking.AT_ANCHOR
 	)
 	_seats.append_array(_character.fires())

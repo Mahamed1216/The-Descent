@@ -16,9 +16,13 @@ class StandIn:
 	var light_item: LightItem = null
 	var facing: Vector2 = Vector2.DOWN
 	var guarding: bool = false
+	var fallen: float = 0.0
 
 	func get_facing_vector() -> Vector2:
 		return facing
+
+	func fallen_for() -> float:
+		return fallen
 
 	func is_carrying_torch() -> bool:
 		return light_item != null
@@ -157,6 +161,33 @@ func test_a_death_plays_once_and_stays_down() -> void:
 	assert_float(down).is_equal_approx(death.length, 0.01)
 	_play(view, actor, &"death", 1.0)
 	assert_float(_clip_position(view)).is_equal(down)
+
+
+func test_a_body_that_fell_before_it_was_seen_goes_on_from_as_far_as_it_has_fallen() -> void:
+	# Online, a fallen delver's remains are laid part way through the fall their delver was seen
+	# to begin, and a body found long after lies where its fall ended (decision 0055): neither is
+	# seen to fall again from its feet.
+	var found: CharacterView = _view()
+	var length: float = (
+		(found.find_child("AnimationPlayer", true, false) as AnimationPlayer)
+		. get_animation(&"moves/death")
+		. length
+	)
+	var lying: StandIn = _actor()
+	lying.fallen = INF
+	found.update(STEP, lying, &"death", Vector3.ZERO, Color.WHITE, false)
+	assert_float(_clip_position(found)).is_equal_approx(length, 0.01)
+
+	var laid: CharacterView = _view()
+	var midway: StandIn = _actor()
+	midway.fallen = 1.5
+	laid.update(STEP, midway, &"death", Vector3.ZERO, Color.WHITE, false)
+	assert_float(_clip_position(laid)).is_equal_approx(1.5 + STEP, 0.001)
+
+	# Seen to die, it falls from its feet.
+	var seen: CharacterView = _view()
+	seen.update(STEP, _actor(), &"death", Vector3.ZERO, Color.WHITE, false)
+	assert_float(_clip_position(seen)).is_less(0.1)
 
 
 func test_a_pose_the_model_has_no_clip_for_is_drawn_as_the_idle() -> void:

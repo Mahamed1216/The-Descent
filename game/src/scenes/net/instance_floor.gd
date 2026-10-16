@@ -152,10 +152,13 @@ func lay_gold(pile: String, amount: int, at: Vector2) -> SightLedger.Thing:
 
 
 ## Lays what a fallen delver called [param username] left at [param at]: [param left], to be
-## scattered when somebody searches it.
-func lay_remains(username: String, left: Array[ItemInstance], at: Vector2) -> SightLedger.Thing:
+## scattered when somebody searches it. The body lies facing [param facing], a
+## [enum Facing.Direction], and fell from network tick [param fell].
+func lay_remains(
+	username: String, left: Array[ItemInstance], at: Vector2, facing: int, fell: int
+) -> SightLedger.Thing:
 	var lying: SightLedger.Thing = things.add(
-		SightLedger.REMAINS, at, {"name": username, "searched": false}
+		SightLedger.REMAINS, at, {"name": username, "searched": false, "f": facing, "fell": fell}
 	)
 	remains[lying.id] = left
 	return lying

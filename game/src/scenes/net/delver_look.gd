@@ -4,7 +4,8 @@ extends Node2D
 ## as its parent says, which the 3D view stands up as the same model the offline delver is.
 ##
 ## The parent answers [code]pose()[/code] and [code]get_facing_vector()[/code], as both
-## [NetDelver] and [RemoteDelver] do.
+## [NetDelver] and [RemoteDelver] do; a body that may have begun to fall before it came into
+## sight, as [RemoteRemains] does, also answers [code]fallen_for()[/code].
 
 ## The sheet the offline delver is drawn from.
 const SHEET: StringName = &"player"
@@ -25,4 +26,6 @@ func _process(_delta: float) -> void:
 	var facing: Vector2 = (
 		body.call(&"get_facing_vector") if body.has_method(&"get_facing_vector") else Vector2.DOWN
 	)
-	CharacterArt.play(_sprite, pose, CharacterArt.facing_of(facing))
+	CharacterArt.play(
+		_sprite, pose, CharacterArt.facing_of(facing), false, CharacterArt.fallen_for(body)
+	)

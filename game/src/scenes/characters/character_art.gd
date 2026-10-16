@@ -188,8 +188,15 @@ static func attach(parent: Node2D, id: StringName, body_width: float = 0.0) -> A
 ##
 ## West is east mirrored, so the sprite is flipped rather than given frames of its
 ## own; see [CharacterFrames].
+##
+## A pose played once that begins now begins [param into] seconds through, as a body
+## found already fallen lies where its fall ended; see [method fallen_for].
 static func play(
-	sprite: AnimatedSprite2D, pose: StringName, facing: StringName, restart: bool = false
+	sprite: AnimatedSprite2D,
+	pose: StringName,
+	facing: StringName,
+	restart: bool = false,
+	into: float = 0.0
 ) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
@@ -216,6 +223,30 @@ static func play(
 
 	if not same or not sprite.is_playing():
 		sprite.play(animation)
+		if into > 0.0 and CharacterFrames.plays_once(pose):
+			_begin_into(sprite, into)
+
+
+## How long ago [param actor] began to fall, in seconds, where it says: a body that was
+## already down when it came into sight online began long before (decision 0055). Nought
+## for anything else, which is seen to fall from its feet.
+static func fallen_for(actor: Node) -> float:
+	if actor == null or not actor.has_method(&"fallen_for"):
+		return 0.0
+	return float(actor.call(&"fallen_for"))
+
+
+## Moves [param sprite], just begun, [param seconds] through what it plays: past the end,
+## it rests on the last frame.
+static func _begin_into(sprite: AnimatedSprite2D, seconds: float) -> void:
+	var count: int = sprite.sprite_frames.get_frame_count(sprite.animation)
+	if count <= 0:
+		return
+	var frames: float = seconds * sprite.sprite_frames.get_animation_speed(sprite.animation)
+	if frames >= float(count):
+		sprite.set_frame_and_progress(count - 1, 1.0)
+		return
+	sprite.set_frame_and_progress(int(frames), frames - floorf(frames))
 
 
 ## Which of the four drawn directions a heading points in.

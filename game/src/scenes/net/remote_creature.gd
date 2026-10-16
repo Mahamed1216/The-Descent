@@ -29,6 +29,9 @@ var current_attack: AttackDefinition = null
 var health: float = 1.0
 ## Whether it has been searched, once dead.
 var searched: bool = false
+## Whether it was dead when it first came into sight: a body found lying, which was never seen to
+## fall and is not drawn falling.
+var found_dead: bool = false
 
 var _facing: Vector2 = Vector2.DOWN
 ## The server's words, oldest first: [tick, position, velocity].
@@ -62,6 +65,9 @@ func take(tick: int, said: Dictionary) -> void:
 		definition = definition_of(str(said.get("d", "")))
 	var at: Vector2 = Vector2(float(said.get("x", position.x)), float(said.get("y", position.y)))
 	if said.get("dead", false):
+		# Dead in the first word of it: it fell out of sight.
+		if _words.is_empty() and state != Enemy.State.DEAD:
+			found_dead = true
 		state = Enemy.State.DEAD
 		searched = bool(said.get("searched", false))
 		swing_timing = Vector3(-1.0, 0.0, 0.0)
@@ -110,6 +116,12 @@ func _process(_delta: float) -> void:
 
 func get_facing_vector() -> Vector2:
 	return _facing
+
+
+## How long ago it began to fall, in seconds, as far as this player can tell: long ago for a body
+## found lying, and only now for one seen to die.
+func fallen_for() -> float:
+	return INF if found_dead else 0.0
 
 
 ## Whether it is a body that can be searched.

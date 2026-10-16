@@ -150,8 +150,10 @@ func update(
 	if pose != _pose:
 		if pose == &"hit":
 			_flinch = FLINCH_SECONDS
-		if pose != &"death":
-			_fallen = 0.0
+		# Fallen as far as it has: from its feet, unless it began to fall before it came into sight.
+		_fallen = 0.0
+		if pose == &"death":
+			_fallen = clampf(CharacterArt.fallen_for(actor) / FALL_SECONDS, 0.0, 1.0)
 		_pose = pose
 	if pose != &"death" and actor != null and actor.has_method(&"get_facing_vector"):
 		_turn(actor.call(&"get_facing_vector"), delta)
@@ -176,7 +178,7 @@ func update(
 		_breath = fmod(_breath + delta * BREATH_RATE * TAU, TAU)
 	# The close blow, swept with the tail: the head stays where it is and the tail does the work.
 	_sweep = 0.0
-	if strike != 0.0 and _is_sweeping(actor):
+	if strike != 0.0 and is_sweeping(actor):
 		_sweep = strike
 		strike = 0.0
 	var flinch: float = sin(PI * _flinch / FLINCH_SECONDS) if _flinch > 0.0 else 0.0
@@ -187,7 +189,7 @@ func update(
 	var over: float = PI if _curls else PI * 0.5
 	var rest: Vector3 = Vector3(0.0, tall, 0.0) if _curls else Vector3(tall * 0.25, 0.0, 0.0)
 	# Hanging from the ceiling, upside down, feet to the stone; turning over as it drops.
-	var hang: float = _lift_of(actor)
+	var hang: float = lift_of(actor)
 	var flip: Basis = Basis(Vector3.FORWARD, PI * smoothstep(0.0, 1.0, hang))
 	_rig.transform = Transform3D(
 		flip * Basis(Vector3.FORWARD, fall * over) * Basis(Vector3.RIGHT, -flinch * FLINCH),
@@ -249,7 +251,7 @@ func _pose_part(
 
 
 ## Whether [param actor] is striking with its close blow: a drake's tail.
-static func _is_sweeping(actor: Node) -> bool:
+static func is_sweeping(actor: Node) -> bool:
 	if actor == null:
 		return false
 	var blow: Variant = actor.get(&"current_attack")
@@ -260,7 +262,7 @@ static func _is_sweeping(actor: Node) -> bool:
 
 
 ## How far up [param actor] is, from nought on the floor to one hanging from the ceiling.
-static func _lift_of(actor: Node) -> float:
+static func lift_of(actor: Node) -> float:
 	var lift: Variant = null if actor == null else actor.get(&"lift")
 	return clampf(lift, 0.0, 1.0) if lift is float else 0.0
 

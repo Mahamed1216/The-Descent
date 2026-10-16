@@ -66,3 +66,15 @@ func test_what_lies_on_the_floor_is_seen_gone_once_taken() -> void:
 	built.take(lying.id)
 	assert_bool(built.items.has(lying.id)).is_false()
 	assert_bool(bool(built.things.thing(lying.id).state.get("gone", false))).is_true()
+
+
+func test_remains_are_shown_lying_the_way_their_delver_fell_and_since_when() -> void:
+	var built: InstanceFloor = _floor()
+	var left: Array[ItemInstance] = []
+	var lying: SightLedger.Thing = built.lay_remains(
+		"Wren", left, built.entrances[0], Facing.Direction.WEST, 1234
+	)
+	assert_str(str(lying.state["name"])).is_equal("Wren")
+	assert_int(int(lying.state["f"])).is_equal(Facing.Direction.WEST)
+	assert_int(int(lying.state["fell"])).is_equal(1234)
+	assert_bool(bool(lying.state["searched"])).is_false()

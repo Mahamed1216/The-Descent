@@ -154,14 +154,24 @@ func update(
 	var raised: Variant = null if actor == null else actor.get(&"climb_height")
 	if raised is float and raised > 0.0:
 		feet += Vector3(0.0, raised, 0.0)
-	global_transform = Transform3D(
-		Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * CharacterModels.SCALE), feet
-	)
+	var placed: Basis = Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * CharacterModels.SCALE)
+	# Hanging from the ceiling, upside down, its feet to the stone; turning over as it drops.
+	var hang: float = CreatureView.lift_of(actor)
+	if hang > 0.0:
+		placed = placed * Basis(Vector3.FORWARD, PI * smoothstep(0.0, 1.0, hang))
+		feet += Vector3(0.0, hang * CreatureView.CEILING, 0.0)
+	global_transform = Transform3D(placed, feet)
 	var holdings: Dictionary = holdings_of(actor, _id)
 	var dyes: Dictionary = dyes_of(actor)
 	for place: StringName in [RIGHT, LEFT, HIP]:
 		_hold(place, holdings.get(place, &""), dyes.get(place, Color.WHITE))
 	var clip: StringName = _clip_for(pose, holdings)
+	# A creature's close blow swept with its tail, and a sleeper standing stone still, each
+	# played as its own clip where the model has one.
+	if clip == &"attack" and _has_clip(&"sweep") and CreatureView.is_sweeping(actor):
+		clip = &"sweep"
+	if clip == &"idle" and _has_clip(&"dormant") and _is_dormant(actor):
+		clip = &"dormant"
 	_animate(delta, clip, actor)
 	var guarded: bool = clip == &"attack" and _is_shielded(holdings) and _guards(actor)
 	_shield_up = clip == &"guard" or guarded
@@ -291,16 +301,23 @@ static func _name_of(pose: StringName) -> StringName:
 	return StringName("%s/%s" % [CharacterModels.LIBRARY, pose])
 
 
-func _start(pose: StringName) -> void:
+## Plays [param pose] from [param into] seconds through it: from the start, blended into from
+## whatever played before, or part of the way through already, with nothing blended in.
+func _start(pose: StringName, into: float = 0.0) -> void:
 	_pose = pose
 	_swing_at = -1.0
-	_player.play(_name_of(pose), BLENDS.get(pose, 0.15))
+	if into <= 0.0:
+		_player.play(_name_of(pose), BLENDS.get(pose, 0.15))
+		return
+	_player.play(_name_of(pose), 0.0)
+	_player.seek(minf(into, _player.current_animation_length - 0.001), true)
 
 
 ## Moves the clip on by as much as the game has moved on.
 func _animate(delta: float, pose: StringName, actor: Node2D) -> void:
 	if pose != _pose:
-		_start(pose)
+		# A body that began to fall before it came into sight goes on from as far as it has fallen.
+		_start(pose, CharacterArt.fallen_for(actor) if pose == &"death" else 0.0)
 	var clip: Animation = _player.get_animation(_name_of(pose))
 	var at: float = _player.current_animation_position
 	var step: float = delta
@@ -311,7 +328,11 @@ func _animate(delta: float, pose: StringName, actor: Node2D) -> void:
 			if ground > 0.01:
 				var rate: float = _speed_of(actor) / ground
 				step = delta * clampf(rate, WALK_RATES.x, WALK_RATES.y)
-		&"attack":
+		&"idle":
+			# Asleep without a clip of its own, it does not so much as breathe.
+			if _is_dormant(actor):
+				step = 0.0
+		&"attack", &"sweep":
 			var timing: Variant = null if actor == null else actor.get(&"swing_timing")
 			var swing: Vector3 = timing if timing is Vector3 else SwingTiming.of(null, 0.0)
 			if not SwingTiming.is_swinging(swing):
@@ -329,9 +350,15 @@ func _animate(delta: float, pose: StringName, actor: Node2D) -> void:
 			step = clampf(hold - at, 0.0, delta)
 		&"hit":
 			step = clampf(clip.length - 0.001 - at, 0.0, delta * HIT_RATE)
-		&"death":
+		&"death", &"dormant":
 			step = clampf(clip.length - 0.001 - at, 0.0, delta)
 	_player.advance(step)
+
+
+## Whether [param actor] is a sleeper not yet woken.
+static func _is_dormant(actor: Node) -> bool:
+	var asleep: Variant = null if actor == null else actor.get(&"dormant")
+	return asleep is bool and asleep
 
 
 ## How fast [param actor] crosses the floor, in metres a second.
