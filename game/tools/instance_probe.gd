@@ -36,10 +36,13 @@ extends Node2D
 const DELVER_SCENE: String = "res://src/scenes/net/net_delver.tscn"
 ## How often the probe says where its own delver is, in seconds.
 const POSITION_EVERY: float = 0.5
-## The longest a probe runs, whatever its steps say.
+## The longest a probe runs, whatever its steps say, unless asked for longer with
+## [code]--limit=<seconds>[/code], as a soak's players are; and the longest it may be asked for.
 const LIMIT_SECONDS: float = 120.0
+const MOST_SECONDS: float = 14400.0
 
 var _steps: PackedStringArray = PackedStringArray()
+var _limit: float = LIMIT_SECONDS
 var _clock: float = 0.0
 var _since_position: float = 0.0
 var _delver: NetDelver = null
@@ -82,6 +85,8 @@ func _ready() -> void:
 		elif argument.begins_with("--steps-file="):
 			# Steps too many for a command line, as an hour's walking is.
 			_steps = FileAccess.get_file_as_string(value).strip_edges().split(",", false)
+		elif argument.begins_with("--limit="):
+			_limit = clampf(value.to_float(), 1.0, MOST_SECONDS)
 	var where: Dictionary = InstanceLink.parse_address(address)
 	if int(where["port"]) == 0 or ticket.is_empty():
 		_say("refused", {"reason": "no --join or ticket"})
@@ -131,7 +136,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if _clock > LIMIT_SECONDS:
+	if _clock > _limit:
 		_finish("limit")
 		return
 	if _delver == null or not is_instance_valid(_delver):

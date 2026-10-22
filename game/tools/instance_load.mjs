@@ -94,6 +94,9 @@ function probe(name, steps) {
     `--join=127.0.0.1:${PORT}`,
     `--ticket=${mint(`acct-load-${index}`, name, `party-${Math.floor(index / 3)}`)}`,
     given,
+    // A probe stops itself after two minutes unless told otherwise: long enough here for the
+    // longest steps, which wait out half the run past its middle.
+    `--limit=${Math.ceil(SECONDS * 2 + 120)}`,
   ]);
   // Players' machines are elsewhere: here they yield to the server, so what it measures is its own
   // work, not eighteen others' for the same cores.
