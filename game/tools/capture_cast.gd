@@ -72,7 +72,7 @@ func _run() -> void:
 	_world = Node3D.new()
 	add_child(_world)
 	_stage()
-	for id: StringName in [&"player", &"skeleton_rattler", &"skeleton_warrior", &"bone_hulk"]:
+	for id: StringName in CharacterModels.HEIGHTS.keys():
 		if (_only == &"" or _only == id) and CharacterModels.has_model(id):
 			await _sheet_of(id)
 	get_tree().quit(0)
@@ -116,7 +116,9 @@ func _sheet_of(id: StringName) -> void:
 	var stand_in: StandIn = StandIn.new()
 	_world.add_child(stand_in)
 	_equip(stand_in, id)
-	var tall: float = 3.1 if id == &"bone_hulk" else 1.9
+	# Framed by how tall it is drawn, with room above, and never so close that a long, low
+	# beast (a spider, the salamander) runs out of the sides.
+	var tall: float = maxf(float(CharacterModels.HEIGHTS.get(id, 1.8)) * 1.25, 0.9)
 	var pictures: Array[Image] = []
 	for view in 2:
 		for moment: Array in MOMENTS:

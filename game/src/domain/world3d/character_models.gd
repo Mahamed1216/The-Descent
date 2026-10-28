@@ -43,7 +43,7 @@ const HEIGHTS: Dictionary = {
 	&"skeleton_rattler": 1.46,
 	&"skeleton_warrior": 1.69,
 	&"bone_hulk": 2.48,
-	# The deeper floors' creatures, modelled in Blender (`tools/art/blender`), as tall as built.
+	# The deeper floors' creatures, generated and rigged to these heights (decision 0068).
 	&"plague_rat": 0.5,
 	&"warren_thief": 1.36,
 	&"plague_carrier": 1.85,

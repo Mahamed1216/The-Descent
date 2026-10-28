@@ -2,7 +2,9 @@
 
 Date: 2026-10-13
 Status: Accepted. The art pass [0026](0026-biomes-are-data-and-the-warrens-poison.md) left for
-later: the creatures of floors 4 and down were built in code from boxes and lathed shapes.
+later: the creatures of floors 4 and down were built in code from boxes and lathed shapes. Their
+sculpted bodies are superseded by generated ones ([0068](0068-the-deep-cast-generated.md)); the
+skeletons and clips here still drive them.
 
 ## Context
 

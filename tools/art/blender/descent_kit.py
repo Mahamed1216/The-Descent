@@ -814,19 +814,26 @@ def game_material(low, images):
     links.new(albedo.outputs["Color"], shader.inputs["Base Color"])
     normal_tex = nodes.new("ShaderNodeTexImage")
     normal_tex.image = images["normal"]
-    normal_tex.image.colorspace_settings.name = "Non-Color"
+    _non_colour(normal_tex.image)
     normal_map = nodes.new("ShaderNodeNormalMap")
     links.new(normal_tex.outputs["Color"], normal_map.inputs["Color"])
     links.new(normal_map.outputs["Normal"], shader.inputs["Normal"])
     packed = nodes.new("ShaderNodeTexImage")
     packed.image = images["metal_rough"]
-    packed.image.colorspace_settings.name = "Non-Color"
+    _non_colour(packed.image)
     split = nodes.new("ShaderNodeSeparateColor")
     links.new(packed.outputs["Color"], split.inputs["Color"])
     links.new(split.outputs["Green"], shader.inputs["Roughness"])
     links.new(split.outputs["Blue"], shader.inputs["Metallic"])
     set_material(low, material)
     return material
+
+
+def _non_colour(image):
+    """[image] read as data, not colour; only if it is not already, since setting it reloads the
+    image, and a baked or scaled one would lose what was done to it."""
+    if image.colorspace_settings.name != "Non-Color":
+        image.colorspace_settings.name = "Non-Color"
 
 
 # --- The skeleton ----------------------------------------------------------------------------

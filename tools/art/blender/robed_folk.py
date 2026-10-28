@@ -215,4 +215,5 @@ def main():
     kit.log("written", out)
 
 
-main()
+if __name__ == "__main__":
+    main()

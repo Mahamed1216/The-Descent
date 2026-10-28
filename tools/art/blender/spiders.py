@@ -208,15 +208,25 @@ Y = Vector((0.0, 1.0, 0.0))
 Z = Vector((0.0, 0.0, 1.0))
 
 
+def leg_out(rest, mark, pair):
+    """Which way leg [pair] on side [mark] reaches out across the floor, as it rests: from where
+    it leaves the body to its foot. Read from the skeleton, so a body whose legs were measured
+    (gen_animals.py) is walked as one built from PAIRS."""
+    names = [f"Leg{mark}{pair + 1}{name}" for name in LEG_NAMES]
+    out = rest.tail[names[3]] - rest.head[names[0]]
+    out.z = 0.0
+    return out.normalized()
+
+
 def legs_to(rest, turns, feet, shift, spec):
     """Bends every leg so its foot is where [feet] says: the femur and tibia reach for the ankle,
-    the knee always up, and the last two segments come down to the foot."""
-    k = spec["size"]
+    the knee always up, and the last two segments come down to the foot, the ankle and the end of
+    the shin standing over the foot as they do at rest."""
     for (mark, pair), foot in feet.items():
         names = [f"Leg{mark}{pair + 1}{name}" for name in LEG_NAMES]
-        _, out = leg_points(1.0 if mark == "L" else -1.0, pair, k)
-        ankle = foot + Vector((0.0, 0.0, 0.045 * k)) - out * 0.06 * k
-        shin_end = ankle + Vector((0.0, 0.0, 0.2 * k)) - out * 0.13 * k
+        out = leg_out(rest, mark, pair)
+        ankle = foot + rest.head[names[3]] - rest.tail[names[3]]
+        shin_end = ankle + rest.head[names[2]] - rest.head[names[3]]
         kit.reach(rest, turns, names[0], names[1], shin_end, Vector((0.0, 0.0, 1.0)) + out * 0.2, shift)
         heads, tails, wholes = kit.posed_points(rest, turns, shift)
         start = tails[names[1]]
@@ -311,8 +321,8 @@ def animate(rig, spec):
             for pair in range(4):
                 names = [f"Leg{mark}{pair + 1}{name}" for name in LEG_NAMES]
                 previous = whole
+                out = leg_out(rest, mark, pair)
                 for index, name in enumerate(names):
-                    _, out = leg_points(side, pair, k)
                     axis = Vector((-out.y, out.x, 0.0)).normalized() * side
                     bend = Quaternion(axis, -curl * (0.5 + 0.35 * index) * side)
                     previous = previous @ bend
@@ -382,4 +392,5 @@ def main():
     kit.log("written", out)
 
 
-main()
+if __name__ == "__main__":
+    main()
