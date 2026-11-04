@@ -75,6 +75,9 @@ func test_the_players_attack_sensor_reaches_every_weapon() -> void:
 	var attacks: Array[AttackDefinition] = _weapon_attacks()
 	assert_array(attacks).is_not_empty()
 	for attack in attacks:
+		# A bow's shot lands where its arrow does, not on what the sensor holds (decision 0070).
+		if attack.is_loosed():
+			continue
 		(
 			assert_float(sensor)
 			. override_failure_message(

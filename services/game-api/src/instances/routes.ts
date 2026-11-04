@@ -23,6 +23,7 @@ import { publicItem } from '../runs/routes.js';
 import type { DeclaredSource } from '../runs/floors.js';
 import type { Outcome } from '../runs/settlement.js';
 import type { Launcher } from './launcher.js';
+import { layFallenArrows, spendAmmo } from './arrows.js';
 import {
   credentialOf,
   play,
@@ -110,7 +111,13 @@ const STATUS: Record<InstanceRefused['code'], number> = {
   kit: 409,
   too_much: 409,
   no_biome_for_depth: 409,
+  not_ammo: 409,
+  too_many_arrows: 409,
+  cannot_merge: 409,
 };
+
+/** How many arrows a bundle can be said to hold: more than any stack. Decision 0070. */
+const ARROW_COUNT = { type: 'integer', minimum: 0, maximum: 99 } as const;
 
 export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies): void {
   const { db, cache, catalogue, contracts, entry, chain, accountMarkKey, launcher, rules } = deps;
@@ -389,13 +396,91 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
     '/v1/instances/:instanceId/pickups',
     {
       ...instanceOnly,
-      schema: { params: INSTANCE_PARAMS, body: aboutPlayer({ item_id: UUID }, ['item_id']) },
+      schema: {
+        params: INSTANCE_PARAMS,
+        body: aboutPlayer({ item_id: UUID, into: UUID }, ['item_id']),
+      },
     },
     async (request, reply) => {
       const { instanceId } = request.params as { instanceId: string };
-      const body = request.body as { account_id: string; item_id: string };
+      const body = request.body as { account_id: string; item_id: string; into?: string };
+      const into = body.into === undefined ? null : { catalogue, bundle: body.into };
       return answering(reply, async () => ({
-        item: publicItem(await pickUpItem(db, instanceId, body.account_id, body.item_id)),
+        item: publicItem(await pickUpItem(db, instanceId, body.account_id, body.item_id, into)),
+      }));
+    },
+  );
+
+  /**
+   * A bundle of arrows a player carries holds this many now: the rest were loosed. Only ever
+   * lowers the count; a bundle spent to nothing is consumed (decision 0070).
+   */
+  app.post(
+    '/v1/instances/:instanceId/ammo',
+    {
+      ...instanceOnly,
+      schema: {
+        params: INSTANCE_PARAMS,
+        body: aboutPlayer({ item_id: UUID, remaining: ARROW_COUNT }, ['item_id', 'remaining']),
+      },
+    },
+    async (request, reply) => {
+      const { instanceId } = request.params as { instanceId: string };
+      const body = request.body as { account_id: string; item_id: string; remaining: number };
+      return answering(reply, async () => {
+        const left = await spendAmmo(
+          db,
+          catalogue,
+          instanceId,
+          body.account_id,
+          body.item_id,
+          body.remaining,
+        );
+        return { item: left === null ? null : publicItem(left) };
+      });
+    },
+  );
+
+  /**
+   * Arrows a player loosed fell whole: laid on the floor, as a bundle of their own or added to one
+   * lying close by, and never more than the run has loosed (decision 0070).
+   */
+  app.post(
+    '/v1/instances/:instanceId/fallen-arrows',
+    {
+      ...instanceOnly,
+      schema: {
+        params: INSTANCE_PARAMS,
+        body: aboutPlayer(
+          {
+            definition: { type: 'string', pattern: '^[a-z0-9_]{1,40}$' },
+            count: { type: 'integer', minimum: 1, maximum: 20 },
+            into: UUID,
+          },
+          ['definition', 'count'],
+        ),
+      },
+    },
+    async (request, reply) => {
+      const { instanceId } = request.params as { instanceId: string };
+      const body = request.body as {
+        account_id: string;
+        definition: string;
+        count: number;
+        into?: string;
+      };
+      return answering(reply, async () => ({
+        item: publicItem(
+          await layFallenArrows(
+            db,
+            catalogue,
+            instanceId,
+            body.account_id,
+            body.definition,
+            body.count,
+            body.into ?? null,
+          ),
+        ),
       }));
     },
   );
@@ -592,6 +677,12 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
             cause: { enum: ['player', 'creature', 'trap', 'abandoned', 'other'] },
             unprovoked: { type: 'boolean' },
             betrayal: { type: 'boolean' },
+            ammo: {
+              type: 'object',
+              maxProperties: 64,
+              propertyNames: UUID,
+              additionalProperties: ARROW_COUNT,
+            },
           },
           ['outcome'],
         ),
@@ -608,6 +699,7 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
         cause?: Ending['cause'];
         unprovoked?: boolean;
         betrayal?: boolean;
+        ammo?: Record<string, number>;
       };
       return answering(reply, async () => {
         const settled = await settleInstanceRun(
@@ -624,6 +716,7 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
             ...(body.cause === undefined ? {} : { cause: body.cause }),
             unprovoked: body.unprovoked === true,
             betrayal: body.betrayal === true,
+            ...(body.ammo === undefined ? {} : { ammo: body.ammo }),
           },
         );
         return {

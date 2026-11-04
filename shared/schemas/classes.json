@@ -1,6 +1,8 @@
 {
   "classes": [
     {
+      "ammo": "",
+      "ammo_count": 0,
       "carry_capacity": 26.0,
       "display_name": "Knight",
       "health": 160.0,
@@ -18,17 +20,26 @@
       "stamina": 90.0
     },
     {
+      "ammo": "arrows",
+      "ammo_count": 30,
       "carry_capacity": 22.0,
       "display_name": "Ranger",
       "health": 120.0,
       "id": "ranger",
-      "kit": [],
+      "kit": [
+        "hunting_bow",
+        "archer_hood",
+        "archer_jerkin",
+        "pitch_torch"
+      ],
       "mana": 30.0,
       "move_multiplier": 1.04,
-      "playable": false,
+      "playable": true,
       "stamina": 110.0
     },
     {
+      "ammo": "",
+      "ammo_count": 0,
       "carry_capacity": 20.0,
       "display_name": "Mystic",
       "health": 100.0,
@@ -40,6 +51,8 @@
       "stamina": 90.0
     },
     {
+      "ammo": "",
+      "ammo_count": 0,
       "carry_capacity": 20.0,
       "display_name": "Assassin",
       "health": 110.0,

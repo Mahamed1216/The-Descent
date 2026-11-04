@@ -567,6 +567,9 @@ func _stand(player: InstancePlayer, at: Vector2, state: Dictionary, below: bool 
 	delver.fell.connect(acts.fall.bind(player))
 	delver.moved_by.connect(_on_moved_by.bind(player))
 	delver.struck.connect(_on_struck.bind(player))
+	# Its bow's arrows come out of the bag the server keeps, and fall on the floor it stands on.
+	delver.spend_ammo = acts.spend_arrow.bind(player)
+	delver.arrow_stopped.connect(acts.arrow_fell.bind(player, player.floor))
 	player.delver = delver
 	player.told_vitals = {}
 	player.floor.delvers.append(delver)
@@ -689,6 +692,7 @@ func _on_ticks() -> void:
 	_refresh_players()
 	for built: InstanceFloor in _floors.values():
 		if not built.delvers.is_empty():
+			built.watch_bolts()
 			built.things.refresh()
 	var refreshed: int = Time.get_ticks_usec()
 	var lookers: Array[InstancePlayer] = due

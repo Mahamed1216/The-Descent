@@ -303,11 +303,16 @@ func _draw_card(index: int) -> void:
 	y += ROW
 	# A long name wraps under itself, past the dash, rather than running out of the card.
 	var dash: float = float(PixelText.width_of("- "))
+	var names: PackedStringArray = PackedStringArray()
 	for item in definition.kit:
-		if item == null:
-			continue
+		if item != null:
+			names.append(item.display_name)
+	# The kit's arrows, counted: "30 Arrows". Decision 0070.
+	if definition.ammo != null and definition.ammo_count > 0:
+		names.append("%d %s" % [definition.ammo_count, definition.ammo.display_name])
+	for named in names:
 		PixelText.draw(self, "-", Vector2(left, y), ink)
-		for wrapped in PixelText.wrap(item.display_name, int(box.size.x - 20.0 - dash)):
+		for wrapped in PixelText.wrap(named, int(box.size.x - 20.0 - dash)):
 			PixelText.draw(self, wrapped, Vector2(left + dash, y), ink)
 			y += ROW
 

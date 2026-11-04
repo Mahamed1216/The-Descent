@@ -156,9 +156,9 @@ describe('making a character', () => {
     const unknown = await make(device, 'necromancer');
     expect(unknown.status).toBe(400);
     expect(unknown.body['error']).toBe('unknown_class');
-    const ranger = await make(device, 'ranger');
-    expect(ranger.status).toBe(409);
-    expect(ranger.body['error']).toBe('not_playable');
+    const mystic = await make(device, 'mystic');
+    expect(mystic.status).toBe(409);
+    expect(mystic.body['error']).toBe('not_playable');
     expect((await stash(device)).character).toBeNull();
   });
 

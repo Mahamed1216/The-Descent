@@ -64,7 +64,10 @@ Weapon families have physical identities:
 A character is made as one of them, its class, chosen in the camp; the Knight and the Assassin
 first, the Ranger and the Mystic as their bow and focus arrive (decision
 [0069](decisions/0069-characters-and-classes.md), the [Phase 13 plan](PHASE_13_PLAN.md)). A class
-sets the body's numbers and the kit it is given once; what it can do is still its gear's.
+sets the body's numbers and the kit it is given once; what it can do is still its gear's. The
+Ranger's bow came first (decision [0070](decisions/0070-the-ranger-s-bow.md)): drawn and loosed at
+the pointer, arrows counted out of the pack a bundle at a time, and a shot into the dark hits what
+is there and tells the archer nothing of it.
 
 Knight: blocks passages, moves heavy objects, breaks reinforced doors, and protects allies.
 

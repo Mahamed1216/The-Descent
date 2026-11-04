@@ -143,6 +143,21 @@ static func to_screen(context: Node, point: Vector2, offset: Vector2 = Vector2.Z
 	return view.project(point, offset)
 
 
+## Where on the game's plane the point [param screen] falls, in the interface's pixels:
+## [method to_screen] the other way, for a bow aimed at the floor under the pointer. Through the
+## 3D camera onto the floor's level when there is one, and through the 2D canvas when there is
+## not.
+static func to_plane_from_screen(context: Node, screen: Vector2) -> Vector2:
+	var view: WorldView = find(context)
+	if view == null or view._camera == null:
+		return context.get_viewport().get_canvas_transform().affine_inverse() * screen
+	var origin: Vector3 = view._camera.project_ray_origin(screen)
+	var direction: Vector3 = view._camera.project_ray_normal(screen)
+	if direction.y > -0.01:
+		return WorldSpace.to_plane(origin)
+	return WorldSpace.to_plane(origin + direction * (-origin.y / direction.y))
+
+
 func _ready() -> void:
 	add_to_group(GROUP)
 

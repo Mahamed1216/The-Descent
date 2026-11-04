@@ -137,6 +137,17 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 	if rope != null:
 		row["kind"] = "rope"
 		row["climb_seconds"] = rope.climb_seconds
+	# A bundle of arrows, and what a bow spends: the server counts them, mints them whole and
+	# prices a part bundle by its part (decision 0070).
+	var ammo: AmmoItem = definition as AmmoItem
+	if ammo != null:
+		row["kind"] = "ammo"
+		row["ammo"] = String(ammo.ammo)
+		row["stack"] = ammo.stack
+		row["recover_share"] = ammo.recover_share
+	var weapon: WeaponItem = definition as WeaponItem
+	if weapon != null and weapon.spends_ammo():
+		row["ammo"] = String(weapon.ammo)
 	if not row.has("kind"):
 		row["kind"] = (
 			"weapon"
@@ -542,6 +553,8 @@ func _classes() -> Dictionary:
 					"move_multiplier": definition.move_multiplier,
 					"carry_capacity": definition.carry_capacity,
 					"kit": kit,
+					"ammo": "" if definition.ammo == null else String(definition.ammo.id),
+					"ammo_count": definition.ammo_count,
 				}
 			)
 		)

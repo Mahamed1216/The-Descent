@@ -1,8 +1,14 @@
-[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=7 format=3]
 
-; The bible's Ranger, the archer. Listed before the bow exists (13b); not yet playable. Decision 0069.
+; The bible's Ranger, the archer: a hunting bow, thirty arrows, worn archer leathers and a torch.
+; Decisions 0069 and 0070; numbers are placeholders until 13e.
 
 [ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/hunting_bow.tres" id="2_bow"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_hood.tres" id="3_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/archer_jerkin.tres" id="4_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="5_torch"]
+[ext_resource type="Resource" path="res://src/resources/items/ammo/arrows.tres" id="6_arrows"]
 
 [resource]
 script = ExtResource("1_class")
@@ -14,4 +20,7 @@ stamina = 110.0
 mana = 30.0
 move_multiplier = 1.04
 carry_capacity = 22.0
-playable = false
+kit = [ExtResource("2_bow"), ExtResource("3_hood"), ExtResource("4_jerkin"), ExtResource("5_torch")]
+ammo = ExtResource("6_arrows")
+ammo_count = 30
+playable = true

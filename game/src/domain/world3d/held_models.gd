@@ -35,7 +35,8 @@ const WEAPONS: Array[StringName] = [
 	&"blacksteel_longsword",
 	&"drakefang_blade",
 	&"voidglass_dagger",
-	&"sunblade"
+	&"sunblade",
+	&"hunting_bow",
 ]
 
 ## What the creatures carry that their models lack; see [CharacterModels].
@@ -55,6 +56,11 @@ const LANTERN_GLASS: Color = Color(1.0, 0.86, 0.62)
 const STEEL: Color = Color(1.25, 1.25, 1.3)
 const RUST: Color = Color(0.72, 0.46, 0.32)
 const LEATHER: Color = Color(0.36, 0.26, 0.2)
+
+## How tall the hunting bow stands from tip to tip, and how far its stave bows forward of the
+## string at its middle, in metres. Decision 0070.
+const BOW_HEIGHT: float = 1.2
+const BOW_BULGE: float = 0.13
 
 ## Where a torch's fire burns on it, and how wide, in metres before it is scaled.
 const TORCH_FIRE: Vector3 = Vector3(0.0, 0.6, 0.0)
@@ -150,6 +156,10 @@ static func _build_arms(
 			_cleaver(m)
 			made.height = 0.92
 			made.grip = Vector3(0.0, 0.09, 0.0)
+		&"hunting_bow":
+			_bow(m)
+			made.height = BOW_HEIGHT
+			made.grip = Vector3(0.0, BOW_HEIGHT * 0.5, BOW_BULGE)
 		&"round_shield":
 			_round_shield(m)
 			made.height = 0.76
@@ -481,6 +491,48 @@ static func _axe(m: ModelMeshes.Builder) -> void:
 		0.018,
 		RUST
 	)
+
+
+## The hunting bow: a stave bent forward in twelve pieces, thick at the grip and thin at the tips,
+## its string straight behind from tip to tip, and a leather grip wound round its middle.
+static func _bow(m: ModelMeshes.Builder) -> void:
+	var pieces: int = 12
+	for index in pieces:
+		var low: Vector3 = _stave_at(float(index) / float(pieces))
+		var high: Vector3 = _stave_at(float(index + 1) / float(pieces))
+		var along: Vector3 = high - low
+		var middle: float = (float(index) + 0.5) / float(pieces)
+		var thick: float = lerpf(0.018, 0.034, sin(PI * middle))
+		m.box(
+			WOOD,
+			Vector3(thick, along.length() + 0.004, thick),
+			_at(
+				0.0,
+				(low.y + high.y) * 0.5,
+				(low.z + high.z) * 0.5,
+				Vector3(atan2(along.z, along.y), 0.0, 0.0)
+			),
+			LEATHER
+		)
+	m.box(
+		CLOTH,
+		Vector3(0.004, BOW_HEIGHT - 0.04, 0.004),
+		_at(0.0, BOW_HEIGHT * 0.5, 0.0),
+		PropModels.IVORY
+	)
+	var wound: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.022, BOW_HEIGHT * 0.5 - 0.07),
+			Vector2(0.026, BOW_HEIGHT * 0.5),
+			Vector2(0.022, BOW_HEIGHT * 0.5 + 0.07)
+		]
+	)
+	m.lathe(CLOTH, wound, _at(0.0, 0.0, BOW_BULGE), 8, LEATHER)
+
+
+## Where the bow's stave is at [param t] of the way from its lower tip to its upper one.
+static func _stave_at(t: float) -> Vector3:
+	return Vector3(0.0, BOW_HEIGHT * t, BOW_BULGE * sin(PI * t))
 
 
 ## The iron hammer: a squared head of iron, banded to a stout haft.

@@ -40,7 +40,17 @@ static func market_value(item: ItemInstance) -> int:
 	var roll: float = 0.7 + 0.6 * clampf(item.quality, 0.0, 1.0)
 	var wear: float = Condition.performance_multiplier(item.condition)
 
-	return maxi(1, roundi(float(base) * roll * wear))
+	return maxi(1, roundi(float(base) * roll * wear * share_of_whole(item)))
+
+
+## How much of a whole one [param item] is: a bundle of arrows its share of a full bundle, and
+## anything else one. A part bundle is worth its part, or a bundle bought, shot down to its last
+## arrow and sold would sell as whole. Decision 0070.
+static func share_of_whole(item: ItemInstance) -> float:
+	var ammo: AmmoItem = null if item == null else item.definition as AmmoItem
+	if ammo == null:
+		return 1.0
+	return clampf(float(Quiver.count_of(item)) / float(maxi(1, ammo.stack)), 0.0, 1.0)
 
 
 ## What it costs to insure [param item].

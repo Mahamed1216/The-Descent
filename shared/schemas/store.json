@@ -11,6 +11,10 @@
     {
       "definition": "climbing_rope",
       "price": 150
+    },
+    {
+      "definition": "arrows",
+      "price": 25
     }
   ],
   "schema_version": 1

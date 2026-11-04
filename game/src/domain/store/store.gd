@@ -45,7 +45,8 @@ static func buy(profile: PlayerProfile, offer: StoreOffer) -> Outcome:
 ## take. [param stock] prices a supply he sells himself.
 ##
 ## A trophy fetches its value. A supply fetches a third of its shelf price, so
-## buying and selling back is never a way to make gold. Worn gear fetches more
+## buying and selling back is never a way to make gold, and a part bundle of arrows a third of
+## its share of it. Worn gear fetches more
 ## the better it is and the better kept. An organ or a relic is refused: they are
 ## not the quartermaster's trade, and something that rare is not for sale for
 ## coins. An issued item was never the player's to sell, and a character's first kit is given,
@@ -61,7 +62,8 @@ static func sell_price(item: ItemInstance, stock: StoreStock = null) -> int:
 		return maxi(0, trophy.value)
 	if not base.is_wearable():
 		var shelf: int = 0 if stock == null else stock.price_of(base)
-		return maxi(1, floori(float(shelf) * RESALE_SHARE)) if shelf > 0 else 1
+		var share: float = float(shelf) * RESALE_SHARE * ItemValue.share_of_whole(item)
+		return maxi(1, floori(share)) if shelf > 0 else 1
 	var worth: float = GEAR_PER_TIER * float(maxi(1, base.tier))
 	worth *= RARITY_WORTH[clampi(item.rarity, 0, RARITY_WORTH.size() - 1)]
 	worth *= 0.5 + 0.5 * clampf(item.condition, 0.0, 1.0)

@@ -117,8 +117,10 @@ static func floor_rect(id: StringName) -> Rect2:
 ## picking something up, and whether to carry it out is their decision.
 func _on_interact(actor: Node) -> void:
 	var equipment: Equipment = _find_equipment(actor)
+	# Named before it is taken: arrows gathered into a bundle carried hold none afterwards.
+	var name_taken: String = _item.get_display_name()
 	if equipment == null or not equipment.try_pick_up(_item):
-		Log.info("GroundItem", "%s refused: no room" % _item.get_display_name())
+		Log.info("GroundItem", "%s refused: no room" % name_taken)
 		_tell(actor, "No room in the bag.")
 		refused.emit(actor)
 		return
@@ -126,7 +128,7 @@ func _on_interact(actor: Node) -> void:
 	var taken_item: ItemInstance = _item
 	_taken = true
 	_item = null
-	_tell(actor, "Took %s" % taken_item.get_display_name())
+	_tell(actor, "Took %s" % name_taken)
 	taken.emit(actor, taken_item)
 	# Removed rather than hidden: a taken item is gone from the world, and
 	# leaving it in the tree would keep it in the interaction search.

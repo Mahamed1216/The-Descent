@@ -30,7 +30,23 @@ static func make(definition: ClassDefinition, character: Character) -> Array[Ite
 		item.set_condition(CONDITION)
 		item.kit_of = character.character_id
 		kit.append(item)
+	kit.append_array(_arrows(definition, character))
 	return kit
+
+
+## The kit's arrows, as few bundles as hold them, each whole but the last. Common and whole like
+## any arrow, and marked with the character like the rest of the kit.
+static func _arrows(definition: ClassDefinition, character: Character) -> Array[ItemInstance]:
+	var bundles: Array[ItemInstance] = []
+	if definition.ammo == null:
+		return bundles
+	var left: int = definition.ammo_count
+	while left > 0:
+		var bundle: ItemInstance = Quiver.fallen(definition.ammo, mini(left, definition.ammo.stack))
+		bundle.kit_of = character.character_id
+		left -= Quiver.count_of(bundle)
+		bundles.append(bundle)
+	return bundles
 
 
 ## Puts all of [param kit] in [param stash], or none of it. Returns whether it all fitted: a kit

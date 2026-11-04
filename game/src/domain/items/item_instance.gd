@@ -108,6 +108,10 @@ func _init(base: ItemDefinition = null) -> void:
 	var relic: RelicItem = base as RelicItem
 	if relic != null:
 		charges_remaining = relic.charges
+	# A bundle of arrows counts its arrows the way a relic counts its uses: whole when made.
+	var ammo: AmmoItem = base as AmmoItem
+	if ammo != null:
+		charges_remaining = ammo.stack
 
 
 ## A fresh identity.
@@ -277,6 +281,13 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 	if relic != null:
 		instance.charges_remaining = clampi(
 			int(data.get("charges_remaining", relic.charges)), 0, relic.charges
+		)
+	# And a bundle of arrows to its stack: a file cannot carry thirty in a cell of twenty. One at
+	# least, since a bundle with none in it is gone rather than kept.
+	var ammo: AmmoItem = base as AmmoItem
+	if ammo != null:
+		instance.charges_remaining = clampi(
+			int(data.get("charges_remaining", ammo.stack)), 1, ammo.stack
 		)
 
 	# Affixes are re-admitted one at a time against the same rules that govern a

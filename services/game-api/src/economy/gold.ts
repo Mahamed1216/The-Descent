@@ -12,7 +12,7 @@
 
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
-import type { Catalogue } from '../content/catalogue.js';
+import { chargesWhenMade, shareOfWhole, type Catalogue } from '../content/catalogue.js';
 import { freeCellFor } from '../runs/stash.js';
 import { canRepair, repairCost } from './pricing.js';
 
@@ -95,13 +95,16 @@ export class GoldRefused extends Error {
   }
 }
 
-/** What the quartermaster pays for `definition` at `rarity` and `condition`. Nought for what
- *  he will not buy. The game's `Store.sell_price`, rule for rule. */
+/** What the quartermaster pays for `definition` at `rarity` and `condition`, holding `charges`:
+ *  nought for what he will not buy, and a part bundle of arrows its share, a bundle whose count
+ *  is not given counted whole (decision 0070). The
+ *  game's `Store.sell_price`, rule for rule. */
 export function sellPrice(
   catalogue: Catalogue,
   definition: string,
   rarity: number,
   condition: number,
+  charges?: number,
 ): number {
   const base = catalogue.items.get(definition);
   if (base === undefined) return 0;
@@ -109,7 +112,8 @@ export function sellPrice(
   if (base.kind === 'trophy') return Math.max(0, base.value ?? 0);
   if (!base.wearable) {
     const shelf = catalogue.store.find((offer) => offer.definition === definition)?.price ?? 0;
-    return shelf > 0 ? Math.max(1, Math.floor(shelf * RESALE_SHARE)) : 1;
+    const share = shelf * RESALE_SHARE * shareOfWhole(base, charges ?? chargesWhenMade(base));
+    return shelf > 0 ? Math.max(1, Math.floor(share)) : 1;
   }
   let worth = GEAR_PER_TIER * Math.max(1, base.tier);
   worth *= RARITY_WORTH[Math.min(Math.max(rarity, 0), RARITY_WORTH.length - 1)] ?? 1;
@@ -148,9 +152,9 @@ export async function buy(
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO items (account_id, definition, rarity, quality, condition, affixes,
                           charges_remaining, location, stash_x, stash_y, minted_from)
-       VALUES ($1, $2, 1, 0.5, 1, '[]'::jsonb, -1, 'stash', $3, $4, 'quartermaster')
+       VALUES ($1, $2, 1, 0.5, 1, '[]'::jsonb, $5, 'stash', $3, $4, 'quartermaster')
        RETURNING id`,
-      [accountId, definition, cell.x, cell.y],
+      [accountId, definition, cell.x, cell.y, chargesWhenMade(catalogue.items.get(definition))],
     );
     const itemId = rows[0]!.id;
     const { gold } = await changeGold(tx, accountId, -offer.price, 'buy', key, {
@@ -186,15 +190,22 @@ export async function sell(
       rarity: number;
       condition: number;
       kit_of: string | null;
+      charges_remaining: number;
     }>(
-      `SELECT definition, rarity, condition, kit_of FROM items
+      `SELECT definition, rarity, condition, kit_of, charges_remaining FROM items
         WHERE id = $1 AND account_id = $2 AND location = 'stash' FOR UPDATE`,
       [itemId, accountId],
     );
     const item = rows[0];
     if (item === undefined) throw new GoldRefused('not_in_stash');
     if (item.kit_of !== null) throw new GoldRefused('kit');
-    const price = sellPrice(catalogue, item.definition, item.rarity, item.condition);
+    const price = sellPrice(
+      catalogue,
+      item.definition,
+      item.rarity,
+      item.condition,
+      item.charges_remaining,
+    );
     if (price <= 0) throw new GoldRefused('not_bought');
     await tx.query(
       `UPDATE items SET location = 'sold', stash_x = NULL, stash_y = NULL, updated_at = now()

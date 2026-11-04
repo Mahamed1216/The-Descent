@@ -153,6 +153,10 @@ balance milestone. The healing draught every run is issued stays for every class
 Each stands alone and leaves the game playable. Until 13b and 13c land, the Ranger and the Mystic
 are shown in the class list, marked as coming.
 
+**Progress.** 13a is built (decision [0069](decisions/0069-characters-and-classes.md)). 13b is
+built (decision [0070](decisions/0070-the-ranger-s-bow.md)): the Ranger is playable, and only the
+Mystic is still marked as coming.
+
 ## Tests
 
 | Milestone | Tests |

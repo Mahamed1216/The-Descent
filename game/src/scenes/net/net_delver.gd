@@ -29,6 +29,9 @@ signal struck(source: String)
 ## On the instance server: something it does not see for itself changed how it moves: a stagger,
 ## a death, a guard that cost stamina. For its player's machine to be told.
 signal moved_by(tick: int, kind: StringName, amount: float)
+## On the instance server: an arrow of [param kind] it loosed stopped at [param at], for the server
+## to leave lying there if it fell whole. Decision 0070.
+signal arrow_stopped(kind: AmmoItem, at: Vector2)
 
 const TORCH_SCENE: String = "res://src/scenes/vision/torch.tscn"
 ## The light a delver carries when told nothing else: a pitch torch, as offline.
@@ -104,6 +107,10 @@ var swing_timing: Vector3:
 
 ## Its own faint glow: lets its own player see their silhouette, and shows it to nobody else.
 var glow: LightSource = null
+
+## On the instance server: takes one arrow for its bow out of its player's bag, and says of what
+## kind, or null when there is none. The server's, which keeps the bag. Decision 0070.
+var spend_ammo: Callable = Callable()
 
 var _stamina: StaminaPool = null
 var _torch: Torch = null
@@ -329,6 +336,9 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		velocity = result.velocity
 		facing = result.facing
 		sprinting = result.sprinting
+		# An archer at the draw turns to where the arrow will go, whichever way they step.
+		if _actions.is_drawing(effects) and aim().length() > 0.0:
+			facing = Facing.from_vector_stable(aim(), facing)
 	# move_and_slide steps by the physics frame, not the network tick: scaled for the one and
 	# back, as Netfox asks.
 	velocity *= NetworkTime.physics_factor
@@ -410,6 +420,9 @@ func _land_due_blow() -> void:
 		return
 	_landed_swing = _actions.swing_id
 	NoiseBus.announce(self, global_position, SWING_LOUDNESS * effects.noise_multiplier, &"swing")
+	if blow.is_loosed():
+		_loose(blow)
+		return
 	var candidates: Array[Node] = []
 	var positions: PackedVector2Array = PackedVector2Array()
 	for body in _attack_sensor.get_overlapping_bodies():
@@ -433,6 +446,46 @@ func _land_due_blow() -> void:
 	# A parried swing turns straight back on whoever swung it.
 	if outcome != null and outcome.kind == DefenceOutcome.Kind.PARRIED:
 		_combat.get_stagger().accumulate(outcome.attacker_stagger)
+
+
+## Which way its bow is aimed, as its player sent it: a unit vector, or nought for none. Made a
+## unit again here, whatever length was sent.
+func aim() -> Vector2:
+	var sent: Vector2 = _input.aim if _input != null else Vector2.ZERO
+	if not sent.is_finite() or sent.length() < 0.5:
+		return Vector2.ZERO
+	return sent.normalized()
+
+
+## Looses [param blow] as an arrow, on the instance server: one taken out of its player's bag, the
+## way they aim, landing where it flies to on the floor it stands on. Nothing, with no arrow.
+func _loose(blow: AttackDefinition) -> void:
+	var kind: AmmoItem = spend_ammo.call() if spend_ammo.is_valid() else null
+	var floor_node: VisibilityController = VisibilityController.find(self)
+	if kind == null or floor_node == null or floor_node.get_parent() == null:
+		return
+	var packet: DamagePacket = blow.make_packet(global_position)
+	packet.amount *= maxf(0.0, effects.weapon_damage_scale)
+	packet.guard_break = maxf(0.0, effects.weapon_guard_break_scale)
+	packet.source = "player:%s" % account_id
+	var towards: Vector2 = aim() if aim().length() > 0.0 else get_facing_vector()
+	var muzzle: Vector2 = (
+		global_position + Vector2(0.0, Archery.MUZZLE_HEIGHT) + towards * Archery.MUZZLE_AHEAD
+	)
+	# On the floor itself, among its walls: a delver stands apart from the floor it is on, and an
+	# arrow loosed among the delvers would see no stone to stop at.
+	var arrow: Bolt = Bolt.loose(
+		floor_node.get_parent(),
+		muzzle,
+		towards,
+		blow.projectile_speed,
+		blow.reach,
+		packet,
+		blow.projectile_look,
+		self
+	)
+	arrow.stopped.connect(func(at: Vector2) -> void: arrow_stopped.emit(kind, at))
+	NoiseBus.announce(self, global_position, Archery.LOOSE_LOUDNESS, &"loose")
 
 
 ## The noise its steps make, as offline: a sprint carries through a wall, a walk does not.

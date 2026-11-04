@@ -13,6 +13,9 @@ const GROUND_ITEM_SCENE: String = "res://src/scenes/items/ground_item.tscn"
 ## set down.
 const DROP_OFFSET: Vector2 = Vector2(0.0, 14.0)
 const DROP_LOUDNESS: float = 140.0
+## How near a fallen arrow must land to one already lying to be gathered with it, in pixels: arrows
+## loosed at one door lie as one bundle, not a carpet of them. Decision 0070.
+const ARROWS_GATHER: float = 40.0
 
 ## How long a death stays on screen before the camp, in seconds; longer the first time, while what
 ## a death costs is told (decision 0060).
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_inventory.bind(_player.get_node("Equipment"), _player.get_supplies())
 	_inventory.toggled.connect(_on_inventory_toggled)
 	_inventory.item_dropped.connect(_on_item_dropped)
+	_player.archery.arrow_fell.connect(_on_arrow_fell)
 	_run_menu.floor_number = _plan.depth
 	_run_menu.toggled.connect(func(_open: bool) -> void: _player.input_enabled = _may_steer())
 	_run_menu.abandon_confirmed.connect(_on_run_abandoned)
@@ -316,6 +320,23 @@ func _on_item_dropped(item: ItemInstance) -> void:
 	_geometry.add_child(ground)
 	ground.global_position = _player.global_position + DROP_OFFSET
 	NoiseBus.announce(_player, ground.global_position, DROP_LOUDNESS, &"drop")
+
+
+## Lays an arrow that fell whole where it stopped: with a bundle already lying close by if it has
+## room, or as a bundle of its own. Lying there it is loot like any other, seen only where the
+## dark lets it be.
+func _on_arrow_fell(bundle: ItemInstance, at: Vector2) -> void:
+	for node in get_tree().get_nodes_in_group(GroundItem.GROUP):
+		var lying: GroundItem = node as GroundItem
+		if lying == null or lying.global_position.distance_to(at) > ARROWS_GATHER:
+			continue
+		if Quiver.merge(lying.get_item(), bundle):
+			lying.setup(lying.get_item())
+			return
+	var ground: GroundItem = (load(GROUND_ITEM_SCENE) as PackedScene).instantiate()
+	ground.setup(bundle)
+	_geometry.add_child(ground)
+	ground.global_position = at
 
 
 func _on_inventory_toggled(open: bool) -> void:

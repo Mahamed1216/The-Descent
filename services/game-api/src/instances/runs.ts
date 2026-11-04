@@ -22,6 +22,7 @@
  */
 
 import { livingCharacterOf, type StoredCharacter } from '../characters/characters.js';
+import { lowerAmmoAtEnd, mergeIntoCarried } from './arrows.js';
 import type { Catalogue } from '../content/catalogue.js';
 import { biomeForDepth } from '../content/catalogue.js';
 import { Rng } from '../content/rng.js';
@@ -76,7 +77,12 @@ export type InstanceRefusal =
   | 'bound'
   | 'kit'
   | 'too_much'
-  | 'no_biome_for_depth';
+  | 'no_biome_for_depth'
+  // Arrows (decision 0070): what is not ammunition, more fallen than were loosed, and a bundle
+  // that cannot go whole into the one named.
+  | 'not_ammo'
+  | 'too_many_arrows'
+  | 'cannot_merge';
 
 export class InstanceRefused extends Error {
   constructor(
@@ -423,13 +429,15 @@ async function insertFloorItem(
 /**
  * [accountId] picks up [itemId] from the floor of [instanceId]: it is theirs now, carried in their
  * run. An insured item somebody else fell with is marked as looted by another, so its cover does
- * not send it home when the instance ends.
+ * not send it home when the instance ends. Arrows gathered [into] a bundle carried go into it
+ * whole, or are refused (decision 0070); the bundle that took them is answered.
  */
 export async function pickUpItem(
   db: Database,
   instanceId: string,
   accountId: string,
   itemId: string,
+  into: { readonly catalogue: Catalogue; readonly bundle: string } | null = null,
 ): Promise<StoredItem> {
   return inTransaction(db, async (tx) => {
     const run = await instanceRun(tx, instanceId, accountId, true);
@@ -454,6 +462,9 @@ export async function pickUpItem(
           WHERE item_id = $1 AND consumed_by_run = $2`,
         [itemId, lying.dropped_from_run],
       );
+    }
+    if (into !== null) {
+      return mergeIntoCarried(tx, into.catalogue, run, instanceId, itemId, into.bundle);
     }
     const { rows: taken } = await tx.query<ItemRow>(
       `UPDATE items SET location = 'run', run_id = $2, account_id = $3, dropped_in = NULL,
@@ -572,6 +583,8 @@ export interface Ending {
   /** Milestone 11e: whether the killing was unprovoked, and whether it was a betrayal. */
   readonly unprovoked?: boolean;
   readonly betrayal?: boolean;
+  /** How many arrows each bundle shot from holds as the run ends (decision 0070). */
+  readonly ammo?: Readonly<Record<string, number>>;
 }
 
 export interface InstanceSettlement extends SettlementResult {
@@ -598,6 +611,7 @@ export async function settleInstanceRun(
   const result = await inTransaction(db, async (tx) => {
     const run = await instanceRun(tx, instanceId, accountId, true);
     if (run === null) return null;
+    await lowerAmmoAtEnd(tx, catalogue, run, ending.ammo);
     await placeSafeBox(tx, catalogue, run.id, ending.safeBox);
     const settled = await settleRunIn(
       tx,

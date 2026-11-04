@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AmmoItem" load_steps=2 format=3]
+
+; Arrows, twenty to a bundle and a bundle to a cell. Each shot spends one; about a third can be
+; picked up where they fell. Phase 12's decision 3 and decision 0070.
+
+[ext_resource type="Script" path="res://src/domain/items/ammo_item.gd" id="1_ammo"]
+
+[resource]
+script = ExtResource("1_ammo")
+id = &"arrows"
+display_name = "Arrows"
+description = "Ash shafts, goose fletching and iron heads. Fewer come back than go out."
+family = &"arrow"
+tier = 1
+grid_size = Vector2i(1, 1)
+weight = 0.6
+condition_range = Vector2(1, 1)
+ammo = &"arrow"
+stack = 20
+recover_share = 0.34

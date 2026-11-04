@@ -51,13 +51,13 @@ func test_the_shipped_roster_has_no_problems() -> void:
 	assert_array(_roster.describe_problems()).is_empty()
 
 
-func test_four_classes_are_offered_and_the_knight_and_the_assassin_are_playable() -> void:
+func test_four_classes_are_offered_and_all_but_the_mystic_are_playable() -> void:
 	var ids: Array = _roster.classes.map(func(each: ClassDefinition) -> StringName: return each.id)
 	assert_array(ids).contains_exactly([&"knight", &"ranger", &"mystic", &"assassin"])
 	assert_bool(_roster.find(&"knight").playable).is_true()
 	assert_bool(_roster.find(&"assassin").playable).is_true()
-	# Their bow and focus come in 13b and 13c.
-	assert_bool(_roster.find(&"ranger").playable).is_false()
+	# The Ranger's bow came in 13b (decision 0070); the Mystic's focus comes in 13c.
+	assert_bool(_roster.find(&"ranger").playable).is_true()
 	assert_bool(_roster.find(&"mystic").playable).is_false()
 
 
@@ -97,7 +97,7 @@ func test_making_a_character_puts_its_kit_in_the_stash_worn_and_marked() -> void
 
 func test_a_second_character_an_unplayable_class_and_a_full_stash_are_refused() -> void:
 	var profile: PlayerProfile = PlayerProfile.new()
-	assert_int(profile.make_character(_roster.find(&"ranger"), 0)).is_equal(
+	assert_int(profile.make_character(_roster.find(&"mystic"), 0)).is_equal(
 		PlayerProfile.MakeRefusal.NOT_PLAYABLE
 	)
 	assert_int(profile.make_character(null, 0)).is_equal(PlayerProfile.MakeRefusal.NO_CLASS)

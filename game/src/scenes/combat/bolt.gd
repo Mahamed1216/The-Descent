@@ -8,8 +8,17 @@ extends Area2D
 ## a body and not a torch's light. A bolt can be blocked, as any blow can, but not parried:
 ## there is no blade to turn. It is hidden in the dark like a creature, so a bolt out of an
 ## unlit room arrives unseen.
+##
+## A delver's bow looses one too (decision 0070): an arrow is a bolt by another name, and whoever
+## loosed it hears where it stopped, to leave it lying there if it fell whole.
+
+## Emitted once, as it stops, at [param at]: against stone, on a body, or at the end of its reach.
+signal stopped(at: Vector2)
 
 const SCENE: String = "res://src/scenes/combat/bolt.tscn"
+
+## Every bolt in flight is in this group, for an instance's floor to show to those who see it.
+const GROUP: StringName = &"bolts"
 
 ## How wide the fire an ember leaves where it bursts, in pixels.
 const BURST_RADIUS: float = 36.0
@@ -41,6 +50,10 @@ var look: StringName = &"bolt"
 ## creature that stood between the shooter and its mark.
 var shooter: Node = null
 
+## Whether it only shows, as on a player's machine online: it flies on between the server's words
+## about it and strikes nothing, stops nowhere and ends only when the server says it is gone.
+var inert: bool = false
+
 var _controller: VisibilityController = null
 
 @onready var _visual: Node2D = $Visual
@@ -71,6 +84,7 @@ static func loose(
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_controller = VisibilityController.find(self)
 	body_entered.connect(_on_body_entered)
 	_visual.draw.connect(_on_visual_draw)
@@ -84,6 +98,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if inert:
+		global_position += direction * speed * delta
+		return
 	var step: Vector2 = direction * minf(speed * delta, reach_left)
 	var from: Vector2 = global_position
 	var to: Vector2 = from + step
@@ -101,6 +118,7 @@ func _physics_process(delta: float) -> void:
 func _end() -> void:
 	if is_queued_for_deletion():
 		return
+	stopped.emit(global_position)
 	if packet != null and packet.leaves_fire > 0.0 and get_parent() != null:
 		FirePatch.kindle(
 			get_parent(), global_position, BURST_RADIUS, packet.leaves_fire, packet.burn * 0.4
@@ -140,6 +158,8 @@ func _strikes_stone(from: Vector2, to: Vector2) -> bool:
 
 
 func _on_body_entered(body: Node2D) -> void:
+	if inert:
+		return
 	# Only a body it has really reached: one put down this frame can be reported where it
 	# was before it was moved.
 	if body == shooter or global_position.distance_to(body.global_position) > REACHES:

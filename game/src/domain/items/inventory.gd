@@ -121,6 +121,12 @@ func get_items() -> Array[ItemInstance]:
 	return items
 
 
+## Says the contents changed when they were changed through the grid itself: an arrow spent from
+## a bundle, which is no placement made or taken, or a bundle spent to nothing ([Quiver]).
+func notify_changed() -> void:
+	_notify()
+
+
 func _notify() -> void:
 	changed.emit()
 	var now_overloaded: bool = is_overloaded()

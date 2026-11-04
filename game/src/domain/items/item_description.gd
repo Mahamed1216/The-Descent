@@ -71,6 +71,7 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 	_describe_shield(base as ShieldItem, lines)
 	_describe_light(base as LightItem, lines)
 	_describe_relic(base as RelicItem, item, lines)
+	_describe_ammo(base as AmmoItem, item, lines)
 	_describe_organ(base as OrganItem, lines)
 	_describe_trophy(base as TrophyItem, lines)
 	_describe_draught(base as DraughtItem, lines)
@@ -188,6 +189,9 @@ static func _describe_weapon(weapon: WeaponItem, stats: ItemStats, lines: Array[
 		lines.append(Line.new(_swing("Quick", weapon.light, stats), Tone.STAT))
 	if weapon.heavy != null:
 		lines.append(Line.new(_swing("Heavy", weapon.heavy, stats), Tone.STAT))
+	if weapon.spends_ammo():
+		lines.append(Line.new("Hold to draw, release to loose", Tone.STAT))
+		lines.append(Line.new("Each shot spends an arrow from the pack", Tone.BAD))
 	if not is_equal_approx(stats.guard_break_scale, 1.0):
 		lines.append(
 			Line.new(
@@ -311,6 +315,17 @@ static func _describe_relic(relic: RelicItem, item: ItemInstance, lines: Array[L
 	lines.append(Line.new("Charges %d of %d" % [maxi(0, item.charges_remaining), relic.charges]))
 	if relic.protects_gear_on_death:
 		lines.append(Line.new("Keeps your gear if you die", Tone.GOOD))
+
+
+static func _describe_ammo(ammo: AmmoItem, item: ItemInstance, lines: Array[Line]) -> void:
+	if ammo == null:
+		return
+	lines.append(Line.new("%d of %d arrows" % [maxi(0, item.charges_remaining), ammo.stack]))
+	lines.append(
+		Line.new(
+			"About %d in 3 can be picked up where they fall" % roundi(ammo.recover_share * 3.0)
+		)
+	)
 
 
 static func _describe_organ(organ: OrganItem, lines: Array[Line]) -> void:

@@ -32,6 +32,10 @@ const PER_FLOOR: int = 1_000_000
 ## offline.
 const HANGING_SEEN_WITHIN: float = 200.0
 
+## How long an arrow or a bolt that stopped is kept, unseen by anybody, before it is let go, in
+## milliseconds: long enough for every viewer who saw it to look again and be told it is gone.
+const BOLT_KEPT_MSEC: int = 3000
+
 
 ## One of the floor's loot sources.
 class Source:
@@ -78,10 +82,18 @@ var traps: Dictionary = {}
 var exit: SightLedger.Thing = null
 var stairs: SightLedger.Thing = null
 
+## Arrows and bolts in flight, by the id of their thing, kept as Variants: one that stopped is
+## freed. Decision 0070.
+var bolts: Dictionary = {}
+
 ## Where this floor's ids start.
 var base: int = 0
 var _by_id: Dictionary = {}
 var _next_later: int = LATER_IDS
+## When each arrow or bolt that stopped was found stopped, by its thing's id; and the id of each by
+## the bolt's instance.
+var _bolts_stopped: Dictionary = {}
+var _bolt_ids: Dictionary = {}
 
 
 ## Every thing on floor [param depth], [param built] from [param plan], standing [param offset]
@@ -118,6 +130,23 @@ func add(kind: StringName, at: Vector2, state: Dictionary) -> SightLedger.Thing:
 	return made
 
 
+## Shows [param bolt] in flight: a passing thing, seen only while it is in sight, as a creature
+## is, and told where it is and which way and how fast it flies.
+func add_bolt(bolt: Bolt) -> SightLedger.Thing:
+	var made: SightLedger.Thing = SightLedger.Thing.new(base + _next_later, SightLedger.BOLT, false)
+	_next_later += 1
+	bolts[made.id] = bolt
+	_bolt_ids[bolt.get_instance_id()] = made.id
+	_keep(made)
+	_refresh_bolt(made.id)
+	return made
+
+
+## Whether [param bolt] is shown already.
+func shows_bolt(bolt: Bolt) -> bool:
+	return _bolt_ids.has(bolt.get_instance_id())
+
+
 ## Takes [param id] off the floor for good: whoever sees where it was next is told it is gone,
 ## and whoever remembers it goes on remembering it until they look again.
 func take(id: int) -> void:
@@ -139,6 +168,40 @@ func refresh() -> void:
 		var trap: Trap = traps[id]
 		if is_instance_valid(trap):
 			(_by_id[id] as SightLedger.Thing).state["armed"] = trap.is_armed()
+	for id: int in bolts.keys():
+		_refresh_bolt(id)
+
+
+## Where the arrow or bolt [param id] is now; or, once it has stopped, nowhere anybody can see,
+## so whoever saw it is told it is gone, and in a while it is let go.
+func _refresh_bolt(id: int) -> void:
+	var shown: SightLedger.Thing = _by_id[id]
+	var flying: Variant = bolts[id]
+	if is_instance_valid(flying) and not (flying as Bolt).is_queued_for_deletion():
+		var bolt: Bolt = flying as Bolt
+		var at: Vector2 = bolt.global_position
+		shown.points = PackedVector2Array([at])
+		shown.state = {
+			"x": at.x,
+			"y": at.y,
+			"dx": bolt.direction.x,
+			"dy": bolt.direction.y,
+			"v": bolt.speed,
+			"look": String(bolt.look),
+		}
+		return
+	shown.points = PackedVector2Array()
+	var now: int = Time.get_ticks_msec()
+	if not _bolts_stopped.has(id):
+		_bolts_stopped[id] = now
+	elif now - int(_bolts_stopped[id]) > BOLT_KEPT_MSEC:
+		things.erase(shown)
+		_by_id.erase(id)
+		bolts.erase(id)
+		_bolts_stopped.erase(id)
+		for instance: int in _bolt_ids.keys():
+			if _bolt_ids[instance] == id:
+				_bolt_ids.erase(instance)
 
 
 func _refresh_creature(id: int) -> void:

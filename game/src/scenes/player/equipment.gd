@@ -155,6 +155,12 @@ func try_pick_up(item: ItemInstance) -> bool:
 			return false
 		carried.satchel.add(item.definition.id, 1)
 		return true
+	# Arrows go into a bundle carried with room for all of them, or take a cell of their own.
+	# Decision 0070.
+	var into: ItemInstance = Quiver.room_for(_inventory.get_grid(), item)
+	if into != null and Quiver.merge(into, item):
+		_inventory.notify_changed()
+		return true
 	return _inventory.try_add(item)
 
 

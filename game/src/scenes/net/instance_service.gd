@@ -64,11 +64,33 @@ func claim(account: String, depth: int, index: int) -> Answer:
 	)
 
 
-## [param account] picked up [param item_id].
-func pick_up(account: String, item_id: String) -> Answer:
+## [param account] picked up [param item_id]: into their bundle [param into] when it is arrows
+## gathered into one carried with room for them (decision 0070), or as itself.
+func pick_up(account: String, item_id: String, into: String = "") -> Answer:
+	var body: Dictionary = {"account_id": account, "item_id": item_id}
+	if not into.is_empty():
+		body["into"] = into
+	return await _ask(HTTPClient.METHOD_POST, "/pickups", body)
+
+
+## The bundle of arrows [param item_id] that [param account] carries holds [param remaining] now:
+## the rest were loosed. Decision 0070.
+func spend_ammo(account: String, item_id: String, remaining: int) -> Answer:
 	return await _ask(
-		HTTPClient.METHOD_POST, "/pickups", {"account_id": account, "item_id": item_id}
+		HTTPClient.METHOD_POST,
+		"/ammo",
+		{"account_id": account, "item_id": item_id, "remaining": remaining}
 	)
+
+
+## [param count] arrows of [param definition] that [param account] loosed fell whole: laid on the
+## floor as a bundle of their own, or added to the bundle [param into] lying close by. The bundle,
+## as {"item"}. Decision 0070.
+func fallen_arrows(account: String, definition: String, count: int, into: String = "") -> Answer:
+	var body: Dictionary = {"account_id": account, "definition": definition, "count": count}
+	if not into.is_empty():
+		body["into"] = into
+	return await _ask(HTTPClient.METHOD_POST, "/fallen-arrows", body)
 
 
 ## [param account] picked up the gold tipped out as [param pile].

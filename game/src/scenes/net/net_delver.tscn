@@ -58,5 +58,5 @@ shape = SubResource("CircleShape2D_attack")
 script = ExtResource("3_rollback")
 root = NodePath("..")
 state_properties = Array[String]([":position", ":velocity", ":facing", ":stamina_state", ":torch_lit", "Actions:swing", "Actions:swing_ticks", "Actions:swing_id", "Actions:swing_guarded", "Actions:charge_ticks", "Actions:guard_up", "Actions:dodge_ticks", "Actions:dodge_cooldown_ticks", "Actions:dodges_seen"])
-input_properties = Array[String](["Input:steer", "Input:sprint", "Input:torch_on", "Input:attack", "Input:block", "Input:dodges"])
+input_properties = Array[String](["Input:steer", "Input:sprint", "Input:torch_on", "Input:attack", "Input:block", "Input:dodges", "Input:aim"])
 enable_input_broadcast = false

@@ -139,7 +139,29 @@ func lay_item(item: ItemInstance, at: Vector2) -> SightLedger.Thing:
 		)
 	)
 	items[lying.id] = item
+	recount(lying.id)
 	return lying
+
+
+## Tells again how many arrows the bundle lying as [param id] holds, when it is arrows: whoever
+## sees it next sees the count it has now. Decision 0070.
+func recount(id: int) -> void:
+	var item: ItemInstance = items.get(id, null)
+	var lying: SightLedger.Thing = things.thing(id)
+	if item == null or lying == null or not Quiver.is_ammo(item):
+		return
+	var state: Dictionary = lying.state.duplicate()
+	state["n"] = Quiver.count_of(item)
+	lying.state = state
+
+
+## Shows every arrow and bolt now flying on this floor to those who see it, as they fly: loosed by
+## its creatures, or by the delvers on it. Decision 0070.
+func watch_bolts() -> void:
+	for node: Node in get_tree().get_nodes_in_group(Bolt.GROUP):
+		var bolt: Bolt = node as Bolt
+		if bolt != null and is_ancestor_of(bolt) and not things.shows_bolt(bolt):
+			things.add_bolt(bolt)
 
 
 ## Lays gold tipped out of something at [param at]: [param pile] is the service's name for it,

@@ -35,6 +35,11 @@ extends Resource
 ## character; see [ClassKit].
 @export var kit: Array[ItemDefinition] = []
 
+## The arrows the kit holds besides, and how many: packed into as few bundles as they fit, so
+## thirty is a bundle of twenty and one of ten. Nothing for a class without a bow. Decision 0070.
+@export var ammo: AmmoItem = null
+@export_range(0, 200, 1) var ammo_count: int = 0
+
 ## Whether a character can be made of it yet. The Ranger and the Mystic are listed before their
 ## bow and focus exist, so a player sees what is coming.
 @export var playable: bool = true
@@ -52,4 +57,6 @@ func describe_problems() -> PackedStringArray:
 	for item in kit:
 		if item == null:
 			problems.append("%s: a kit item is missing" % id)
+	if (ammo == null) != (ammo_count <= 0):
+		problems.append("%s: arrows in the kit need both a kind and a count" % id)
 	return problems

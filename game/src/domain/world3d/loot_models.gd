@@ -103,6 +103,7 @@ const OTHERS: Array[StringName] = [
 	&"blessed_water",
 	&"void_shard",
 	&"oracle_brain",
+	&"arrows",
 	&"gold",
 	&"key",
 	&"drop",
@@ -147,6 +148,8 @@ static func build(kind: StringName, m: ModelMeshes.Builder) -> void:
 			_coil(m, 0.16, 0.02, 4, HEMP)
 		&"skeleton_key":
 			_key(m, PropModels.IVORY, STONE)
+		&"arrows":
+			_arrows(m)
 		&"key":
 			_key(m, TRIM, IRON)
 		&"hulk_jawbone":
@@ -457,6 +460,23 @@ static func _key(m: ModelMeshes.Builder, tint: Color, finish: StringName) -> voi
 	m.box(finish, Vector3(0.16, 0.016, 0.016), _at(0.0, 0.01, 0.0), tint)
 	m.box(finish, Vector3(0.03, 0.016, 0.05), _at(0.07, 0.01, 0.025), tint)
 	m.box(finish, Vector3(0.012, 0.016, 0.03), _at(0.05, 0.01, 0.02), tint)
+
+
+## Arrows lying where they fell, or a bundle of them: shafts side by side, iron heads one way and
+## fletching the other. Decision 0070.
+static func _arrows(m: ModelMeshes.Builder) -> void:
+	for index in 3:
+		var across: float = (float(index) - 1.0) * 0.022
+		var turn: float = (float(index) - 1.0) * 0.12
+		m.box(WOOD, Vector3(0.5, 0.008, 0.008), _at(0.0, 0.006, across, Vector3(0.0, turn, 0.0)))
+		var tip: Vector3 = Vector3(cos(turn), 0.0, -sin(turn)) * 0.26
+		m.box(IRON, Vector3(0.04, 0.01, 0.016), _at(tip.x, 0.006, across + tip.z), STEEL)
+		m.box(
+			CLOTH,
+			Vector3(0.07, 0.004, 0.02),
+			_at(-tip.x * 0.85, 0.008, across - tip.z * 0.85),
+			DRAUGHT
+		)
 
 
 ## A giant's lower jaw lying on its back, its teeth up.

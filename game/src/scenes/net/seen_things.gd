@@ -34,6 +34,9 @@ const TRAPS: String = "res://src/scenes/interactables/%s.tscn"
 ## A name the server gives for something of the game's own: plain, short, and nothing else.
 const PLAIN_NAME: String = "^[a-z0-9_]{1,40}$"
 
+## What a bolt in flight may be drawn as: a bolt or an arrow, an ember, a hex, a lance of light.
+const BOLT_LOOKS: Array[String] = ["bolt", "ember", "curse", "lance"]
+
 ## Each thing shown, by its id in the feed.
 var _things: Dictionary = {}
 ## The kind of each, by id.
@@ -202,9 +205,35 @@ func _make(kind: StringName, state: Dictionary) -> Node2D:
 			made = lamp
 		SightLedger.PROP:
 			made = _make_prop(state)
+		SightLedger.BOLT:
+			made = _make_bolt(state)
 		_:
 			made = _make_loot(kind, state)
 	return made
+
+
+## An arrow or a bolt in flight, as the server sees it fly: one that only shows, flying on between
+## the server's words about it, striking nothing and stopping nowhere. Decision 0070.
+func _make_bolt(state: Dictionary) -> Node2D:
+	var bolt: Bolt = (load(Bolt.SCENE) as PackedScene).instantiate()
+	bolt.inert = true
+	var look: String = str(state.get("look", "bolt"))
+	bolt.look = StringName(look if BOLT_LOOKS.has(look) else "bolt")
+	_aim_bolt(bolt, state)
+	bolt.monitoring = false
+	return _placed(bolt, state)
+
+
+## Which way, and how fast, [param bolt] flies, as [param state] says, within reason.
+static func _aim_bolt(bolt: Bolt, state: Dictionary) -> void:
+	var dx: Variant = state.get("dx", 1.0)
+	var dy: Variant = state.get("dy", 0.0)
+	if (dx is float or dx is int) and (dy is float or dy is int):
+		var towards: Vector2 = Vector2(float(dx), float(dy))
+		if towards.is_finite() and towards.length() > 0.5:
+			bolt.direction = towards.normalized()
+	var fast: Variant = state.get("v", 0.0)
+	bolt.speed = clampf(float(fast), 0.0, 4000.0) if (fast is float or fast is int) else 0.0
 
 
 func _make_door(state: Dictionary) -> Door:
@@ -276,9 +305,18 @@ func _make_item(state: Dictionary) -> Node2D:
 		ItemRarity.Tier.WORN,
 		ItemRarity.Tier.NAMED_UNIQUE
 	)
+	_count_arrows(shown, state)
 	var ground: GroundItem = (load(ITEM_SCENE) as PackedScene).instantiate()
 	ground.setup(shown)
 	return ground
+
+
+## How many arrows a bundle lying there holds, as the server says: within its stack.
+static func _count_arrows(shown: ItemInstance, state: Dictionary) -> void:
+	var ammo: AmmoItem = shown.definition as AmmoItem
+	var count: Variant = state.get("n", null)
+	if ammo != null and (count is int or count is float):
+		shown.charges_remaining = clampi(int(count), 1, ammo.stack)
 
 
 func _make_trap(state: Dictionary) -> Node2D:
@@ -354,6 +392,13 @@ func _change(id: int, state: Dictionary, tick: int) -> void:
 		(thing as LootSource).mark_searched()
 	elif thing is Trap:
 		(thing as Trap).show_armed(bool(state.get("armed", true)))
+	elif thing is Bolt:
+		thing.position = _position_of(state, thing.position)
+		_aim_bolt(thing as Bolt, state)
+	elif thing is GroundItem and (thing as GroundItem).get_item() != null:
+		var ground: GroundItem = thing
+		_count_arrows(ground.get_item(), state)
+		ground.setup(ground.get_item())
 
 
 func _change_light(light: Torch, state: Dictionary) -> void:

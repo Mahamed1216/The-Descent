@@ -11,6 +11,10 @@ extends Node
 ##
 ## Where a blow lands, and what it does, is not decided here: the instance server lands each
 ## swing once, by [member swing_id], when its blow can land.
+##
+## A bow is drawn by the same hold (decision 0070): the draw costs stamina while it is held and
+## slows the archer, and a release before full draw is the snap shot. Whether there is an arrow to
+## loose is the server's to say, since the bag is the server's.
 
 enum Swing { NONE, LIGHT, HEAVY }
 
@@ -86,13 +90,19 @@ func tick(
 	_read_dodge(dodges, steering, facing, price, stamina, movement, delta, step)
 	if step.dodging:
 		return step
-	if swing != Swing.NONE:
+	if swing != Swing.NONE or is_drawing(effects):
 		step.throttle = 1.0 if effects.weapon == null else effects.weapon.attack_move_multiplier
 		step.may_sprint = false
 	elif guard_up:
 		step.throttle = guard_move_multiplier(effects)
 		step.may_sprint = false
 	return step
+
+
+## Whether a bow is held drawn: the attack held with a weapon that spends arrows, and no swing
+## under way.
+func is_drawing(effects: LoadoutEffects) -> bool:
+	return charge_ticks > 0 and swing == Swing.NONE and Archery.is_bow(effects.weapon)
 
 
 ## The blow of the swing under way, or null.
@@ -141,6 +151,9 @@ func _read_charge(
 ) -> void:
 	if attack:
 		charge_ticks += 1
+		# Holding a bow drawn costs breath, tick by tick, as offline.
+		if is_drawing(effects):
+			stamina.drain(effects.weapon.draw_cost_per_second * effects.stamina_multiplier * delta)
 		return
 	if charge_ticks <= 0:
 		return

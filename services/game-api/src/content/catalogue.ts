@@ -67,6 +67,34 @@ export interface ItemDefinition {
   /** For a recipe book or torn page: the recipe it holds, and which page. */
   readonly recipe?: string;
   readonly page?: number;
+  /**
+   * What a bow spends, and what a bundle of arrows is: the bundle's kind and the bow's alike, so
+   * a bow spends only arrows its kind names. Decision 0070.
+   */
+  readonly ammo?: string;
+  /** For a bundle of arrows: how many it holds whole, and the share of those loosed that fall
+   *  whole to be picked up again. */
+  readonly stack?: number;
+  readonly recoverShare?: number;
+}
+
+/**
+ * How many charges a new one of [definition] holds: a bundle of arrows its whole stack (its
+ * `charges_remaining` is how many arrows it holds), a relic its uses, and anything else none (-1).
+ * Every way an item is made asks this, so a bundle bought, found or given is never empty.
+ */
+export function chargesWhenMade(definition: ItemDefinition | undefined): number {
+  if (definition === undefined) return -1;
+  if (definition.kind === 'ammo') return Math.max(1, definition.stack ?? 1);
+  return definition.charges ?? -1;
+}
+
+/** How much of a whole one an item is: a bundle of arrows holding [charges] its share of a full
+ *  bundle, and anything else one. The game's `ItemValue.share_of_whole`, rule for rule. */
+export function shareOfWhole(definition: ItemDefinition | undefined, charges: number): number {
+  if (definition?.kind !== 'ammo') return 1;
+  const stack = Math.max(1, definition.stack ?? 1);
+  return Math.min(Math.max(charges / stack, 0), 1);
 }
 
 /** Where a reagent turns up: the loot tables, the floors, how likely, and how many. */
@@ -295,6 +323,10 @@ export interface CharacterClass {
   readonly carryCapacity: number;
   /** The kit, by item id, in order. */
   readonly kit: readonly string[];
+  /** The arrows the kit holds besides, by item id, and how many: as few bundles as hold them,
+   *  each whole but the last. Null and nought for a class without a bow. Decision 0070. */
+  readonly ammo: string | null;
+  readonly ammoCount: number;
 }
 
 /** The classes, and how worn and how good a kit piece is made. */
@@ -406,6 +438,9 @@ function toItem(row: Json): ItemDefinition {
     ...(row['protects_gear_on_death'] !== undefined
       ? { protectsGearOnDeath: row['protects_gear_on_death'] === true }
       : {}),
+    ...(row['ammo'] !== undefined ? { ammo: String(row['ammo']) } : {}),
+    ...(row['stack'] !== undefined ? { stack: Number(row['stack']) } : {}),
+    ...(row['recover_share'] !== undefined ? { recoverShare: Number(row['recover_share']) } : {}),
     fixedRarity: Number(row['fixed_rarity'] ?? -1),
     ...(row['kind'] === 'reagent'
       ? {
@@ -597,6 +632,14 @@ function readClasses(document: Json, items: ReadonlyMap<string, ItemDefinition>)
     }
     const playable = row['playable'] === true;
     if (playable && kit.length === 0) throw new Error(`the playable class ${id} has no kit`);
+    const ammo = typeof row['ammo'] === 'string' && row['ammo'] !== '' ? row['ammo'] : null;
+    const ammoCount = Number(row['ammo_count'] ?? 0);
+    if (ammo !== null && items.get(ammo)?.kind !== 'ammo') {
+      throw new Error(`the ${id} kit's arrows are ${ammo}, which is not ammunition`);
+    }
+    if ((ammo === null) !== !(ammoCount > 0) || !Number.isInteger(ammoCount)) {
+      throw new Error(`the ${id} kit's arrows need both a kind and a whole count`);
+    }
     byId.set(id, {
       id,
       displayName: String(row['display_name']),
@@ -607,6 +650,8 @@ function readClasses(document: Json, items: ReadonlyMap<string, ItemDefinition>)
       moveMultiplier: Number(row['move_multiplier']),
       carryCapacity: Number(row['carry_capacity']),
       kit,
+      ammo,
+      ammoCount,
     });
   }
   const kitCondition = Number(document['kit_condition']);

@@ -20,6 +20,7 @@
  */
 
 import {
+  chargesWhenMade,
   treasureRate,
   type AffixDefinition,
   type Biome,
@@ -238,7 +239,7 @@ export function rollItem(
       quality: 0.5,
       condition: Math.min(1, Math.max(0, condition)),
       affixes: [],
-      charges: definition.charges ?? -1,
+      charges: chargesWhenMade(definition),
     };
   }
 
@@ -251,7 +252,7 @@ export function rollItem(
       quality: 1,
       condition: 1,
       affixes: [],
-      charges: definition.charges ?? -1,
+      charges: chargesWhenMade(definition),
     };
   }
 
@@ -292,7 +293,7 @@ export function rollAtRarity(
     quality: Math.min(1, Math.max(0, quality)),
     condition: Math.min(1, Math.max(0, condition)),
     affixes,
-    charges: definition.charges ?? -1,
+    charges: chargesWhenMade(definition),
   };
 }
 
@@ -630,7 +631,7 @@ export function rollCrafted(catalogue: Catalogue, recipe: Recipe, rng: Rng): Rol
       quality: Math.min(1, Math.max(0, quality)),
       condition: 1,
       affixes: rollAffixes(catalogue, definition, rarity, pool, band, stream.derive('affixes')),
-      charges: definition.charges ?? -1,
+      charges: chargesWhenMade(definition),
     });
   }
   return made;

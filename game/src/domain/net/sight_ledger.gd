@@ -41,6 +41,8 @@ const EXIT: StringName = &"exit"
 const STAIRS: StringName = &"stairs"
 const TRAP: StringName = &"trap"
 const REMAINS: StringName = &"remains"
+## And, from decision 0070: arrows and bolts in flight, passing things seen only while they are.
+const BOLT: StringName = &"bolt"
 
 ## How near a creature's eyes are seen in the dark, as offline; see `enemy_visual.gd`.
 const GLINT_RANGE: float = 384.0

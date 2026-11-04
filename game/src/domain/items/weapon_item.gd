@@ -38,12 +38,25 @@ extends ItemDefinition
 ## cannot be put out: it lights the way, and it shows the bearer to everything.
 @export_range(0.0, 600.0, 1.0) var gives_light: float = 0.0
 
+## What each blow it looses spends from the bag: &"arrow" for a bow, nothing for a blade. A
+## weapon that spends ammunition looses nothing without it; see [AmmoItem] and [Quiver].
+@export var ammo: StringName = &""
+
+## What holding a draw costs, in stamina a second: a bow drawn and held. Nought for a blade,
+## whose charge costs nothing until it swings. Decision 0070.
+@export_range(0.0, 100.0, 0.5) var draw_cost_per_second: float = 0.0
+
 
 ## The swing earned by holding the button for [param held_seconds].
 func swing_for(held_seconds: float) -> AttackDefinition:
 	if heavy != null and held_seconds >= heavy_hold_time:
 		return heavy
 	return light
+
+
+## Whether each blow spends something from the bag: a bow's arrows.
+func spends_ammo() -> bool:
+	return ammo != &""
 
 
 ## Longest reach of either swing, for sizing an attack sensor.
@@ -60,4 +73,8 @@ func describe_problems() -> PackedStringArray:
 		problems.append("%s: a weapon needs a light swing" % id)
 	if slot != ItemSlot.Slot.WEAPON and slot != ItemSlot.Slot.OFFHAND:
 		problems.append("%s: a weapon must occupy a hand" % id)
+	# A bow looses what it spends: a blow struck by hand with an arrow is a knife with a cost.
+	for blow: AttackDefinition in [light, heavy]:
+		if spends_ammo() and blow != null and not blow.is_loosed():
+			problems.append("%s: spends %s on a blow that looses nothing" % [id, ammo])
 	return problems

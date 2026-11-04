@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A bow loosed at full draw: further, faster and harder than a snap shot, for the moment of
+; standing still it took to draw; decision 0070.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"bow_full"
+display_name = "Full Draw"
+damage = 28.0
+kind = 1
+stagger = 22.0
+knockback = 140.0
+windup = 0.05
+active = 0.05
+recovery = 0.45
+reach = 640.0
+arc_degrees = 8.0
+stamina_cost = 6.0
+parryable = false
+blockable = true
+projectile_speed = 1100.0

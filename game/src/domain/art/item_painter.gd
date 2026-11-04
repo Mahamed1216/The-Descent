@@ -35,7 +35,7 @@ const CELL: int = 22
 ## Room kept inside an icon's footprint for its outline.
 const MARGIN: int = 1
 
-const ATLAS_SIZE: Vector2i = Vector2i(264, 374)
+const ATLAS_SIZE: Vector2i = Vector2i(264, 396)
 
 ## Where each item's icon sits in the atlas.
 ##
@@ -131,6 +131,10 @@ const LAYOUT: Dictionary = {
 	&"reagent_ember": Rect2i(88, 330, 22, 22),
 	&"recipe_page": Rect2i(110, 330, 22, 22),
 	&"recipe_book": Rect2i(132, 330, 22, 44),
+	# The Ranger's bow and arrows, down the right edge and in a row added below the rest.
+	# Decision 0070.
+	&"hunting_bow": Rect2i(242, 330, 22, 66),
+	&"arrows": Rect2i(154, 330, 22, 22),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -270,6 +274,9 @@ static func drawn() -> Array[StringName]:
 static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Dictionary) -> void:
 	if CraftItemPainter.paints(id):
 		CraftItemPainter.paint(canvas, id, inks)
+		return
+	if ArcheryItemPainter.paints(id):
+		ArcheryItemPainter.paint(canvas, id, inks)
 		return
 	if SOFT.has(id):
 		var set_id: StringName = &"archer" if id.begins_with("archer") else &"assassin"

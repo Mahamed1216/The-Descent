@@ -11,7 +11,7 @@
  * account's and stay.
  */
 
-import type { Catalogue } from '../content/catalogue.js';
+import { chargesWhenMade, type Catalogue } from '../content/catalogue.js';
 import { inTransaction, type Database, type Transaction } from '../db.js';
 import { freeCellFor } from '../runs/stash.js';
 
@@ -63,9 +63,7 @@ export function publicCharacter(character: StoredCharacter): Record<string, unkn
     classId: character.classId,
     madeAt: Math.floor(character.madeAt.getTime() / 1000),
     look: character.look,
-    ...(character.diedAt === null
-      ? {}
-      : { diedAt: Math.floor(character.diedAt.getTime() / 1000) }),
+    ...(character.diedAt === null ? {} : { diedAt: Math.floor(character.diedAt.getTime() / 1000) }),
   };
 }
 
@@ -136,7 +134,7 @@ export async function makeCharacter(
           KIT_RARITY,
           catalogue.classes.kitQuality,
           catalogue.classes.kitCondition,
-          base?.charges ?? -1,
+          chargesWhenMade(base),
           cell.x,
           cell.y,
           `kit:${classId}`,
@@ -144,6 +142,7 @@ export async function makeCharacter(
         ],
       );
     }
+    await mintKitArrows(tx, catalogue, accountId, classId, character.id);
     return character;
   });
 }
@@ -177,6 +176,35 @@ export async function endCharacterIn(
     );
   }
   return died;
+}
+
+/**
+ * The kit's arrows (decision 0070): as few bundles as hold the class's count, each whole but the
+ * last, common and whole like any arrow and marked with the character like the rest of the kit.
+ * The game's `ClassKit`, rule for rule.
+ */
+async function mintKitArrows(
+  tx: Transaction,
+  catalogue: Catalogue,
+  accountId: string,
+  classId: string,
+  characterId: string,
+): Promise<void> {
+  const chosen = catalogue.classes.byId.get(classId);
+  const ammo =
+    chosen?.ammo === null || chosen === undefined ? undefined : catalogue.items.get(chosen.ammo);
+  if (chosen === undefined || ammo === undefined) return;
+  const stack = Math.max(1, ammo.stack ?? 1);
+  for (let left = chosen.ammoCount; left > 0; left -= stack) {
+    const cell = await freeCellFor(tx, catalogue, accountId, ammo.id);
+    if (cell === null) throw new CharacterRefused('no_room');
+    await tx.query(
+      `INSERT INTO items (account_id, definition, rarity, quality, condition, affixes,
+                          charges_remaining, location, stash_x, stash_y, minted_from, kit_of)
+       VALUES ($1, $2, 1, 0.5, 1, '[]'::jsonb, $3, 'stash', $4, $5, $6, $7)`,
+      [accountId, ammo.id, Math.min(left, stack), cell.x, cell.y, `kit:${classId}`, characterId],
+    );
+  }
 }
 
 /** Whether the item with `kitOf` (an `items.kit_of`) is a character's first kit. */

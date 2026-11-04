@@ -21,6 +21,10 @@ var attack: bool = false
 var block: bool = false
 ## How many dodges have been asked for, ever: one more for each press of the dodge key.
 var dodges: int = 0
+## Which way a bow is aimed: from the delver to the floor under the pointer, as a unit vector, or
+## nought for the way it faces. A level like the rest; the server makes a unit of it again rather
+## than trusting its length. Decision 0070.
+var aim: Vector2 = Vector2.ZERO
 
 ## Whether the keyboard steers: false while a menu has the keys, and on every machine but the
 ## owner's, which never reads anything into this.
@@ -77,3 +81,14 @@ func _gather() -> void:
 	attack = Input.is_action_pressed("attack") or _attack_tapped
 	_attack_tapped = false
 	block = Input.is_action_pressed("block")
+	aim = _pointer_aim()
+
+
+## From the delver to the floor under the pointer, or nought where there is no floor drawn.
+func _pointer_aim() -> Vector2:
+	var delver: Node2D = get_parent() as Node2D
+	if delver == null or not is_inside_tree() or WorldView.find(self) == null:
+		return Vector2.ZERO
+	var under: Vector2 = WorldView.to_plane_from_screen(self, get_viewport().get_mouse_position())
+	var towards: Vector2 = under - delver.global_position
+	return towards.normalized() if towards.length() >= 1.0 else Vector2.ZERO

@@ -143,6 +143,10 @@ var weapon_guard_break_scale: float = 1.0
 var facing: Facing.Direction = Facing.Direction.SOUTH
 var state: State = State.IDLE
 
+## The bow's part of the body: aim, arrows and the arrows that fall; see [Archery]. Made with the
+## player.
+var archery: Archery = null
+
 ## Where the player is in a swing, for the 3D view to play the swing to match: in x how far
 ## through it, from nought to one, or less than nought when not swinging; in y and z where
 ## the window the blow can land in opens and closes, as shares of the whole swing.
@@ -189,6 +193,10 @@ func _ready() -> void:
 	if stamina_profile == null:
 		stamina_profile = StaminaProfile.new()
 		Log.warn("Player", "no StaminaProfile assigned, using defaults")
+
+	archery = Archery.new()
+	archery.name = "Archery"
+	add_child(archery)
 
 	_stamina = StaminaPool.new(stamina_profile)
 	_stamina.exhausted.connect(func() -> void: exhausted.emit())
@@ -261,6 +269,7 @@ func _physics_process(delta: float) -> void:
 		_process_dodge(delta)
 	else:
 		_process_guard()
+		_hold_draw(delta)
 		_process_walking(steering, delta)
 		_try_start_dodge(steering)
 
@@ -597,6 +606,10 @@ func _release_swing() -> void:
 
 	var held: float = _now() - _charge_started_at
 	_charge_started_at = -1.0
+	# A bow with nothing to loose looses nothing, and costs nothing for trying.
+	if not archery.has_ammo(weapon):
+		tell("You have no arrows.")
+		return
 
 	# Behind a raised shield the blade strikes with the guard still up: always the light
 	# swing, for the shield's share of it.
@@ -646,8 +659,16 @@ func _process_swing(steering: Vector2, delta: float) -> void:
 		_set_state(State.IDLE)
 
 
-## Applies the swing to whatever it connects with.
+## Applies the swing to whatever it connects with; or, for a bow, looses its arrow, which lands
+## where it flies to. Nothing about where an arrow lands comes back to the archer.
 func _land_swing() -> void:
+	if _swing.is_loosed():
+		var arrow: DamagePacket = _swing.make_packet(global_position)
+		arrow.amount *= maxf(0.0, weapon_damage_scale) * maxf(0.0, ability_damage_scale)
+		arrow.guard_break = maxf(0.0, weapon_guard_break_scale)
+		archery.loose(_swing, arrow)
+		return
+
 	var candidates: Array[Node] = []
 	var positions: PackedVector2Array = PackedVector2Array()
 
@@ -731,8 +752,9 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 	var guarding: bool = is_guarding()
 	# A raised guard is a commitment: it rules out sprinting, and slows the
 	# actor to whatever the weapon allows. Backing away behind a shield has to
-	# be slower than simply running.
-	var sprinting: bool = not guarding and _wants_to_sprint(steering)
+	# be slower than simply running. A bow held drawn is the same: nobody runs at full draw.
+	var drawing: bool = _is_drawing()
+	var sprinting: bool = not guarding and not drawing and _wants_to_sprint(steering)
 	if sprinting:
 		# Draining is allowed to empty the pool, which is how sprinting drives
 		# an actor into exhaustion rather than stopping politely at one point.
@@ -741,6 +763,8 @@ func _process_walking(steering: Vector2, delta: float) -> void:
 	var throttled: Vector2 = steering
 	if guarding:
 		throttled = steering * guard_move_multiplier()
+	elif drawing:
+		throttled = steering * weapon.attack_move_multiplier
 
 	velocity = MovementSolver.solve(
 		velocity,
@@ -766,6 +790,18 @@ func guard_move_multiplier() -> float:
 	if shield != null:
 		return shield.block_move_multiplier
 	return 1.0 if weapon == null else weapon.block_move_multiplier
+
+
+## Whether a bow is held drawn: the attack held, with a weapon that spends arrows.
+func _is_drawing() -> bool:
+	return _charge_started_at >= 0.0 and Archery.is_bow(weapon) and input_enabled
+
+
+## Holding a bow drawn costs stamina, by the bow's price and what is worn. A pool run dry leaves
+## nothing to loose with: the shot is refused at the release, as any swing is.
+func _hold_draw(delta: float) -> void:
+	if _is_drawing():
+		_stamina.drain(_cost(weapon.draw_cost_per_second) * delta)
 
 
 func _process_dodge(delta: float) -> void:
@@ -824,6 +860,10 @@ func _update_facing(steering: Vector2) -> void:
 	# lets them circle it, back away from it or strafe past it with their guard on it.
 	if _lock_on.is_locked():
 		facing = Facing.from_vector_stable(_lock_on.aim(), facing)
+		return
+	# An archer at the draw turns to where the arrow will go, whichever way they step.
+	if _is_drawing():
+		facing = Facing.from_vector_stable(archery.aim(), facing)
 		return
 	# Facing follows steering rather than velocity, so momentum from a dodge or
 	# a shove does not spin the character around.

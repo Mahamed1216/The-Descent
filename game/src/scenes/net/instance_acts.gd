@@ -9,6 +9,10 @@ extends Node
 ##   an item only if the bag has room; the gate takes them out; the stairs take them down.
 ## - **What they carry**: laid out as they ask, if it fits; put down at their feet; a draught
 ##   drunk.
+## - **Arrows** (decision 0070): one taken from the bag for every shot a bow looses, told to the
+##   service a second at a time and at the end of the run; and about a third of those loosed laid
+##   whole where they stopped, with arrows already lying close by if they have room. Picked up,
+##   arrows go into a bundle carried with room for all of them, or take a cell of their own.
 ## - **How a run ends**: through the gate, home with everything carried; by dying, struck down by
 ##   a player, a creature or a trap, everything at risk left lying where they fell; by walking away,
 ##   which is a death too. Every death is reported with what caused it.
@@ -25,9 +29,107 @@ const FALL_SECONDS: float = 1.5
 const SEARCH_LOUDNESS: float = 384.0
 ## The most entries an arrangement may hold: more than any pack has cells.
 const MOST_ARRANGED: int = 96
+## How often the arrows spent are told to the service, and the pack shown again, in seconds.
+const AMMO_TOLD_EVERY: float = 1.0
+## How near a fallen arrow must land to arrows already lying to be laid with them, as offline.
+const ARROWS_GATHER: float = 40.0
 
 ## The instance this acts for.
 var server: InstanceServer = null
+
+## Arrows spent and not yet told: for each player, how many each bundle spent from holds now.
+var _ammo_owed: Dictionary = {}
+var _ammo_told_in: float = AMMO_TOLD_EVERY
+## Which loosed arrows fall whole: the instance's own stream, made when first asked.
+var _arrow_rng: DeterministicRng = null
+
+
+func _process(delta: float) -> void:
+	_ammo_told_in -= delta
+	if _ammo_told_in > 0.0:
+		return
+	_ammo_told_in = AMMO_TOLD_EVERY
+	for player: Variant in _ammo_owed.keys():
+		_tell_ammo(player as InstancePlayer)
+
+
+## Takes one arrow for [param player]'s bow out of their bag, and says of what kind; null, and
+## told so, when there is none. What is left is told to the service soon after.
+func spend_arrow(player: InstancePlayer) -> AmmoItem:
+	var weapon: WeaponItem = null if player.delver == null else player.delver.effects.weapon
+	if not Archery.is_bow(weapon):
+		return null
+	var bundle: ItemInstance = Quiver.spend(player.pack.carried.bag, weapon.ammo)
+	if bundle == null:
+		server.tell(player, "You have no arrows.")
+		return null
+	var owed: Dictionary = _ammo_owed.get(player, {})
+	owed[bundle.item_id] = maxi(0, bundle.charges_remaining)
+	_ammo_owed[player] = owed
+	return bundle.definition as AmmoItem
+
+
+## An arrow of [param kind] that [param player] loosed on [param here] stopped at [param at]: laid
+## there if it fell whole, with arrows already lying close by if they have room for it.
+func arrow_fell(kind: AmmoItem, at: Vector2, player: InstancePlayer, here: InstanceFloor) -> void:
+	if _arrow_rng == null:
+		_arrow_rng = DeterministicRng.new(server.run_seed).derive("arrows")
+	if kind == null or here == null or not Quiver.falls_whole(_arrow_rng, kind):
+		return
+	var lying_id: int = _arrows_lying_near(here, kind, at)
+	var lying: ItemInstance = here.items.get(lying_id, null)
+	if not server.service.is_enabled():
+		if lying != null and Quiver.merge(lying, Quiver.fallen(kind, 1)):
+			here.recount(lying_id)
+		else:
+			here.lay_item(Quiver.fallen(kind, 1), at)
+		return
+	# Told what was spent first: the service lays no more arrows than were loosed.
+	await _tell_ammo(player)
+	var answer: InstanceService.Answer = await server.service.fallen_arrows(
+		player.account, String(kind.id), 1, "" if lying == null else lying.item_id
+	)
+	if not answer.ok:
+		return
+	var row: Dictionary = answer.body.get("item", {}) as Dictionary
+	var made: ItemInstance = Online.item_from_server(row, Profile.get_catalogue())
+	if made == null:
+		return
+	if lying != null and made.item_id == lying.item_id and here.items.get(lying_id) == lying:
+		lying.charges_remaining = made.charges_remaining
+		here.recount(lying_id)
+	else:
+		here.lay_item(made, at)
+
+
+## The thing of arrows like [param kind] lying within reach of [param at] on [param here] with room
+## for one more, or nought.
+func _arrows_lying_near(here: InstanceFloor, kind: AmmoItem, at: Vector2) -> int:
+	for id: int in here.items.keys():
+		var item: ItemInstance = here.items[id]
+		var thing: SightLedger.Thing = here.things.thing(id)
+		if item == null or thing == null or item.definition != kind or not item.kit_of.is_empty():
+			continue
+		var where: Vector2 = Vector2(
+			float(thing.state.get("x", 0.0)), float(thing.state.get("y", 0.0))
+		)
+		if where.distance_to(at) <= ARROWS_GATHER and Quiver.count_of(item) < kind.stack:
+			return id
+	return 0
+
+
+## Tells the service how many arrows each bundle [param player] spent from holds now, and shows
+## them their pack again.
+func _tell_ammo(player: InstancePlayer) -> void:
+	var owed: Dictionary = _ammo_owed.get(player, {})
+	_ammo_owed.erase(player)
+	if owed.is_empty():
+		return
+	if server.service.is_enabled():
+		for item_id: String in owed.keys():
+			await server.service.spend_ammo(player.account, item_id, int(owed[item_id]))
+	if not player.ended:
+		server.repack(player)
 
 
 ## Tells the service what [param built] holds, so its sources can be opened. Without a service,
@@ -118,6 +220,8 @@ func drop(player: InstancePlayer, item_id: String) -> void:
 		server.repack(player)
 		return
 	player.busy = true
+	# A bundle put down is put down as it is: what was spent from it is told first.
+	await _tell_ammo(player)
 	if not item.issued and server.service.is_enabled():
 		var answer: InstanceService.Answer = await server.service.drop(player.account, [item_id])
 		if not answer.ok:
@@ -207,6 +311,9 @@ func _end(player: InstancePlayer, ending: Dictionary) -> void:
 		player.delver.global_position if player.delver != null else player.floor.offset()
 	)
 	ending["safe_box"] = player.pack.safe_box_ids()
+	# What each bundle spent from holds as the run ends, settled with it.
+	ending["ammo"] = _ammo_owed.get(player, {}).duplicate()
+	_ammo_owed.erase(player)
 	var lost: bool = ending["outcome"] != "extracted"
 	var left: Array[ItemInstance] = []
 	var summary: Dictionary = {"outcome": ending["outcome"]}
@@ -411,14 +518,19 @@ func _take_item(player: InstancePlayer, thing: SightLedger.Thing) -> void:
 		player.pack.carried.satchel.add(item.definition.id, 1)
 		server.repack(player)
 		return
-	if not player.pack.carried.bag.find_fit(item).found:
+	# Arrows go into a bundle carried with room for all of them, or take a cell of their own.
+	var into: ItemInstance = Quiver.room_for(player.pack.carried.bag, item)
+	if into == null and not player.pack.carried.bag.find_fit(item).found:
 		server.tell(player, "No room in the pack.")
 		return
 	here.items.erase(thing.id)
 	player.busy = true
+	if into != null:
+		# Told first, so the service adds to the count the bundle really holds.
+		await _tell_ammo(player)
 	if not item.issued and server.service.is_enabled():
 		var answer: InstanceService.Answer = await server.service.pick_up(
-			player.account, item.item_id
+			player.account, item.item_id, "" if into == null else into.item_id
 		)
 		if not answer.ok:
 			player.busy = false
@@ -429,6 +541,9 @@ func _take_item(player: InstancePlayer, thing: SightLedger.Thing) -> void:
 			return
 	player.busy = false
 	here.take(thing.id)
+	if into != null and Quiver.merge(into, item):
+		server.repack(player)
+		return
 	if not player.pack.take(item):
 		# The bag filled while the service answered: it lies at their feet instead.
 		here.lay_item(item, player.delver.global_position + Vector2(0.0, 14.0))
