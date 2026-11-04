@@ -38,7 +38,10 @@ const BUILD: String = "0.1.0"
 ## v6 added gold, banked on the profile and carried by a run, and marked the items a
 ## run is issued rather than finds. A v5 profile has no gold, because there was none
 ## to earn, and none of its items was issued, because nothing was.
-const SAVE_FORMAT_VERSION: int = 6
+##
+## v7 added the character (decision 0069): its class, and the kit marked with it. A v6
+## profile has no character, and the camp asks for one; none of its items is a kit.
+const SAVE_FORMAT_VERSION: int = 7
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

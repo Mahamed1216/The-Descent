@@ -30,6 +30,7 @@ import { connectChain } from './chain/client.js';
 import { registerChainRoutes } from './chain/routes.js';
 import { registerWithdrawalRoutes } from './wallet/withdrawal_routes.js';
 import { registerUsernameRoutes } from './accounts/username_routes.js';
+import { registerCharacterRoutes } from './characters/character_routes.js';
 import { DEFAULT_POLICY, type EntryPolicy } from './economy/entry.js';
 import { settleBurnsOnChain } from './economy/burns.js';
 import { LocalLauncher, type Launcher } from './instances/launcher.js';
@@ -210,6 +211,8 @@ export async function buildServer(options: BuildOptions): Promise<FastifyInstanc
   registerChainRoutes(app, { db, cache, config, decimals });
   registerWithdrawalRoutes(app, { db, cache, config, chain, decimals });
   registerGoldRoutes(app, { db, cache, catalogue });
+  // A character, of a class, its kit minted into the stash once (decision 0069).
+  registerCharacterRoutes(app, { db, cache, catalogue });
   registerCraftingRoutes(app, { db, cache, catalogue, decimals });
   registerMarketRoutes(app, {
     db,

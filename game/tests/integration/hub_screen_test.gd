@@ -22,6 +22,8 @@ func before_test() -> void:
 	SceneRouter.last_requested_path = ""
 	SaveService.delete_slot(Profile.SLOT)
 	Profile.reset()
+	# A character to go down with, and no kit: what is packed is the test's (decision 0069).
+	Profile.data.character = Character.new(&"knight", 0)
 	RunState.reset()
 
 
@@ -243,6 +245,33 @@ func test_what_was_left_behind_stays_in_the_stash() -> void:
 		. override_failure_message("descending emptied the stash of everything that was not taken")
 		. is_equal(2)
 	)
+
+
+func test_the_camp_asks_for_a_character_and_goes_nowhere_without_one() -> void:
+	# Decision 0069: nobody goes down without a character, and the camp asks on arriving.
+	Profile.data.character = null
+	await _open()
+	var panel: CharacterPanel = _hub.get_node("CharacterPanel")
+	assert_bool(panel.is_open()).is_true()
+	panel.close()
+	_hub.descend()
+	assert_int(RunState.phase).is_not_equal(RunState.Phase.IN_RUN)
+	assert_str(SceneRouter.last_requested_path).is_empty()
+	assert_bool(panel.is_open()).is_true()
+
+
+func test_making_a_character_in_the_camp_puts_its_kit_in_the_stash() -> void:
+	Profile.data.character = null
+	await _open()
+	var panel: CharacterPanel = _hub.get_node("CharacterPanel")
+	panel.make()
+	await get_tree().process_frame
+	assert_bool(Profile.data.has_character()).is_true()
+	assert_bool(panel.is_open()).is_false()
+	var knight: ClassDefinition = ClassRoster.shipped().find(Profile.data.character.class_id)
+	assert_int(Profile.data.stash.get_count()).is_equal(knight.kit.size())
+	_hub.descend()
+	assert_int(RunState.phase).is_equal(RunState.Phase.IN_RUN)
 
 
 func test_descending_heads_for_the_dungeon() -> void:

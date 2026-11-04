@@ -64,6 +64,9 @@ var _discard_until: float = 0.0
 var _binding: ItemInstance = null
 var _bind_until: float = 0.0
 
+## Making a character, opened over the camp when there is no living one; decision 0069.
+var _character_panel: CharacterPanel = null
+
 @onready var _stash_view: GridView = %StashView
 @onready var _bag_view: GridView = %BagView
 @onready var _safe_view: GridView = %SafeView
@@ -115,8 +118,11 @@ func _ready() -> void:
 	if not GameApi.enabled:
 		_contracts.show_note("The contract board is kept at the vault. Play online to take one.")
 
+	_character_panel = CharacterPanel.attach(self, _say)
+
 	refresh()
-	_sync_with_server()
+	await _sync_with_server()
+	_character_panel.ask()
 
 
 ## Online, the stash and gold are the server's: fetched on arriving, and shown once here.
@@ -777,6 +783,8 @@ func _is_right_click(event: InputEvent) -> bool:
 ## neither the stash nor the run.
 func descend() -> void:
 	_return_held()
+	if _character_panel.ask():  # Nobody goes down without a character; decision 0069.
+		return
 	Profile.save_profile()
 	if Online.is_online():
 		_descend_with_others()
@@ -813,6 +821,8 @@ static func _why_not(refusal: String) -> String:
 	match refusal:
 		"needs_name":
 			return "Choose a name before going down among others."
+		"needs_character":
+			return "Make a character before going down."
 		"not_entitled":
 			return "The way down is for holders of the token."
 		"cannot_carry", "safe_box_too_full":

@@ -28,6 +28,10 @@ extends RefCounted
 class Result:
 	extends RefCounted
 
+	## Whether the delver died (or abandoned the run, which counts as dying), however much a relic
+	## or insurance brought home: the character dies with them. Decision 0069.
+	var died: bool = false
+
 	## Everything that reaches the stash, in one list.
 	var to_stash: Array[ItemInstance] = []
 
@@ -87,6 +91,7 @@ static func settle(
 	carried: CarriedLoadout, outcome: int, policies: Array[InsurancePolicy] = []
 ) -> Result:
 	var result: Result = Result.new()
+	result.died = RunOutcome.is_loss(outcome)
 	if carried == null:
 		return result
 

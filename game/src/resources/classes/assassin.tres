@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=7 format=3]
+
+; The bible's Assassin: quiet, quick, gone before the door shuts. Decision 0069; numbers are placeholders until 13e.
+
+[ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/bone_dagger.tres" id="2_dagger"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/assassin_hood.tres" id="3_hood"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/assassin_jerkin.tres" id="4_jerkin"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="5_torch"]
+[ext_resource type="Resource" path="res://src/resources/items/supplies/skeleton_key.tres" id="6_key"]
+
+[resource]
+script = ExtResource("1_class")
+id = &"assassin"
+display_name = "Assassin"
+description = "Quick and quiet: a blade from behind, a lock opened, and gone before anyone turns."
+health = 110.0
+stamina = 120.0
+mana = 30.0
+move_multiplier = 1.08
+carry_capacity = 20.0
+kit = [ExtResource("2_dagger"), ExtResource("3_hood"), ExtResource("4_jerkin"), ExtResource("5_torch"), ExtResource("6_key")]
+playable = true

@@ -263,3 +263,20 @@ export async function declareTypicalFloor(
   }
   return sources.length;
 }
+
+/**
+ * Gives the account a living character of `classId`, without its kit: what PLAY asks for
+ * (decision 0069), for a suite about something else that places its own items in the stash.
+ * Answers the character's id.
+ */
+export async function giveCharacter(
+  db: Database,
+  accountId: string,
+  classId = 'knight',
+): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO characters (account_id, class_id) VALUES ($1, $2) RETURNING id`,
+    [accountId, classId],
+  );
+  return rows[0]!.id;
+}

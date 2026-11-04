@@ -26,6 +26,7 @@
  * faucet out of play entirely, because a hard-capped supply cannot fund one.
  */
 
+import { endCharacterIn } from '../characters/characters.js';
 import type { Catalogue } from '../content/catalogue.js';
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
@@ -143,7 +144,17 @@ export async function settleRunIn(
   const decided = decide(catalogue, carried, policies, outcome);
   // In an instance, cover pays out only once the instance ends and nobody took the item, so
   // until then it lies on the floor with everything else the loss forfeited.
-  const dropped = dropIn === null ? [] : [...decided.lost, ...decided.returnedByInsurance];
+  let dropped = dropIn === null ? [] : [...decided.lost, ...decided.returnedByInsurance];
+  // A dying character's kit is lost with it rather than left lying for somebody else to carry
+  // home; `endCharacterIn` below takes it out of the run. Decision 0069.
+  if (dropped.length > 0 && isLoss(outcome)) {
+    const kit = await tx.query<{ id: string }>(
+      `SELECT id FROM items WHERE id = ANY($1::uuid[]) AND kit_of IS NOT NULL`,
+      [dropped],
+    );
+    const kitIds = new Set(kit.rows.map((row) => row.id));
+    dropped = dropped.filter((id) => !kitIds.has(id));
+  }
   if (dropIn !== null) {
     const insured = new Set(decided.returnedByInsurance);
     decided.toStash = decided.toStash.filter((id) => !insured.has(id));
@@ -215,6 +226,12 @@ export async function settleRunIn(
     !isLoss(outcome) || decided.protectedByRelic
       ? await bankRunReagents(tx, run.accountId, run.id)
       : {};
+
+  // The character dies with its delver, however much a relic or a policy brought home, and
+  // after it: a kit piece kept in the safe box crumbles with the rest. Decision 0069.
+  if (isLoss(outcome)) {
+    await endCharacterIn(tx, run.accountId, run.id);
+  }
 
   // Contracts pay for proof brought home, so only an extraction moves them, and only here,
   // where the run's state has just changed: settling it again returns before this.

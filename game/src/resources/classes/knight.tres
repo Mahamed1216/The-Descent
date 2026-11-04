@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=8 format=3]
+
+; The bible's Knight: protection, staying power, the guard. Decision 0069; numbers are placeholders until 13e.
+
+[ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/iron_sword.tres" id="2_sword"]
+[ext_resource type="Resource" path="res://src/resources/items/shields/grave_shield.tres" id="3_shield"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_helm.tres" id="4_helm"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/knight_cuirass.tres" id="5_cuirass"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="6_torch"]
+
+[resource]
+script = ExtResource("1_class")
+id = &"knight"
+display_name = "Knight"
+description = "Takes the blows others cannot: plate, a shield, and the breath to stand in a doorway."
+health = 160.0
+stamina = 90.0
+mana = 20.0
+move_multiplier = 0.95
+carry_capacity = 26.0
+kit = [ExtResource("2_sword"), ExtResource("3_shield"), ExtResource("4_helm"), ExtResource("5_cuirass"), ExtResource("6_torch")]
+playable = true

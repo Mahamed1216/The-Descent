@@ -29,9 +29,9 @@ class Result:
 
 
 ## Whether [param item] can be bound: gear that is worn or held, not an organ, not issued for a
-## run, and not bound already.
+## run, not a character's first kit (which crumbles with it), and not bound already.
 static func can_bind(item: ItemInstance) -> bool:
-	if item == null or item.definition == null or item.bound or item.issued:
+	if item == null or item.definition == null or item.bound or item.issued or item.is_kit():
 		return false
 	return item.definition.is_wearable() and not item.definition is OrganItem
 

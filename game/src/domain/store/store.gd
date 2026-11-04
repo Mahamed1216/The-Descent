@@ -48,9 +48,10 @@ static func buy(profile: PlayerProfile, offer: StoreOffer) -> Outcome:
 ## buying and selling back is never a way to make gold. Worn gear fetches more
 ## the better it is and the better kept. An organ or a relic is refused: they are
 ## not the quartermaster's trade, and something that rare is not for sale for
-## coins. An issued item was never the player's to sell.
+## coins. An issued item was never the player's to sell, and a character's first kit is given,
+## not owned: sold, every new character would be a free sword's worth of gold.
 static func sell_price(item: ItemInstance, stock: StoreStock = null) -> int:
-	if item == null or item.definition == null or item.issued:
+	if item == null or item.definition == null or item.issued or item.is_kit():
 		return 0
 	var base: ItemDefinition = item.definition
 	if base is OrganItem or base is RelicItem:

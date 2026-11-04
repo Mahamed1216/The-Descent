@@ -26,6 +26,7 @@ import type { Database } from '../db.js';
 import type { Cache } from '../redis.js';
 import type { ContractBook } from '../contracts/book.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
+import { fallenOf, livingCharacterOf, publicCharacter } from '../characters/characters.js';
 import { mayPlay, type EntryPolicy } from '../economy/entry.js';
 import type { ChainAccess } from '../chain/client.js';
 import { refreshHolding } from '../chain/holdings.js';
@@ -145,6 +146,7 @@ export function publicItem(item: StoredItem): Record<string, unknown> {
     ...(item.craftedFrom === null ? {} : { craftedFrom: item.craftedFrom }),
     ...(item.bound ? { bound: true } : {}),
     ...(item.dye === null ? {} : { dye: item.dye }),
+    ...(item.kitOf === null ? {} : { kitOf: item.kitOf }),
   };
 }
 
@@ -575,10 +577,15 @@ export function registerRunRoutes(app: FastifyInstance, deps: Dependencies): voi
       );
       const organId = fitted.rows[0]?.installed_organ_item ?? null;
       const [organ] = organId === null ? [] : await itemsById(db, [organId]);
+      // The living character, and those who fell, newest first; decision 0069.
+      const living = await livingCharacterOf(db, accountId);
+      const fallen = await fallenOf(db, accountId);
       return reply.send({
         width: STASH_WIDTH,
         height: STASH_HEIGHT,
         installed_organ: organ === undefined ? null : publicItem(organ),
+        character: living === null ? null : publicCharacter(living),
+        fallen: fallen.map(publicCharacter),
         reagents: Object.fromEntries(wallet.rows.map((row) => [row.reagent, row.count])),
         items: (await stashItems(db, accountId)).map((item) => {
           const place = placedBy.get(item.id);

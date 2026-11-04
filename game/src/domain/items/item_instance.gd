@@ -94,6 +94,11 @@ var bound: bool = false
 ## The dye it is coloured with, by id, or empty for its own colours. Cosmetic only.
 var dye: StringName = &""
 
+## The character this was given to as its first kit, by [member Character.character_id], or
+## empty for anything found, bought or made. A kit piece is used and repaired like anything else
+## and nothing more, and crumbles when its character dies; see [ClassKit]. Decision 0069.
+var kit_of: String = ""
+
 var _stats: ItemStats = null
 
 
@@ -188,6 +193,12 @@ func get_slot() -> int:
 	return ItemSlot.Slot.WEAPON if definition == null else int(definition.slot)
 
 
+## Whether it is a character's first kit, which cannot be sold, listed, insured, bound,
+## re-rolled, dyed or have its light raised.
+func is_kit() -> bool:
+	return not kit_of.is_empty()
+
+
 ## Whether it carries an identity defining trait.
 func has_trait() -> bool:
 	return AffixRules.count_of_kind(affixes, AffixDefinition.Kind.TRAIT) > 0
@@ -212,6 +223,7 @@ func to_dictionary() -> Dictionary:
 		"serial": serial,
 		"bound": bound,
 		"dye": String(dye),
+		"kit_of": kit_of,
 	}
 
 
@@ -254,6 +266,8 @@ static func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> ItemI
 	# Absent from every save written before binding and dyes, when nothing was bound or dyed.
 	instance.bound = bool(data.get("bound", false))
 	instance.dye = StringName(str(data.get("dye", "")))
+	# Absent from every save written before characters, when nothing was anyone's kit.
+	instance.kit_of = str(data.get("kit_of", ""))
 	instance.condition = clampf(float(data.get("condition", 1.0)), 0.0, 1.0)
 	instance.provenance = ItemProvenance.from_dictionary(data.get("provenance", {}))
 

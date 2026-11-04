@@ -105,6 +105,14 @@ func _process(delta: float) -> void:
 			_poison.cure()
 
 
+## Makes this body able to take [param capacity], at full health: a class's health, set as a run
+## begins (decision 0069). Before it is in the tree, its pool is simply made at that size.
+func set_health_capacity(capacity: float) -> void:
+	health_capacity = maxf(1.0, capacity)
+	if _health != null:
+		_health.mirror(health_capacity, health_capacity)
+
+
 ## The poison in this body.
 func get_poison() -> PoisonMeter:
 	return _poison

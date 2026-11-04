@@ -38,6 +38,7 @@ const CODES: Record<string, number> = {
   not_bought: 409,
   nothing_to_repair: 409,
   high_tier_is_coin: 409,
+  kit: 409,
 };
 
 export function registerGoldRoutes(app: FastifyInstance, deps: Dependencies): void {

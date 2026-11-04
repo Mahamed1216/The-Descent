@@ -73,6 +73,7 @@ func _ready() -> void:
 		_built.descent.descended.connect(_on_descended)
 
 	_player.global_position = _plan.entrance_position
+	_apply_class()
 	_apply_organ_vision()
 	_visibility.set_viewer(_player)
 	_player.died.connect(_on_player_died)
@@ -247,6 +248,15 @@ func _give_torch() -> void:
 	# there is nothing to configure until it exists.
 	var equipment: Equipment = _player.get_node("Equipment")
 	_player.set_light_item(equipment.get_loadout().get_light())
+
+
+## Gives the player the body of their character's class: its health, stamina, pace and carrying
+## room (decision 0069). A run with no character (a test, a capture) keeps the authored body.
+func _apply_class() -> void:
+	var character: Character = Profile.data.character
+	if character == null:
+		return
+	ClassEffects.apply_to_body(_player, ClassRoster.shipped().find(character.class_id))
 
 
 ## Rebuilds how the player sees, from whatever surgery they have had.

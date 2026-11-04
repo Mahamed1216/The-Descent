@@ -18,6 +18,7 @@ import { refreshHolding } from '../chain/holdings.js';
 import { mayPlay, type EntryPolicy } from '../economy/entry.js';
 import { noteMarks, originOf } from '../accounts/marks.js';
 import { accountOf, requireSession } from '../auth/sessions.js';
+import { publicCharacter } from '../characters/characters.js';
 import { publicItem } from '../runs/routes.js';
 import type { DeclaredSource } from '../runs/floors.js';
 import type { Outcome } from '../runs/settlement.js';
@@ -106,6 +107,7 @@ const STATUS: Record<InstanceRefused['code'], number> = {
   already_picked: 409,
   not_carried: 409,
   bound: 409,
+  kit: 409,
   too_much: 409,
   no_biome_for_depth: 409,
 };
@@ -168,6 +170,7 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
         if (error instanceof PlayRefused) {
           const status =
             error.code === 'needs_name' ||
+            error.code === 'needs_character' ||
             error.code === 'cannot_carry' ||
             error.code === 'safe_box_too_full'
               ? 409
@@ -297,6 +300,7 @@ export function registerInstanceRoutes(app: FastifyInstance, deps: Dependencies)
           username: loadout.username,
           skulls: loadout.skulls,
           blocked: loadout.blocked,
+          character: loadout.character === null ? null : publicCharacter(loadout.character),
         };
       });
     },

@@ -22,6 +22,7 @@
  */
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { livingCharacterOf } from '../characters/characters.js';
 import { biomeForDepth, type Catalogue } from '../content/catalogue.js';
 import { inTransaction, type Database, type Transaction } from '../db.js';
 import { mintRunSeed } from '../runs/manifest.js';
@@ -46,7 +47,12 @@ export interface InstanceRules {
   readonly startWaitMs?: number;
 }
 
-export type PlayRefusal = 'needs_name' | 'unavailable' | 'cannot_carry' | 'safe_box_too_full';
+export type PlayRefusal =
+  | 'needs_name'
+  | 'needs_character'
+  | 'unavailable'
+  | 'cannot_carry'
+  | 'safe_box_too_full';
 
 /** What the player packed in the camp: carried out of the stash, and what of it is in the safe
  *  box. */
@@ -110,6 +116,9 @@ export async function play(
   const username = rows[0]?.username ?? null;
   // Others see the name over a delver, so nobody comes in without one.
   if (username === null) throw new PlayRefused('needs_name');
+  // Nor without a character, whose class the delver's body is (decision 0069): one is made in
+  // the camp, where its kit lands in the stash.
+  if ((await livingCharacterOf(db, accountId)) === null) throw new PlayRefused('needs_character');
   const carried = new Set(packed.carry);
   const boxed = [...new Set(packed.safeBox)];
   const stray = boxed.filter((id) => !carried.has(id));

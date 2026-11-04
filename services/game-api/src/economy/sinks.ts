@@ -87,7 +87,9 @@ export type SinkRefusal =
   | 'already_bound'
   | 'no_such_dye'
   | 'already_that_dye'
-  | 'no_room';
+  | 'no_room'
+  /** A character's first kit takes a repair and nothing else; decision 0069. */
+  | 'kit';
 
 export class SinkRefused extends Error {
   constructor(readonly refusal: SinkRefusal) {
@@ -120,6 +122,8 @@ interface ItemRow {
   version: number;
   bound: boolean;
   dye: string | null;
+  /** The character it was given to as its first kit, or null; decision 0069. */
+  kit_of?: string | null;
 }
 
 /**
@@ -133,7 +137,7 @@ interface ItemRow {
 async function lockItem(tx: Transaction, accountId: string, itemId: string): Promise<ItemRow> {
   const { rows } = await tx.query<ItemRow>(
     `SELECT id, definition, rarity, quality, condition, affixes,
-            charges_remaining, reroll_count, location, version, bound, dye
+            charges_remaining, reroll_count, location, version, bound, dye, kit_of
        FROM items WHERE id = $1 AND account_id = $2 FOR UPDATE`,
     [itemId, accountId],
   );
@@ -689,6 +693,12 @@ async function runSink(
           wasDuplicate: true,
           item: publicItem(row),
         };
+      }
+
+      // A character's first kit crumbles with it, and is never sold: insuring, binding, dyeing,
+      // re-rolling or raising its light would be paid for and lost, or farmed. Decision 0069.
+      if (row.kit_of !== null && row.kit_of !== undefined && sink !== 'repair') {
+        throw new SinkRefused('kit');
       }
 
       const { paid, extra } = await work(tx, row, key);

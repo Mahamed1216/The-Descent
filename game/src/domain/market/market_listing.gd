@@ -23,6 +23,7 @@ const REFUSALS: Dictionary = {
 	"not_found": "That is no longer there.",
 	"not_in_stash": "Only what is in the stash can be listed.",
 	"bound": "A bound item never leaves its owner.",
+	"kit": "A character's first kit is theirs alone, and is never sold.",
 	"installed": "Take the organ out before selling it.",
 	"store_goods": "What the quartermaster sold is not sold on.",
 	"related_account": "Accounts sharing a machine or a network cannot trade with each other.",

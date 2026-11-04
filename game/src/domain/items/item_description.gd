@@ -96,6 +96,12 @@ static func describe(item: ItemInstance, sets: Array[ArmourSet] = []) -> Array[L
 			)
 	if item.issued:
 		lines.append(Line.new("Issued for this run, and handed back at its end", Tone.FLAVOUR))
+	# A character's first kit, decision 0069.
+	if item.is_kit():
+		lines.append(
+			Line.new("Your character's first kit: it crumbles when they die", Tone.FLAVOUR)
+		)
+		lines.append(Line.new("It can be used and mended, never sold or traded", Tone.BAD))
 	# Binding and dyes, decision 0040.
 	if item.bound:
 		lines.append(Line.new("Bound to you: a death sends it home broken", Tone.GOOD))

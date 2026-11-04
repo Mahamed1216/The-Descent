@@ -227,6 +227,16 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 		working["profile"] = profile_v5
 		version = 6
 
+	# v6 has no character. Nobody had chosen a class, so none is invented: the profile is left
+	# without one, its stash untouched, and the camp asks for a character at the next visit. No
+	# item was anyone's kit, which is what an absent mark already says as each item loads.
+	if version == 6:
+		var profile_v6: Dictionary = working.get("profile", {})
+		profile_v6["character"] = {}
+		profile_v6["fallen"] = []
+		working["profile"] = profile_v6
+		version = 7
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)

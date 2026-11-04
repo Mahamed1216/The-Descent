@@ -38,7 +38,8 @@ static func tint_of(item: ItemInstance) -> Color:
 	return Color.WHITE if dye == null else dye.colour
 
 
-## Whether [param item] can be dyed: gear that is worn or held, and not issued for a run.
+## Whether [param item] can be dyed: gear that is worn or held, not issued for a run, and not a
+## character's first kit, which crumbles with it and would take the dye's price with it.
 static func can_dye(item: ItemInstance) -> bool:
 	return (
 		item != null
@@ -46,6 +47,7 @@ static func can_dye(item: ItemInstance) -> bool:
 		and item.definition.is_wearable()
 		and not item.definition is OrganItem
 		and not item.issued
+		and not item.is_kit()
 	)
 
 

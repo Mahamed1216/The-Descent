@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClassRoster" load_steps=6 format=3]
+
+; Every class, in the order they are offered when a character is made. Decision 0069.
+
+[ext_resource type="Script" path="res://src/domain/characters/class_roster.gd" id="1_roster"]
+[ext_resource type="Resource" path="res://src/resources/classes/knight.tres" id="2_knight"]
+[ext_resource type="Resource" path="res://src/resources/classes/ranger.tres" id="3_ranger"]
+[ext_resource type="Resource" path="res://src/resources/classes/mystic.tres" id="4_mystic"]
+[ext_resource type="Resource" path="res://src/resources/classes/assassin.tres" id="5_assassin"]
+
+[resource]
+script = ExtResource("1_roster")
+classes = [ExtResource("2_knight"), ExtResource("3_ranger"), ExtResource("4_mystic"), ExtResource("5_assassin")]

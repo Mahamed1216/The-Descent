@@ -32,11 +32,13 @@ const FRACTIONS: Array[float] = [0.6, 1.4]
 ## Whether [param item] is a thing a re-roll applies to: gear, worn on the body, and not a named
 ## unique, which is whole and at its best by definition.
 static func is_rerollable(item: ItemInstance) -> bool:
+	# A character's first kit crumbles with it: tokens spent on it would crumble too.
 	return (
 		item != null
 		and item.definition != null
 		and item.definition.is_wearable()
 		and not item.definition.unique
+		and not item.is_kit()
 	)
 
 

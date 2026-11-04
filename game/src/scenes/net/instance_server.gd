@@ -545,6 +545,8 @@ func _stand(player: InstancePlayer, at: Vector2, state: Dictionary, below: bool 
 	delver.account_id = player.account
 	delver.username = player.username
 	delver.position = at
+	# Before it is in the tree, so its health and stamina are made at the class's size.
+	ClassEffects.apply_to_net_delver(delver, player.pack.class_definition())
 	delver.equip(player.pack.effects())
 	var input: DelverInput = delver.get_node("Input") as DelverInput
 	input.scripted = player.peer == 0
@@ -591,6 +593,9 @@ func _facts_of(player: InstancePlayer) -> Dictionary:
 		"floor": player.floor.depth,
 		"biome": player.floor.config.biome_name,
 		"tile": player.floor.config.tile_size,
+		# Its machine moves and breathes its own delver ahead of the server's word, by the class's
+		# numbers as the server has them.
+		"class": String(player.pack.class_id),
 	}
 
 

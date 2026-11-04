@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+
+; The bible's Mystic, the caster. Listed before the focus exists (13c); not yet playable. Decision 0069.
+
+[ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+
+[resource]
+script = ExtResource("1_class")
+id = &"mystic"
+display_name = "Mystic"
+description = "Fights with what the dark is made of: a focus, spells paid for in mana, and little armour."
+health = 100.0
+stamina = 90.0
+mana = 100.0
+move_multiplier = 1.0
+carry_capacity = 20.0
+playable = false

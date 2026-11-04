@@ -14,6 +14,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   asDevice,
+  giveCharacter,
   registerDevice,
   startHarness,
   testCatalogue,
@@ -100,6 +101,7 @@ async function player(name: string): Promise<RegisteredDevice> {
     harness.app,
     `10.30.${Math.floor(nextAddress / 250)}.${nextAddress % 250}`,
   );
+  await giveCharacter(harness.db, device.accountId);
   await harness.db.query('UPDATE accounts SET username = $1 WHERE id = $2', [
     name,
     device.accountId,
@@ -628,6 +630,96 @@ describe('when the instance ends', () => {
     const states = new Map(rows.map((row) => [row.account_id, row.state]));
     expect(states.get(ash.accountId)).toBe('abandoned');
     expect(states.get(birch.accountId)).toBe('cancelled');
+  });
+});
+
+describe('a character in an instance (decision 0069)', () => {
+  /** A named player with a Knight made the way the camp makes one, kit and all. */
+  async function knight(name: string): Promise<RegisteredDevice> {
+    nextAddress += 1;
+    const device = await registerDevice(
+      harness.app,
+      `10.31.${Math.floor(nextAddress / 250)}.${nextAddress % 250}`,
+    );
+    await harness.db.query('UPDATE accounts SET username = $1 WHERE id = $2', [
+      name,
+      device.accountId,
+    ]);
+    const made = await harness.app.inject({
+      method: 'POST',
+      url: '/v1/characters',
+      headers: asDevice(device),
+      payload: { classId: 'knight' },
+    });
+    expect(made.statusCode, made.body).toBe(200);
+    return device;
+  }
+
+  async function kitIds(device: RegisteredDevice): Promise<Map<string, string>> {
+    const { rows } = await harness.db.query<{ id: string; definition: string }>(
+      `SELECT id, definition FROM items WHERE account_id = $1 AND kit_of IS NOT NULL`,
+      [device.accountId],
+    );
+    return new Map(rows.map((row) => [row.definition, row.id]));
+  }
+
+  it('is needed to go down: PLAY without one is refused, and writes nothing', async () => {
+    nextAddress += 1;
+    const device = await registerDevice(harness.app, `10.32.0.${nextAddress % 250}`);
+    await harness.db.query('UPDATE accounts SET username = $1 WHERE id = $2', [
+      'Nobody',
+      device.accountId,
+    ]);
+    const refused = await play(device);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'needs_character' });
+    expect(launcher.launched).toHaveLength(0);
+  });
+
+  it('tells the instance server its class with the loadout', async () => {
+    const ash = await knight('Ash');
+    const seat = seatOf(await play(ash));
+    const loadout = await asInstance(seat.instance_id, 'GET', `/players/${ash.accountId}`);
+    expect(loadout.statusCode).toBe(200);
+    expect((loadout.json() as { character: { classId: string } }).character.classId).toBe(
+      'knight',
+    );
+  });
+
+  it('cannot put its kit down for someone else', async () => {
+    const ash = await knight('Ash');
+    const sword = (await kitIds(ash)).get('iron_sword')!;
+    const seat = seatOf(await play(ash, { carry: [sword] }));
+    await joined(seat.instance_id, ash);
+    const refused = await asInstance(seat.instance_id, 'POST', '/drops', {
+      account_id: ash.accountId,
+      item_ids: [sword],
+    });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'kit' });
+  });
+
+  it('dies with a death there, and its kit is lost rather than left on the floor', async () => {
+    const ash = await knight('Ash');
+    const kit = await kitIds(ash);
+    const sword = kit.get('iron_sword')!;
+    const found = await stashItem(ash, 11, 9);
+    const seat = seatOf(await play(ash, { carry: [sword, found] }));
+    await joined(seat.instance_id, ash);
+    const settled = await asInstance(seat.instance_id, 'POST', '/settlements', {
+      account_id: ash.accountId,
+      outcome: 'died',
+    });
+    expect(settled.statusCode).toBe(200);
+    const body = settled.json() as { dropped: { id: string }[] };
+    expect(body.dropped.map((item) => item.id)).toEqual([found]);
+    expect((await locationOf(found)).location).toBe('floor');
+    for (const id of kit.values()) expect((await locationOf(id)).location).toBe('lost');
+    const { rows } = await harness.db.query<{ died: boolean }>(
+      `SELECT died_at IS NOT NULL AS died FROM characters WHERE account_id = $1`,
+      [ash.accountId],
+    );
+    expect(rows).toEqual([{ died: true }]);
   });
 });
 

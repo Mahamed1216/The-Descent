@@ -20,6 +20,8 @@ func before_test() -> void:
 	SceneRouter.enabled = false
 	SaveService.delete_slot(Profile.SLOT)
 	Profile.reset()
+	# A character to go down with, and no kit: what is packed is the test's (decision 0069).
+	Profile.data.character = Character.new(&"knight", 0)
 	RunState.reset()
 
 

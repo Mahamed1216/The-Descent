@@ -249,6 +249,14 @@ func _stand(facts: Dictionary) -> void:
 	_delver.peer_id = int(facts.get("peer", 0))
 	_delver.username = str(facts.get("name", ""))
 	_delver.position = Vector2(float(facts.get("x", 0.0)), float(facts.get("y", 0.0)))
+	# The body of the class the server says the character is, so the steps this machine takes
+	# ahead of the server's word are the ones the server takes.
+	var definition: ClassDefinition = ClassRoster.shipped().find(
+		StringName(str(facts.get("class", "")))
+	)
+	ClassEffects.apply_to_net_delver(_delver, definition)
+	if definition != null:
+		RunState.carried.worn.base_carry_capacity = definition.carry_capacity
 	if not RunState.carried.all_items().is_empty():
 		_delver.equip(LoadoutEffects.of(RunState.carried.worn, RunState.carried.carried_weight()))
 	_delvers.add_child(_delver)

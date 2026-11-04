@@ -21,6 +21,7 @@
  * insured items go home and the rest are lost.
  */
 
+import { livingCharacterOf, type StoredCharacter } from '../characters/characters.js';
 import type { Catalogue } from '../content/catalogue.js';
 import { biomeForDepth } from '../content/catalogue.js';
 import { Rng } from '../content/rng.js';
@@ -73,6 +74,7 @@ export type InstanceRefusal =
   | 'already_picked'
   | 'not_carried'
   | 'bound'
+  | 'kit'
   | 'too_much'
   | 'no_biome_for_depth';
 
@@ -102,6 +104,8 @@ export interface Loadout {
   readonly skulls: Skulls;
   /** Whom they have blocked: never heard or read by them (decision 0057). */
   readonly blocked: readonly string[];
+  /** Their living character, whose class the instance server gives the delver (decision 0069). */
+  readonly character: StoredCharacter | null;
 }
 
 /** The run [accountId] has open in [instanceId], and what it carries. */
@@ -130,6 +134,7 @@ export async function loadoutOf(
     username: account.rows[0]?.username ?? null,
     skulls: await skullsOf(db, accountId),
     blocked: (await blocksOf(db, accountId)).map((each) => each.accountId),
+    character: await livingCharacterOf(db, accountId),
   };
 }
 
@@ -501,14 +506,16 @@ export async function dropItems(
   return inTransaction(db, async (tx) => {
     const run = await instanceRun(tx, instanceId, accountId, true);
     if (run === null) throw new InstanceRefused('no_run');
-    const { rows } = await tx.query<{ id: string; bound: boolean }>(
-      `SELECT id, bound FROM items
+    const { rows } = await tx.query<{ id: string; bound: boolean; kit_of: string | null }>(
+      `SELECT id, bound, kit_of FROM items
         WHERE id = ANY($1::uuid[]) AND run_id = $2 AND location = 'run' FOR UPDATE`,
       [unique, run.id],
     );
     if (rows.length !== unique.length) throw new InstanceRefused('not_carried');
     // Bound to its owner: it cannot be handed to anybody, and putting it down would.
     if (rows.some((row) => row.bound)) throw new InstanceRefused('bound');
+    // A character's first kit is theirs alone: put down, someone else could carry it home.
+    if (rows.some((row) => row.kit_of !== null)) throw new InstanceRefused('kit');
     await tx.query(
       `UPDATE items SET location = 'floor', run_id = NULL, in_safe_box = false, dropped_in = $2,
                         dropped_from_run = NULL, updated_at = now()

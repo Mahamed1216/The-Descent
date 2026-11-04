@@ -104,6 +104,15 @@ func restore(amount: float) -> void:
 	_update_recovery()
 
 
+## Breathes by [param profile] from now on, full: a class's stamina, given as a run begins
+## (decision 0069).
+func use_profile(profile: StaminaProfile) -> void:
+	if profile == null:
+		return
+	_profile = profile
+	_current = _profile.capacity
+
+
 ## Refills the pool and clears exhaustion. For run start and respawn.
 func reset() -> void:
 	_current = _profile.capacity

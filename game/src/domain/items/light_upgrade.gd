@@ -34,8 +34,9 @@ class Result:
 
 ## Whether [param item] is something that can be upgraded at all.
 static func can_upgrade(item: ItemInstance) -> bool:
+	# Not a character's first kit, which crumbles with it and would take the upgrade too.
 	var light: LightItem = _light_of(item)
-	return light != null and light.upgrades_to != &""
+	return light != null and light.upgrades_to != &"" and not item.is_kit()
 
 
 ## What upgrading [param item] costs, or zero if it cannot be.

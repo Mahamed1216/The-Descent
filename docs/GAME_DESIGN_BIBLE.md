@@ -61,6 +61,11 @@ Weapon families have physical identities:
 
 ## Archetypes
 
+A character is made as one of them, its class, chosen in the camp; the Knight and the Assassin
+first, the Ranger and the Mystic as their bow and focus arrive (decision
+[0069](decisions/0069-characters-and-classes.md), the [Phase 13 plan](PHASE_13_PLAN.md)). A class
+sets the body's numbers and the kit it is given once; what it can do is still its gear's.
+
 Knight: blocks passages, moves heavy objects, breaks reinforced doors, and protects allies.
 
 Assassin: scouts silently, uses darkness, flanks, and punishes distracted targets.
@@ -390,8 +395,10 @@ and abandoning is settled exactly as a death: only extraction brings loot out.
 
 **The pack is Diablo's, without the attributes.** The gear is worn on a doll of slots, the
 bag sits beside it, and a panel adds up what the gear gives: its blows, the guard, the
-armour, what it costs and the light. There are no stats to put points into, because a
-delver is what they wear. Draughts and ropes are used straight from the pack, and a belt
+armour, what it costs and the light. There are no stats to put points into. A delver is
+what they wear, on a body their class sets: a character's class fixes its health, stamina,
+mana, pace and carrying room when it is made, and the gear adds to them (the owner's
+decision, [0069](decisions/0069-characters-and-classes.md)). Draughts and ropes are used straight from the pack, and a belt
 of four slots on the number keys uses them in a fight.
 
 **A shield is held, and it takes the hand a torch would.** It is drawn on the player and

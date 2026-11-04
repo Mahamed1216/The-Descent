@@ -7,7 +7,14 @@
 
 import { createHmac } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { asDevice, registerDevice, startHarness, truncateAll, type Harness } from './helpers.js';
+import {
+  asDevice,
+  giveCharacter,
+  registerDevice,
+  startHarness,
+  truncateAll,
+  type Harness,
+} from './helpers.js';
 import type { Launcher, LaunchRequest } from '../src/instances/launcher.js';
 import type { InstanceSettings } from '../src/config.js';
 
@@ -97,6 +104,7 @@ async function player(name: string | null = null) {
     harness.app,
     `10.20.${Math.floor(nextAddress / 250)}.${nextAddress % 250}`,
   );
+  await giveCharacter(harness.db, device.accountId);
   if (name !== null) {
     await harness.db.query('UPDATE accounts SET username = $1 WHERE id = $2', [
       name,

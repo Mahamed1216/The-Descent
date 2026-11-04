@@ -279,6 +279,31 @@ export interface StoreOffer {
   readonly price: number;
 }
 
+/**
+ * A class a character can be made of: the body's numbers, which the instance server applies from
+ * the game's own resources, and the kit this service mints into the stash once. Decision 0069.
+ */
+export interface CharacterClass {
+  readonly id: string;
+  readonly displayName: string;
+  /** Whether a character can be made of it yet: the Ranger and the Mystic wait on 13b and 13c. */
+  readonly playable: boolean;
+  readonly health: number;
+  readonly stamina: number;
+  readonly mana: number;
+  readonly moveMultiplier: number;
+  readonly carryCapacity: number;
+  /** The kit, by item id, in order. */
+  readonly kit: readonly string[];
+}
+
+/** The classes, and how worn and how good a kit piece is made. */
+export interface Classes {
+  readonly byId: ReadonlyMap<string, CharacterClass>;
+  readonly kitCondition: number;
+  readonly kitQuality: number;
+}
+
 export interface Catalogue {
   readonly items: ReadonlyMap<string, ItemDefinition>;
   readonly affixes: ReadonlyMap<string, AffixDefinition>;
@@ -290,6 +315,8 @@ export interface Catalogue {
   readonly premium: Premium;
   /** What a floor hides, kind by kind. Decision 0042. */
   readonly treasure: readonly TreasureKind[];
+  /** The classes a character is made of. Decision 0069. */
+  readonly classes: Classes;
 }
 
 /**
@@ -424,6 +451,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const craftingDoc = await readSchema('crafting.json');
   const premiumDoc = await readSchema('premium.json');
   const treasureDoc = await readSchema('treasure.json');
+  const classesDoc = await readSchema('classes.json');
 
   const items = new Map<string, ItemDefinition>();
   for (const row of requireArray(itemsDoc, 'definitions', 'items.json')) {
@@ -550,8 +578,43 @@ export async function loadCatalogue(): Promise<Catalogue> {
   const crafting = readCrafting(craftingDoc, items);
   const premium = readPremium(premiumDoc);
   const treasure = readTreasure(treasureDoc);
+  const classes = readClasses(classesDoc, items);
 
-  return { items, affixes, bands, loot, biomes, store, crafting, premium, treasure };
+  return { items, affixes, bands, loot, biomes, store, crafting, premium, treasure, classes };
+}
+
+/** The classes. A kit naming an item the catalogue lacks stops the service starting. */
+function readClasses(document: Json, items: ReadonlyMap<string, ItemDefinition>): Classes {
+  const byId = new Map<string, CharacterClass>();
+  for (const raw of requireArray(document, 'classes', 'classes.json')) {
+    const row = raw as Json;
+    const id = String(row['id']);
+    if (!/^[a-z][a-z0-9_]{0,31}$/.test(id)) throw new Error(`classes.json has a class id ${id}`);
+    if (byId.has(id)) throw new Error(`two classes share the id ${id}`);
+    const kit = (Array.isArray(row['kit']) ? row['kit'] : []).map(String);
+    for (const item of kit) {
+      if (!items.has(item)) throw new Error(`the ${id} kit has unknown item ${item}`);
+    }
+    const playable = row['playable'] === true;
+    if (playable && kit.length === 0) throw new Error(`the playable class ${id} has no kit`);
+    byId.set(id, {
+      id,
+      displayName: String(row['display_name']),
+      playable,
+      health: Number(row['health']),
+      stamina: Number(row['stamina']),
+      mana: Number(row['mana']),
+      moveMultiplier: Number(row['move_multiplier']),
+      carryCapacity: Number(row['carry_capacity']),
+      kit,
+    });
+  }
+  const kitCondition = Number(document['kit_condition']);
+  const kitQuality = Number(document['kit_quality']);
+  if (!(kitCondition > 0 && kitCondition <= 1) || !(kitQuality >= 0 && kitQuality <= 1)) {
+    throw new Error('classes.json kit condition and quality are from 0 to 1');
+  }
+  return { byId, kitCondition, kitQuality };
 }
 
 const TREASURE_KINDS: readonly TreasureKindName[] = ['gear', 'unique', 'organ', 'relic', 'book'];

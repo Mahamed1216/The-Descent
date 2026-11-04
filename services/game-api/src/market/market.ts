@@ -55,7 +55,9 @@ export type MarketRefusal =
   | 'no_room'
   | 'still_listed'
   | 'store_goods'
-  | 'related_account';
+  | 'related_account'
+  // A character's first kit is theirs alone, and never sold; decision 0069.
+  | 'kit';
 
 export class MarketRefused extends Error {
   constructor(readonly refusal: MarketRefusal) {
@@ -198,8 +200,9 @@ export async function createListing(
       location: string;
       bound: boolean;
       minted_from: string;
+      kit_of: string | null;
     }>(
-      `SELECT definition, rarity, location, bound, minted_from FROM items
+      `SELECT definition, rarity, location, bound, minted_from, kit_of FROM items
         WHERE id = $1 AND account_id = $2 FOR UPDATE`,
       [request.itemId, accountId],
     );
@@ -215,6 +218,7 @@ export async function createListing(
     if (item.location !== 'stash') throw new MarketRefused('not_in_stash');
     // A bound item never leaves its owner (decision 0040), and an organ in a body is not loose.
     if (item.bound) throw new MarketRefused('bound');
+    if (item.kit_of !== null) throw new MarketRefused('kit');
     // What the quartermaster sold for gold is not sold on for the token: the quartermaster
     // never runs out, so reselling his goods would turn gold into tokens, and gold is never
     // traded (decision 0035). The same goods found below are loot like any other.

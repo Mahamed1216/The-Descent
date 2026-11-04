@@ -13,6 +13,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   asDevice,
+  giveCharacter,
   registerDevice,
   startHarness,
   truncateAll,
@@ -89,6 +90,7 @@ async function player(name: string): Promise<RegisteredDevice> {
     harness.app,
     `10.40.${Math.floor(nextAddress / 250)}.${nextAddress % 250}`,
   );
+  await giveCharacter(harness.db, device.accountId);
   await harness.db.query('UPDATE accounts SET username = $1 WHERE id = $2', [
     name,
     device.accountId,

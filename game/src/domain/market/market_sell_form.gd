@@ -35,6 +35,8 @@ func refusal() -> String:
 		problem = "Choose something from the stash to sell."
 	elif item.bound:
 		problem = MarketListing.REFUSALS["bound"]
+	elif item.is_kit():
+		problem = MarketListing.REFUSALS["kit"]
 	elif not is_price(start_bid if auction else price):
 		problem = "A price is from 1 to 10,000,000."
 	elif auction and buy_now != 0 and (not is_price(buy_now) or buy_now <= start_bid):

@@ -43,6 +43,9 @@ var purse: int = 0
 var keys: Dictionary = {}
 ## The organ fitted to the player's body.
 var organ: ItemInstance = null
+## The class of the player's character, as the service says, or empty for a pack nobody's service
+## knows of: the delver keeps the authored body. Decision 0069.
+var class_id: StringName = &""
 
 
 func _init() -> void:
@@ -76,8 +79,21 @@ static func from_service(body: Dictionary, catalogue: ItemCatalogue) -> DelverPa
 	var organ: Variant = body.get("organ", null)
 	if organ is Dictionary:
 		pack.organ = Online.item_from_server(organ as Dictionary, catalogue)
+	var character: Variant = body.get("character", null)
+	if character is Dictionary:
+		pack.class_id = StringName(str((character as Dictionary).get("classId", "")))
+	var definition: ClassDefinition = pack.class_definition()
+	if definition != null:
+		pack.carried.worn.base_carry_capacity = definition.carry_capacity
 	pack.issue(chosen == 0)
 	return pack
+
+
+## The class of the player's character, or null when there is none.
+func class_definition() -> ClassDefinition:
+	if class_id == &"":
+		return null
+	return ClassRoster.shipped().find(class_id)
 
 
 ## Issues the run's supplies: the draught, and for a run that packed nothing, a sword in hand and a

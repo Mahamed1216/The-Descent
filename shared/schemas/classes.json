@@ -1,0 +1,63 @@
+{
+  "classes": [
+    {
+      "carry_capacity": 26.0,
+      "display_name": "Knight",
+      "health": 160.0,
+      "id": "knight",
+      "kit": [
+        "iron_sword",
+        "grave_shield",
+        "knight_helm",
+        "knight_cuirass",
+        "pitch_torch"
+      ],
+      "mana": 20.0,
+      "move_multiplier": 0.95,
+      "playable": true,
+      "stamina": 90.0
+    },
+    {
+      "carry_capacity": 22.0,
+      "display_name": "Ranger",
+      "health": 120.0,
+      "id": "ranger",
+      "kit": [],
+      "mana": 30.0,
+      "move_multiplier": 1.04,
+      "playable": false,
+      "stamina": 110.0
+    },
+    {
+      "carry_capacity": 20.0,
+      "display_name": "Mystic",
+      "health": 100.0,
+      "id": "mystic",
+      "kit": [],
+      "mana": 100.0,
+      "move_multiplier": 1.0,
+      "playable": false,
+      "stamina": 90.0
+    },
+    {
+      "carry_capacity": 20.0,
+      "display_name": "Assassin",
+      "health": 110.0,
+      "id": "assassin",
+      "kit": [
+        "bone_dagger",
+        "assassin_hood",
+        "assassin_jerkin",
+        "pitch_torch",
+        "skeleton_key"
+      ],
+      "mana": 30.0,
+      "move_multiplier": 1.08,
+      "playable": true,
+      "stamina": 120.0
+    }
+  ],
+  "kit_condition": 0.8,
+  "kit_quality": 0.35,
+  "schema_version": 1
+}

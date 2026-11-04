@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+
+; The bible's Ranger, the archer. Listed before the bow exists (13b); not yet playable. Decision 0069.
+
+[ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+
+[resource]
+script = ExtResource("1_class")
+id = &"ranger"
+display_name = "Ranger"
+description = "Sees first and shoots first: a bow, arrows counted out, and the patience to wait in the dark."
+health = 120.0
+stamina = 110.0
+mana = 30.0
+move_multiplier = 1.04
+carry_capacity = 22.0
+playable = false

@@ -160,8 +160,55 @@ func pull_stash(profile: PlayerProfile) -> bool:
 	)
 	# The reagents at home, counted beside the stash; decision 0039.
 	profile.satchel.replace(stash.body.get("reagents", {}) as Dictionary)
+	# The living character, which the server keeps and ends; decision 0069.
+	_mirror_character(profile, stash.body)
 	profile.changed.emit()
 	return true
+
+
+## Makes [param profile]'s character the one in [param body], the server's answer: the living
+## character or none, and the fallen.
+func _mirror_character(profile: PlayerProfile, body: Dictionary) -> void:
+	var living: Variant = body.get("character", null)
+	profile.character = (
+		Character.from_dictionary(_character_row(living as Dictionary), ClassRoster.shipped())
+		if living is Dictionary
+		else null
+	)
+	var fallen: Array[Dictionary] = []
+	for row: Variant in body.get("fallen", []):
+		if row is Dictionary:
+			var entry: Dictionary = _character_row(row as Dictionary)
+			entry["died_at"] = int((row as Dictionary).get("diedAt", 0))
+			fallen.append(entry)
+	profile.fallen = fallen
+
+
+## A character as the server describes one, in the shape [method Character.from_dictionary] reads.
+static func _character_row(row: Dictionary) -> Dictionary:
+	return {
+		"character_id": str(row.get("id", "")),
+		"class_id": str(row.get("classId", "")),
+		"made_at": int(row.get("madeAt", 0)),
+		"look": row.get("look", {}),
+	}
+
+
+## Asks the server to make a character of [param class_id], with its kit in the stash. Empty on
+## success, when the stash is pulled again; otherwise why not: already_living, unknown_class,
+## not_playable, no_room, unreachable or offline.
+func make_character(class_id: StringName, profile: PlayerProfile) -> String:
+	if not is_online():
+		return "offline"
+	var answer: GameApi.Response = await GameApi.post(
+		"/v1/characters", {"classId": String(class_id)}
+	)
+	if answer.status == 0:
+		return "unreachable"
+	if not answer.is_ok():
+		return str(answer.body.get("error", "unavailable"))
+	await pull_stash(profile)
+	return ""
 
 
 ## Tells the server where everything in [param stash] now lies.
@@ -319,6 +366,7 @@ static func item_from_server(row: Dictionary, catalogue: ItemCatalogue) -> ItemI
 				"serial": int(row.get("serial", 0)),
 				"bound": bool(row.get("bound", false)),
 				"dye": str(row.get("dye", "")),
+				"kit_of": str(row.get("kitOf", "")),
 				"provenance": {"crafted_from": str(row.get("craftedFrom", ""))},
 			},
 			catalogue

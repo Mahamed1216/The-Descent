@@ -20,6 +20,12 @@ signal changed
 ## Emitted when a run is settled and something came home.
 signal settled(run_id: String, gained: Array)
 
+## Why a character could not be made; see [method make_character].
+enum MakeRefusal { NONE, ALREADY_LIVING, NO_CLASS, NOT_PLAYABLE, NO_ROOM }
+
+## How many fallen characters are remembered, newest last.
+const FALLEN_KEPT: int = 20
+
 ## The stash is generous compared to a bag, because deciding what to leave
 ## behind belongs in the dungeon and not at home.
 const STASH_WIDTH: int = 12
@@ -66,6 +72,13 @@ var installed_organ: ItemInstance = null
 ## The chronicle of the world beneath; see [LoreBook].
 var discoveries: Array[StringName] = []
 
+## The living character, or null when the next one is still to be made. Decision 0069.
+var character: Character = null
+
+## The characters who died, newest last, as {class_id, made_at, died_at}: what the camp says
+## when it opens on making the next one. Only the last [constant FALLEN_KEPT] are kept.
+var fallen: Array[Dictionary] = []
+
 ## Run ids already settled. A second settlement of the same run is refused, so
 ## a duplicate extraction cannot duplicate items however it is triggered.
 var _settled_runs: Dictionary = {}
@@ -109,9 +122,54 @@ func settle(run_id: String, result: RunSettlement.Result) -> Array[ItemInstance]
 	# player through a contract, a bounty, or somebody buying what they found.
 	_consume_policies(result.policies_used)
 
+	# The character dies with its delver, after what came home is in the stash: a kit piece kept
+	# in the safe box crumbles with the rest of the kit.
+	if result.died:
+		end_character()
+
 	changed.emit()
 	settled.emit(run_id, gained)
 	return gained
+
+
+## Whether there is a living character to go down with.
+func has_character() -> bool:
+	return character != null
+
+
+## Makes a character of [param definition], made at [param now], and puts its kit in the stash.
+## Returns a [enum MakeRefusal]: [constant MakeRefusal.NONE] when it was made.
+func make_character(definition: ClassDefinition, now: int) -> int:
+	if character != null:
+		return MakeRefusal.ALREADY_LIVING
+	if definition == null:
+		return MakeRefusal.NO_CLASS
+	if not definition.playable:
+		return MakeRefusal.NOT_PLAYABLE
+	var made: Character = Character.new(definition.id, now)
+	if not ClassKit.place_all(ClassKit.make(definition, made), stash):
+		return MakeRefusal.NO_ROOM
+	character = made
+	changed.emit()
+	return MakeRefusal.NONE
+
+
+## Ends the living character, at [param now] or the clock's time when it is negative: it is
+## remembered among the fallen and what is left of its kit in the stash crumbles. Everything
+## else stays: the stash, gold, coin and an organ fitted by surgery, which passes to the next
+## character (the owner's decision).
+func end_character(now: int = -1) -> void:
+	if character == null:
+		return
+	var died_at: int = now if now >= 0 else int(Time.get_unix_time_from_system())
+	fallen.append(
+		{"class_id": String(character.class_id), "made_at": character.made_at, "died_at": died_at}
+	)
+	while fallen.size() > FALLEN_KEPT:
+		fallen.pop_front()
+	ClassKit.crumble(character.character_id, stash)
+	character = null
+	changed.emit()
 
 
 ## Adds an item to the stash. Returns false when there is no room.
@@ -167,7 +225,8 @@ func credit_gold(amount: int) -> void:
 
 ## Insures [param item] for [param premium], taking the money now.
 func insure(item: ItemInstance, premium: int) -> bool:
-	if item == null or policy_for(item) != null or not try_spend(premium):
+	# A kit is never insured: a policy would pay out for a free kit lost on purpose.
+	if item == null or item.is_kit() or policy_for(item) != null or not try_spend(premium):
 		return false
 	policies.append(InsurancePolicy.new(item, premium))
 	changed.emit()
@@ -200,6 +259,8 @@ func to_dictionary() -> Dictionary:
 		"settled_runs": _settled_runs.keys(),
 		"installed_organ": {} if installed_organ == null else installed_organ.to_dictionary(),
 		"discoveries": discoveries.map(func(id: StringName) -> String: return String(id)),
+		"character": {} if character == null else character.to_dictionary(),
+		"fallen": fallen.duplicate(true),
 	}
 
 
@@ -235,6 +296,16 @@ func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 		var id: StringName = StringName(str(discovery))
 		if not discoveries.has(id):
 			discoveries.append(id)
+
+	# Absent from every save written before characters: the camp asks for one at the next visit.
+	var saved_character: Variant = data.get("character", {})
+	character = null
+	if saved_character is Dictionary and not (saved_character as Dictionary).is_empty():
+		character = Character.from_dictionary(saved_character, ClassRoster.shipped())
+	fallen = []
+	for entry: Variant in data.get("fallen", []):
+		if entry is Dictionary:
+			fallen.append((entry as Dictionary).duplicate(true))
 
 	changed.emit()
 

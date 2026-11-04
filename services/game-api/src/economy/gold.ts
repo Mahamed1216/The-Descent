@@ -86,7 +86,9 @@ export class GoldRefused extends Error {
       | 'not_in_stash'
       | 'not_bought'
       | 'nothing_to_repair'
-      | 'high_tier_is_coin',
+      | 'high_tier_is_coin'
+      // A character's first kit is given, not owned, and never sold; decision 0069.
+      | 'kit',
   ) {
     super(refusal);
     this.name = 'GoldRefused';
@@ -179,13 +181,19 @@ export async function sell(
         duplicate: true,
       };
     }
-    const { rows } = await tx.query<{ definition: string; rarity: number; condition: number }>(
-      `SELECT definition, rarity, condition FROM items
+    const { rows } = await tx.query<{
+      definition: string;
+      rarity: number;
+      condition: number;
+      kit_of: string | null;
+    }>(
+      `SELECT definition, rarity, condition, kit_of FROM items
         WHERE id = $1 AND account_id = $2 AND location = 'stash' FOR UPDATE`,
       [itemId, accountId],
     );
     const item = rows[0];
     if (item === undefined) throw new GoldRefused('not_in_stash');
+    if (item.kit_of !== null) throw new GoldRefused('kit');
     const price = sellPrice(catalogue, item.definition, item.rarity, item.condition);
     if (price <= 0) throw new GoldRefused('not_bought');
     await tx.query(

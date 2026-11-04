@@ -4,6 +4,7 @@ extends GdUnitTestSuite
 
 const SLOT: String = "__test_slot"
 const OTHER_SLOT: String = "__test_slot_other"
+const SWORD: String = "res://src/resources/items/weapons/iron_sword.tres"
 
 
 func before_test() -> void:
@@ -159,9 +160,7 @@ func test_a_v5_save_migrates_to_no_gold_and_nothing_issued() -> void:
 	# false are what a v5 file honestly holds, not a guess.
 	var path: String = SaveService.slot_path(SLOT)
 	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
-	var sword: ItemInstance = ItemInstance.new(
-		load("res://src/resources/items/weapons/iron_sword.tres")
-	)
+	var sword: ItemInstance = ItemInstance.new(load(SWORD))
 	var stashed: Dictionary = sword.to_dictionary()
 	stashed.erase("issued")
 	var stash: InventoryGrid = InventoryGrid.new(
@@ -190,6 +189,37 @@ func test_a_v5_save_migrates_to_no_gold_and_nothing_issued() -> void:
 	assert_int(profile.stash.get_count()).is_equal(1)
 	for item in profile.stash.get_placements():
 		assert_bool(item.item.issued).is_false()
+
+
+func test_a_v6_save_migrates_to_no_character_and_no_kit() -> void:
+	# Nobody had chosen a class before v7, so none is invented: the camp asks for a character, and
+	# nothing in the stash was anybody's kit. Decision 0069.
+	var path: String = SaveService.slot_path(SLOT)
+	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
+	var stash: InventoryGrid = InventoryGrid.new(
+		PlayerProfile.STASH_WIDTH, PlayerProfile.STASH_HEIGHT
+	)
+	stash.place_auto(ItemInstance.new(load(SWORD)))
+	var v6: Dictionary = {
+		"save_version": 6, "profile": {"balance": 0, "gold": 40, "stash": stash.to_dictionary()}
+	}
+	for entry: Variant in v6["profile"]["stash"].get("items", []):
+		(entry as Dictionary).get("item", {}).erase("kit_of")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(v6))
+	file.close()
+
+	var loaded: Dictionary = SaveService.load_slot(SLOT)
+	assert_int(int(loaded["status"])).is_equal(SaveService.Status.OK)
+	var profile_data: Dictionary = loaded["data"]["profile"]
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.from_dictionary(profile_data, Profile.get_catalogue())
+	assert_bool(profile.has_character()).is_false()
+	assert_array(profile.fallen).is_empty()
+	assert_int(profile.gold).is_equal(40)
+	assert_int(profile.stash.get_count()).is_equal(1)
+	for placement in profile.stash.get_placements():
+		assert_bool(placement.item.is_kit()).is_false()
 
 
 func test_gold_survives_a_save_round_trip() -> void:

@@ -9,6 +9,7 @@
 
 import type { Database, Transaction } from '../db.js';
 import { inTransaction } from '../db.js';
+import { endCharacterIn } from '../characters/characters.js';
 import type { Biome } from '../content/catalogue.js';
 import { manifestSize, mintRunSeed } from './manifest.js';
 import type { RolledItem } from '../items/roll.js';
@@ -57,6 +58,8 @@ export interface StoredItem {
   readonly bound: boolean;
   /** The dye it is coloured with, or null. Cosmetic only. */
   readonly dye: string | null;
+  /** The character it was given to as its first kit, or null; decision 0069. */
+  readonly kitOf: string | null;
 }
 
 /** Where an item can be. 'floor' is lying in an instance; decision 0055. */
@@ -284,12 +287,12 @@ export async function endRun(
  */
 export async function sweepExpiredRuns(db: Database): Promise<number> {
   return inTransaction(db, async (tx) => {
-    const { rows } = await tx.query<{ id: string }>(
+    const { rows } = await tx.query<{ id: string; account_id: string }>(
       // A run in an instance is its instance server's to settle, or its instance's end's: never
       // the clock's, which would take what it carries while its player still stands in the dark.
       `UPDATE runs SET state = 'abandoned', ended_at = now()
         WHERE state = 'active' AND expires_at <= now() AND instance_id IS NULL
-        RETURNING id`,
+        RETURNING id, account_id`,
     );
     if (rows.length === 0) return 0;
 
@@ -298,6 +301,10 @@ export async function sweepExpiredRuns(db: Database): Promise<number> {
         WHERE run_id = ANY($1::uuid[]) AND location = 'run'`,
       [rows.map((row) => row.id)],
     );
+    // An abandoned run is a death, and its character dies with it; decision 0069.
+    for (const row of rows) {
+      await endCharacterIn(tx, row.account_id, row.id);
+    }
     return rows.length;
   });
 }
@@ -331,6 +338,7 @@ export interface ItemRow {
   crafted_from: string | null;
   bound: boolean;
   dye: string | null;
+  kit_of: string | null;
 }
 
 /** Which claim minted an item: the floor and the source. Before floors were part of a claim
@@ -341,7 +349,7 @@ function mintedFrom(depth: number, index: number): string {
 
 export const ITEM_COLUMNS = `id, definition, rarity, quality, condition, affixes,
                       charges_remaining, reroll_count, location, serial, crafted_from,
-                      bound, dye`;
+                      bound, dye, kit_of`;
 
 export function toItem(row: ItemRow): StoredItem {
   return {
@@ -358,6 +366,7 @@ export function toItem(row: ItemRow): StoredItem {
     craftedFrom: row.crafted_from,
     bound: row.bound,
     dye: row.dye,
+    kitOf: row.kit_of ?? null,
   };
 }
 

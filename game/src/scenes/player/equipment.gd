@@ -265,6 +265,13 @@ func unequip_to_inventory(slot: int) -> bool:
 	return true
 
 
+## Carries [param capacity] before armour adds to it: a class's carrying room (decision 0069).
+func set_base_carry_capacity(capacity: float) -> void:
+	base_carry_capacity = maxf(1.0, capacity)
+	_loadout.configure(armour_sets, base_carry_capacity)
+	_recompute()
+
+
 func _recompute() -> void:
 	if _recomputing:
 		return

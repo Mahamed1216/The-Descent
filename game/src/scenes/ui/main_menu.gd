@@ -137,6 +137,10 @@ func _enter_together() -> void:
 			_wallet.open_for_name()
 		"not_entitled":
 			_party.say("Your wallet does not hold the entry.")
+		"needs_character":
+			# Characters are made in the camp, where the kit lands in the stash; decision 0069.
+			_party.close()
+			SceneRouter.goto_hub()
 		_:
 			_party.say("The way in is closed for now.")
 

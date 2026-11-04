@@ -55,6 +55,7 @@ func _initialize() -> void:
 	written.append(_write(out, "crafting.json", _crafting()))
 	written.append(_write(out, "premium.json", _premium()))
 	written.append(_write(out, "treasure.json", _treasure()))
+	written.append(_write(out, "classes.json", _classes()))
 
 	for path in written:
 		print("wrote %s" % path)
@@ -515,6 +516,38 @@ static func _with_headroom(most: int) -> int:
 
 static func _table_name(table: LootTable) -> String:
 	return "" if table == null else table.resource_path.get_file().get_basename()
+
+
+## Every class a character can be made of, its body's numbers and the kit it is given once, by
+## item id: what the service mints a new character's kit from. Decision 0069.
+func _classes() -> Dictionary:
+	var classes: Array = []
+	for definition in ClassRoster.shipped().classes:
+		if definition == null:
+			continue
+		var kit: Array = []
+		for item in definition.kit:
+			if item != null:
+				kit.append(String(item.id))
+		(
+			classes
+			. append(
+				{
+					"id": String(definition.id),
+					"display_name": definition.display_name,
+					"playable": definition.playable,
+					"health": definition.health,
+					"stamina": definition.stamina,
+					"mana": definition.mana,
+					"move_multiplier": definition.move_multiplier,
+					"carry_capacity": definition.carry_capacity,
+					"kit": kit,
+				}
+			)
+		)
+	return {
+		"classes": classes, "kit_condition": ClassKit.CONDITION, "kit_quality": ClassKit.QUALITY
+	}
 
 
 ## What the quartermaster sells, and for how much gold.
