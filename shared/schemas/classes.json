@@ -44,10 +44,16 @@
       "display_name": "Mystic",
       "health": 100.0,
       "id": "mystic",
-      "kit": [],
+      "kit": [
+        "ash_staff",
+        "novice_robe",
+        "mana_draught",
+        "mana_draught",
+        "pitch_torch"
+      ],
       "mana": 100.0,
       "move_multiplier": 1.0,
-      "playable": false,
+      "playable": true,
       "stamina": 90.0
     },
     {

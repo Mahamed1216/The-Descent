@@ -47,6 +47,9 @@ static func apply_to_body(player: Player, definition: ClassDefinition) -> void:
 	var equipment: Equipment = player.get_node_or_null("Equipment") as Equipment
 	if equipment != null:
 		equipment.set_base_carry_capacity(definition.carry_capacity)
+	# Every class has some mana; a Mystic five times a Knight's (decision 0071).
+	if player.spellcasting != null:
+		player.spellcasting.mana.set_capacity(definition.mana)
 
 
 ## Gives [param delver] the body of [param definition]. Called before it is in the tree, so its
@@ -61,6 +64,7 @@ static func apply_to_net_delver(delver: NetDelver, definition: ClassDefinition) 
 	var combatant: Combatant = delver.get_node_or_null("Combatant") as Combatant
 	if combatant != null:
 		combatant.set_health_capacity(definition.health)
+	delver.mana.set_capacity(definition.mana)
 
 
 ## The profile [param body] was authored with, kept the first time a class is applied.

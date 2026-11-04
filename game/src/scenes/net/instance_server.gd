@@ -529,6 +529,7 @@ static func _state_of(delver: NetDelver) -> Dictionary:
 	return {
 		"facing": delver.facing,
 		"stamina": delver.stamina_state,
+		"mana": delver.mana_state,
 		"torch": delver.torch_lit,
 		"health": delver.get_combatant().get_health().get_current(),
 	}
@@ -554,6 +555,7 @@ func _stand(player: InstancePlayer, at: Vector2, state: Dictionary, below: bool 
 		delver.facing = state["facing"]
 		delver.torch_lit = state["torch"]
 		delver.stamina_state = state["stamina"]
+		delver.mana_state = state.get("mana", delver.mana_state)
 		input.torch_on = state["torch"]
 	# The floor it stands on is the one it sees by and is heard on.
 	delver.set_meta(VisibilityController.SCOPE, player.floor.visibility)
@@ -883,10 +885,14 @@ func _on_drop_asked(peer: int, item_id: String) -> void:
 		acts.drop(player, item_id)
 
 
-func _on_drink_asked(peer: int) -> void:
+func _on_drink_asked(peer: int, kind: String) -> void:
 	var player: InstancePlayer = player_of(peer)
-	if player != null and admit(peer, &"drink") and player.can_act():
+	if player == null or not admit(peer, &"drink") or not player.can_act():
+		return
+	if kind.is_empty():
 		acts.drink(player)
+	else:
+		acts.drink_kind(player, StringName(kind))
 
 
 ## A player was struck: by whom is noted, for whether a killing was provoked.

@@ -65,6 +65,9 @@ var ward: float = 1.0
 ## The curse on this body, if any; see [Curse].
 var curse: Curse = Curse.new()
 
+## A ward raised about this body by a spell, turning the next blow; see [Barrier]. Decision 0071.
+var barrier: Barrier = Barrier.new()
+
 var _health: HealthPool
 var _stagger: StaggerMeter
 var _guard: GuardState
@@ -92,6 +95,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_stagger.tick(delta)
 	curse.tick(delta)
+	barrier.tick(delta)
 	var taken: float = _poison.tick(delta)
 	var burnt: float = _burning.tick(delta)
 	if burnt > 0.0 and not _health.is_dead():
@@ -250,6 +254,8 @@ func receive(packet: DamagePacket, facing: Vector2, stamina: StaminaPool = null)
 		* maxf(0.0, ward)
 		* (packet.backstab if is_behind(packet.origin, facing) else 1.0)
 	)
+	# A ward turns what it can of the first blow to reach the body, and is spent on it.
+	landed.amount = barrier.absorb(landed.amount)
 	var result: DamageResult = _health.apply(landed, resistances)
 	# A dose goes in with whatever of the blow got through, and as much of it as this body
 	# takes poison at all: the undead take none.

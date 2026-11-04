@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="StoreStock" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="StoreStock" load_steps=13 format=3]
 
 ; What the quartermaster sells for gold. A draught for a fight gone wrong, a key
 ; for a locked door whose own key is somewhere else, and a rope for getting out
-; from wherever you stand. And arrows, a bundle of twenty, for a bow (decision 0070).
+; from wherever you stand. And arrows, a bundle of twenty, for a bow (decision 0070), and a mana
+; draught, dearer than a healing one (decision 0071).
 
 [ext_resource type="Script" path="res://src/domain/store/store_stock.gd" id="1_stock"]
 [ext_resource type="Script" path="res://src/domain/store/store_offer.gd" id="2_offer"]
@@ -10,6 +11,7 @@
 [ext_resource type="Resource" path="res://src/resources/items/supplies/skeleton_key.tres" id="4_key"]
 [ext_resource type="Resource" path="res://src/resources/items/supplies/climbing_rope.tres" id="5_rope"]
 [ext_resource type="Resource" path="res://src/resources/items/ammo/arrows.tres" id="6_arrows"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/mana_draught.tres" id="7_mana"]
 
 [sub_resource type="Resource" id="Offer_draught"]
 script = ExtResource("2_offer")
@@ -31,6 +33,11 @@ script = ExtResource("2_offer")
 definition = ExtResource("6_arrows")
 price = 25
 
+[sub_resource type="Resource" id="Offer_mana"]
+script = ExtResource("2_offer")
+definition = ExtResource("7_mana")
+price = 45
+
 [resource]
 script = ExtResource("1_stock")
-offers = [SubResource("Offer_draught"), SubResource("Offer_key"), SubResource("Offer_rope"), SubResource("Offer_arrows")]
+offers = [SubResource("Offer_draught"), SubResource("Offer_key"), SubResource("Offer_rope"), SubResource("Offer_arrows"), SubResource("Offer_mana")]

@@ -29,6 +29,8 @@ extends Control
 ## How wide the two meters are, in pixels.
 const METER_WIDTH: int = 124
 const METER_HEIGHT: int = 10
+## The mana bar, thinner than the two above it.
+const MANA_HEIGHT: int = 5
 
 ## Where the meters sit, measured from the bottom left of the screen.
 const MARGIN: Vector2 = Vector2(12.0, 16.0)
@@ -57,6 +59,15 @@ const HINT_TOP: float = 60.0
 
 ## The biome the floor is, written after its number.
 var biome_name: String = ""
+
+## How many arrows the pack holds, shown beside the belt while a bow is in hand, or below nought
+## for none shown. Set by the floor each frame. Decision 0070.
+var arrows: int = -1
+
+## The mana the delver holds, drawn as a thin bar under stamina; and the spell chosen from the
+## focus in hand, with its price, or nothing. Set by the floor. Decision 0071.
+var mana: ManaPool = null
+var spell: String = ""
 
 var _combatant: Combatant = null
 ## The banner's lines, and how long it has left.
@@ -89,6 +100,7 @@ var _ink_stamina: Color = Color.BLACK
 var _ink_text: Color = Color.BLACK
 var _ink_faint: Color = Color.BLACK
 var _ink_lit: Color = Color.BLACK
+var _ink_mana: Color = Color.BLACK
 
 
 func _ready() -> void:
@@ -104,6 +116,7 @@ func _ready() -> void:
 	_ink_text = palette.nearest(Color("#cfac8f"))
 	_ink_faint = palette.nearest(Color("#5b565b"))
 	_ink_lit = palette.nearest(Color("#e1a752"))
+	_ink_mana = palette.nearest(Color("#7aa9d3"))
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -276,9 +289,14 @@ func _draw() -> void:
 		Vector2(MARGIN.x, bottom - float(METER_HEIGHT) * 2.0 - 4.0), _ratio_of_health(), health_ink
 	)
 	_draw_meter(Vector2(MARGIN.x, bottom - float(METER_HEIGHT)), _ratio_of_stamina(), _ink_stamina)
+	if mana != null and mana.get_capacity() > 0.0:
+		_draw_meter(Vector2(MARGIN.x, bottom + 5.0), mana.get_ratio(), _ink_mana, MANA_HEIGHT)
 	# Stood on the same line the meters end on, so the corner reads as one group.
 	_draw_torch(Vector2(MARGIN.x + float(METER_WIDTH) + 14.0, bottom - 44.0))
 	_draw_belt(Vector2(MARGIN.x + float(METER_WIDTH) + 46.0, bottom - BELT_BOX.y))
+	var past_belt: float = float(GameSettings.BELT_SIZE) * (BELT_BOX.x + BELT_GAP)
+	_draw_arrows(Vector2(MARGIN.x + float(METER_WIDTH) + 52.0 + past_belt, bottom - BELT_BOX.y))
+	_draw_spell(Vector2(MARGIN.x + float(METER_WIDTH) + 52.0 + past_belt, bottom - BELT_BOX.y))
 	_draw_depth_and_keys(Vector2(MARGIN.x, MARGIN.y))
 	var prompt_top: float = size.y - PROMPT_BOTTOM
 	_draw_progress(prompt_top + float(GlyphPainter.LINE_HEIGHT) + PROMPT_PAD.y * 4.0)
@@ -404,14 +422,14 @@ func _draw_messages(bottom: float) -> void:
 ##
 ## No numbers. A bar is read in a glance during a fight and a number is not, and a
 ## player who wants to know exactly how hurt they are can want that.
-func _draw_meter(at: Vector2, ratio: float, ink: Color) -> void:
-	var box: Rect2 = Rect2(at, Vector2(float(METER_WIDTH), float(METER_HEIGHT)))
+func _draw_meter(at: Vector2, ratio: float, ink: Color, tall: int = METER_HEIGHT) -> void:
+	var box: Rect2 = Rect2(at, Vector2(float(METER_WIDTH), float(tall)))
 	draw_rect(box.grow(2.0), _ink_frame, true)
 	draw_rect(box, _ink_empty, true)
 	if ratio <= 0.0:
 		return
 	var filled: float = maxf(1.0, floorf(float(METER_WIDTH) * clampf(ratio, 0.0, 1.0)))
-	draw_rect(Rect2(at, Vector2(filled, float(METER_HEIGHT))), ink, true)
+	draw_rect(Rect2(at, Vector2(filled, float(tall))), ink, true)
 
 
 ## The light the player is carrying, drawn from its own item icon, lit when it burns
@@ -460,6 +478,34 @@ func _draw_belt(at: Vector2) -> void:
 			),
 			_ink_faint
 		)
+
+
+## The arrows left, while a bow is in hand: a bundle's picture and how many, drawn dark at none,
+## like a belt slot gone dry. A Ranger should not have to open the pack to count.
+func _draw_arrows(at: Vector2) -> void:
+	if arrows < 0:
+		return
+	var tint: Color = Color.WHITE if arrows > 0 else Color(0.45, 0.45, 0.5, 1.0)
+	var icon: Rect2 = Rect2(at + Vector2(2.0, 2.0), Vector2(ItemPainter.region_of(&"arrows").size))
+	ItemArt.draw(self, &"arrows", icon, tint)
+	var count: String = str(arrows)
+	PixelText.draw(
+		self,
+		count,
+		Vector2(icon.end.x + 4.0, at.y + BELT_BOX.y - float(GlyphPainter.LINE_HEIGHT)),
+		_ink_text if arrows > 0 else _ink_faint
+	)
+
+
+## The spell chosen from the focus in hand and its price, with the key that steps to the next.
+func _draw_spell(at: Vector2) -> void:
+	if spell.is_empty():
+		return
+	var key: String = key_label(&"spell_next")
+	PixelText.draw(self, key, Vector2(at.x, at.y - float(GlyphPainter.LINE_HEIGHT)), _ink_faint)
+	PixelText.draw(
+		self, spell, Vector2(at.x, at.y + BELT_BOX.y - float(GlyphPainter.LINE_HEIGHT)), _ink_mana
+	)
 
 
 func _draw_depth_and_keys(at: Vector2) -> void:

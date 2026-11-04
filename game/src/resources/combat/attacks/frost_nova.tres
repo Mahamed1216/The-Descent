@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Frost Nova: a burst of ice about the caster that pricks a little and slows everything it reaches, as
+; far as its reach and only where the caster has a line to. Decision 0071.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"frost_nova"
+display_name = "Frost Nova"
+damage = 6.0
+kind = 1
+stagger = 10.0
+knockback = 80.0
+windup = 0.0
+active = 0.05
+recovery = 0.0
+reach = 110.0
+arc_degrees = 360.0
+stamina_cost = 0.0
+parryable = false
+blockable = true
+snare_seconds = 3.0
+snare_keeps = 0.4

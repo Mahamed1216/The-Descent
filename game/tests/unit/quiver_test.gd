@@ -8,6 +8,7 @@ const ARROWS: String = "res://src/resources/items/ammo/arrows.tres"
 const RANGER: String = "res://src/resources/classes/ranger.tres"
 const STOCK: String = "res://src/resources/store/quartermaster.tres"
 const CATALOGUE: String = "res://src/resources/items/catalogue.tres"
+const SWORD: String = "res://src/resources/items/weapons/iron_sword.tres"
 
 
 func _bundle(count: int, kit_of: String = "") -> ItemInstance:
@@ -41,7 +42,7 @@ func test_a_bow_is_loosed_as_a_snap_shot_or_at_full_draw() -> void:
 
 
 func test_a_blade_that_spent_arrows_would_be_refused() -> void:
-	var odd: WeaponItem = (load("res://src/resources/items/weapons/iron_sword.tres")).duplicate()
+	var odd: WeaponItem = (load(SWORD)).duplicate()
 	odd.ammo = &"arrow"
 	assert_array(Array(odd.describe_problems())).is_not_empty()
 
@@ -52,6 +53,14 @@ func test_a_new_bundle_holds_twenty_and_says_so() -> void:
 	assert_str(bundle.get_display_name()).is_equal("Arrows (20)")
 	assert_bool(bundle.definition.is_wearable()).is_false()
 	assert_array(Array((load(ARROWS) as AmmoItem).describe_problems())).is_empty()
+
+
+func test_what_the_hud_shows_is_the_bag_s_arrows_for_a_bow_and_nothing_for_a_blade() -> void:
+	var bag: InventoryGrid = _bag([_bundle(20), _bundle(4)])
+	assert_int(Quiver.shown_for(load(BOW) as WeaponItem, bag)).is_equal(24)
+	var sword: WeaponItem = load(SWORD)
+	assert_int(Quiver.shown_for(sword, bag)).is_equal(-1)
+	assert_int(Quiver.shown_for(null, bag)).is_equal(-1)
 
 
 func test_a_bundle_from_a_file_is_held_to_its_stack() -> void:

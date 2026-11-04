@@ -401,6 +401,14 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 1.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mana_draught",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.5
         }
       ],
       "gold_chance": 0.06,
@@ -635,6 +643,14 @@
           "guaranteed": false,
           "min_depth": 16,
           "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mana_draught",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
         }
       ],
       "gold_chance": 0.09,
@@ -1568,6 +1584,14 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 4.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mana_draught",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 2.0
         }
       ],
       "gold_chance": 0.06,
@@ -1872,6 +1896,14 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 2.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "cinder_rod",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
         }
       ],
       "gold_chance": 0.21,
@@ -2721,6 +2753,14 @@
           "guaranteed": false,
           "min_depth": 19,
           "weight": 0.9
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "mana_draught",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.5
         }
       ],
       "gold_chance": 0.15,
@@ -3237,6 +3277,14 @@
           "guaranteed": false,
           "min_depth": 1,
           "weight": 3.0
+        },
+        {
+          "count_max": 1,
+          "count_min": 1,
+          "definition": "rime_staff",
+          "guaranteed": false,
+          "min_depth": 1,
+          "weight": 1.0
         }
       ],
       "gold_chance": 0.15,

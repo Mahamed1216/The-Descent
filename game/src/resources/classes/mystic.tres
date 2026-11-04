@@ -1,8 +1,13 @@
-[gd_resource type="Resource" script_class="ClassDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ClassDefinition" load_steps=6 format=3]
 
-; The bible's Mystic, the caster. Listed before the focus exists (13c); not yet playable. Decision 0069.
+; The bible's Mystic: an ash staff and its three spells, a novice's robe, two mana draughts and a
+; torch. Decisions 0069 and 0071; numbers are placeholders until 13e.
 
 [ext_resource type="Script" path="res://src/domain/characters/class_definition.gd" id="1_class"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/ash_staff.tres" id="2_staff"]
+[ext_resource type="Resource" path="res://src/resources/items/armour/novice_robe.tres" id="3_robe"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/mana_draught.tres" id="4_mana"]
+[ext_resource type="Resource" path="res://src/resources/items/lights/pitch_torch.tres" id="5_torch"]
 
 [resource]
 script = ExtResource("1_class")
@@ -14,4 +19,5 @@ stamina = 90.0
 mana = 100.0
 move_multiplier = 1.0
 carry_capacity = 20.0
-playable = false
+kit = [ExtResource("2_staff"), ExtResource("3_robe"), ExtResource("4_mana"), ExtResource("4_mana"), ExtResource("5_torch")]
+playable = true

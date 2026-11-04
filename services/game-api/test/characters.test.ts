@@ -19,12 +19,15 @@ import {
   declareTypicalFloor,
   registerDevice,
   startHarness,
+  testCatalogue,
   truncateAll,
   type Harness,
   type RegisteredDevice,
 } from './helpers.js';
 import { linkWallet, recordHolding } from '../src/economy/entry.js';
 import { sweepExpiredRuns } from '../src/runs/store.js';
+import { CharacterRefused, makeCharacter } from '../src/characters/characters.js';
+import type { Catalogue } from '../src/content/catalogue.js';
 
 const ONE = 10n ** 18n;
 const BIOME = 'forgotten_catacombs';
@@ -156,10 +159,28 @@ describe('making a character', () => {
     const unknown = await make(device, 'necromancer');
     expect(unknown.status).toBe(400);
     expect(unknown.body['error']).toBe('unknown_class');
-    const mystic = await make(device, 'mystic');
-    expect(mystic.status).toBe(409);
-    expect(mystic.body['error']).toBe('not_playable');
+    // Every class shipped is playable now (decision 0071); one listed before it is ready is not.
+    const shipped = await testCatalogue();
+    const knight = shipped.classes.byId.get('knight')!;
+    const byId = new Map(shipped.classes.byId);
+    byId.set('oracle', { ...knight, id: 'oracle', playable: false });
+    const listed: Catalogue = { ...shipped, classes: { ...shipped.classes, byId } };
+    await expect(
+      makeCharacter(harness.db, listed, device.accountId, 'oracle'),
+    ).rejects.toBeInstanceOf(CharacterRefused);
+    await expect(
+      makeCharacter(harness.db, listed, device.accountId, 'oracle'),
+    ).rejects.toMatchObject({ code: 'not_playable' });
     expect((await stash(device)).character).toBeNull();
+  });
+
+  it('gives a Mystic an ash staff, a robe, two mana draughts and a torch', async () => {
+    const device = await player();
+    const made = await make(device, 'mystic');
+    expect(made.status).toBe(200);
+    expect((await kitOf(device)).map((item) => item.definition).sort()).toEqual(
+      ['ash_staff', 'mana_draught', 'mana_draught', 'novice_robe', 'pitch_torch'].sort(),
+    );
   });
 
   it('refuses whole when the stash has no room for the whole kit', async () => {
@@ -168,7 +189,9 @@ describe('making a character', () => {
     const values: string[] = [];
     for (let y = 0; y < 10; y += 1) {
       for (let x = 0; x < 12; x += 1) {
-        values.push(`('${device.accountId}', 'healing_draught', 1, 0.5, 1, 'stash', ${x}, ${y}, 'test')`);
+        values.push(
+          `('${device.accountId}', 'healing_draught', 1, 0.5, 1, 'stash', ${x}, ${y}, 'test')`,
+        );
       }
     }
     await harness.db.query(
@@ -275,9 +298,10 @@ describe('a character dies with its delver', () => {
     const device = await player();
     await make(device, 'knight');
     const run = await startRun(device);
-    await harness.db.query(`UPDATE runs SET expires_at = now() - interval '1 minute' WHERE id = $1`, [
-      run,
-    ]);
+    await harness.db.query(
+      `UPDATE runs SET expires_at = now() - interval '1 minute' WHERE id = $1`,
+      [run],
+    );
     expect(await sweepExpiredRuns(harness.db)).toBe(1);
     expect((await stash(device)).character).toBeNull();
     expect(await kitOf(device)).toHaveLength(0);

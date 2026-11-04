@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://src/resources/items/consumables/healing_draught.tres" id="3_kbwgc"]
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="4_ouabs"]
 [ext_resource type="Script" path="res://src/domain/items/loot_table.gd" id="5_f1rii"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/mana_draught.tres" id="960_mana_draught"]
 
 [sub_resource type="Resource" id="Resource_4vb8n"]
 script = ExtResource("2_k5rv3")
@@ -14,9 +15,14 @@ definition = ExtResource("3_kbwgc")
 weight = 4.0
 count_max = 2
 
+[sub_resource type="Resource" id="Entry_mana_draught"]
+script = ExtResource("2_k5rv3")
+definition = ExtResource("960_mana_draught")
+weight = 2.0
+
 [resource]
 script = ExtResource("5_f1rii")
-entries = Array[ExtResource("2_k5rv3")]([SubResource("Resource_4vb8n")])
+entries = Array[ExtResource("2_k5rv3")]([SubResource("Resource_4vb8n"), SubResource("Entry_mana_draught")])
 nothing_weight = 36.0
 rolls_max = 2
 rolls_per_depth = 0.15

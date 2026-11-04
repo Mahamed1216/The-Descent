@@ -142,9 +142,21 @@ func add_bolt(bolt: Bolt) -> SightLedger.Thing:
 	return made
 
 
-## Whether [param bolt] is shown already.
-func shows_bolt(bolt: Bolt) -> bool:
-	return _bolt_ids.has(bolt.get_instance_id())
+## Shows [param wisp] burning: a passing thing seen by what its light lights, as a lamp is, told
+## where it is and how far and in what colour it lights. Let go as an arrow is once it burns out.
+func add_wisp(wisp: Wisp) -> SightLedger.Thing:
+	var made: SightLedger.Thing = SightLedger.Thing.new(base + _next_later, SightLedger.WISP, false)
+	_next_later += 1
+	bolts[made.id] = wisp
+	_bolt_ids[wisp.get_instance_id()] = made.id
+	_keep(made)
+	_refresh_bolt(made.id)
+	return made
+
+
+## Whether [param flying], an arrow, a bolt or a wisp, is shown already.
+func shows_bolt(flying: Node) -> bool:
+	return _bolt_ids.has(flying.get_instance_id())
 
 
 ## Takes [param id] off the floor for good: whoever sees where it was next is told it is gone,
@@ -177,7 +189,20 @@ func refresh() -> void:
 func _refresh_bolt(id: int) -> void:
 	var shown: SightLedger.Thing = _by_id[id]
 	var flying: Variant = bolts[id]
-	if is_instance_valid(flying) and not (flying as Bolt).is_queued_for_deletion():
+	if is_instance_valid(flying) and (flying as Node) is Wisp:
+		var wisp: Wisp = flying as Wisp
+		if not wisp.is_queued_for_deletion() and wisp.light != null:
+			var lit: LightSource = wisp.light.get_light_source()
+			shown.light = lit
+			shown.points = PackedVector2Array([wisp.global_position])
+			shown.state = {
+				"x": wisp.global_position.x,
+				"y": wisp.global_position.y,
+				"r": wisp.light.radius,
+				"c": wisp.light.colour,
+			}
+			return
+	elif is_instance_valid(flying) and not (flying as Bolt).is_queued_for_deletion():
 		var bolt: Bolt = flying as Bolt
 		var at: Vector2 = bolt.global_position
 		shown.points = PackedVector2Array([at])
@@ -191,6 +216,7 @@ func _refresh_bolt(id: int) -> void:
 		}
 		return
 	shown.points = PackedVector2Array()
+	shown.light = null
 	var now: int = Time.get_ticks_msec()
 	if not _bolts_stopped.has(id):
 		_bolts_stopped[id] = now

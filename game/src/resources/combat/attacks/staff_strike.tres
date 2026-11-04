@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; A focus held and driven at what is close, foot first: a jab, slow and free of mana. Not blunt:
+; the hammer alone breaks bones (the bible). Decision 0071.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"staff_strike"
+display_name = "Staff Jab"
+damage = 10.0
+kind = 1
+stagger = 12.0
+knockback = 150.0
+windup = 0.24
+active = 0.1
+recovery = 0.3
+reach = 100.0
+arc_degrees = 100.0
+stamina_cost = 12.0

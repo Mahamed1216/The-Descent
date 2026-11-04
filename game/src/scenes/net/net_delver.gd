@@ -82,6 +82,14 @@ var stamina_state: Vector3:
 		return _pool().to_vector()
 	set(value):
 		_pool().from_vector(value)
+## And its mana, which a focus spends (decision 0071): rollback state like its stamina, its
+## capacity its class's.
+var mana: ManaPool = ManaPool.new()
+var mana_state: Vector2:
+	get:
+		return mana.to_vector()
+	set(value):
+		mana.from_vector(value)
 
 ## Whether it sprinted on its last tick, for the picture.
 var sprinting: bool = false
@@ -116,8 +124,16 @@ var _stamina: StaminaPool = null
 var _torch: Torch = null
 
 ## What the server decided, by tick: stamina a guard cost, and when a stagger and a death began
-## and a stagger ends.
+## and a stagger ends; and, from decision 0071, the ticks a blow held its mana back, mana a
+## draught put back, and when a slow began and ends and how much speed it leaves.
 var _drains: Dictionary = {}
+var _rests: Dictionary = {}
+var _mana_gains: Dictionary = {}
+var _snare_from: int = NEVER
+var _snare_until: int = NEVER
+var _snare_keeps: float = 1.0
+## The last cast whose spell has been landed, so each lands once.
+var _landed_cast: int = 0
 var _stagger_from: int = NEVER
 var _stagger_until: int = NEVER
 var _dead_from: int = NEVER
@@ -255,6 +271,22 @@ func take_effect(tick: int, kind: StringName, amount: float) -> void:
 			dead = true
 		&"drain":
 			_drains[tick] = float(_drains.get(tick, 0.0)) + amount
+		&"rest":
+			_rests[tick] = true
+		&"mana":
+			_mana_gains[tick] = float(_mana_gains.get(tick, 0.0)) + amount
+		&"snare":
+			# Ticks it holds in the whole part, and the share of speed it leaves in the rest.
+			_snare_from = tick
+			_snare_until = tick + maxi(1, floori(amount))
+			_snare_keeps = clampf(amount - floorf(amount), 0.0, 1.0)
+
+
+## On the instance server: puts back [param amount] mana, as a mana draught does, written against
+## the tick about to run so its player's machine agrees.
+func grant_mana(amount: float) -> void:
+	if amount > 0.0:
+		_decide(&"mana", amount)
 
 
 ## Takes a blow, on the instance server: routed through [Combatant], as everything is hurt. A
@@ -273,6 +305,12 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 	var outcome: DefenceOutcome = _combat.receive(packet, get_facing_vector(), guarded)
 	if outcome != null and outcome.stamina_cost > 0.0:
 		_decide(&"drain", outcome.stamina_cost)
+	# Struck, its mana is held back and its meditation broken (decision 0071).
+	_decide(&"rest", 0.0)
+	# A blow that slows, a frost nova's or a web's, slows only if it got through.
+	if packet.snare_seconds > 0.0 and (outcome == null or not outcome.is_defended()):
+		var held: int = ceili(packet.snare_seconds / NetworkTime.ticktime)
+		_decide(&"snare", float(held) + clampf(packet.snare_keeps, 0.0, 0.999))
 	if not packet.source.is_empty():
 		struck.emit(packet.source)
 	return outcome
@@ -285,6 +323,7 @@ func after_ticks(delta: float) -> void:
 		return
 	_sync_guard()
 	_land_due_blow()
+	_land_due_cast()
 	_emit_footsteps(delta)
 	_forget_old(NetworkTime.tick - KEPT_TICKS)
 
@@ -293,6 +332,12 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	var drain: float = _drains.get(tick, 0.0)
 	if drain > 0.0:
 		_pool().drain(drain)
+	if _rests.has(tick):
+		mana.interrupt()
+		_actions.break_meditation()
+	var gained: float = _mana_gains.get(tick, 0.0)
+	if gained > 0.0:
+		mana.restore(gained)
 	var down: bool = tick >= _dead_from
 	var rocked: bool = is_staggered_at(tick)
 	var step: DelverActions.Step = _actions.tick(
@@ -303,7 +348,9 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		movement_profile,
 		stamina_profile,
 		delta,
-		not (down or rocked)
+		not (down or rocked),
+		mana,
+		_input.torch_on and light_item != null
 	)
 	torch_lit = _input.torch_on and light_item != null
 	if down:
@@ -318,7 +365,10 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 	else:
 		var gait: DelverStep.Gait = DelverStep.Gait.new()
 		gait.load_ratio = effects.load_ratio
-		gait.speed_multiplier = effects.move_multiplier
+		gait.speed_multiplier = (
+			effects.move_multiplier
+			* (_snare_keeps if tick >= _snare_from and tick < _snare_until else 1.0)
+		)
 		gait.cost_multiplier = effects.stamina_multiplier
 		gait.throttle = step.throttle
 		gait.may_sprint = step.may_sprint
@@ -336,8 +386,8 @@ func _rollback_tick(delta: float, tick: int, _is_fresh: bool) -> void:
 		velocity = result.velocity
 		facing = result.facing
 		sprinting = result.sprinting
-		# An archer at the draw turns to where the arrow will go, whichever way they step.
-		if _actions.is_drawing(effects) and aim().length() > 0.0:
+		# An archer at the draw, or a caster casting, turns to where it will go.
+		if (_actions.is_drawing(effects) or _actions.cast_spell >= 0) and aim().length() > 0.0:
 			facing = Facing.from_vector_stable(aim(), facing)
 	# move_and_slide steps by the physics frame, not the network tick: scaled for the one and
 	# back, as Netfox asks.
@@ -461,20 +511,31 @@ func aim() -> Vector2:
 ## way they aim, landing where it flies to on the floor it stands on. Nothing, with no arrow.
 func _loose(blow: AttackDefinition) -> void:
 	var kind: AmmoItem = spend_ammo.call() if spend_ammo.is_valid() else null
-	var floor_node: VisibilityController = VisibilityController.find(self)
-	if kind == null or floor_node == null or floor_node.get_parent() == null:
+	if kind == null:
 		return
 	var packet: DamagePacket = blow.make_packet(global_position)
 	packet.amount *= maxf(0.0, effects.weapon_damage_scale)
 	packet.guard_break = maxf(0.0, effects.weapon_guard_break_scale)
+	var arrow: Bolt = _fire(blow, packet)
+	if arrow == null:
+		return
+	arrow.stopped.connect(func(at: Vector2) -> void: arrow_stopped.emit(kind, at))
+	NoiseBus.announce(self, global_position, Archery.LOOSE_LOUDNESS, &"loose")
+
+
+## Looses [param packet] as [param blow]'s bolt the way its player aims, on the floor itself among
+## its walls: a delver stands apart from the floor it is on, and a bolt loosed among the delvers
+## would see no stone to stop at. The bolt, or null with no floor.
+func _fire(blow: AttackDefinition, packet: DamagePacket) -> Bolt:
+	var floor_node: VisibilityController = VisibilityController.find(self)
+	if floor_node == null or floor_node.get_parent() == null:
+		return null
 	packet.source = "player:%s" % account_id
 	var towards: Vector2 = aim() if aim().length() > 0.0 else get_facing_vector()
 	var muzzle: Vector2 = (
 		global_position + Vector2(0.0, Archery.MUZZLE_HEIGHT) + towards * Archery.MUZZLE_AHEAD
 	)
-	# On the floor itself, among its walls: a delver stands apart from the floor it is on, and an
-	# arrow loosed among the delvers would see no stone to stop at.
-	var arrow: Bolt = Bolt.loose(
+	return Bolt.loose(
 		floor_node.get_parent(),
 		muzzle,
 		towards,
@@ -484,8 +545,32 @@ func _loose(blow: AttackDefinition) -> void:
 		blow.projectile_look,
 		self
 	)
-	arrow.stopped.connect(func(at: Vector2) -> void: arrow_stopped.emit(kind, at))
-	NoiseBus.announce(self, global_position, Archery.LOOSE_LOUDNESS, &"loose")
+
+
+## Lands the cast just done, once, on the instance server: a bolt loosed, a wisp thrown, a ward
+## raised or a nova burst, as offline (decision 0071).
+func _land_due_cast() -> void:
+	if _actions.cast_done_id == _landed_cast:
+		return
+	_landed_cast = _actions.cast_done_id
+	var spell: SpellDefinition = DelverActions.spell_of(effects, _actions.cast_done_spell)
+	var floor_node: VisibilityController = VisibilityController.find(self)
+	if spell == null or floor_node == null:
+		return
+	var towards: Vector2 = aim() if aim().length() > 0.0 else get_facing_vector()
+	match spell.kind:
+		SpellDefinition.Kind.BOLT:
+			_fire(spell.blow, spell.blow.make_packet(global_position))
+		SpellDefinition.Kind.LIGHT:
+			Wisp.throw(floor_node.get_parent(), global_position, towards, spell)
+		SpellDefinition.Kind.WARD:
+			_combat.barrier.raise(spell.ward_amount, spell.ward_seconds)
+		SpellDefinition.Kind.NOVA:
+			for body in Spellcasting.within(self, spell.blow.reach):
+				var packet: DamagePacket = spell.blow.make_packet(global_position)
+				packet.source = "player:%s" % account_id
+				body.call(&"receive_attack", packet)
+	NoiseBus.announce(self, global_position, Spellcasting.CAST_LOUDNESS, &"cast")
 
 
 ## The noise its steps make, as offline: a sprint carries through a wall, a walk does not.
@@ -505,9 +590,10 @@ func _emit_footsteps(delta: float) -> void:
 
 
 func _forget_old(before: int) -> void:
-	for tick: int in _drains.keys():
-		if tick < before:
-			_drains.erase(tick)
+	for kept: Dictionary in [_drains, _rests, _mana_gains]:
+		for tick: int in kept.keys():
+			if tick < before:
+				kept.erase(tick)
 
 
 func _pool() -> StaminaPool:

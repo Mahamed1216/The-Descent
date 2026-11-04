@@ -193,6 +193,22 @@ func _watch_for_lessons() -> void:
 	_feed.things_appeared.connect(_hints.notice_shown)
 
 
+## The spell chosen from the focus in hand and its price, or the seconds before it is ready; or
+## nothing with no focus. As the offline hud says it.
+func _spell_shown() -> String:
+	var actions: DelverActions = _delver.get_node_or_null("Actions") as DelverActions
+	var focus: FocusItem = _delver.effects.weapon as FocusItem
+	if focus == null or focus.spells.is_empty() or actions == null:
+		return ""
+	var chosen: int = posmod(_delver.get_input().spell, focus.spells.size())
+	var spell: SpellDefinition = focus.spell_at(chosen)
+	if actions.cooldown_ticks > 0 and actions.cooldown_spell == chosen:
+		return (
+			"%s  %ds" % [spell.display_name, ceili(actions.cooldown_ticks * NetworkTime.ticktime)]
+		)
+	return "%s  %d" % [spell.display_name, roundi(spell.mana)]
+
+
 ## Whether the delver may use what is in reach now, as the prompt for it is shown.
 func _may_use() -> bool:
 	return _delver != null and _delver.get_input().enabled and not _delver.dead
@@ -211,6 +227,12 @@ func _process(delta: float) -> void:
 	_hud.show_run(_depth, [])
 	_hud.show_gold(RunState.carried.gold)
 	_hud.show_belt(_belt_counts())
+	if _equipment != null:
+		_hud.arrows = Quiver.shown_for(
+			_delver.effects.weapon, _equipment.get_inventory().get_grid()
+		)
+	_hud.mana = _delver.mana
+	_hud.spell = _spell_shown()
 	_nameplates.speaking = _speakers.speaking()
 	if _mic.talking and (_delver.dead or _ended):
 		_mic.stop()
@@ -376,7 +398,7 @@ func _on_development_step(step: String) -> void:
 			if parts.size() > 1:
 				_use_target()
 		"drink":
-			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, "")
 		"accept", "decline":
 			if not _party.invitation.is_empty():
 				_party.answered.emit(int(_party.invitation.get("number", 0)), parts[0] == "accept")
@@ -425,7 +447,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		_use_target()
 	elif event.is_action_pressed("drink"):
-		_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+		_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, "")
+	elif _belt_draught(event) != &"":
+		# A belt key drinks the draught on it, healing or mana; the server decides (decision 0071).
+		_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, String(_belt_draught(event)))
 	elif event.is_action_pressed("pause"):
 		# Nothing pauses: the menu opens over the dark, and leaving from it is a death.
 		_menu.open()
@@ -552,7 +577,7 @@ func _on_item_dropped(item: ItemInstance) -> void:
 
 func _on_use_requested(item: ItemInstance) -> void:
 	if item != null and item.definition is DraughtItem:
-		_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+		_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, "")
 	else:
 		_pack.show_message("That cannot be used down here yet.")
 
@@ -564,6 +589,18 @@ func _steer_if_free() -> void:
 	var free: bool = not _pack.is_open() and not _menu.is_open() and not _chat.is_open()
 	free = free and not _ended
 	_delver.get_input().enabled = free and not _delver.dead
+
+
+## The draught a belt key pressed in [param event] drinks, by kind, or nothing: only draughts are
+## drunk from the belt online.
+func _belt_draught(event: InputEvent) -> StringName:
+	for index in GameSettings.BELT_SIZE:
+		if event.is_action_pressed(GameSettings.BELT_KEYS[index]):
+			var kind: StringName = Settings.data.belt[index]
+			var base: ItemDefinition = Profile.get_catalogue().find_definition(kind)
+			if base is DraughtItem or base is ManaDraughtItem:
+				return kind
+	return &""
 
 
 func _belt_counts() -> Array[int]:

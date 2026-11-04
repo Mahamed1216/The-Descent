@@ -147,6 +147,10 @@ var state: State = State.IDLE
 ## player.
 var archery: Archery = null
 
+## Magic: mana, the spell chosen, casting and meditating; see [Spellcasting]. Made with the
+## player.
+var spellcasting: Spellcasting = null
+
 ## Where the player is in a swing, for the 3D view to play the swing to match: in x how far
 ## through it, from nought to one, or less than nought when not swinging; in y and z where
 ## the window the blow can land in opens and closes, as shares of the whole swing.
@@ -197,6 +201,9 @@ func _ready() -> void:
 	archery = Archery.new()
 	archery.name = "Archery"
 	add_child(archery)
+	spellcasting = Spellcasting.new()
+	spellcasting.name = "Spellcasting"
+	add_child(spellcasting)
 
 	_stamina = StaminaPool.new(stamina_profile)
 	_stamina.exhausted.connect(func() -> void: exhausted.emit())
@@ -257,6 +264,10 @@ func _physics_process(delta: float) -> void:
 
 	var steering: Vector2 = _read_steering()
 	var before: float = _stamina.get_current()
+	# Kneeling to meditate: the key held and no steering. Moving is getting up.
+	var kneeling: bool = input_enabled and Input.is_action_pressed("meditate")
+	spellcasting.tick(delta, kneeling and steering == Vector2.ZERO)
+	steering *= spellcasting.pace()
 
 	if _supplies.is_climbing():
 		velocity = Vector2.ZERO
@@ -271,6 +282,7 @@ func _physics_process(delta: float) -> void:
 		_process_guard()
 		_hold_draw(delta)
 		_process_walking(steering, delta)
+		spellcasting.advance(delta)
 		_try_start_dodge(steering)
 
 	_stamina.tick(delta)
@@ -305,6 +317,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_supplies.drink()
 	elif event.is_action_pressed("lock_on"):
 		_lock_on.toggle()
+	elif event.is_action_pressed("spell_next"):
+		spellcasting.choose(1)
+	elif event.is_action_pressed("spell_previous"):
+		spellcasting.choose(-1)
 	elif event.is_action_pressed("climb"):
 		if _supplies.is_climbing():
 			_supplies.stop_climbing("You let go of the rope.")
@@ -592,7 +608,10 @@ func _process_guard() -> void:
 	if guard == null:
 		return
 
-	var wants_guard: bool = input_enabled and Input.is_action_pressed("block")
+	# A meditating delver is open: kneeling, they raise no guard (decision 0071).
+	var wants_guard: bool = (
+		input_enabled and Input.is_action_pressed("block") and not spellcasting.meditating
+	)
 	if wants_guard and not guard.is_raised():
 		guard.raise_guard(_now())
 	elif not wants_guard and guard.is_raised():
@@ -609,6 +628,10 @@ func _release_swing() -> void:
 	# A bow with nothing to loose looses nothing, and costs nothing for trying.
 	if not archery.has_ammo(weapon):
 		tell("You have no arrows.")
+		return
+	# A focus casts on a tap; held, it is swung as the staff it is (decision 0071).
+	if weapon is FocusItem and held < weapon.heavy_hold_time:
+		spellcasting.begin()
 		return
 
 	# Behind a raised shield the blade strikes with the guard still up: always the light
@@ -792,8 +815,11 @@ func guard_move_multiplier() -> float:
 	return 1.0 if weapon == null else weapon.block_move_multiplier
 
 
-## Whether a bow is held drawn: the attack held, with a weapon that spends arrows.
+## Whether a bow is held drawn, the attack held with a weapon that spends arrows, or a spell is
+## being cast: either slows the delver to the weapon's attack pace and turns them to their aim.
 func _is_drawing() -> bool:
+	if spellcasting != null and spellcasting.is_casting():
+		return true
 	return _charge_started_at >= 0.0 and Archery.is_bow(weapon) and input_enabled
 
 

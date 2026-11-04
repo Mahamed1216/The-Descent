@@ -49,6 +49,14 @@ static func arrows_in(bag: InventoryGrid, kind: StringName) -> int:
 	return total
 
 
+## How many arrows [param bag] holds for [param weapon] to loose, or below nought when it is no
+## bow: what the hud shows beside the belt.
+static func shown_for(weapon: WeaponItem, bag: InventoryGrid) -> int:
+	if weapon == null or not weapon.spends_ammo():
+		return -1
+	return arrows_in(bag, weapon.ammo)
+
+
 ## Spends one arrow of [param kind] from [param bag]: from the bundle holding fewest, taken out of
 ## the bag if that was its last. The bundle it came from, or null when there was none to spend.
 static func spend(bag: InventoryGrid, kind: StringName) -> ItemInstance:

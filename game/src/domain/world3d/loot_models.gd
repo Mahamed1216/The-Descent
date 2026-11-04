@@ -27,6 +27,9 @@ const HEMP: Color = Color(0.82, 0.66, 0.44)
 const DRAUGHT: Color = Color(0.9, 0.2, 0.15)
 const PALLID: Color = Color(1.05, 1.02, 0.95)
 const IRIS: Color = Color(0.85, 0.35, 0.1)
+## A mana draught's pale blue, and a novice's undyed wool gone grey-blue. Decision 0071.
+const MANA: Color = Color(0.45, 0.68, 1.15)
+const NOVICE_WOOL: Color = Color(0.42, 0.48, 0.66)
 ## The warrens' green: an antidote, and the bile of a carrier, which glows a little.
 const ANTIDOTE: Color = Color(0.42, 0.62, 0.18)
 const BILE: Color = Color(0.5, 0.85, 0.2)
@@ -69,6 +72,7 @@ const ARMOUR: Dictionary = {
 	&"assassin_leggings": [&"leggings", SHADOW],
 	&"assassin_boots": [&"boots", SHADOW],
 	&"assassin_cloak": [&"cloak", SHADOW],
+	&"novice_robe": [&"jerkin", NOVICE_WOOL],
 	&"blacksteel_helm": [&"helm", BLACKSTEEL],
 	&"blacksteel_cuirass": [&"cuirass", BLACKSTEEL],
 	&"blacksteel_gauntlets": [&"gauntlets", BLACKSTEEL],
@@ -81,6 +85,7 @@ const ARMOUR: Dictionary = {
 ## Everything else built here: the rest of the items, then gold, the door key and the bundle.
 const OTHERS: Array[StringName] = [
 	&"healing_draught",
+	&"mana_draught",
 	&"eye_of_cthulhu",
 	&"pallid_seal",
 	&"pallbearers_cord",
@@ -132,6 +137,8 @@ static func build(kind: StringName, m: ModelMeshes.Builder) -> void:
 	match kind:
 		&"healing_draught":
 			_draught(m)
+		&"mana_draught":
+			_draught(m, MANA)
 		&"eye_of_cthulhu":
 			_eye(m)
 		&"pallid_seal":
@@ -404,7 +411,7 @@ static func _torso(
 
 
 ## A round-bellied flask of red standing corked.
-static func _draught(m: ModelMeshes.Builder) -> void:
+static func _draught(m: ModelMeshes.Builder, tint: Color = DRAUGHT) -> void:
 	var flask: PackedVector2Array = PackedVector2Array(
 		[
 			Vector2(0.0, 0.0),
@@ -416,7 +423,7 @@ static func _draught(m: ModelMeshes.Builder) -> void:
 			Vector2(0.0, 0.17),
 		]
 	)
-	m.lathe(WAX, flask, Transform3D.IDENTITY, 10, DRAUGHT)
+	m.lathe(WAX, flask, Transform3D.IDENTITY, 10, tint)
 	_disc(m, WOOD, 0.021, 0.03, _at(0.0, 0.165, 0.0), Color.WHITE)
 
 

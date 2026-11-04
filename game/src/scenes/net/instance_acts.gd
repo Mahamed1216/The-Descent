@@ -235,15 +235,47 @@ func drop(player: InstancePlayer, item_id: String) -> void:
 	server.repack(player)
 
 
-## [param player] drinks a draught from their bag, if they are hurt and have one.
-func drink(player: InstancePlayer) -> void:
+## [param player] drinks a draught of [param kind] from their bag, as a belt key asks: a healing
+## draught as the drink key would, or a mana draught, half their mana back, if any is missing.
+## Decision 0071.
+func drink_kind(player: InstancePlayer, kind: StringName) -> void:
+	var chosen: ItemInstance = null
+	for item in player.pack.items():
+		if item != null and item.definition != null and item.definition.id == kind:
+			if chosen == null or (item.issued and not chosen.issued):
+				chosen = item
+	if chosen == null:
+		server.tell(player, "You have none of those.")
+		return
+	if chosen.definition is DraughtItem:
+		drink(player, chosen)
+		return
+	var draught: ManaDraughtItem = chosen.definition as ManaDraughtItem
+	if draught == null or player.delver == null:
+		return
+	var mana: ManaPool = player.delver.mana
+	var missing: float = mana.get_capacity() - mana.get_current()
+	if missing <= 0.0:
+		server.tell(player, "Your mana is full.")
+		return
+	player.pack.remove(chosen.item_id)
+	player.delver.grant_mana(draught.mana_for(mana.get_capacity(), missing))
+	server.tell(player, "You drink a %s." % chosen.get_display_name().to_lower())
+	server.repack(player)
+	if not chosen.issued and server.service.is_enabled():
+		server.service.use(player.account, chosen.item_id)
+
+
+## [param player] drinks a draught from their bag, if they are hurt and have one: [param chosen]
+## when a belt key named it, or the one the pack offers first.
+func drink(player: InstancePlayer, chosen: ItemInstance = null) -> void:
 	var combat: Combatant = player.delver.get_combatant()
 	var health: HealthPool = combat.get_health()
 	var missing: float = health.get_capacity() - health.get_current()
 	if missing <= 0.0 and not combat.get_poison().is_poisoned() and not combat.curse.is_cursed():
 		server.tell(player, "You are not hurt.")
 		return
-	var draught: ItemInstance = player.pack.draught()
+	var draught: ItemInstance = chosen if chosen != null else player.pack.draught()
 	if draught == null:
 		server.tell(player, "You have nothing to drink.")
 		return

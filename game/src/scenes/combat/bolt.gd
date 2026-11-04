@@ -33,6 +33,10 @@ const LANCE_COLOUR: Color = Color(1.0, 0.9, 0.62)
 ## How far the light of an ember in flight reaches, in pixels.
 const EMBER_LIGHT: float = 120.0
 
+## How far a spark's faint light reaches: Spark's bolt, a mote of the lance's white gold. Enough
+## to see it fly by, too little to light a room with. Decision 0071.
+const SPARK_LIGHT: float = 48.0
+
 ## How near a body's feet a bolt must be to strike it, in pixels: a body's height and width.
 const REACHES: float = 64.0
 
@@ -95,6 +99,8 @@ func _ready() -> void:
 		FireLight.kindle(self, CURSE_LIGHT, Rift.LIGHT)
 	elif look == &"lance":
 		FireLight.kindle(self, LANCE_LIGHT, LANCE_COLOUR)
+	elif look == &"spark":
+		FireLight.kindle(self, SPARK_LIGHT, LANCE_COLOUR)
 
 
 func _physics_process(delta: float) -> void:
@@ -132,7 +138,7 @@ func drawn_fixtures() -> Array[StringName]:
 		return [&"ember"]
 	if look == &"curse":
 		return [&"curse_orb"]
-	if look == &"lance":
+	if look == &"lance" or look == &"spark":
 		return [&"lance_orb"]
 	return [StringName("bolt_%d" % heading_of(direction))]
 

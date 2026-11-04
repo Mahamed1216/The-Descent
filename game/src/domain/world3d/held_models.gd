@@ -37,6 +37,7 @@ const WEAPONS: Array[StringName] = [
 	&"voidglass_dagger",
 	&"sunblade",
 	&"hunting_bow",
+	&"ash_staff",
 ]
 
 ## What the creatures carry that their models lack; see [CharacterModels].
@@ -60,6 +61,11 @@ const LEATHER: Color = Color(0.36, 0.26, 0.2)
 ## How tall the hunting bow stands from tip to tip, and how far its stave bows forward of the
 ## string at its middle, in metres. Decision 0070.
 const BOW_HEIGHT: float = 1.2
+
+## How tall the ash staff stands, in metres, from its foot to the stone at its head.
+const STAFF_HEIGHT: float = 1.55
+## The stone's glow: a little light kept, not given. Decision 0071.
+const STAFF_STONE: Color = Color(0.7, 0.85, 1.4)
 const BOW_BULGE: float = 0.13
 
 ## Where a torch's fire burns on it, and how wide, in metres before it is scaled.
@@ -156,6 +162,10 @@ static func _build_arms(
 			_cleaver(m)
 			made.height = 0.92
 			made.grip = Vector3(0.0, 0.09, 0.0)
+		&"ash_staff":
+			_staff(m)
+			made.height = STAFF_HEIGHT
+			made.grip = Vector3(0.0, STAFF_HEIGHT * 0.55, 0.0)
 		&"hunting_bow":
 			_bow(m)
 			made.height = BOW_HEIGHT
@@ -528,6 +538,45 @@ static func _bow(m: ModelMeshes.Builder) -> void:
 		]
 	)
 	m.lathe(CLOTH, wound, _at(0.0, 0.0, BOW_BULGE), 8, LEATHER)
+
+
+## The ash staff: a pale shaft tapering to its foot, a knot of root at its head closed round a
+## stone, and a binding where the hand goes.
+static func _staff(m: ModelMeshes.Builder) -> void:
+	var shaft: PackedVector2Array = PackedVector2Array(
+		[Vector2(0.014, 0.0), Vector2(0.02, STAFF_HEIGHT - 0.12), Vector2(0.0, STAFF_HEIGHT - 0.12)]
+	)
+	m.lathe(WOOD, shaft, Transform3D.IDENTITY, 8, PropModels.IVORY)
+	for index in 3:
+		var turn: float = TAU * float(index) / 3.0
+		m.box(
+			WOOD,
+			Vector3(0.018, 0.13, 0.018),
+			_at(
+				cos(turn) * 0.035,
+				STAFF_HEIGHT - 0.07,
+				sin(turn) * 0.035,
+				Vector3(sin(turn) * 0.35, 0.0, -cos(turn) * 0.35)
+			),
+			LEATHER
+		)
+	var stone: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.0, STAFF_HEIGHT - 0.1),
+			Vector2(0.032, STAFF_HEIGHT - 0.075),
+			Vector2(0.03, STAFF_HEIGHT - 0.035),
+			Vector2(0.0, STAFF_HEIGHT),
+		]
+	)
+	m.lathe(STONE, stone, Transform3D.IDENTITY, 8, STAFF_STONE)
+	var wound: PackedVector2Array = PackedVector2Array(
+		[
+			Vector2(0.022, STAFF_HEIGHT * 0.5),
+			Vector2(0.026, STAFF_HEIGHT * 0.55),
+			Vector2(0.022, STAFF_HEIGHT * 0.6),
+		]
+	)
+	m.lathe(CLOTH, wound, Transform3D.IDENTITY, 8, LEATHER)
 
 
 ## Where the bow's stave is at [param t] of the way from its lower tip to its upper one.

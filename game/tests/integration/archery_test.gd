@@ -222,3 +222,24 @@ func test_a_shot_into_the_dark_strikes_what_is_there_and_tells_the_archer_nothin
 	assert_array(landed).is_empty()
 	assert_array(_told).is_empty()
 	assert_bool(skeleton.visible).is_false()
+
+
+func test_the_hud_counts_the_arrows_while_a_bow_is_in_hand() -> void:
+	var built: Node2D = auto_free(load("res://src/scenes/dungeon/dungeon_floor.tscn").instantiate())
+	add_child(built)
+	await get_tree().process_frame
+	var hud: RunHud = built.get_node("%RunHud")
+	var player: Player = built.get("_player")
+	var equipment: Equipment = player.get_node("Equipment")
+	await get_tree().process_frame
+	# A blade in hand: no count shown.
+	assert_int(hud.arrows).is_equal(-1)
+	var bow: ItemInstance = ItemInstance.new(load(BOW) as WeaponItem)
+	equipment.get_loadout().equip(ItemSlot.Slot.WEAPON, bow)
+	equipment.get_inventory().try_add(Quiver.fallen(load(ARROWS) as AmmoItem, 20))
+	equipment.get_inventory().try_add(Quiver.fallen(load(ARROWS) as AmmoItem, 7))
+	await get_tree().process_frame
+	assert_int(hud.arrows).is_equal(27)
+	Quiver.spend(equipment.get_inventory().get_grid(), &"arrow")
+	await get_tree().process_frame
+	assert_int(hud.arrows).is_equal(26)

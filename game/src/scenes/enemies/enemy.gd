@@ -125,6 +125,10 @@ var dormant: bool = false
 ## the 3D view to draw it there; see [member EnemyDefinition.ambush_reach].
 var lift: float = 0.0
 
+## Whether it is slowed, and how badly: by a frost nova's blow, which slows what it lands on;
+## see [Snare]. Decision 0071.
+var snare: Snare = Snare.new()
+
 ## The blow being struck, while one is, for the 3D view to play it: its main attack, or the
 ## close one; see [member EnemyDefinition.close_attack]. Null between blows.
 var current_attack: AttackDefinition:
@@ -217,6 +221,7 @@ func _physics_process(delta: float) -> void:
 
 	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
 	_stamina.tick(delta)
+	snare.tick(delta)
 
 	if _combat.get_stagger().is_staggered():
 		_process_staggered(delta)
@@ -251,7 +256,12 @@ func _physics_process(delta: float) -> void:
 		_process_behaviour(delta)
 
 	_emit_footsteps(delta)
+	# Slowed, it covers less ground for the same intent; the speed it means to go is kept, so it
+	# picks up again the moment the slow lifts.
+	var held: float = snare.speed_multiplier()
+	velocity *= held
 	move_and_slide()
+	velocity /= maxf(held, 0.01)
 
 
 ## What this creature currently knows. Read-only for anything outside it.
@@ -307,7 +317,11 @@ func receive_attack(packet: DamagePacket) -> DefenceOutcome:
 		definition.perception_profile,
 		_segments_near(1600.0 * definition.perception_profile.hearing_sensitivity)
 	)
-	return _combat.receive(packet, _facing, _stamina)
+	var outcome: DefenceOutcome = _combat.receive(packet, _facing, _stamina)
+	# A blow that slows, a frost nova's, slows only if it got through.
+	if packet.snare_seconds > 0.0 and (outcome == null or not outcome.is_defended()):
+		snare.catch(packet.snare_seconds, packet.snare_keeps)
+	return outcome
 
 
 func _apply_definition() -> void:

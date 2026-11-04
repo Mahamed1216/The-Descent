@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Spark: a quick, short, weak bolt, a mote of white gold with light enough to see it fly by.
+; Fire, as a spark is: no burning, too small to catch. Decision 0071.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"spark_bolt"
+display_name = "Spark"
+damage = 9.0
+kind = 4
+stagger = 6.0
+knockback = 60.0
+windup = 0.0
+active = 0.05
+recovery = 0.0
+reach = 320.0
+arc_degrees = 8.0
+stamina_cost = 0.0
+parryable = false
+blockable = true
+projectile_speed = 900.0
+projectile_look = &"spark"

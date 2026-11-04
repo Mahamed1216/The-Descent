@@ -67,7 +67,10 @@ first, the Ranger and the Mystic as their bow and focus arrive (decision
 sets the body's numbers and the kit it is given once; what it can do is still its gear's. The
 Ranger's bow came first (decision [0070](decisions/0070-the-ranger-s-bow.md)): drawn and loosed at
 the pointer, arrows counted out of the pack a bundle at a time, and a shot into the dark hits what
-is there and tells the archer nothing of it.
+is there and tells the archer nothing of it. The Mystic's focus followed (decision
+[0071](decisions/0071-the-mystic-s-focus.md)): spells paid for in mana that returns slowly, or fast
+to a delver kneeling in the dark, and a wisp of light that is a light by the darkness rule and
+nothing more.
 
 Knight: blocks passages, moves heavy objects, breaks reinforced doors, and protects allies.
 

@@ -135,6 +135,10 @@ const LAYOUT: Dictionary = {
 	# Decision 0070.
 	&"hunting_bow": Rect2i(242, 330, 22, 66),
 	&"arrows": Rect2i(154, 330, 22, 22),
+	# The Mystic's staff, robe and mana draught. Decision 0071.
+	&"ash_staff": Rect2i(198, 330, 22, 66),
+	&"novice_robe": Rect2i(22, 352, 44, 44),
+	&"mana_draught": Rect2i(66, 352, 22, 22),
 }
 
 ## Which soft armour piece each set's item is, so the archer's and the assassin's
@@ -152,6 +156,7 @@ const SOFT: Dictionary = {
 	&"assassin_leggings": &"leggings",
 	&"assassin_boots": &"boots",
 	&"assassin_cloak": &"cloak",
+	&"novice_robe": &"jerkin",
 }
 
 
@@ -237,6 +242,8 @@ static func paint(palette: Palette) -> Image:
 		Kit.new(palette, PackedStringArray(["#25252f", "#333843", "#5b565b", "#96834d"])),
 		&"dragonscale":
 		Kit.new(palette, PackedStringArray(["#59281c", "#8b5337", "#ad522a", "#e1a752"])),
+		&"mystic":
+		Kit.new(palette, PackedStringArray(["#25252f", "#333843", "#426b98", "#7aa9d3"])),
 	}
 
 	var atlas: Image = Image.create(ATLAS_SIZE.x, ATLAS_SIZE.y, false, Image.FORMAT_RGBA8)
@@ -278,8 +285,13 @@ static func _paint_item(canvas: Image, id: StringName, inks: Inks, kits: Diction
 	if ArcheryItemPainter.paints(id):
 		ArcheryItemPainter.paint(canvas, id, inks)
 		return
+	if MagicItemPainter.paints(id):
+		MagicItemPainter.paint(canvas, id, inks)
+		return
 	if SOFT.has(id):
 		var set_id: StringName = &"archer" if id.begins_with("archer") else &"assassin"
+		if id.begins_with("novice"):
+			set_id = &"mystic"
 		_paint_soft(canvas, SOFT[id], kits[set_id])
 		return
 

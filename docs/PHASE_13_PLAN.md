@@ -154,8 +154,8 @@ Each stands alone and leaves the game playable. Until 13b and 13c land, the Rang
 are shown in the class list, marked as coming.
 
 **Progress.** 13a is built (decision [0069](decisions/0069-characters-and-classes.md)). 13b is
-built (decision [0070](decisions/0070-the-ranger-s-bow.md)): the Ranger is playable, and only the
-Mystic is still marked as coming.
+built (decision [0070](decisions/0070-the-ranger-s-bow.md)): the Ranger is playable. 13c is built
+(decision [0071](decisions/0071-the-mystic-s-focus.md)): the Mystic is playable, so every class is.
 
 ## Tests
 

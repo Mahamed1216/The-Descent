@@ -25,6 +25,10 @@ var dodges: int = 0
 ## nought for the way it faces. A level like the rest; the server makes a unit of it again rather
 ## than trusting its length. Decision 0070.
 var aim: Vector2 = Vector2.ZERO
+## Which of the focus's spells is chosen, counted round by the server, and whether the meditation
+## key is held. Decision 0071.
+var spell: int = 0
+var meditate: bool = false
 
 ## Whether the keyboard steers: false while a menu has the keys, and on every machine but the
 ## owner's, which never reads anything into this.
@@ -64,6 +68,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_attack_tapped = true
 	elif event.is_action_pressed("dodge"):
 		ask_dodge()
+	elif event.is_action_pressed("spell_next"):
+		spell += 1
+	elif event.is_action_pressed("spell_previous"):
+		spell -= 1
 
 
 func _gather() -> void:
@@ -74,6 +82,7 @@ func _gather() -> void:
 		sprint = false
 		attack = false
 		block = false
+		meditate = false
 		_attack_tapped = false
 		return
 	steer = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -81,6 +90,7 @@ func _gather() -> void:
 	attack = Input.is_action_pressed("attack") or _attack_tapped
 	_attack_tapped = false
 	block = Input.is_action_pressed("block")
+	meditate = Input.is_action_pressed("meditate")
 	aim = _pointer_aim()
 
 

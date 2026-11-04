@@ -303,10 +303,17 @@ func _draw_card(index: int) -> void:
 	y += ROW
 	# A long name wraps under itself, past the dash, rather than running out of the card.
 	var dash: float = float(PixelText.width_of("- "))
+	# A piece given twice is listed once, counted: "Mana Draught x2".
 	var names: PackedStringArray = PackedStringArray()
+	var given: Dictionary = {}
 	for item in definition.kit:
 		if item != null:
-			names.append(item.display_name)
+			if not given.has(item.display_name):
+				names.append(item.display_name)
+			given[item.display_name] = int(given.get(item.display_name, 0)) + 1
+	for at in names.size():
+		if int(given[names[at]]) > 1:
+			names[at] = "%s x%d" % [names[at], int(given[names[at]])]
 	# The kit's arrows, counted: "30 Arrows". Decision 0070.
 	if definition.ammo != null and definition.ammo_count > 0:
 		names.append("%d %s" % [definition.ammo_count, definition.ammo.display_name])

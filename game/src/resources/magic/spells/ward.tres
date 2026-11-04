@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/domain/magic/spell_definition.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+id = &"ward"
+display_name = "Ward"
+description = "The next blow within ten seconds is turned, up to thirty."
+tier = 2
+mana = 20.0
+cast_time = 0.4
+kind = 2
+ward_amount = 30.0
+ward_seconds = 10.0

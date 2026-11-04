@@ -108,10 +108,10 @@ func test_the_shelf_is_stocked_with_what_the_owner_asked_for() -> void:
 	var sold: Array[StringName] = []
 	for offer in stock.offers:
 		sold.append(offer.definition.id)
-	# Arrows joined the owner's three for the Ranger's bow (decision 0070), put to the owner with
-	# their price.
+	# Arrows joined the owner's three for the Ranger's bow (decision 0070), and a mana draught for
+	# the Mystic (decision 0071), each put to the owner with its price.
 	assert_array(sold).contains_exactly_in_any_order(
-		[&"healing_draught", &"skeleton_key", &"climbing_rope", &"arrows"]
+		[&"healing_draught", &"skeleton_key", &"climbing_rope", &"arrows", &"mana_draught"]
 	)
 
 

@@ -43,6 +43,9 @@ const TRAP: StringName = &"trap"
 const REMAINS: StringName = &"remains"
 ## And, from decision 0070: arrows and bolts in flight, passing things seen only while they are.
 const BOLT: StringName = &"bolt"
+## And, from decision 0071: a wisp of light thrown by a spell, seen by what it lights, as a lamp is,
+## while it burns.
+const WISP: StringName = &"wisp"
 
 ## How near a creature's eyes are seen in the dark, as offline; see `enemy_visual.gd`.
 const GLINT_RANGE: float = 384.0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/domain/magic/spell_definition.gd" id="1_spell"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/spark_bolt.tres" id="2_blow"]
+
+[resource]
+script = ExtResource("1_spell")
+id = &"spark"
+display_name = "Spark"
+description = "A quick, weak bolt of white gold."
+tier = 1
+mana = 8.0
+cast_time = 0.3
+kind = 0
+blow = ExtResource("2_blow")

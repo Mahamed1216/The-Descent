@@ -51,6 +51,7 @@ const LYING: Array[String] = [
 	"PoisonCloud",
 	"WebSnare",
 	"Bolt",
+	"Wisp",
 	"Caltrops",
 	"FlameJet",
 	"FirePatch",

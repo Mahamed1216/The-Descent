@@ -76,7 +76,7 @@ func drink(item: ItemInstance = null) -> bool:
 ## Whether [param base] is something a player uses from the pack: a draught to drink, or a
 ## rope to climb out on. A skeleton key is used on a door, and the door asks for it.
 static func is_usable(base: ItemDefinition) -> bool:
-	return base is DraughtItem or base is RopeItem
+	return base is DraughtItem or base is ManaDraughtItem or base is RopeItem
 
 
 ## Uses [param item] from the bag: drinks the draught, or throws up the rope. Anything
@@ -86,9 +86,30 @@ func use(item: ItemInstance) -> bool:
 		return false
 	if item.definition is DraughtItem:
 		return drink(item)
+	if item.definition is ManaDraughtItem:
+		return quaff(item)
 	if item.definition is RopeItem:
 		return start_climbing()
 	return false
+
+
+## Drinks [param item], a mana draught, from the bag: half the pool back at once. Refused at full
+## mana rather than wasting it (decision 0071).
+func quaff(item: ItemInstance) -> bool:
+	var draught: ManaDraughtItem = null if item == null else item.definition as ManaDraughtItem
+	if _player == null or draught == null or _player.spellcasting == null:
+		return false
+	var mana: ManaPool = _player.spellcasting.mana
+	var missing: float = mana.get_capacity() - mana.get_current()
+	if missing <= 0.0:
+		_player.tell("Your mana is full.")
+		return false
+	var equipment: Equipment = _equipment()
+	if equipment == null or not equipment.take_from_bag(item):
+		return false
+	mana.restore(draught.mana_for(mana.get_capacity(), missing))
+	_player.tell("You drink a %s." % item.get_display_name().to_lower())
+	return true
 
 
 ## Uses the first item of kind [param id] in the bag, as a belt slot's key does. A draught

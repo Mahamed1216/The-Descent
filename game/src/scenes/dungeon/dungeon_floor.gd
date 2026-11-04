@@ -167,6 +167,9 @@ func _process(_delta: float) -> void:
 	_run_hud.show_prompt(_interact_key, _prompt_for(_player.get_interaction_target()))
 	var equipment: Equipment = _player.get_node("Equipment")
 	_run_hud.show_belt(_belt_counts(equipment))
+	_run_hud.arrows = Quiver.shown_for(_player.weapon, equipment.get_inventory().get_grid())
+	_run_hud.mana = _player.spellcasting.mana
+	_run_hud.spell = _player.spellcasting.describe()
 	_run_hud.show_gold(0 if RunState.carried == null else RunState.carried.gold)
 	var supplies: Supplies = _player.get_supplies()
 	if supplies.is_climbing():

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=31 format=3]
 
 ; A barrel: whatever was kept in it has mostly soured, and what has not is worth
 ; drinking. Draughts, or nothing.
@@ -31,6 +31,7 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
+[ext_resource type="Resource" path="res://src/resources/items/consumables/mana_draught.tres" id="960_mana_draught"]
 [sub_resource type="Resource" id="Entry_draught"]
 script = ExtResource("95_entry")
 definition = ExtResource("96_draught")
@@ -47,9 +48,14 @@ count_min = 1
 count_max = 1
 guaranteed = false
 
+[sub_resource type="Resource" id="Entry_mana_draught"]
+script = ExtResource("95_entry")
+definition = ExtResource("960_mana_draught")
+weight = 2.5
+
 [resource]
 script = ExtResource("1_table")
-entries = [SubResource("Entry_draught"), SubResource("Entry_knucklebones")]
+entries = [SubResource("Entry_draught"), SubResource("Entry_knucklebones"), SubResource("Entry_mana_draught")]
 nothing_weight = 87.3
 rolls_min = 1
 rolls_max = 1

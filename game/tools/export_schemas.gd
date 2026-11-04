@@ -148,6 +148,19 @@ func _definition(definition: ItemDefinition) -> Dictionary:
 	var weapon: WeaponItem = definition as WeaponItem
 	if weapon != null and weapon.spends_ammo():
 		row["ammo"] = String(weapon.ammo)
+	# A mana draught, kept apart from a healing one so the drink key never takes it (decision 0071).
+	var mana: ManaDraughtItem = definition as ManaDraughtItem
+	if mana != null:
+		row["kind"] = "mana_draught"
+		row["mana_ratio"] = mana.mana_ratio
+	# A focus, and the spells it carries, by id.
+	var focus: FocusItem = definition as FocusItem
+	if focus != null:
+		var spells: Array = []
+		for spell in focus.spells:
+			if spell != null:
+				spells.append(String(spell.id))
+		row["spells"] = spells
 	if not row.has("kind"):
 		row["kind"] = (
 			"weapon"

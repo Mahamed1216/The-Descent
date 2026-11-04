@@ -156,12 +156,17 @@ func recount(id: int) -> void:
 
 
 ## Shows every arrow and bolt now flying on this floor to those who see it, as they fly: loosed by
-## its creatures, or by the delvers on it. Decision 0070.
+## its creatures, or by the delvers on it (decision 0070); and every wisp of light a spell threw
+## (decision 0071).
 func watch_bolts() -> void:
 	for node: Node in get_tree().get_nodes_in_group(Bolt.GROUP):
 		var bolt: Bolt = node as Bolt
 		if bolt != null and is_ancestor_of(bolt) and not things.shows_bolt(bolt):
 			things.add_bolt(bolt)
+	for node: Node in get_tree().get_nodes_in_group(Wisp.GROUP):
+		var wisp: Wisp = node as Wisp
+		if wisp != null and is_ancestor_of(wisp) and not things.shows_bolt(wisp):
+			things.add_wisp(wisp)
 
 
 ## Lays gold tipped out of something at [param at]: [param pile] is the service's name for it,

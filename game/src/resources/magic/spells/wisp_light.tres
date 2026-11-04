@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellDefinition" load_steps=2 format=3]
+
+; A light thrown ahead that burns thirty seconds: a light by the darkness rule, no more.
+
+[ext_resource type="Script" path="res://src/domain/magic/spell_definition.gd" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+id = &"wisp_light"
+display_name = "Wisp Light"
+description = "A light thrown ahead, burning half a minute where it comes to rest."
+tier = 1
+mana = 12.0
+cast_time = 0.5
+kind = 1
+throw_reach = 240.0
+light_radius = 200.0
+light_seconds = 30.0
+light_colour = Color(0.72, 0.86, 1, 1)

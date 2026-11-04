@@ -15,6 +15,12 @@ extends Node
 ## A bow is drawn by the same hold (decision 0070): the draw costs stamina while it is held and
 ## slows the archer, and a release before full draw is the snap shot. Whether there is an arrow to
 ## loose is the server's to say, since the bag is the server's.
+##
+## A focus casts on a tap (decision 0071): the spell chosen is paid for in mana as the cast begins,
+## the cast slows the caster, and a stagger breaks it for half its mana. Holding the meditation
+## key standing still with no light burning brings mana back fast and leaves the caster open, no
+## guard raised. Mana is part of the rollback state, as stamina is; what the spell does, the
+## instance server alone decides, once a cast, when it is done.
 
 enum Swing { NONE, LIGHT, HEAVY }
 
@@ -33,6 +39,21 @@ var guard_up: bool = false
 var dodge_ticks: int = 0
 var dodge_cooldown_ticks: int = 0
 var dodges_seen: int = 0
+## The spell being cast, by its place among the focus's, or below nought for none, and how many
+## ticks into it; a number counting every cast begun; and the number and spell of the last cast to
+## be done, for the server to land once.
+var cast_spell: int = -1
+var cast_ticks: int = 0
+var cast_id: int = 0
+var cast_done_id: int = 0
+var cast_done_spell: int = -1
+## Ticks before a spell that must wait can be cast again, and which spell it is.
+var cooldown_ticks: int = 0
+var cooldown_spell: int = -1
+## Whether meditating, and whether a blow broke the meditation under way: not taken up again until
+## the key is let go and pressed anew.
+var meditating: bool = false
+var meditation_broken: bool = false
 
 
 ## How a tick of actions leaves the delver's walking.
@@ -52,7 +73,8 @@ class Step:
 ## and how many dodges have ever been asked for. Its steering and [param facing] say which way a
 ## dodge goes; [param effects] is what the delver wields; [param stamina] pays, by
 ## [param stamina_profile]'s prices. [param able] is false while the delver is staggered or dead,
-## which cancels everything.
+## which cancels everything. [param mana] pays for spells, and [param lit] says whether a light
+## burns in hand, which rules out meditating.
 func tick(
 	input: DelverInput,
 	facing: Vector2,
@@ -61,22 +83,33 @@ func tick(
 	movement: MovementProfile,
 	stamina_profile: StaminaProfile,
 	delta: float,
-	able: bool = true
+	able: bool = true,
+	mana: ManaPool = null,
+	lit: bool = false
 ) -> Step:
 	var attack: bool = input.attack
 	var block: bool = input.block
 	var dodges: int = input.dodges
 	var step: Step = Step.new()
 	dodge_cooldown_ticks = maxi(0, dodge_cooldown_ticks - 1)
+	cooldown_ticks = maxi(0, cooldown_ticks - 1)
 	if not able:
+		_break_cast(effects, mana)
 		cancel()
 		dodges_seen = dodges
 		step.throttle = 0.0
 		step.may_sprint = false
+		if mana != null:
+			mana.tick(delta)
 		return step
 	if swing != Swing.NONE:
 		_advance_swing(effects, delta)
-	_read_charge(attack, effects, stamina, delta)
+	if cast_spell >= 0:
+		_advance_cast(effects, delta)
+	_read_charge(attack, effects, stamina, delta, input.spell, mana)
+	_read_meditation(input, lit)
+	if mana != null:
+		mana.tick(delta, meditating)
 	if dodge_ticks > 0:
 		dodge_ticks -= 1
 		step.dodging = true
@@ -84,14 +117,17 @@ func tick(
 		dodges_seen = dodges
 		return step
 	if swing == Swing.NONE:
-		guard_up = block
+		guard_up = block and not meditating
 	var steering: Vector2 = DelverStep.clean_steering(input.steer)
 	var price: float = stamina_profile.dodge_cost * effects.stamina_multiplier
 	_read_dodge(dodges, steering, facing, price, stamina, movement, delta, step)
 	if step.dodging:
 		return step
-	if swing != Swing.NONE or is_drawing(effects):
+	if swing != Swing.NONE or is_drawing(effects) or cast_spell >= 0:
 		step.throttle = 1.0 if effects.weapon == null else effects.weapon.attack_move_multiplier
+		step.may_sprint = false
+	elif meditating:
+		step.throttle = 0.0
 		step.may_sprint = false
 	elif guard_up:
 		step.throttle = guard_move_multiplier(effects)
@@ -119,6 +155,9 @@ func swing_seconds(delta: float) -> float:
 
 ## Drops everything under way: a stagger, or a death.
 func cancel() -> void:
+	cast_spell = -1
+	cast_ticks = 0
+	meditating = false
 	swing = Swing.NONE
 	swing_ticks = 0
 	swing_guarded = false
@@ -144,10 +183,79 @@ func _advance_swing(effects: LoadoutEffects, delta: float) -> void:
 		swing_guarded = false
 
 
+## A blow broke the meditation under way: it is not taken up again until the key is pressed anew.
+func break_meditation() -> void:
+	if meditating:
+		meditation_broken = true
+	meditating = false
+
+
+## The spell of the cast under way, or the last one done, by its place [param index] among the
+## focus's in [param effects]; null with no focus.
+static func spell_of(effects: LoadoutEffects, index: int) -> SpellDefinition:
+	var focus: FocusItem = null if effects == null else effects.weapon as FocusItem
+	return null if focus == null or index < 0 else focus.spell_at(index)
+
+
+func _read_meditation(input: DelverInput, lit: bool) -> void:
+	if not input.meditate:
+		meditation_broken = false
+	var still: bool = DelverStep.clean_steering(input.steer) == Vector2.ZERO
+	var busy: bool = swing != Swing.NONE or cast_spell >= 0 or dodge_ticks > 0
+	meditating = input.meditate and still and not busy and not lit and not meditation_broken
+
+
+func _begin_cast(effects: LoadoutEffects, index: int, mana: ManaPool) -> void:
+	var focus: FocusItem = effects.weapon as FocusItem
+	if focus == null or focus.spells.is_empty() or mana == null:
+		return
+	var chosen: int = posmod(index, focus.spells.size())
+	if cooldown_ticks > 0 and cooldown_spell == chosen:
+		return
+	if not mana.try_spend(focus.spell_at(chosen).mana):
+		return
+	cast_spell = chosen
+	cast_ticks = 0
+	cast_id += 1
+	guard_up = false
+	meditating = false
+
+
+func _advance_cast(effects: LoadoutEffects, delta: float) -> void:
+	var spell: SpellDefinition = spell_of(effects, cast_spell)
+	if spell == null:
+		cast_spell = -1
+		cast_ticks = 0
+		return
+	cast_ticks += 1
+	if float(cast_ticks) * delta < spell.cast_time:
+		return
+	cast_done_id = cast_id
+	cast_done_spell = cast_spell
+	if spell.cooldown > 0.0:
+		cooldown_ticks = ceili(spell.cooldown / delta)
+		cooldown_spell = cast_spell
+	cast_spell = -1
+	cast_ticks = 0
+
+
+## A cast broken under way loses half its mana, and half comes back.
+func _break_cast(effects: LoadoutEffects, mana: ManaPool) -> void:
+	var spell: SpellDefinition = spell_of(effects, cast_spell)
+	if spell != null and mana != null:
+		mana.restore(spell.mana * 0.5)
+
+
 ## Holding the key charges a swing; letting go swings it, light or heavy by how long it was held,
-## if a swing can begin and the stamina is there.
+## if a swing can begin and the stamina is there. With a focus in hand, a tap casts the spell
+## chosen, [param spell] among those it carries, paid for from [param mana].
 func _read_charge(
-	attack: bool, effects: LoadoutEffects, stamina: StaminaPool, delta: float
+	attack: bool,
+	effects: LoadoutEffects,
+	stamina: StaminaPool,
+	delta: float,
+	spell: int = 0,
+	mana: ManaPool = null
 ) -> void:
 	if attack:
 		charge_ticks += 1
@@ -159,7 +267,10 @@ func _read_charge(
 		return
 	var held: float = float(charge_ticks) * delta
 	charge_ticks = 0
-	if effects.weapon == null or swing != Swing.NONE or dodge_ticks > 0:
+	if effects.weapon == null or swing != Swing.NONE or dodge_ticks > 0 or cast_spell >= 0:
+		return
+	if effects.weapon is FocusItem and held < effects.weapon.heavy_hold_time:
+		_begin_cast(effects, spell, mana)
 		return
 	# Behind a raised shield the blade strikes with the guard still up: always the light swing.
 	var guarded: bool = effects.shield != null and guard_up

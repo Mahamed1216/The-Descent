@@ -158,8 +158,46 @@ func _run() -> void:
 	screen.set_open(false)
 
 	await _capture_lessons(player, built)
+	await _capture_bow(player)
+	await _capture_focus(player)
 	print("captures written to %s" % ProjectSettings.globalize_path(_output_dir))
 	get_tree().quit(0)
+
+
+## A bow in hand and arrows in the pack (decision 0070): the count beside the belt, and each
+## bundle's count in its cell.
+func _capture_bow(player: Player) -> void:
+	var equipment: Equipment = player.get_node("Equipment")
+	var bow: ItemInstance = ItemInstance.new(
+		load("res://src/resources/items/weapons/hunting_bow.tres")
+	)
+	equipment.get_loadout().equip(ItemSlot.Slot.WEAPON, bow)
+	var arrows: AmmoItem = load("res://src/resources/items/ammo/arrows.tres") as AmmoItem
+	equipment.get_inventory().try_add(Quiver.fallen(arrows, 20))
+	equipment.get_inventory().try_add(Quiver.fallen(arrows, 7))
+	await _capture("13_a_bow_and_its_arrows")
+	var screen: InventoryScreen = _floor.get_node("%InventoryScreen")
+	screen.set_open(true)
+	await _capture("14_arrows_in_the_pack")
+	screen.set_open(false)
+
+
+## A focus in hand (decision 0071): the mana bar under stamina, the spell chosen beside the belt,
+## and a wisp of light thrown ahead.
+func _capture_focus(player: Player) -> void:
+	var equipment: Equipment = player.get_node("Equipment")
+	var staff: ItemInstance = ItemInstance.new(
+		load("res://src/resources/items/weapons/ash_staff.tres")
+	)
+	equipment.get_loadout().equip(ItemSlot.Slot.WEAPON, staff)
+	player.spellcasting.mana.set_capacity(100.0)
+	player.spellcasting.mana.try_spend(35.0)
+	await _capture("15_a_focus_and_its_mana")
+	player.spellcasting.choose(1)
+	player.spellcasting.begin()
+	for frame in 50:
+		await get_tree().physics_frame
+	await _capture("16_wisp_light")
 
 
 ## The first lessons (decision 0060), as a new player meets them: the torch's on arriving, and a

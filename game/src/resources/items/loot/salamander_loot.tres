@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=21 format=3]
 
 ; A salamander has little worth taking but the gold of whoever it burned, and now and then a
 ; drake's scale it had been sleeping on.
@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://src/resources/items/affixes/unyielding.tres" id="954_unyielding"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/shadowed.tres" id="955_shadowed"]
 [ext_resource type="Resource" path="res://src/resources/items/affixes/ward_of_the_deep.tres" id="956_ward_of_the_deep"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/cinder_rod.tres" id="961_cinder_rod"]
 [sub_resource type="Resource" id="Entry_dragon_scale"]
 script = ExtResource("2_entry")
 definition = ExtResource("10_dragon_scale")
@@ -29,9 +30,14 @@ count_min = 1
 count_max = 1
 guaranteed = false
 
+[sub_resource type="Resource" id="Entry_cinder_rod"]
+script = ExtResource("2_entry")
+definition = ExtResource("961_cinder_rod")
+weight = 1.0
+
 [resource]
 script = ExtResource("1_table")
-entries = [SubResource("Entry_dragon_scale"), ExtResource("11_e_dagger"), ExtResource("12_e_ar_boots")]
+entries = [SubResource("Entry_dragon_scale"), ExtResource("11_e_dagger"), ExtResource("12_e_ar_boots"), SubResource("Entry_cinder_rod")]
 nothing_weight = 85.3
 rolls_min = 1
 rolls_max = 1

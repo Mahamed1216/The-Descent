@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
+
+; Ember Bolt: a slower bolt that hits hard and sets burning, lighting what it passes as fire
+; does. Decision 0071.
+
+[ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+id = &"ember_bolt"
+display_name = "Ember Bolt"
+damage = 24.0
+kind = 4
+stagger = 18.0
+knockback = 120.0
+windup = 0.0
+active = 0.05
+recovery = 0.0
+reach = 420.0
+arc_degrees = 8.0
+stamina_cost = 0.0
+parryable = false
+blockable = true
+projectile_speed = 560.0
+projectile_look = &"ember"
+burn = 20.0

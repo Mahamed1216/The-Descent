@@ -158,7 +158,7 @@ func _on_step(step: String) -> void:
 			# Everything after the step's name: a kind, or player:<name>.
 			_feed.warp.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, step.substr(5))
 		"drink":
-			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER)
+			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, "")
 		"invite":
 			var asked: int = _id_named(parts[1]) if parts.size() > 1 else _nearest_id_of("delver")
 			_say("inviting", {"id": asked})

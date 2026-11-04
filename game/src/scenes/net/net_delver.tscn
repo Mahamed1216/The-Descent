@@ -57,6 +57,6 @@ shape = SubResource("CircleShape2D_attack")
 [node name="RollbackSynchronizer" type="Node" parent="." node_paths=PackedStringArray("root")]
 script = ExtResource("3_rollback")
 root = NodePath("..")
-state_properties = Array[String]([":position", ":velocity", ":facing", ":stamina_state", ":torch_lit", "Actions:swing", "Actions:swing_ticks", "Actions:swing_id", "Actions:swing_guarded", "Actions:charge_ticks", "Actions:guard_up", "Actions:dodge_ticks", "Actions:dodge_cooldown_ticks", "Actions:dodges_seen"])
-input_properties = Array[String](["Input:steer", "Input:sprint", "Input:torch_on", "Input:attack", "Input:block", "Input:dodges", "Input:aim"])
+state_properties = Array[String]([":position", ":velocity", ":facing", ":stamina_state", ":torch_lit", "Actions:swing", "Actions:swing_ticks", "Actions:swing_id", "Actions:swing_guarded", "Actions:charge_ticks", "Actions:guard_up", "Actions:dodge_ticks", "Actions:dodge_cooldown_ticks", "Actions:dodges_seen", "Actions:cast_spell", "Actions:cast_ticks", "Actions:cast_id", "Actions:cast_done_id", "Actions:cast_done_spell", "Actions:cooldown_ticks", "Actions:cooldown_spell", "Actions:meditating", "Actions:meditation_broken", ":mana_state"])
+input_properties = Array[String](["Input:steer", "Input:sprint", "Input:torch_on", "Input:attack", "Input:block", "Input:dodges", "Input:aim", "Input:spell", "Input:meditate"])
 enable_input_broadcast = false

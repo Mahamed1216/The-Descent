@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTable" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="LootTable" load_steps=10 format=3]
 
 ; A hollow witch's satchel: blessed water she could not use, and shards of the Void.
 
@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://src/resources/items/catacombs_rarity_table.tres" id="3_rarity"]
 [ext_resource type="Resource" path="res://src/resources/items/consumables/blessed_water.tres" id="10_blessed_water"]
 [ext_resource type="Resource" path="res://src/resources/items/trophies/void_shard.tres" id="11_void_shard"]
+[ext_resource type="Resource" path="res://src/resources/items/weapons/rime_staff.tres" id="962_rime_staff"]
 
 [sub_resource type="Resource" id="Entry_blessed_water"]
 script = ExtResource("2_entry")
@@ -24,9 +25,14 @@ count_min = 1
 count_max = 1
 guaranteed = false
 
+[sub_resource type="Resource" id="Entry_rime_staff"]
+script = ExtResource("2_entry")
+definition = ExtResource("962_rime_staff")
+weight = 1.0
+
 [resource]
 script = ExtResource("1_table")
-entries = [SubResource("Entry_blessed_water"), SubResource("Entry_void_shard")]
+entries = [SubResource("Entry_blessed_water"), SubResource("Entry_void_shard"), SubResource("Entry_rime_staff")]
 nothing_weight = 66.3
 rolls_min = 1
 rolls_max = 1

@@ -156,6 +156,7 @@ func _draw_placement(placement: InventoryGrid.Placement) -> void:
 	var dyed: Color = DyeBook.tint_of(placement.item)
 	if not placement.rotated:
 		ItemArt.draw(self, id, Rect2(area.position, upright.size), dyed)
+		_draw_count(placement.item, area)
 		return
 
 	# Turned with the item, because turning one is how it was made to fit and a
@@ -165,6 +166,20 @@ func _draw_placement(placement: InventoryGrid.Placement) -> void:
 	draw_set_transform(area.position + Vector2(area.size.x, 0.0), PI * 0.5, Vector2.ONE)
 	ItemArt.draw(self, id, upright, dyed)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_count(placement.item, area)
+
+
+## How many arrows a bundle holds, in its cell's corner as the belt shows a count: a bundle of
+## twenty and one of two take the same cell, and only this tells them apart. Decision 0070.
+func _draw_count(item: ItemInstance, area: Rect2) -> void:
+	if not Quiver.is_ammo(item):
+		return
+	PixelText.draw_right(
+		self,
+		"%d" % Quiver.count_of(item),
+		Vector2(area.end.x - 1.0, area.end.y - float(GlyphPainter.CELL.y)),
+		Color.WHITE
+	)
 
 
 ## Shows whether the held item would go where the mouse is.

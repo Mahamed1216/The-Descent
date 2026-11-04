@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmourItem" load_steps=2 format=3]
+
+; A Mystic's first robe: little armour, quiet, light to move in. Of no set. Decision 0071.
+
+[ext_resource type="Script" path="res://src/domain/items/armour_item.gd" id="1_armour"]
+
+[resource]
+script = ExtResource("1_armour")
+id = &"novice_robe"
+display_name = "Novice's Robe"
+description = "Undyed wool, worn thin at the elbows by someone who read a great deal."
+slot = 3
+family = &"mystic"
+tier = 1
+grid_size = Vector2i(2, 2)
+weight = 1.4
+condition_range = Vector2(0.5, 1)
+reduction_slash = 0.12
+reduction_pierce = 0.1
+reduction_blunt = 0.1
+reduction_stagger = 0.04
+protection_scale_range = Vector2(0.8, 1.2)
+noise_multiplier = 0.85
+move_multiplier = 1.02
+stamina_multiplier = 1.0

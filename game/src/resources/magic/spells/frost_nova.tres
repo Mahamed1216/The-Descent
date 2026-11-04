@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/domain/magic/spell_definition.gd" id="1_spell"]
+[ext_resource type="Resource" path="res://src/resources/combat/attacks/frost_nova.tres" id="2_blow"]
+
+[resource]
+script = ExtResource("1_spell")
+id = &"frost_nova"
+display_name = "Frost Nova"
+description = "A burst of cold that slows everything near. Twelve seconds before it is ready again."
+tier = 3
+mana = 40.0
+cast_time = 0.9
+cooldown = 12.0
+kind = 3
+blow = ExtResource("2_blow")

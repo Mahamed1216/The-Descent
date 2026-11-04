@@ -26,8 +26,9 @@ signal use_asked(peer: int, thing_id: int)
 signal arrange_asked(peer: int, proposal: Dictionary)
 ## On the server: a player asks to put [param item_id] down.
 signal drop_asked(peer: int, item_id: String)
-## On the server: a player asks to drink a draught.
-signal drink_asked(peer: int)
+## On the server: a player asks to drink a draught: of [param kind], by item id, as a belt key
+## asks (decision 0071), or the one the drink key would, for none.
+signal drink_asked(peer: int, kind: String)
 ## On the server, started for tests only: a test player asks to be stood beside the nearest thing
 ## of [param kind] on their floor.
 signal warp_asked(peer: int, kind: String)
@@ -117,11 +118,12 @@ func drop(item_id: String) -> void:
 		drop_asked.emit(multiplayer.get_remote_sender_id(), item_id)
 
 
-## A player asks to drink a draught from their bag.
+## A player asks to drink a draught from their bag: of [param kind], by item id, as a belt key
+## does, a healing draught or a mana draught; or, for none, the one the drink key would.
 @rpc("any_peer", "call_remote", "reliable")
-func drink() -> void:
+func drink(kind: String) -> void:
 	if multiplayer.is_server():
-		drink_asked.emit(multiplayer.get_remote_sender_id())
+		drink_asked.emit(multiplayer.get_remote_sender_id(), kind.left(40))
 
 
 ## A test player asks to be stood beside the nearest thing of [param kind]. Heard only by an

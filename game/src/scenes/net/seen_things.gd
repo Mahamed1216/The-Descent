@@ -35,7 +35,7 @@ const TRAPS: String = "res://src/scenes/interactables/%s.tscn"
 const PLAIN_NAME: String = "^[a-z0-9_]{1,40}$"
 
 ## What a bolt in flight may be drawn as: a bolt or an arrow, an ember, a hex, a lance of light.
-const BOLT_LOOKS: Array[String] = ["bolt", "ember", "curse", "lance"]
+const BOLT_LOOKS: Array[String] = ["bolt", "ember", "curse", "lance", "spark"]
 
 ## Each thing shown, by its id in the feed.
 var _things: Dictionary = {}
@@ -207,6 +207,8 @@ func _make(kind: StringName, state: Dictionary) -> Node2D:
 			made = _make_prop(state)
 		SightLedger.BOLT:
 			made = _make_bolt(state)
+		SightLedger.WISP:
+			made = _make_wisp(state)
 		_:
 			made = _make_loot(kind, state)
 	return made
@@ -222,6 +224,23 @@ func _make_bolt(state: Dictionary) -> Node2D:
 	_aim_bolt(bolt, state)
 	bolt.monitoring = false
 	return _placed(bolt, state)
+
+
+## A wisp of light a spell threw, burning where the server says until it says it is gone: its
+## light, and its orb. Decision 0071.
+func _make_wisp(state: Dictionary) -> Node2D:
+	var wisp: Wisp = Wisp.new()
+	wisp.seconds_left = INF
+	_placed(wisp, state)
+	var radius: Variant = state.get("r", 200.0)
+	var reach: float = (
+		clampf(float(radius), 8.0, 800.0) if (radius is float or radius is int) else 200.0
+	)
+	var colour: Variant = state.get("c")
+	wisp.light = FireLight.kindle(
+		wisp, reach, colour if colour is Color else Color(0.72, 0.86, 1.0)
+	)
+	return wisp
 
 
 ## Which way, and how fast, [param bolt] flies, as [param state] says, within reason.
@@ -395,6 +414,8 @@ func _change(id: int, state: Dictionary, tick: int) -> void:
 	elif thing is Bolt:
 		thing.position = _position_of(state, thing.position)
 		_aim_bolt(thing as Bolt, state)
+	elif thing is Wisp:
+		thing.position = _position_of(state, thing.position)
 	elif thing is GroundItem and (thing as GroundItem).get_item() != null:
 		var ground: GroundItem = thing
 		_count_arrows(ground.get_item(), state)
