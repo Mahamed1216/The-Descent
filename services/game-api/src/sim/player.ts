@@ -12,7 +12,8 @@ import { performanceMultiplier } from '../economy/pricing.js';
 import { feeOf } from '../crafting/craft.js';
 import { LIGHT_SLOT, LootModel, RARITIES, SLOTS } from './loot_model.js';
 import type { FastRng } from './prng.js';
-import { DANGER, type Archetype, type Scenario } from './scenario.js';
+import { emptyTally, type ClassTally } from './classes.js';
+import { CLASS_NAMES, DANGER, type Archetype, type ClassName, type Scenario } from './scenario.js';
 import type { Purse } from './world.js';
 
 export interface Gear {
@@ -24,6 +25,15 @@ export interface Gear {
   bound: boolean;
   insured: boolean;
   rerolls: number;
+  /** A piece of a character's first kit: never sold, insured or bound (decision 0069). */
+  kit?: boolean;
+}
+
+/** A class's kit, as the simulation wears it: each piece's slot and tier, and what it carries. */
+export interface ClassKitPieces {
+  readonly pieces: readonly { readonly slot: number; readonly tier: number }[];
+  readonly arrows: number;
+  readonly manaDraughts: number;
 }
 
 export const MILESTONES = [
@@ -84,6 +94,13 @@ export class Shop {
   readonly keys: number;
   readonly rope: number;
   readonly cures: readonly number[];
+  /** Each class's kit, and the arrows and mana draughts on the shelf (decision 0073). */
+  readonly kits = new Map<ClassName, ClassKitPieces>();
+  readonly arrowsIndex: number;
+  readonly arrowStack: number;
+  readonly arrowPrice: number;
+  readonly manaDraught: number;
+  readonly manaDraughtPrice: number;
 
   constructor(
     readonly catalogue: Catalogue,
@@ -150,6 +167,24 @@ export class Shop {
     this.keys = supply('skeleton_key');
     this.rope = supply('climbing_rope');
     this.cures = [supply('antidote'), supply('blessed_water')].filter((i) => i >= 0);
+    const scale = scenario.classSupplyPriceScale;
+    this.arrowsIndex = supply('arrows');
+    this.arrowStack = Math.max(1, catalogue.items.get('arrows')?.stack ?? 20);
+    this.arrowPrice = Math.round((this.supplyPrice[this.arrowsIndex] ?? 0) * scale);
+    this.manaDraught = supply('mana_draught');
+    this.manaDraughtPrice = Math.round((this.supplyPrice[this.manaDraught] ?? 0) * scale);
+    for (const name of CLASS_NAMES) {
+      const chosen = catalogue.classes.byId.get(name);
+      if (chosen === undefined) continue;
+      const pieces: { slot: number; tier: number }[] = [];
+      let manaDraughts = 0;
+      for (const id of chosen.kit) {
+        const item = catalogue.items.get(id);
+        if (item?.kind === 'mana_draught') manaDraughts += 1;
+        else if (item?.wearable === true) pieces.push({ slot: item.slot, tier: item.tier });
+      }
+      this.kits.set(name, { pieces, arrows: chosen.ammoCount, manaDraughts });
+    }
   }
 
   /** What the quartermaster pays for a worn piece of this slot, tier, rarity and condition. */
@@ -211,6 +246,11 @@ export class Player implements Purse {
   organInstalled = false;
   relicCharges = 0;
   lastWeekPlayed = '';
+  /** The class of the living character, or null before the first is made (decision 0073). */
+  classId: ClassName | null = null;
+  /** Arrows in the stash, counted one by one. */
+  arrows = 0;
+  readonly byClass = new Map<ClassName, ClassTally>();
   readonly progress = new Map<string, Progress>();
   readonly pending: Pending[] = [];
   /** Days after joining each milestone was reached, or -1. */
@@ -272,6 +312,16 @@ export class Player implements Purse {
       ((this.gear[LIGHT_SLOT]?.rarity ?? -1) >= 0 ? DANGER.lantern : 0) +
       (this.organInstalled ? DANGER.organ : 0)
     );
+  }
+
+  /** What the player's characters of `name` have come to. */
+  tally(name: ClassName): ClassTally {
+    let found = this.byClass.get(name);
+    if (found === undefined) {
+      found = emptyTally();
+      this.byClass.set(name, found);
+    }
+    return found;
   }
 
   knows(recipe: number): boolean {

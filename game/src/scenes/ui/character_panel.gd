@@ -1,7 +1,8 @@
 class_name CharacterPanel
 extends Control
 ## Making a character, in the camp: the classes side by side, what each body takes, carries and
-## channels, and the kit it is given once. Decision 0069.
+## channels, and the kit it is given once; then its look, on its class's body (decision 0072; see
+## [LookStage]). Decision 0069.
 ##
 ## Opened when there is no living character: on a first visit, after a character fell, and when
 ## the door down is tried without one. Escape closes it without making anyone, and the camp is
@@ -20,7 +21,7 @@ const CARD_TOP: float = 76.0
 const CARD_HEIGHT: float = 300.0
 
 const TITLE: String = "MAKE YOUR CHARACTER"
-const FOOT: String = "Left, right: choose. Enter: make. Esc: not now"
+const FOOT: String = "Left, right: choose. Enter: dress them. Esc: not now"
 
 const COLOUR_PLATE: Color = Color(0.03, 0.03, 0.04, 1.0)
 const COLOUR_FRAME: Color = Color(0.52, 0.44, 0.3, 1.0)
@@ -36,6 +37,8 @@ var _problem: String = ""
 var _asking: bool = false
 ## What the camp says with: told when a character is made.
 var _say: Callable = Callable()
+## The second step: the chosen class's body, dressed (decision 0072).
+var _look_stage: LookStage = null
 
 
 func _ready() -> void:
@@ -43,6 +46,11 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_roster = ClassRoster.shipped()
+	_look_stage = LookStage.new()
+	_look_stage.name = "LookStage"
+	add_child(_look_stage)
+	_look_stage.chosen.connect(func(_look: CharacterLook) -> void: make())
+	_look_stage.backed.connect(_back_to_classes)
 
 
 ## A panel made over [param camp], saying what happens by [param say]: the camp's message line.
@@ -79,6 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Opens on the first class a character can be made of.
 func open() -> void:
 	_problem = ""
+	_look_stage.close()
 	_choice = 0
 	for index in classes().size():
 		if classes()[index].playable:
@@ -89,8 +98,14 @@ func open() -> void:
 
 
 func close() -> void:
+	_look_stage.close()
 	visible = false
 	closed.emit()
+
+
+## The look stage, for tests and the camp.
+func get_look_stage() -> LookStage:
+	return _look_stage
 
 
 ## The classes offered, in order.
@@ -121,21 +136,39 @@ func step(by: int) -> void:
 	queue_redraw()
 
 
-## Takes a key or button from the camp while the panel is open.
+## Takes a key or button from the camp while the panel is open: the look stage's while it is.
 func handle(event: InputEvent) -> void:
 	if event.is_echo() or _asking:
 		return
-	if _is(event, [&"ui_cancel", &"pause"]):
+	if _look_stage.is_open():
+		_look_stage.handle(event)
+		return
+	if is_action(event, [&"ui_cancel", &"pause"]):
 		close()
-	elif _is(event, [&"ui_left", &"move_left"]):
+	elif is_action(event, [&"ui_left", &"move_left"]):
 		step(-1)
-	elif _is(event, [&"ui_right", &"move_right"]):
+	elif is_action(event, [&"ui_right", &"move_right"]):
 		step(1)
-	elif _is(event, [&"ui_accept", &"interact"]):
-		make()
+	elif is_action(event, [&"ui_accept", &"interact"]):
+		dress()
 
 
-## Makes a character of the chosen class.
+## Goes on from the chosen class to its look.
+func dress() -> void:
+	var definition: ClassDefinition = chosen()
+	if _asking or definition == null:
+		return
+	if not definition.playable:
+		_problem = "The %s is not yet ready to go down." % definition.display_name
+		queue_redraw()
+		return
+	_problem = ""
+	_look_stage.open(definition)
+	queue_redraw()
+
+
+## Makes a character of the chosen class, in the look chosen for it: its body's own when the look
+## stage was never opened.
 func make() -> void:
 	var definition: ClassDefinition = chosen()
 	if _asking or definition == null:
@@ -144,15 +177,16 @@ func make() -> void:
 		_problem = "The %s is not yet ready to go down." % definition.display_name
 		queue_redraw()
 		return
+	var look: CharacterLook = _look_stage.get_look()
 	var refusal: String = ""
 	if Online.is_online():
 		_asking = true
 		queue_redraw()
-		refusal = await Online.make_character(definition.id, Profile.data)
+		refusal = await Online.make_character(definition.id, Profile.data, look)
 		_asking = false
 	else:
 		refusal = _say_offline(
-			Profile.data.make_character(definition, int(Time.get_unix_time_from_system()))
+			Profile.data.make_character(definition, int(Time.get_unix_time_from_system()), look)
 		)
 		if refusal.is_empty():
 			Profile.save_profile()
@@ -169,6 +203,14 @@ func make() -> void:
 		)
 	made.emit(Profile.data.character)
 	close()
+
+
+## Whether [param event] presses any of [param actions] the game has.
+static func is_action(event: InputEvent, actions: Array[StringName]) -> bool:
+	for action in actions:
+		if InputMap.has_action(action) and event.is_action_pressed(action):
+			return true
+	return false
 
 
 ## Where class [param index]'s card is drawn.
@@ -225,10 +267,12 @@ func _gui_input(event: InputEvent) -> void:
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	accept_event()
+	if _look_stage.is_open():
+		return
 	for index in classes().size():
 		if card_rect(index).has_point(click.position) and classes()[index].playable:
 			if _choice == index:
-				make()
+				dress()
 			else:
 				_choice = index
 				queue_redraw()
@@ -240,6 +284,16 @@ func _draw() -> void:
 		return
 	draw_rect(PLATE, COLOUR_PLATE, true)
 	draw_rect(PLATE, COLOUR_FRAME, false, 2.0)
+	if _look_stage.is_open():
+		# The look stage draws itself over the plate; only making the character is said here.
+		if _asking or not _problem.is_empty():
+			PixelText.draw(
+				self,
+				"Asking the vault..." if _asking else _problem,
+				Vector2(LookStage.ROWS_LEFT, PLATE.end.y - 58.0),
+				COLOUR_FAINT if _asking else COLOUR_WARN
+			)
+		return
 	var centre: float = PLATE.get_center().x
 	PixelText.draw(
 		self,
@@ -336,8 +390,6 @@ static func _stats_of(definition: ClassDefinition) -> PackedStringArray:
 	)
 
 
-static func _is(event: InputEvent, actions: Array[StringName]) -> bool:
-	for action in actions:
-		if InputMap.has_action(action) and event.is_action_pressed(action):
-			return true
-	return false
+func _back_to_classes() -> void:
+	_look_stage.close()
+	queue_redraw()

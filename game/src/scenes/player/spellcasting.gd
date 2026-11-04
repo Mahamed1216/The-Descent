@@ -154,6 +154,14 @@ func tick(delta: float, kneeling: bool) -> void:
 	mana.tick(delta, meditating)
 
 
+## How far through the cast under way, from nought to one, or below nought with none: for the
+## picture to play its casting by.
+func progress() -> float:
+	if _casting == null:
+		return -1.0
+	return clampf(_elapsed / maxf(_casting.cast_time, 0.01), 0.0, 1.0)
+
+
 ## How fast the caster may move: not at all while meditating.
 func pace() -> float:
 	return 0.0 if meditating else 1.0

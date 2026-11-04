@@ -264,6 +264,9 @@ func _apply_class() -> void:
 	if character == null:
 		return
 	ClassEffects.apply_to_body(_player, ClassRoster.shipped().find(character.class_id))
+	# Drawn as its class's body, in the colours it was made in (decision 0072).
+	_player.body = CharacterModels.body_of(character.class_id)
+	_player.look = character.get_look()
 
 
 ## Rebuilds how the player sees, from whatever surgery they have had.

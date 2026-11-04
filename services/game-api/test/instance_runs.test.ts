@@ -676,14 +676,21 @@ describe('a character in an instance (decision 0069)', () => {
     expect(launcher.launched).toHaveLength(0);
   });
 
-  it('tells the instance server its class with the loadout', async () => {
+  it('tells the instance server its class and its look with the loadout', async () => {
     const ash = await knight('Ash');
+    // Decision 0072: others see the class's body in the colours it was made in.
+    const look = { cloth: 1, leather: 0, metal: 4, skin: 2 };
+    await harness.db.query('UPDATE characters SET look = $2 WHERE account_id = $1', [
+      ash.accountId,
+      JSON.stringify(look),
+    ]);
     const seat = seatOf(await play(ash));
     const loadout = await asInstance(seat.instance_id, 'GET', `/players/${ash.accountId}`);
     expect(loadout.statusCode).toBe(200);
-    expect((loadout.json() as { character: { classId: string } }).character.classId).toBe(
-      'knight',
-    );
+    const character = (loadout.json() as { character: { classId: string; look: unknown } })
+      .character;
+    expect(character.classId).toBe('knight');
+    expect(character.look).toEqual(look);
   });
 
   it('cannot put its kit down for someone else', async () => {

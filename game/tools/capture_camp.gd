@@ -1,5 +1,6 @@
 extends Node
 ## Captures making a character in the camp (decision 0069): the classes offered on a first visit,
+## each dressed on its own body and one in a look kept by name (decision 0072),
 ## the camp after a character fell, and the camp once one is made, its kit in the stash.
 ##
 ## Judged by eye: whether a card's numbers and kit fit it, whether the classes still to come read
@@ -34,7 +35,27 @@ func _run() -> void:
 	await _capture("01_choose_a_class")
 	var panel: CharacterPanel = hub.get_node("CharacterPanel")
 	panel.step(1)
-	await _capture("02_the_assassin_chosen")
+	await _capture("02_the_ranger_chosen")
+
+	# Dressed on the class's own body (decision 0072): as painted, in a look, and one kept.
+	for id: StringName in [&"mystic", &"assassin", &"knight"]:
+		panel.step(1)
+		panel.dress()
+		await _capture("02_dress_%s" % id)
+		panel.handle(_pressed(&"ui_cancel"))
+	panel.step(-3)
+	panel.dress()
+	var stage: LookStage = panel.get_look_stage()
+	stage.change(3)
+	stage.step_row(1)
+	stage.change(1)
+	stage.step_row(1)
+	stage.change(3)
+	await _capture("02_ranger_in_a_look")
+	await stage.save_as("Woad and Bronze")
+	stage.step_row(LookStage.Row.SAVED - LookStage.Row.METAL)
+	await _capture("02_a_look_kept")
+	panel.handle(_pressed(&"ui_cancel"))
 	hub.queue_free()
 
 	# A character fell: the camp says so.
@@ -60,6 +81,13 @@ func _open() -> HubScreen:
 	for _frame in SETTLE_FRAMES:
 		await get_tree().process_frame
 	return hub
+
+
+static func _pressed(action: StringName) -> InputEventAction:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event
 
 
 func _capture(label: String) -> void:

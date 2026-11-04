@@ -222,6 +222,36 @@ func test_a_v6_save_migrates_to_no_character_and_no_kit() -> void:
 		assert_bool(placement.item.is_kit()).is_false()
 
 
+func test_a_v7_save_migrates_to_no_saved_looks_and_its_character_in_its_own_colours() -> void:
+	# Nobody had chosen colours before v8, so none are invented: the living character is drawn in
+	# its body's own, and no looks are kept yet. Decision 0072.
+	var path: String = SaveService.slot_path(SLOT)
+	DirAccess.make_dir_recursive_absolute(SaveService.save_dir)
+	var v7: Dictionary = {
+		"save_version": 7,
+		"profile":
+		{
+			"balance": 0,
+			"gold": 12,
+			"character": {"character_id": "c-7", "class_id": "knight", "made_at": 5, "look": {}},
+			"fallen": [],
+		},
+	}
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(v7))
+	file.close()
+
+	var loaded: Dictionary = SaveService.load_slot(SLOT)
+	assert_int(int(loaded["status"])).is_equal(SaveService.Status.OK)
+	var profile_data: Dictionary = loaded["data"]["profile"]
+	assert_array(profile_data["looks"]).is_empty()
+	var profile: PlayerProfile = PlayerProfile.new()
+	profile.from_dictionary(profile_data, Profile.get_catalogue())
+	assert_bool(profile.has_character()).is_true()
+	assert_bool(profile.character.get_look().is_own()).is_true()
+	assert_int(profile.looks.size()).is_equal(0)
+
+
 func test_gold_survives_a_save_round_trip() -> void:
 	var profile: PlayerProfile = PlayerProfile.new()
 	profile.credit_gold(345)

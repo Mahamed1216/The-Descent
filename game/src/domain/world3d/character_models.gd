@@ -19,8 +19,27 @@ const LIBRARY: StringName = &"moves"
 ## stone still. A weapon's parry raises the weapon, and a shield held low while the blade comes
 ## up reads, fairly, as the blade doing the blocking.
 const POSES: Array[StringName] = [
-	&"idle", &"walk", &"attack", &"block", &"guard", &"hit", &"death", &"sweep", &"dormant"
+	&"idle",
+	&"walk",
+	&"attack",
+	&"block",
+	&"guard",
+	&"hit",
+	&"death",
+	&"sweep",
+	&"dormant",
+	&"draw",
+	&"cast"
 ]
+
+## The body each class is drawn as (decision 0072): a generated body of its own for the Knight,
+## the Mystic and the Assassin, and the delver, already a ranger in leather, for the Ranger.
+const BODIES: Dictionary = {
+	&"knight": &"knight_delver",
+	&"ranger": &"player",
+	&"mystic": &"mystic_delver",
+	&"assassin": &"assassin_delver",
+}
 
 ## The poses that loop.
 const LOOPING: Array[StringName] = [&"idle", &"walk"]
@@ -40,6 +59,9 @@ const SCALE: float = 1.0
 ## the game at a metre to the floor tile.
 const HEIGHTS: Dictionary = {
 	&"player": 1.8,
+	&"knight_delver": 1.8,
+	&"mystic_delver": 1.78,
+	&"assassin_delver": 1.76,
 	&"skeleton_rattler": 1.46,
 	&"skeleton_warrior": 1.69,
 	&"bone_hulk": 2.48,
@@ -76,6 +98,13 @@ const CARRIED: Dictionary = {
 }
 
 static var _known: Dictionary = {}
+
+
+## The body a delver of class [param class_id] is drawn as: its class's own, where it has been
+## made, or the delver's.
+static func body_of(class_id: StringName) -> StringName:
+	var body: StringName = BODIES.get(class_id, &"player")
+	return body if has_model(body) else &"player"
 
 
 ## Whether [param id] has a model to be drawn as. Asked of every character every frame, so

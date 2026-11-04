@@ -17,6 +17,8 @@ class StandIn:
 	var facing: Vector2 = Vector2.DOWN
 	var guarding: bool = false
 	var fallen: float = 0.0
+	var look: CharacterLook = null
+	var action_timing: float = -1.0
 
 	func get_facing_vector() -> Vector2:
 		return facing
@@ -127,6 +129,69 @@ func test_an_attack_is_played_to_the_swing_so_its_blow_lands_when_the_game_s_can
 	assert_str(view.get_pose()).is_equal("attack")
 	# The middle of the window the blow can land in is the clip's blow.
 	assert_float(_clip_position(view)).is_equal_approx(strike, 0.03)
+
+
+func test_a_draw_is_played_as_far_as_the_bow_is_drawn_and_held_there() -> void:
+	# Decision 0072: the clip reaches its full draw as the bow does, and holds it.
+	var view: CharacterView = _view()
+	var actor: StandIn = _actor()
+	var draw: Animation = (
+		(view.find_child("AnimationPlayer", true, false) as AnimationPlayer)
+		. get_animation(&"moves/draw")
+	)
+	for share: float in [0.25, 0.5, 1.0]:
+		actor.action_timing = share
+		for step in 90:
+			view.update(STEP, actor, &"draw", Vector3.ZERO, Color.WHITE, false)
+		assert_str(view.get_pose()).is_equal("draw")
+		assert_float(_clip_position(view)).is_equal_approx(
+			share * draw.length * CharacterView.DRAW_SHARE, 0.02
+		)
+
+
+func test_a_cast_releases_as_the_spell_lands() -> void:
+	var view: CharacterView = _view(&"mystic_delver")
+	var actor: StandIn = _actor()
+	var cast: Animation = (
+		(view.find_child("AnimationPlayer", true, false) as AnimationPlayer)
+		. get_animation(&"moves/cast")
+	)
+	actor.action_timing = 0.0
+	view.update(STEP, actor, &"cast", Vector3.ZERO, Color.WHITE, false)
+	actor.action_timing = 1.0
+	for step in 120:
+		view.update(STEP, actor, &"cast", Vector3.ZERO, Color.WHITE, false)
+	assert_str(view.get_pose()).is_equal("cast")
+	assert_float(_clip_position(view)).is_equal_approx(cast.length * CharacterView.CAST_SHARE, 0.02)
+
+
+func test_it_wears_the_look_of_what_it_draws() -> void:
+	var view: CharacterView = _view(&"knight_delver")
+	var actor: StandIn = _actor()
+	var body: MeshInstance3D = null
+	for node in view.find_children("*", "MeshInstance3D", true, false):
+		if (node as MeshInstance3D).skin != null:
+			body = node
+	view.update(STEP, actor, &"idle", Vector3.ZERO, Color.WHITE, false)
+	# No look is its body's own: every part clear, tinting nothing.
+	for part in CharacterLook.PARTS:
+		var own: Color = body.get_instance_shader_parameter(StringName("look_%s" % part))
+		assert_float(own.a).is_equal(0.0)
+	actor.look = CharacterLook.new()
+	actor.look.cloth = 1
+	actor.look.metal = 4
+	view.update(STEP, actor, &"idle", Vector3.ZERO, Color.WHITE, false)
+	assert_object(body.get_instance_shader_parameter(&"look_cloth")).is_equal(
+		CharacterLook.CLOTH[0]
+	)
+	assert_object(body.get_instance_shader_parameter(&"look_metal")).is_equal(
+		CharacterLook.METAL[3]
+	)
+	assert_float((body.get_instance_shader_parameter(&"look_skin") as Color).a).is_equal(0.0)
+	# The mask that says which of the body is which, made from its own texture.
+	var material: ShaderMaterial = body.material_override
+	assert_bool(material.get_shader_parameter(&"has_look_mask")).is_true()
+	assert_object(material.get_shader_parameter(&"look_mask_map")).is_not_null()
 
 
 func test_a_block_is_a_parry_with_a_weapon_and_a_guard_behind_a_shield() -> void:

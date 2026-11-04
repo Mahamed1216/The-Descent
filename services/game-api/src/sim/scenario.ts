@@ -152,6 +152,32 @@ export const DANGER = {
   eliteKillPerFloor: 0.12,
 } as const;
 
+/** The classes a character is made of (decision 0069), as the service names them. */
+export const CLASS_NAMES = ['knight', 'ranger', 'mystic', 'assassin'] as const;
+export type ClassName = (typeof CLASS_NAMES)[number];
+
+/**
+ * How classes are played (decision 0073). Every number is an assumption until playtests measure
+ * it: how many play each class, how often a player makes the same class again after a death, how
+ * many arrows a Ranger looses on a floor and finds again, and how many mana draughts a Mystic
+ * drinks.
+ */
+export const CLASS_PLAY = {
+  shares: { knight: 0.3, ranger: 0.25, mystic: 0.2, assassin: 0.25 } as Readonly<
+    Record<ClassName, number>
+  >,
+  loyalty: 0.7,
+  /** Loosed on a floor, and the share picked up again: about a third fall whole (decision 0070). */
+  arrowsPerFloor: 14,
+  arrowsRecovered: 1 / 3,
+  /** Arrows in a bundle found on a floor, on average, and most a Ranger keeps in the stash. */
+  arrowsPerFoundBundle: 10,
+  keepArrows: 120,
+  /** Mana draughts a Mystic drinks on a floor, and most it keeps. */
+  manaDraughtsPerFloor: 0.3,
+  keepManaDraughts: 8,
+} as const;
+
 /** What a delver takes down, and keeps at camp. */
 /**
  * How long a floor takes. A floor of 48 rooms is crossed to its stairs in a few minutes, and
@@ -230,6 +256,11 @@ export interface Scenario {
   readonly reagentScale: number;
   /** Loot weights of Rare and rarer gear, against today's. */
   readonly rareScale: number;
+  /** Whether characters are made of classes with a kit given once (decision 0069): false is the
+   *  game before Phase 13, for comparison. */
+  readonly classes: boolean;
+  /** The quartermaster's prices for arrows and mana draughts, against today's. */
+  readonly classSupplyPriceScale: number;
 }
 
 /** The token's hard cap, from decision 0013. */
@@ -270,6 +301,8 @@ export const BASELINE: Scenario = {
   libraryScale: 1,
   reagentScale: 1,
   rareScale: 1,
+  classes: true,
+  classSupplyPriceScale: 1,
 };
 
 function variant(
@@ -329,6 +362,20 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Floors half again as deadly',
     question: 'What moves if the floors kill more than assumed.',
     hazardScale: 1.5,
+  }),
+  variant({
+    id: 'no_classes',
+    title: 'No classes',
+    question:
+      'The game before Phase 13, with no class and no kit given: what classes change in the economy.',
+    classes: false,
+  }),
+  variant({
+    id: 'class_supplies_double',
+    title: 'Arrows and mana draughts at twice the price',
+    question:
+      'What 50 gold a bundle of arrows and 90 a mana draught would take from Rangers and Mystics.',
+    classSupplyPriceScale: 2,
   }),
   variant({
     id: 'gentle',

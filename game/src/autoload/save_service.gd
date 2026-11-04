@@ -237,6 +237,14 @@ func _migrate(document: Dictionary, from_version: int) -> Dictionary:
 		working["profile"] = profile_v6
 		version = 7
 
+	# v7 has no saved looks, and no character's look: nobody had chosen colours, so none are
+	# invented. An empty book, and a character worn in its body's own colours, are what it holds.
+	if version == 7:
+		var profile_v7: Dictionary = working.get("profile", {})
+		profile_v7["looks"] = []
+		working["profile"] = profile_v7
+		version = 8
+
 	working["save_version"] = GameVersion.SAVE_FORMAT_VERSION
 	if version != GameVersion.SAVE_FORMAT_VERSION:
 		Log.warn("SaveService", "migration left version %d" % version)

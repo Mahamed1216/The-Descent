@@ -15,7 +15,9 @@ const BEHIND_TICKS: float = 4.0
 ## The most words kept.
 const KEPT: int = 16
 ## The poses the server may name: how the offline delver is drawn (decision 0055).
-const POSES: Array[StringName] = [&"idle", &"walk", &"attack", &"block", &"hit", &"death"]
+const POSES: Array[StringName] = [
+	&"idle", &"walk", &"attack", &"block", &"hit", &"death", &"draw", &"cast"
+]
 
 ## The name the server gave for them, and the skulls they carry: games of red in x, of purple in y
 ## (decision 0056).
@@ -32,6 +34,12 @@ var shield: ItemDefinition = null
 var held_dyes: Dictionary = {}
 var climb_height: float = 0.0
 var swing_timing: Vector3 = Vector3(-1.0, 0.0, 0.0)
+## The body it is drawn as and the colours it is worn in, as the server says: a class's body by a
+## plain name it knows, and four choices from the fixed lists (decision 0072).
+var body: StringName = &"player"
+var look: CharacterLook = CharacterLook.new()
+## How far through a spell or a draw, as the server says, or below nought for neither.
+var action_timing: float = -1.0
 
 ## The server's words, oldest first: [tick, position, velocity, facing].
 var _words: Array = []
@@ -56,6 +64,10 @@ func take(tick: int, state: Dictionary) -> void:
 	var named: StringName = StringName(str(state.get("p", "")))
 	_pose = named if POSES.has(named) else &""
 	_guarding = bool(state.get("g", false))
+	body = CharacterModels.body_of(StringName(str(state.get("cls", ""))))
+	look = CharacterLook.from_dictionary(state.get("lk", {}))
+	var acting: Variant = state.get("at", -1.0)
+	action_timing = clampf(float(acting), -1.0, 1.0) if (acting is float or acting is int) else -1.0
 	var timing: Variant = state.get("sw")
 	swing_timing = timing if timing is Vector3 else Vector3(-1.0, 0.0, 0.0)
 	_hold(state)

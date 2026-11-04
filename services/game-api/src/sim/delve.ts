@@ -12,6 +12,7 @@
 import { targetOf, type Contract } from '../contracts/book.js';
 import { advanceOf, type RunFacts } from '../contracts/progress.js';
 import { afterRun, prepare, settleKit, stock } from './camp.js';
+import { makeCharacter, prepareClass, settleClass } from './classes.js';
 import { LIGHT_SLOT, RARITIES, SALE_BUCKETS, SLOTS } from './loot_model.js';
 import { effective, Player, power, working, type Gear, type Shop } from './player.js';
 import { RUN_LIFETIME_MINUTES } from '../runs/store.js';
@@ -71,6 +72,8 @@ export function delve(
   const bodies = wantBodies * haste;
   const piles = 0.85;
   const kit = prepare(player, world, shop, target);
+  const classKit = prepareClass(player, world, shop, target);
+  const earnedBefore = player.goldEarned;
 
   let reached = 0;
   let died = false;
@@ -103,11 +106,19 @@ export function delve(
     piece.condition = Math.max(0, piece.condition - wear * reached);
   }
   settleKit(player, shop, kit, reached, died);
+  settleClass(player, shop, classKit, reached, died);
+  const playing = player.classId === null ? null : player.tally(player.classId);
+  if (playing !== null) {
+    playing.runs += 1;
+    if (died) playing.deaths += 1;
+  }
 
   if (died) {
     world.add(metrics.deaths, 1);
     player.deaths += 1;
     lose(player);
+    // A character dies with its delver, and the next is made with a kit of its own.
+    if (world.scenario.classes) makeCharacter(player, shop);
   } else {
     world.add(roped ? metrics.ropeSaves : metrics.extractions, 1);
     // A climb out leaves the floor it began on unsearched.
@@ -119,6 +130,7 @@ export function delve(
       facts(player, world, reached, looted, containers, bodies, comfort, finds),
     );
   }
+  if (playing !== null) playing.goldEarned += player.goldEarned - earnedBefore;
   afterRun(player, world, shop);
   player.noteStanding(world.day);
   return reached * PACE.crossing + haste * searching(reached);
@@ -234,7 +246,8 @@ function bank(
         1,
         Math.round(got(at.gearTier + cell) / Math.max(1e-9, got(at.gear + cell))),
       );
-      if (current.rarity >= 0)
+      // A kit piece given way to is put by, never sold (decision 0069).
+      if (current.rarity >= 0 && current.kit !== true)
         earn(shop.sale(slot, current.tier, current.rarity, current.condition), 'sales');
       player.gear[slot] = {
         rarity,

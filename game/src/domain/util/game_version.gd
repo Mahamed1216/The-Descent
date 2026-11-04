@@ -41,7 +41,7 @@ const BUILD: String = "0.1.0"
 ##
 ## v7 added the character (decision 0069): its class, and the kit marked with it. A v6
 ## profile has no character, and the camp asks for one; none of its items is a kit.
-const SAVE_FORMAT_VERSION: int = 7
+const SAVE_FORMAT_VERSION: int = 8
 
 ## Oldest save format this build can still migrate forward.
 const MIN_SUPPORTED_SAVE_VERSION: int = 1

@@ -253,6 +253,38 @@ describe('the simulation', () => {
     const totals = funded.totals;
     expect(totals.deaths + totals.extractions + totals.ropeSaves).toBe(totals.runs);
   });
+
+  it('plays every run as a character of a class, and makes another after each death', () => {
+    // Decision 0073: each run is some class's, and every death makes the next character.
+    const classes = Object.values(funded.classes);
+    expect(classes.reduce((all, one) => all + one.runs, 0)).toBe(funded.totals.runs);
+    expect(classes.reduce((all, one) => all + one.deaths, 0)).toBe(funded.totals.deaths);
+    const made = classes.reduce((all, one) => all + one.characters, 0);
+    expect(made).toBeGreaterThan(funded.totals.deaths);
+    for (const one of classes) expect(one.characters).toBeGreaterThan(0);
+  });
+
+  it('buys arrows only for Rangers and mana draughts only for Mystics, at the shelf price', () => {
+    const { knight, ranger, mystic, assassin } = funded.classes;
+    const price = (id: string): number =>
+      catalogue.store.find((offer) => offer.definition === id)?.price ?? 0;
+    const stack = catalogue.items.get('arrows')?.stack ?? 20;
+    for (const other of [knight, assassin]) expect(other.supplyGold).toBe(0);
+    expect(ranger.manaDraughtsBought).toBe(0);
+    expect(mystic.arrowsBought).toBe(0);
+    expect(ranger.arrowsBought).toBeGreaterThan(0);
+    expect(ranger.supplyGold).toBe((ranger.arrowsBought / stack) * price('arrows'));
+    expect(mystic.supplyGold).toBe(mystic.manaDraughtsBought * price('mana_draught'));
+  });
+
+  it('gives no kit and buys no class supplies in the game before classes', () => {
+    const before = simulate(small({ classes: false }), catalogue, book, model);
+    for (const one of Object.values(before.classes)) {
+      expect(one.characters).toBe(0);
+      expect(one.supplyGold).toBe(0);
+    }
+    expect(sum(before.totals.goldIn) - sum(before.totals.goldOut)).toBe(before.totals.goldHeld);
+  });
 });
 
 describe('the world', () => {

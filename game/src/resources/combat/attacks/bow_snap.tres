@@ -1,7 +1,8 @@
 [gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
 
 ; A bow loosed before it is fully drawn: quick, short and light. An arrow passes between ribs,
-; which is why skeletons shrug it off; decision 0070.
+; which is why skeletons shrug it off; decision 0070. Slower to loose and dearer in breath since
+; the duel table (decision 0073): loosed point blank at the old numbers it outfought a dagger.
 
 [ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
 
@@ -13,12 +14,12 @@ damage = 12.0
 kind = 1
 stagger = 8.0
 knockback = 60.0
-windup = 0.05
+windup = 0.12
 active = 0.05
 recovery = 0.35
 reach = 360.0
 arc_degrees = 8.0
-stamina_cost = 4.0
+stamina_cost = 8.0
 parryable = false
 blockable = true
 projectile_speed = 760.0

@@ -25,6 +25,13 @@ const LEFT: StringName = CharacterModels.LEFT
 const HIP: StringName = &"hip"
 
 ## How far each pose takes to blend into from whatever was playing, in seconds.
+## How much of the draw clip is the draw, as far as full draw: the reaching to the quiver, nocking
+## and drawing, before the aim is held and the arrow loosed; and how much of the casting clip comes
+## before its release, the gathering and the raising of the hands. Read from the clips by
+## `capture_clip` (decision 0072).
+const DRAW_SHARE: float = 0.56
+const CAST_SHARE: float = 0.9
+
 const BLENDS: Dictionary = {
 	&"idle": 0.2,
 	&"walk": 0.2,
@@ -62,6 +69,8 @@ const HIP_HANG: Vector3 = Vector3(0.2, -0.05, 0.08)
 
 var _id: StringName = &""
 var _model: Node3D = null
+## The look last worn, so it is only set when it changes.
+var _worn: Array[Color] = []
 var _skeleton: Skeleton3D = null
 var _player: AnimationPlayer = null
 var _body: MeshInstance3D = null
@@ -183,7 +192,26 @@ func update(
 		&"anchor", Vector4(feet.x, feet.y, feet.z, 1.0 if masked else 0.0)
 	)
 	_body.set_instance_shader_parameter(&"tint", tint)
+	_wear(actor)
 	_place_held()
+
+
+## Wears [param actor]'s look, the colours of its cloth, leather, metal and skin, when it has one
+## and it has changed (decision 0072).
+func _wear(actor: Node) -> void:
+	var look: Variant = null if actor == null else actor.get(&"look")
+	var worn: Array[Color] = (
+		(look as CharacterLook).colours()
+		if look is CharacterLook
+		else CharacterLook.new().colours()
+	)
+	if worn == _worn:
+		return
+	_worn = worn
+	for index in CharacterLook.PARTS.size():
+		_body.set_instance_shader_parameter(
+			StringName("look_%s" % CharacterLook.PARTS[index]), worn[index]
+		)
 
 
 ## The fires burning on what the character holds, each where it burns in the world and how
@@ -259,6 +287,9 @@ static func dyes_of(actor: Node) -> Dictionary:
 func _clip_for(pose: StringName, holdings: Dictionary) -> StringName:
 	if pose == &"block" and _has_clip(&"guard") and _is_shielded(holdings):
 		return &"guard"
+	# A bow drawn and a spell cast are swung as an attack by a body not animated in them.
+	if (pose == &"draw" or pose == &"cast") and not _has_clip(pose):
+		return &"attack" if _has_clip(&"attack") else &"idle"
 	return pose if _has_clip(pose) else &"idle"
 
 
@@ -348,11 +379,26 @@ func _animate(delta: float, pose: StringName, actor: Node2D) -> void:
 		&"block", &"guard":
 			var hold: float = float(clip.get_meta(CharacterModels.HOLD_TIME, clip.length))
 			step = clampf(hold - at, 0.0, delta)
+		&"draw":
+			# An arrow reached for, nocked and drawn over as long as the bow is drawn, and held at
+			# full draw: the first part of the clip, as far as its aim (decision 0072).
+			var drawn: float = clampf(_action_of(actor), 0.0, 1.0)
+			step = maxf(0.0, drawn * clip.length * DRAW_SHARE - at)
+		&"cast":
+			# The gathering and the raised hands over the cast, the release as the spell lands.
+			var cast: float = clampf(_action_of(actor), 0.0, 1.0)
+			step = maxf(0.0, cast * clip.length * CAST_SHARE - at)
 		&"hit":
 			step = clampf(clip.length - 0.001 - at, 0.0, delta * HIT_RATE)
 		&"death", &"dormant":
 			step = clampf(clip.length - 0.001 - at, 0.0, delta)
 	_player.advance(step)
+
+
+## How far [param actor] is through a spell or a draw, or below nought for neither.
+static func _action_of(actor: Node) -> float:
+	var acting: Variant = null if actor == null else actor.get(&"action_timing")
+	return float(acting) if acting is float else -1.0
 
 
 ## Whether [param actor] is a sleeper not yet woken.

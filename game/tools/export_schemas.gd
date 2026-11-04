@@ -571,8 +571,21 @@ func _classes() -> Dictionary:
 				}
 			)
 		)
+	# How many choices each part of a look has, its body's own among them, and how many looks an
+	# account keeps by name: what the service holds a look to (decision 0072).
+	var parts: Dictionary = {}
+	for part in CharacterLook.PARTS:
+		parts[String(part)] = CharacterLook.choices(part)
 	return {
-		"classes": classes, "kit_condition": ClassKit.CONDITION, "kit_quality": ClassKit.QUALITY
+		"classes": classes,
+		"kit_condition": ClassKit.CONDITION,
+		"kit_quality": ClassKit.QUALITY,
+		"looks":
+		{
+			"parts": parts,
+			"most_saved": CharacterLook.MOST_SAVED,
+			"longest_name": CharacterLook.LONGEST_NAME,
+		},
 	}
 
 

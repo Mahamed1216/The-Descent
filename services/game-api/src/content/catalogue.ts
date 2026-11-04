@@ -329,11 +329,22 @@ export interface CharacterClass {
   readonly ammoCount: number;
 }
 
+/**
+ * What a look may be (decision 0072): how many choices each part has, the body's own (nought)
+ * among them, and how many looks an account keeps by name, under how long a name.
+ */
+export interface LookRules {
+  readonly parts: ReadonlyMap<string, number>;
+  readonly mostSaved: number;
+  readonly longestName: number;
+}
+
 /** The classes, and how worn and how good a kit piece is made. */
 export interface Classes {
   readonly byId: ReadonlyMap<string, CharacterClass>;
   readonly kitCondition: number;
   readonly kitQuality: number;
+  readonly looks: LookRules;
 }
 
 export interface Catalogue {
@@ -659,7 +670,36 @@ function readClasses(document: Json, items: ReadonlyMap<string, ItemDefinition>)
   if (!(kitCondition > 0 && kitCondition <= 1) || !(kitQuality >= 0 && kitQuality <= 1)) {
     throw new Error('classes.json kit condition and quality are from 0 to 1');
   }
-  return { byId, kitCondition, kitQuality };
+  return { byId, kitCondition, kitQuality, looks: readLookRules(document['looks']) };
+}
+
+/** The parts a look colours, as the game keeps them (`CharacterLook.PARTS`). */
+const LOOK_PARTS: readonly string[] = ['cloth', 'leather', 'metal', 'skin'];
+
+/** What a look may be. Parts other than the game's, or a name longer than the table holds, stop
+ *  the service starting. */
+function readLookRules(raw: unknown): LookRules {
+  const document = (raw ?? {}) as Json;
+  const partsDoc = (document['parts'] ?? {}) as Json;
+  const parts = new Map<string, number>();
+  for (const [part, count] of Object.entries(partsDoc)) {
+    if (!LOOK_PARTS.includes(part)) throw new Error(`classes.json looks have a part ${part}`);
+    if (!Number.isInteger(count) || (count as number) < 1) {
+      throw new Error(`classes.json look part ${part} has no whole count of choices`);
+    }
+    parts.set(part, count as number);
+  }
+  if (parts.size !== LOOK_PARTS.length) throw new Error('classes.json looks lack a part');
+  const mostSaved = Number(document['most_saved']);
+  const longestName = Number(document['longest_name']);
+  if (!Number.isInteger(mostSaved) || mostSaved < 1) {
+    throw new Error('classes.json looks keep no whole number of saved looks');
+  }
+  // The table refuses a name longer than 24 (migration 0028).
+  if (!Number.isInteger(longestName) || longestName < 1 || longestName > 24) {
+    throw new Error('classes.json look names are from 1 to 24 long');
+  }
+  return { parts, mostSaved, longestName };
 }
 
 const TREASURE_KINDS: readonly TreasureKindName[] = ['gear', 'unique', 'organ', 'relic', 'book'];

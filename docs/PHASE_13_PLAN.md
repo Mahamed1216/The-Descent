@@ -156,6 +156,15 @@ are shown in the class list, marked as coming.
 **Progress.** 13a is built (decision [0069](decisions/0069-characters-and-classes.md)). 13b is
 built (decision [0070](decisions/0070-the-ranger-s-bow.md)): the Ranger is playable. 13c is built
 (decision [0071](decisions/0071-the-mystic-s-focus.md)): the Mystic is playable, so every class is.
+13d is built (decision [0072](decisions/0072-class-bodies-and-looks.md)): each class is drawn as its
+own body, dressed in the camp before it is made, with looks kept by name and others seen online in
+their class and colours; bows are drawn and spells cast with clips of their own.
+13e is built (decision [0073](decisions/0073-balancing-the-classes.md)): a duel table on the game's
+own combat rules and the economy simulation with classes. At the old numbers the Knight beat every
+class, so four numbers changed and no class is now dominant. The owner kept all four changes; the
+arrows' and mana draughts' prices, the Knight's stalemates and the Assassin in a lit room are still
+put to the owner.
+**Phase 13 is complete.**
 
 ## Tests
 

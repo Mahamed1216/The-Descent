@@ -14,6 +14,7 @@
 import { chargesWhenMade, type Catalogue } from '../content/catalogue.js';
 import { inTransaction, type Database, type Transaction } from '../db.js';
 import { freeCellFor } from '../runs/stash.js';
+import type { Look } from './looks.js';
 
 /** How a kit piece is made: worn, as a first kit should be. Rarity 0 is Worn. */
 const KIT_RARITY = 0;
@@ -95,14 +96,16 @@ export async function fallenOf(
 }
 
 /**
- * Makes a character of `classId` for the account and mints its kit into the stash, all or none:
- * a stash without room for the whole kit refuses, and nothing is made.
+ * Makes a character of `classId` for the account, worn in `look` (decision 0072; already held to
+ * the lists by `lookFrom`, and the body's own when not given), and mints its kit into the stash,
+ * all or none: a stash without room for the whole kit refuses, and nothing is made.
  */
 export async function makeCharacter(
   db: Database,
   catalogue: Catalogue,
   accountId: string,
   classId: string,
+  look: Look = {},
 ): Promise<StoredCharacter> {
   const chosen = catalogue.classes.byId.get(classId);
   if (chosen === undefined) throw new CharacterRefused('unknown_class');
@@ -114,9 +117,9 @@ export async function makeCharacter(
       throw new CharacterRefused('already_living');
     }
     const { rows } = await tx.query<CharacterRow>(
-      `INSERT INTO characters (account_id, class_id) VALUES ($1, $2)
+      `INSERT INTO characters (account_id, class_id, look) VALUES ($1, $2, $3)
        RETURNING id, class_id, look, made_at, died_at`,
-      [accountId, classId],
+      [accountId, classId, JSON.stringify(look)],
     );
     const character = toCharacter(rows[0]!);
     for (const definition of chosen.kit) {

@@ -99,6 +99,24 @@ var dead: bool = false
 ## What its gear does to it; see [method equip].
 var effects: LoadoutEffects = LoadoutEffects.new()
 
+## The body it is drawn as, by its class, and the colours it is worn in (decision 0072).
+var body: StringName = &"player"
+var look: CharacterLook = CharacterLook.new()
+## How far through a spell being cast or a bow being drawn, from nought to one, or below nought
+## for neither, as the offline delver says it.
+var action_timing: float:
+	get:
+		if _actions == null:
+			return -1.0
+		var spell: SpellDefinition = DelverActions.spell_of(effects, _actions.cast_spell)
+		if spell != null:
+			var cast: float = float(_actions.cast_ticks) * NetworkTime.ticktime
+			return clampf(cast / maxf(spell.cast_time, 0.01), 0.0, 1.0)
+		if _actions.is_drawing(effects):
+			var held: float = float(_actions.charge_ticks) * NetworkTime.ticktime
+			return clampf(held / maxf(effects.weapon.heavy_hold_time, 0.01), 0.0, 1.0)
+		return -1.0
+
 ## What it holds, for the 3D view, which asks the offline delver the same.
 var light_item: LightItem = null
 var weapon: ItemDefinition = null
@@ -237,20 +255,30 @@ func is_guarding() -> bool:
 	return _actions != null and _actions.guard_up
 
 
-## The pose to draw, as the offline delver is drawn: fallen, rocked, swinging, behind its guard,
-## walking or standing.
+## The pose to draw, as the offline delver is drawn: fallen, rocked, casting, drawing a bow,
+## swinging, behind its guard, walking or standing.
 func pose() -> StringName:
 	if dead:
 		return &"death"
 	if is_staggered_at(NetworkTime.tick):
 		return &"hit"
+	var acting: StringName = _hands_pose()
+	if acting != &"":
+		return acting
+	return &"walk" if velocity.length() > movement_profile.stop_threshold else &"idle"
+
+
+## What its hands are doing, as a pose: casting, drawing a bow, swinging or guarding; or nothing.
+func _hands_pose() -> StringName:
 	if _actions == null:
-		return &"idle"
+		return &""
+	if _actions.cast_spell >= 0:
+		return &"cast"
+	if _actions.is_drawing(effects):
+		return &"draw"
 	if _actions.swing != DelverActions.Swing.NONE:
 		return &"attack"
-	if _actions.guard_up:
-		return &"block"
-	return &"walk" if velocity.length() > movement_profile.stop_threshold else &"idle"
+	return &"block" if _actions.guard_up else &""
 
 
 ## Whether a stagger holds it on [param tick].

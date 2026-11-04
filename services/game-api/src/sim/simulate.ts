@@ -10,11 +10,18 @@
 import type { Catalogue } from '../content/catalogue.js';
 import type { ContractBook } from '../contracts/book.js';
 import { deposit, monthly } from './camp.js';
+import { emptyTally, makeCharacter, type ClassTally } from './classes.js';
 import { delve, offer, retryPending } from './delve.js';
 import { LootModel, RARITIES } from './loot_model.js';
 import { MILESTONES, Player, Shop, type Milestone } from './player.js';
 import { FastRng } from './prng.js';
-import { PACE, type ArchetypeName, type Scenario } from './scenario.js';
+import {
+  CLASS_NAMES,
+  PACE,
+  type ArchetypeName,
+  type ClassName,
+  type Scenario,
+} from './scenario.js';
 import {
   COIN_SINKS,
   GOLD_SINKS,
@@ -74,6 +81,13 @@ export interface ArchetypeSummary {
   readonly goldOverTime: readonly number[];
 }
 
+/** What one class came to across every player's characters of it (decision 0073). */
+export interface ClassSummary extends ClassTally {
+  readonly deathRate: number;
+  readonly goldPerRun: number;
+  readonly supplyGoldPerRun: number;
+}
+
 export interface Summary {
   readonly scenario: Scenario;
   readonly wallMs: number;
@@ -126,6 +140,8 @@ export interface Summary {
     readonly crafts: readonly number[];
   };
   readonly archetypes: Readonly<Record<ArchetypeName, ArchetypeSummary>>;
+  /** By class, when the scenario has classes. */
+  readonly classes: Readonly<Record<ClassName, ClassSummary>>;
   readonly contracts: readonly {
     readonly id: string;
     readonly title: string;
@@ -170,6 +186,7 @@ export function simulate(
     while (joined < players.length && (players[joined]?.joinDay ?? Infinity) <= day) {
       const player = players[joined] as Player;
       deposit(player, world, player.kind.deposit);
+      if (scenario.classes) makeCharacter(player, shop);
       joined += 1;
     }
     const present = players.slice(0, joined).filter((player) => day < player.leaveDay);
@@ -400,9 +417,37 @@ function summarise(
       crafts: [...metrics.craftAttempts],
     },
     archetypes,
+    classes: classesOf(players),
     contracts,
     supply: world.supply(),
   };
+}
+
+/** Each class's tallies, summed over every player's characters of it. */
+function classesOf(players: readonly Player[]): Record<ClassName, ClassSummary> {
+  const found = {} as Record<ClassName, ClassSummary>;
+  for (const name of CLASS_NAMES) {
+    const sum = emptyTally();
+    for (const player of players) {
+      const tally = player.byClass.get(name);
+      if (tally === undefined) continue;
+      sum.characters += tally.characters;
+      sum.runs += tally.runs;
+      sum.deaths += tally.deaths;
+      sum.goldEarned += tally.goldEarned;
+      sum.supplyGold += tally.supplyGold;
+      sum.arrowsBought += tally.arrowsBought;
+      sum.manaDraughtsBought += tally.manaDraughtsBought;
+    }
+    const per = (value: number): number => (sum.runs === 0 ? 0 : value / sum.runs);
+    found[name] = {
+      ...sum,
+      deathRate: per(sum.deaths),
+      goldPerRun: per(sum.goldEarned),
+      supplyGoldPerRun: per(sum.supplyGold),
+    };
+  }
+  return found;
 }
 
 function perDayPlayed(group: readonly Player[], value: (player: Player) => number): number {

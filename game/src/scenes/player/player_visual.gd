@@ -66,6 +66,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# Facing has no signal because it can change every frame while steering.
 	if _sprite != null:
+		# Drawn as its class's body in 3D; the 2D sheet is the delver's whatever the class.
+		if _sprite.get_meta(CharacterArt.CHARACTER, SHEET) != _player.body:
+			_sprite.set_meta(CharacterArt.CHARACTER, _player.body)
 		CharacterArt.play(_sprite, _pose(), CharacterArt.facing_of(_player.get_facing_vector()))
 		_hold_light()
 		return
@@ -143,6 +146,11 @@ func _hold_light() -> void:
 func _pose() -> StringName:
 	if _player == null:
 		return &"idle"
+	# A spell being cast, or a bow held drawn, plays its own clip (decision 0072).
+	if _player.spellcasting != null and _player.spellcasting.is_casting():
+		return &"cast"
+	if _player._is_drawing():
+		return &"draw"
 	return POSES.get(_player.state, &"idle")
 
 

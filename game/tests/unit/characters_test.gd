@@ -70,12 +70,20 @@ func test_every_class_has_mana_and_the_mystic_the_most() -> void:
 
 func test_a_character_survives_a_round_trip_and_a_class_taken_away_does_not() -> void:
 	var character: Character = Character.new(&"knight", 1000)
-	character.look = {"cloth": "ash"}
+	character.look = {"cloth": 5, "leather": 0, "metal": 2, "skin": 1}
 	var restored: Character = Character.from_dictionary(character.to_dictionary(), _roster)
 	assert_str(restored.character_id).is_equal(character.character_id)
 	assert_str(String(restored.class_id)).is_equal("knight")
 	assert_int(restored.made_at).is_equal(1000)
-	assert_dict(restored.look).is_equal({"cloth": "ash"})
+	assert_dict(restored.look).is_equal({"cloth": 5, "leather": 0, "metal": 2, "skin": 1})
+	# A look is held to the fixed lists (decision 0072): a colour off them is the body's own.
+	character.look = {"cloth": "ash"}
+	(
+		assert_bool(
+			Character.from_dictionary(character.to_dictionary(), _roster).get_look().is_own()
+		)
+		. is_true()
+	)
 	var gone: Dictionary = character.to_dictionary()
 	gone["class_id"] = "necromancer"
 	assert_object(Character.from_dictionary(gone, _roster)).is_null()

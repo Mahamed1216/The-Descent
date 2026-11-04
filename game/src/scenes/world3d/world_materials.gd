@@ -173,6 +173,10 @@ static func character(id: StringName) -> ShaderMaterial:
 	var packed: Texture2D = _model_texture(id, "metal_rough")
 	material.set_shader_parameter("metal_rough_map", packed)
 	material.set_shader_parameter("has_metal_rough_map", packed != null)
+	# Which of the body is cloth, leather, metal and skin, for a look to colour (decision 0072).
+	var mask: Texture2D = _model_texture(id, "look_mask")
+	material.set_shader_parameter("look_mask_map", mask)
+	material.set_shader_parameter("has_look_mask", mask != null)
 	_characters[id] = material
 	return material
 

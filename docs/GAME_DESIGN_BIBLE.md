@@ -70,7 +70,9 @@ the pointer, arrows counted out of the pack a bundle at a time, and a shot into 
 is there and tells the archer nothing of it. The Mystic's focus followed (decision
 [0071](decisions/0071-the-mystic-s-focus.md)): spells paid for in mana that returns slowly, or fast
 to a delver kneeling in the dark, and a wisp of light that is a light by the darkness rule and
-nothing more.
+nothing more. Each class is drawn as a body of its own, dressed in the camp in colours from short
+earthy lists and seen so by others (decision [0072](decisions/0072-class-bodies-and-looks.md)); a
+look changes the colour and never the light, so a delver in the dark is as black in any of them.
 
 Knight: blocks passages, moves heavy objects, breaks reinforced doors, and protects allies.
 
@@ -411,8 +413,9 @@ of four slots on the number keys uses them in a fight.
 raised in front of them to guard, and while it is in the off hand there is no torch in
 hand to light; a lantern strapped on is what lets a delver have both. Attacking with the
 guard held strikes from behind the shield: the weapon's light swing, with the shield still
-up to turn a blow, for a share of the damage set by the shield, under half behind the grave
-shield and more behind the light buckler.
+up to turn a blow, for a share of the damage set by the shield: a quarter behind the grave
+shield (decision [0073](decisions/0073-balancing-the-classes.md)), and more behind the light
+buckler.
 
 **A delver can take a third more punishment than at first:** 130 health, raised from 100
 after the owner's playtest.

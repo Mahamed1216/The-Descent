@@ -17,6 +17,8 @@ import { LootModel, RARITIES, SLOTS } from './loot_model.js';
 import { MILESTONES, type Milestone } from './player.js';
 import {
   ARCHETYPES,
+  CLASS_NAMES,
+  CLASS_PLAY,
   DANGER,
   PACE,
   PLANNED_TREASURY,
@@ -350,6 +352,62 @@ function treasureOdds(
     before = upTo;
   }
   return out;
+}
+
+/**
+ * Classes (decision 0073): each class's characters, runs and deaths, the gold its runs made, and
+ * what its arrows or mana draughts cost; and the game without classes beside it.
+ */
+function classSection(
+  base: Summary,
+  without: Summary | undefined,
+  dear: Summary | undefined,
+  catalogue: Catalogue,
+): string {
+  const classes = base.classes as Summary['classes'] | undefined;
+  if (classes === undefined || !base.scenario.classes) return '';
+  const price = (id: string): number =>
+    catalogue.store.find((offer) => offer.definition === id)?.price ?? 0;
+  const rows = CLASS_NAMES.map((name) => {
+    const tally = classes[name];
+    const named = catalogue.classes.byId.get(name)?.displayName ?? name;
+    const share = tally.goldPerRun <= 0 ? 0 : tally.supplyGoldPerRun / tally.goldPerRun;
+    const pricier = dear?.classes?.[name];
+    return [
+      esc(named),
+      num(tally.characters),
+      num(tally.runs),
+      pct(tally.deathRate, 1),
+      num(tally.goldPerRun),
+      num(tally.supplyGoldPerRun),
+      pct(share, 1),
+      pricier === undefined ? '' : num(pricier.supplyGoldPerRun),
+    ];
+  });
+  const goldOf = (summary: Summary): number => perActive(summary, total(summary.totals.goldIn));
+  const sunkOf = (summary: Summary): number => perActive(summary, total(summary.totals.goldOut));
+  const compare =
+    without === undefined
+      ? ''
+      : `<p>Without classes, a day played makes ${num(goldOf(without))} gold and sinks ${num(sunkOf(without))}; with them, ${num(goldOf(base))} and ${num(sunkOf(base))}. A kit is never sold, so it adds no gold; it only spares a new character the worn odds and ends a death leaves.</p>`;
+  return `<section>
+  <h2>Classes</h2>
+  <p>Every character is made of a class and given its kit once (decision 0069). Rangers buy arrows at ${num(price('arrows'))} gold a bundle of ${num(catalogue.items.get('arrows')?.stack ?? 20)}, and Mystics mana draughts at ${num(price('mana_draught'))} each, when the stash runs short. Assumed: ${CLASS_NAMES.map((name) => `${pct(CLASS_PLAY.shares[name])} ${name}`).join(', ')} of new characters, the same class again after a death ${pct(CLASS_PLAY.loyalty)} of the time; a Ranger looses ${CLASS_PLAY.arrowsPerFloor} arrows a floor and finds ${pct(CLASS_PLAY.arrowsRecovered)} of them again; a Mystic drinks ${CLASS_PLAY.manaDraughtsPerFloor} mana draughts a floor. The floors are assumed as deadly to every class.</p>
+  ${table(
+    [
+      'Class',
+      'Characters',
+      'Runs',
+      'Deaths',
+      'Gold made / run',
+      'Arrows or draughts / run',
+      'Share of gold made',
+      'At twice the price',
+    ],
+    rows,
+  )}
+  ${compare}
+</section>`;
 }
 
 export function renderReport(
@@ -794,6 +852,8 @@ ${
   <h3>Median gold held by those still playing</h3>
   ${lineChart(goldOverTime(base), 'Median gold held by each kind of player')}
 </section>
+
+${classSection(base, by.get('no_classes'), by.get('class_supplies_double'), catalogue)}
 
 <section>
   <h2>Tokens and the treasury</h2>

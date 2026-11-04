@@ -190,12 +190,18 @@ func _capture_focus(player: Player) -> void:
 		load("res://src/resources/items/weapons/ash_staff.tres")
 	)
 	equipment.get_loadout().equip(ItemSlot.Slot.WEAPON, staff)
+	# Drawn as the Mystic's own body, in a look (decision 0072): plum cloth, bronze metal.
+	player.body = CharacterModels.body_of(&"mystic")
+	player.look = CharacterLook.from_dictionary({"cloth": 7, "metal": 3})
 	player.spellcasting.mana.set_capacity(100.0)
 	player.spellcasting.mana.try_spend(35.0)
 	await _capture("15_a_focus_and_its_mana")
 	player.spellcasting.choose(1)
 	player.spellcasting.begin()
-	for frame in 50:
+	for frame in 12:
+		await get_tree().physics_frame
+	await _capture("16_casting")
+	for frame in 38:
 		await get_tree().physics_frame
 	await _capture("16_wisp_light")
 

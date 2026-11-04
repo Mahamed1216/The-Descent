@@ -46,7 +46,14 @@ const RARE = 3;
 /** Buckets of gold per cell of the bag: under 1, then 1, 2, 4 and so on to 1024 and over. */
 export const SALE_BUCKETS = 12;
 
-const SUPPLY_KINDS: ReadonlySet<string> = new Set(['draught', 'skeleton_key', 'rope']);
+const SUPPLY_KINDS: ReadonlySet<string> = new Set([
+  'draught',
+  'skeleton_key',
+  'rope',
+  // A Ranger's arrows and a Mystic's mana draughts (decisions 0070 and 0071).
+  'ammo',
+  'mana_draught',
+]);
 
 /** Where each kind of number sits in a flat vector of rates. */
 export interface Offsets {

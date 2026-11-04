@@ -172,6 +172,53 @@ func test_another_player_comes_and_goes_and_a_late_word_is_ignored() -> void:
 	assert_int(things.count()).is_equal(0)
 
 
+func test_another_player_is_drawn_as_their_class_s_body_in_their_look() -> void:
+	# Decision 0072: the server says the class and four choices; anything else is drawn as the
+	# plain body in its own colours, never as something the game does not offer.
+	var things: SeenThings = _things()
+	(
+		things
+		. appear(
+			[
+				{
+					"id": 1_000_001,
+					"kind": "delver",
+					"state":
+					{
+						"x": 10.0,
+						"y": 10.0,
+						"cls": "mystic",
+						"lk": {"cloth": 2, "leather": 0, "metal": 1, "skin": 5},
+						"at": 0.4,
+					},
+				},
+				{
+					"id": 1_000_002,
+					"kind": "delver",
+					"state":
+					{
+						"x": 20.0,
+						"y": 10.0,
+						"cls": "../../dragon",
+						"lk": {"cloth": 99, "metal": "gold"},
+						"at": 7,
+					},
+				},
+			]
+		)
+	)
+	var mystic: RemoteDelver = things.get_thing(1_000_001) as RemoteDelver
+	assert_str(String(mystic.body)).is_equal("mystic_delver")
+	assert_dict(mystic.look.to_dictionary()).is_equal(
+		{"cloth": 2, "leather": 0, "metal": 1, "skin": 5}
+	)
+	assert_float(mystic.action_timing).is_equal_approx(0.4, 0.0001)
+	var odd: RemoteDelver = things.get_thing(1_000_002) as RemoteDelver
+	assert_str(String(odd.body)).is_equal("player")
+	assert_bool(odd.look.is_own()).is_true()
+	assert_float(odd.action_timing).is_equal(1.0)
+
+
 func test_a_body_lies_the_way_it_fell_and_one_found_dead_was_never_seen_to_fall() -> void:
 	var things: SeenThings = _things()
 	var east: int = Facing.Direction.EAST

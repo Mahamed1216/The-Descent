@@ -45,7 +45,7 @@ The plan's table, as [SpellDefinition] resources:
 
 | Spell | Tier | Mana | Cast | What it does |
 |---|---|---|---|---|
-| Spark | 1 | 8 | 0.3 s | a quick, short, weak bolt: 9 fire, no burning, 320 px, a faint light |
+| Spark | 1 | 8 | 0.3 s | a quick, short, weak bolt: 9 fire (12 since decision 0073), no burning, 320 px, a faint light |
 | Wisp Light | 1 | 12 | 0.5 s | a wisp thrown 240 px ahead (short of stone), lighting 200 px for 30 s |
 | Ember Bolt | 2 | 22 | 0.7 s | a slower bolt: 24 fire and burning, 420 px, lighting what it passes |
 | Ward | 2 | 20 | 0.4 s | the next blow within 10 s is turned, up to 30 ([Barrier]) |

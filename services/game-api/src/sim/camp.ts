@@ -8,6 +8,7 @@
  */
 
 import { chanceOf } from '../crafting/craft.js';
+import { keepFound } from './classes.js';
 import { insurancePremium, marketValue, repairCost } from '../economy/pricing.js';
 import { bindingCost, REROLL_FRACTIONS, MAX_REROLLS } from '../economy/sinks.js';
 import { LIGHT_SLOT, SLOTS } from './loot_model.js';
@@ -281,9 +282,11 @@ export function stock(
 ): void {
   if (index < 0 || count <= 0) return;
   const id = shop.model.supplies[index] ?? '';
+  // Arrows for a Ranger and mana draughts for a Mystic are kept as their class uses them.
+  const used = keepFound(player, shop, index, count);
   const room = Math.max(0, (SUPPLIES.keep[id] ?? 0) - (player.supplies[index] ?? 0));
-  const kept = Math.min(room, count);
-  player.supplies[index] = (player.supplies[index] ?? 0) + kept;
+  const kept = used > 0 ? used : Math.min(room, count);
+  if (used === 0) player.supplies[index] = (player.supplies[index] ?? 0) + kept;
   world.earnGold(player, (count - kept) * (shop.supplyResale[index] ?? 0), 'sales');
 }
 

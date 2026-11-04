@@ -1,7 +1,8 @@
 [gd_resource type="Resource" script_class="AttackDefinition" load_steps=2 format=3]
 
 ; Spark: a quick, short, weak bolt, a mote of white gold with light enough to see it fly by.
-; Fire, as a spark is: no burning, too small to catch. Decision 0071.
+; Fire, as a spark is: no burning, too small to catch. Decision 0071; 12 rather than 9 since the
+; duel table (decision 0073), as a Mystic lost every duel at 9.
 
 [ext_resource type="Script" path="res://src/domain/combat/attack_definition.gd" id="1_attack"]
 
@@ -9,7 +10,7 @@
 script = ExtResource("1_attack")
 id = &"spark_bolt"
 display_name = "Spark"
-damage = 9.0
+damage = 12.0
 kind = 4
 stagger = 6.0
 knockback = 60.0

@@ -151,6 +151,22 @@ var archery: Archery = null
 ## player.
 var spellcasting: Spellcasting = null
 
+## The body the delver is drawn as, by its class, and the colours it is worn in (decision 0072).
+var body: StringName = &"player"
+var look: CharacterLook = CharacterLook.new()
+
+## How far through a spell being cast or a bow being drawn, from nought to one, or below nought
+## for neither: for the 3D view to play its casting and its draw by (decision 0072).
+var action_timing: float:
+	get:
+		if spellcasting != null and spellcasting.is_casting():
+			return spellcasting.progress()
+		if _is_drawing():
+			return clampf(
+				(_now() - _charge_started_at) / maxf(weapon.heavy_hold_time, 0.01), 0.0, 1.0
+			)
+		return -1.0
+
 ## Where the player is in a swing, for the 3D view to play the swing to match: in x how far
 ## through it, from nought to one, or less than nought when not swinging; in y and z where
 ## the window the blow can land in opens and closes, as shares of the whole swing.

@@ -194,15 +194,19 @@ static func _character_row(row: Dictionary) -> Dictionary:
 	}
 
 
-## Asks the server to make a character of [param class_id], with its kit in the stash. Empty on
-## success, when the stash is pulled again; otherwise why not: already_living, unknown_class,
-## not_playable, no_room, unreachable or offline.
-func make_character(class_id: StringName, profile: PlayerProfile) -> String:
+## Asks the server to make a character of [param class_id], worn in [param look] (its body's own
+## when null; decision 0072), with its kit in the stash. Empty on success, when the stash is pulled
+## again; otherwise why not: already_living, unknown_class, not_playable, no_room, bad_look,
+## unreachable or offline.
+func make_character(
+	class_id: StringName, profile: PlayerProfile, look: CharacterLook = null
+) -> String:
 	if not is_online():
 		return "offline"
-	var answer: GameApi.Response = await GameApi.post(
-		"/v1/characters", {"classId": String(class_id)}
-	)
+	var asked: Dictionary = {"classId": String(class_id)}
+	if look != null:
+		asked["look"] = look.to_dictionary()
+	var answer: GameApi.Response = await GameApi.post("/v1/characters", asked)
 	if answer.status == 0:
 		return "unreachable"
 	if not answer.is_ok():

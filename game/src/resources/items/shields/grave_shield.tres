@@ -1,8 +1,11 @@
 [gd_resource type="Resource" script_class="ShieldItem" load_steps=4 format=3]
 
 ; The bone warrior's shield, prised off it. Heavy, wide and slow to bring round
-; for a parry, and behind it a doorway can be held: most of a blow stopped, half
-; the wind it would cost a blade, and a guard nearly half a circle wide.
+; for a parry, and behind it a doorway can be held: most of a blow stopped, a
+; little less wind than a blade would cost, and a guard nearly half a circle wide.
+; A blade struck from behind it lands a quarter of a full blow. A block costs
+; more breath, and the strike behind it lands less, since the duel table
+; (decision 0073): behind the old numbers a Knight could not be beaten.
 
 [ext_resource type="Script" path="res://src/domain/items/shield_item.gd" id="1_shield"]
 [ext_resource type="Script" path="res://src/domain/combat/block_profile.gd" id="2_block"]
@@ -14,7 +17,7 @@ parry_recovery = 0.24
 parry_cooldown = 1.4
 arc_degrees = 170.0
 damage_reduction = 0.9
-stamina_per_damage = 0.45
+stamina_per_damage = 0.8
 parry_stagger = 60.0
 guard_break_stagger = 30.0
 
@@ -31,4 +34,4 @@ weight = 6.0
 condition_range = Vector2(0.4, 1)
 guard = SubResource("Guard_grave")
 block_move_multiplier = 0.5
-guarded_strike_share = 0.45
+guarded_strike_share = 0.25

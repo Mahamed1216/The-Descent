@@ -18,7 +18,8 @@ there. The shooter learns of it only by sight or by the hearing rule."
 
 - A bow is a [WeaponItem] whose two blows are loosed, not struck: the light one is the snap shot,
   let go before full draw, and the heavy one the full draw, held 0.8 s (the weapon's
-  `heavy_hold_time`). A full draw flies further and faster and hits harder.
+  `heavy_hold_time`). A full draw flies further and faster and hits harder. (The snap shot takes
+  0.12 s and 8 breath to loose since decision 0073, which found it outfought a dagger point blank.)
 - Holding a bow drawn costs stamina each second (`draw_cost_per_second`) and slows the archer to the
   bow's attack pace, with no sprint. Offline in [Player], online in [DelverActions], tick by tick in
   the rollback state, so a player's own machine feels it at once.

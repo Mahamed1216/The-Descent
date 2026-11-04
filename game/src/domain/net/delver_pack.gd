@@ -46,6 +46,8 @@ var organ: ItemInstance = null
 ## The class of the player's character, as the service says, or empty for a pack nobody's service
 ## knows of: the delver keeps the authored body. Decision 0069.
 var class_id: StringName = &""
+## And how it looks, as the server keeps it (decision 0072).
+var look: CharacterLook = CharacterLook.new()
 
 
 func _init() -> void:
@@ -82,6 +84,7 @@ static func from_service(body: Dictionary, catalogue: ItemCatalogue) -> DelverPa
 	var character: Variant = body.get("character", null)
 	if character is Dictionary:
 		pack.class_id = StringName(str((character as Dictionary).get("classId", "")))
+		pack.look = CharacterLook.from_dictionary((character as Dictionary).get("look", {}))
 	var definition: ClassDefinition = pack.class_definition()
 	if definition != null:
 		pack.carried.worn.base_carry_capacity = definition.carry_capacity

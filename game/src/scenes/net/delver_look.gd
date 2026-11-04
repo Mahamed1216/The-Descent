@@ -23,6 +23,10 @@ func _process(_delta: float) -> void:
 	if _sprite == null or body == null:
 		return
 	var pose: StringName = body.call(&"pose") if body.has_method(&"pose") else &"idle"
+	# Drawn as its class's body in 3D, as the server says it is (decision 0072).
+	var drawn_as: Variant = body.get(&"body")
+	if drawn_as is StringName and _sprite.get_meta(CharacterArt.CHARACTER, SHEET) != drawn_as:
+		_sprite.set_meta(CharacterArt.CHARACTER, drawn_as)
 	var facing: Vector2 = (
 		body.call(&"get_facing_vector") if body.has_method(&"get_facing_vector") else Vector2.DOWN
 	)

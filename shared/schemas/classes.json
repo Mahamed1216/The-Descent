@@ -78,5 +78,15 @@
   ],
   "kit_condition": 0.8,
   "kit_quality": 0.35,
+  "looks": {
+    "longest_name": 24,
+    "most_saved": 5,
+    "parts": {
+      "cloth": 9,
+      "leather": 6,
+      "metal": 5,
+      "skin": 7
+    }
+  },
   "schema_version": 1
 }

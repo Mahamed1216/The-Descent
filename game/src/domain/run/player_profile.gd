@@ -79,6 +79,9 @@ var character: Character = null
 ## when it opens on making the next one. Only the last [constant FALLEN_KEPT] are kept.
 var fallen: Array[Dictionary] = []
 
+## The looks saved by name, to wear again on the next character (decision 0072).
+var looks: LookBook = LookBook.new()
+
 ## Run ids already settled. A second settlement of the same run is refused, so
 ## a duplicate extraction cannot duplicate items however it is triggered.
 var _settled_runs: Dictionary = {}
@@ -137,9 +140,9 @@ func has_character() -> bool:
 	return character != null
 
 
-## Makes a character of [param definition], made at [param now], and puts its kit in the stash.
-## Returns a [enum MakeRefusal]: [constant MakeRefusal.NONE] when it was made.
-func make_character(definition: ClassDefinition, now: int) -> int:
+## Makes a character of [param definition], made at [param now], worn in [param look], and puts its
+## kit in the stash. Returns a [enum MakeRefusal]: [constant MakeRefusal.NONE] when it was made.
+func make_character(definition: ClassDefinition, now: int, look: CharacterLook = null) -> int:
 	if character != null:
 		return MakeRefusal.ALREADY_LIVING
 	if definition == null:
@@ -147,6 +150,8 @@ func make_character(definition: ClassDefinition, now: int) -> int:
 	if not definition.playable:
 		return MakeRefusal.NOT_PLAYABLE
 	var made: Character = Character.new(definition.id, now)
+	if look != null:
+		made.look = look.to_dictionary()
 	if not ClassKit.place_all(ClassKit.make(definition, made), stash):
 		return MakeRefusal.NO_ROOM
 	character = made
@@ -261,6 +266,7 @@ func to_dictionary() -> Dictionary:
 		"discoveries": discoveries.map(func(id: StringName) -> String: return String(id)),
 		"character": {} if character == null else character.to_dictionary(),
 		"fallen": fallen.duplicate(true),
+		"looks": looks.to_array(),
 	}
 
 
@@ -306,6 +312,8 @@ func from_dictionary(data: Dictionary, catalogue: ItemCatalogue) -> void:
 	for entry: Variant in data.get("fallen", []):
 		if entry is Dictionary:
 			fallen.append((entry as Dictionary).duplicate(true))
+	# Absent from every save written before looks: none saved yet.
+	looks = LookBook.from_array(data.get("looks", []))
 
 	changed.emit()
 

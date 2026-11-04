@@ -20,7 +20,8 @@ var class_id: StringName = &""
 ## When it was made, in seconds since the epoch.
 var made_at: int = 0
 
-## How it looks: the class body's colours (13d). Empty is the class's own colours.
+## How it looks: its four colour choices, as [method CharacterLook.to_dictionary] keeps them
+## (decision 0072). Empty is its body's own colours.
 var look: Dictionary = {}
 
 
@@ -56,6 +57,13 @@ static func from_dictionary(data: Dictionary, roster: ClassRoster) -> Character:
 		return null
 	var character: Character = Character.new(chosen, maxi(0, int(data.get("made_at", 0))))
 	character.character_id = id
+	# Each choice held to its list: a look from a newer build, or edited, is never refused whole.
 	var look: Variant = data.get("look", {})
-	character.look = (look as Dictionary).duplicate(true) if look is Dictionary else {}
+	var worn: bool = look is Dictionary and not (look as Dictionary).is_empty()
+	character.look = CharacterLook.from_dictionary(look).to_dictionary() if worn else {}
 	return character
+
+
+## The look it is worn in.
+func get_look() -> CharacterLook:
+	return CharacterLook.from_dictionary(look)

@@ -548,6 +548,8 @@ func _stand(player: InstancePlayer, at: Vector2, state: Dictionary, below: bool 
 	delver.position = at
 	# Before it is in the tree, so its health and stamina are made at the class's size.
 	ClassEffects.apply_to_net_delver(delver, player.pack.class_definition())
+	delver.body = CharacterModels.body_of(player.pack.class_id)
+	delver.look = player.pack.look
 	delver.equip(player.pack.effects())
 	var input: DelverInput = delver.get_node("Input") as DelverInput
 	input.scripted = player.peer == 0
@@ -601,6 +603,7 @@ func _facts_of(player: InstancePlayer) -> Dictionary:
 		# Its machine moves and breathes its own delver ahead of the server's word, by the class's
 		# numbers as the server has them.
 		"class": String(player.pack.class_id),
+		"look": player.pack.look.to_dictionary(),
 	}
 
 
@@ -797,6 +800,10 @@ func _refresh_players() -> void:
 			"l": _id_of(delver.light_item),
 			"rs": player.skulls.x,
 			"ps": player.skulls.y,
+			# Its class's body and its colours, as others see it (decision 0072).
+			"cls": String(player.pack.class_id),
+			"lk": player.pack.look.to_dictionary(),
+			"at": delver.action_timing,
 		}
 		var torch: Torch = delver.get_torch()
 		player.glow.state = {

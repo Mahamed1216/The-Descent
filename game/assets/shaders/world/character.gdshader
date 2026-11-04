@@ -37,8 +37,41 @@ instance uniform vec4 anchor = vec4(0.0);
 // The colour the 2D world tints the character, as a hit flashes it.
 instance uniform vec4 tint : source_color = vec4(1.0);
 
+// A look (decision 0072): which of the body is leather, metal and skin, from a mask made of its own
+// texture, in red, green and blue, cloth being what is left; and the colour each is worn in, with
+// its alpha how much, nought for the body's own. Each part keeps the light and shade painted on it and takes only its
+// hue and depth from its colour.
+uniform sampler2D look_mask_map : hint_default_black, filter_linear_mipmap;
+uniform bool has_look_mask = false;
+instance uniform vec4 look_cloth : source_color = vec4(0.0);
+instance uniform vec4 look_leather : source_color = vec4(0.0);
+instance uniform vec4 look_metal : source_color = vec4(0.0);
+instance uniform vec4 look_skin : source_color = vec4(0.0);
+
+const vec3 LUMA = vec3(0.299, 0.587, 0.114);
+
+// The painted brightness a worn colour is shown at its own: lighter paint shows it lighter, darker
+// paint darker, so the folds and wear painted on a part stay while its colour and depth change.
+const float LIGHT_REFERENCE = 0.36;
+
+// [painted] worn in [worn]: the worn colour, lit as the painted one is.
+vec3 recolour(vec3 painted, vec4 worn, float weight) {
+	float light = dot(painted, LUMA);
+	vec3 dyed = clamp(worn.rgb * (light / LIGHT_REFERENCE), 0.0, 1.0);
+	return mix(painted, dyed, clamp(weight * worn.a, 0.0, 1.0));
+}
+
 void fragment() {
-	vec4 colour = texture(albedo_map, UV) * albedo_colour * tint;
+	vec4 colour = texture(albedo_map, UV) * albedo_colour;
+	if (has_look_mask) {
+		vec3 parts = texture(look_mask_map, UV).rgb;
+		float cloth = clamp(1.0 - parts.r - parts.g - parts.b, 0.0, 1.0);
+		colour.rgb = recolour(colour.rgb, look_cloth, cloth);
+		colour.rgb = recolour(colour.rgb, look_leather, parts.r);
+		colour.rgb = recolour(colour.rgb, look_metal, parts.g);
+		colour.rgb = recolour(colour.rgb, look_skin, parts.b);
+	}
+	colour *= tint;
 	float seen = 1.0;
 	if (anchor.w > 0.5) {
 		seen = vision_at(anchor.xz);
