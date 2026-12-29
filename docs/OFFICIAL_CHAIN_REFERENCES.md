@@ -1,4 +1,36 @@
-# Official Robinhood Chain References
+# Official Chain References
+
+## Solana
+
+The target chain since [decision 0075](decisions/0075-the-token-moves-to-solana.md). Check the official pages again before configuring or deploying anything.
+
+### Read on 29 December 2026
+
+| Fact | Source |
+|---|---|
+| Devnet RPC `https://api.devnet.solana.com`. Application developers should target devnet; its tokens are not real and its ledger may be reset | https://docs.anza.xyz/clusters/available |
+| Testnet is for Solana's core contributors, not for applications | the same page |
+| Mainnet RPC `https://api.mainnet-beta.solana.com`. Recorded for reference only; no mainnet action is authorised | the same page |
+| Finalized: over two thirds of stake has voted for the block, and at least 31 confirmed blocks are built on it. Under the newer Alpenglow consensus, confirmed and finalized are the same. The page does not say which mainnet runs | https://docs.anza.xyz/consensus/commitments |
+| Token program `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`. Setting the mint authority to none fixes the supply for good; setting the freeze authority to none ends freezing for good | https://www.solana-program.com/docs/token |
+| Token-2022 program `TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb`. Its extensions include transfer fees, a permanent delegate, transfer hooks and pausing | https://www.solana-program.com/docs/token-2022 |
+| Sign In With Solana: message format, nonces of 8 or more characters, `solana:devnet` as a chain id, Ed25519 signatures | https://github.com/phantom/sign-in-with-solana |
+| Faucet: at most 2 requests every 8 hours, more with a GitHub sign-in. It asks AI agents not to use it, so the owner funds the wallets | https://faucet.solana.com |
+| Anchor 1.2.2 in its examples; Windows needs WSL | https://www.anchor-lang.com/docs/installation |
+
+npm's latest on the same day: `@solana/kit` 8.7.0, `@solana-program/token` 0.19.0, `@anchor-lang/core` 1.2.2, `litesvm` 1.6.6.
+
+### Still to read
+
+solana.com refused automated reading that day (HTTP 429). Confirm these on the official pages in the milestone that needs them:
+- **S1:** program upgrade authority and how to remove it (https://solana.com/docs/programs/deploying); token amounts as 64-bit integers (https://solana.com/docs/tokens).
+- **S4:** `getSignaturesForAddress`: its order, page limit and history (https://solana.com/docs/rpc/http/getsignaturesforaddress).
+- **S5:** how long a blockhash lasts. A search summary of the official retry guide gave 150 blocks (https://solana.com/docs/advanced/retry).
+- **S8:** the public RPC's rate limits (https://solana.com/docs/references/clusters).
+
+# Robinhood Chain (no longer the target)
+
+Kept because the code, until it is replaced, was built against these facts. Do not configure or deploy anything from them.
 
 Claude must check these official pages before adding network configuration or deploying contracts:
 

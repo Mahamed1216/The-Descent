@@ -70,7 +70,9 @@ Decisions taken along the way: [0012](decisions/0012-the-account-id-comes-from-t
 
 Not closed, deliberately: a modified client can still lie about its own run. It gains time, not value. Phase 11.
 
-## Phase 10: Robinhood Chain testnet
+## Phase 10: the token on chain
+
+**Moved to Solana, 29 December 2026** ([0075](decisions/0075-the-token-moves-to-solana.md)). The [Solana plan](SOLANA_PLAN.md), S1 to S8, replaces 10b and rebuilds the chain-facing parts of the rest. What follows is the record of the Robinhood Chain build.
 
 Create Foundry contracts from reviewed libraries, deploy an ERC 20 test token to Robinhood Chain Testnet, implement wallet challenge login, deposit indexing, withdrawals, reconciliation, and testnet explorer links.
 
@@ -86,7 +88,7 @@ Acceptance: deposits and withdrawals reconcile exactly once, secrets remain serv
 - 10f, burns settled on chain and reconciliation ([0050](decisions/0050-burns-and-reconciliation.md));
 - 10g, the game's vault page ([0051](decisions/0051-the-vault-page.md)).
 
-The deployment (10b) still needs a testnet wallet that only the owner holds.
+The deployment (10b) never ran, and is cancelled.
 
 ## Phase 11: Multiplayer foundation
 

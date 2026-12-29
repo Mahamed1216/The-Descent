@@ -8,7 +8,7 @@ The closed beta has no token of any value and no real money anywhere. Nothing he
 
 **On 8 October 2026 the owner set a public launch for Friday 16 October 2026.** The launch trailer (`trailer/the_descent_launch_trailer.mp4`) announces it.
 
-**The token has no launch date.** None is authorised (`CLAUDE.md`), and the token is not yet on testnet. The trailer says only "Built for Robinhood Chain".
+**The token has no launch date.** None is authorised (`CLAUDE.md`), and the token is not yet on testnet. The trailer says "Built for Robinhood Chain", which is no longer true: the token moved to Solana (decision 0075). Re-cut that line before showing it again.
 
 A public launch, open to anyone, needs more than the closed beta did, and all of it by the 16th:
 - **Everything in "What only the owner can do"** below.

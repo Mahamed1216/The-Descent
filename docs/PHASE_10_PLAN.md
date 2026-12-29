@@ -1,7 +1,7 @@
 # Phase 10 plan: Robinhood Chain testnet
 
 Date: 6 October 2026
-Status: Accepted as the plan. The owner took all four decisions at the end on 6 October 2026, each as recommended.
+Status: **Superseded on 29 December 2026** by the [Solana plan](SOLANA_PLAN.md) ([decision 0075](decisions/0075-the-token-moves-to-solana.md)). 10b is cancelled. Accepted as the plan. The owner took all four decisions at the end on 6 October 2026, each as recommended.
 
 **Progress:**
 - **10a is built:** the token and the vault, tested and deployed to a local Anvil chain ([decision 0046](decisions/0046-the-token-and-the-vault.md)).

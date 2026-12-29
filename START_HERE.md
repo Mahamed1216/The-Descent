@@ -15,9 +15,9 @@ This folder is the development handoff for Claude Code.
 
 The Descent is a dark, top down pixel art extraction RPG built in Godot. Darkness is a gameplay system. Without a torch or a special vision ability, the player must not see other rooms or far down corridors.
 
-The game will connect to Robinhood Chain, an EVM compatible Ethereum Layer 2. A project memecoin implemented as an ERC 20 token will be the external game currency. Gameplay must remain server authoritative, and private keys must never be stored in the Godot client.
+The game will connect to Solana. A project memecoin implemented as a Solana token will be the external game currency. Gameplay must remain server authoritative, and private keys must never be stored in the Godot client.
 
-Start on Robinhood Chain Testnet. Do not deploy contracts to mainnet or create irreversible token economics without the owner's explicit approval.
+Start on Solana devnet. Do not deploy programs to mainnet or create irreversible token economics without the owner's explicit approval.
 
 ## Folder contents
 
@@ -27,7 +27,7 @@ Start on Robinhood Chain Testnet. Do not deploy contracts to mainnet or create i
 
 `docs/TECHNICAL_ARCHITECTURE.md` defines the Godot, backend, testing, and security architecture.
 
-`docs/BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` defines the Robinhood Chain and memecoin integration.
+`docs/BLOCKCHAIN_AND_TOKEN_REQUIREMENTS.md` defines the Solana and memecoin integration.
 
 `docs/IMPLEMENTATION_ROADMAP.md` gives Claude an ordered build plan.
 

@@ -10,7 +10,7 @@ Use a monorepo only when the blockchain and backend work begins.
 
 `services/indexer/` reads confirmed chain events.
 
-`contracts/` contains Solidity contracts and tests.
+`contracts/` contains the Solidity contracts and tests, until `programs/`, the Solana vault, replaces it ([SOLANA_PLAN.md](SOLANA_PLAN.md)).
 
 `shared/schemas/` contains versioned API and economy schemas.
 
@@ -38,7 +38,7 @@ Use idempotency keys for economy operations. Store immutable ledger entries rath
 
 ## Suggested backend stack
 
-Use TypeScript with a minimal API framework, PostgreSQL, Redis for queues and short lived locks, and a background worker. Use viem for EVM communication. Use Foundry for Solidity development and contract tests. Keep providers behind interfaces.
+Use TypeScript with a minimal API framework, PostgreSQL, Redis for queues and short lived locks, and a background worker. Use `@solana/kit` for Solana communication and Anchor for the vault program and its tests; `viem` and Foundry leave with the Ethereum code. Keep providers behind interfaces.
 
 ## Testing
 

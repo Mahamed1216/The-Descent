@@ -179,6 +179,8 @@ Major items retain provenance such as finder, dungeon depth, prior owners, playe
 - the contract caps: decision 0042;
 - how the token lives on Robinhood Chain: the [Phase 10 plan](PHASE_10_PLAN.md). The owner made its four choices on 6 October 2026.
 
+**The token is moving to Solana** ([decision 0075](decisions/0075-the-token-moves-to-solana.md)). The chain details below describe the Robinhood Chain build and change with the [Solana plan](SOLANA_PLAN.md): it will have 6 decimals; all 1B is minted once, with 900M going on the open market and 100M to the treasury; and the player pays a withdrawal's network costs. Where the text below differs, the plan is right.
+
 Nothing here is on mainnet. No token sale, liquidity or mainnet deployment is authorised.
 
 **Supply.**
@@ -520,9 +522,11 @@ economy simulation and its retune (0041, 0042); the Night Market with price
 history and no trading between one player's accounts (0043, 0044); and the
 re-roll bench (0045).
 
-### 1. Phase 10 — Robinhood Chain testnet
+### 1. The token on Solana
 
-**Under way.** 10a, the token and the vault
+**Next.** The [Solana plan](SOLANA_PLAN.md) moves the token to Solana (decision 0075). The owner settled its three decisions on 29 December 2026.
+
+**The Robinhood Chain build it replaces:** 10a, the token and the vault
 ([decision 0046](decisions/0046-the-token-and-the-vault.md)), 10c, wallet sign-in through
 the browser ([decision 0047](decisions/0047-wallet-sign-in.md)), and 10d, the deposit indexer
 ([decision 0048](decisions/0048-the-deposit-indexer.md)), are built and tested on a local chain. [PHASE_10_PLAN.md](PHASE_10_PLAN.md) sets out contracts

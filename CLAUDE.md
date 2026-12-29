@@ -16,19 +16,19 @@ Darkness must conceal information. If a room has no active torch, spell, environ
 
 Use Godot 4.x and GDScript. Use GdUnit4 for automated tests, Pixelorama for pixel assets, and GDScript Toolkit for formatting and linting. Add Beehave only when enemy behavior trees become useful. Add Netfox and Nakama only after the single player vertical slice is stable. Add Sentry or equivalent error reporting later.
 
-## Robinhood Chain and currency requirement
+## Solana and currency requirement
 
-This game is tied to Robinhood Chain, an EVM compatible Ethereum Layer 2 built on Arbitrum technology. The project will have a memecoin implemented as an ERC 20 token, and that token will be the external game currency.
+This game is tied to Solana. The owner moved it from Robinhood Chain on 29 December 2026; see `docs/decisions/0075-the-token-moves-to-solana.md` and `docs/SOLANA_PLAN.md`. The project will have a memecoin implemented as a Solana token, and that token will be the external game currency.
 
-Use Robinhood Chain Testnet first. Testnet chain ID is 46630. Mainnet chain ID is 4663. ETH is the native gas token. Keep chain configuration in environment variables and verify all endpoints against official Robinhood documentation before use.
+Use a local validator first, then Solana devnet. SOL is the native fee token. Mainnet stays refused. Until the Solana plan's milestones replace it, the chain code in the repository is still the Ethereum version: do not extend it or deploy it. Keep chain configuration in environment variables and verify all endpoints against official Solana documentation before use.
 
-The token integration must be modular. Create an `EconomyProvider` interface with a local mock implementation first and a Robinhood Chain implementation later. Core gameplay must be testable without a wallet or live blockchain.
+The token integration must be modular. Create an `EconomyProvider` interface with a local mock implementation first and a Solana implementation later. Core gameplay must be testable without a wallet or live blockchain.
 
 Never store seed phrases, private keys, custodial signing secrets, or privileged API keys in the Godot client. The authoritative game server validates inventory, extraction, rewards, marketplace actions, deposits, and withdrawals. The client never decides balances.
 
 Do not put combat actions, movement, ordinary loot pickups, or every marketplace search onchain. Use the chain for token custody, deposits, withdrawals, settlement, ownership proofs where appropriate, and auditable high value actions. Keep high frequency gameplay offchain and server authoritative.
 
-No mainnet deployment, liquidity launch, public token sale, unrestricted minting, or real money transaction is authorized during normal development. Build and test contracts on testnet. Flag legal, economic, security, and compliance decisions for owner approval.
+No mainnet deployment, liquidity launch, public token sale, unrestricted minting, or real money transaction is authorized during normal development. Build and test programs on devnet. Flag legal, economic, security, and compliance decisions for owner approval.
 
 ## Engineering rules
 
@@ -49,7 +49,7 @@ The first slice is complete when one player can enter a procedural catacomb floo
 
 The slice must include a functional darkness and line of sight system, three room templates, one locked door, one trap, three skeleton variants, four weapons, two armor sets, one accessory, one rare organ, one extraction point, seeded run generation, save and load, and automated tests for the critical rules.
 
-Use a local mock token ledger during the vertical slice. The Robinhood testnet adapter comes only after the gameplay loop is stable.
+Use a local mock token ledger during the vertical slice. The Solana devnet adapter comes only after the gameplay loop is stable.
 
 ## Completion discipline
 

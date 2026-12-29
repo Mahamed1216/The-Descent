@@ -1,26 +1,16 @@
-# Robinhood Chain and Memecoin Requirements
+# Solana and Memecoin Requirements
 
 ## Network target
 
-Robinhood Chain is the target blockchain. It is a permissionless, EVM compatible Ethereum Layer 2 built using Arbitrum technology. Standard Solidity and EVM tooling can be used.
+Solana is the target blockchain, by the owner's decision of 29 December 2026 ([decision 0075](decisions/0075-the-token-moves-to-solana.md)). It replaces Robinhood Chain. The work is set out in the [Solana plan](SOLANA_PLAN.md).
 
-Development begins on Robinhood Chain Testnet:
+Development begins on a local validator, then Solana devnet, whose SOL has no value. Mainnet comes only after approval and audits.
 
-Chain ID: 46630
-
-Native gas token: testnet ETH
-
-Mainnet, only after approval and audits:
-
-Chain ID: 4663
-
-Native gas token: ETH
-
-Claude must verify current RPC, explorer, faucet, bridge, and deployment instructions using official Robinhood Chain documentation before configuring them. Never rely on copied endpoints from social media.
+Claude must verify current RPC, explorer, faucet, and deployment instructions using official Solana documentation before configuring them. Never rely on copied endpoints from social media.
 
 ## Memecoin role
 
-Create a project memecoin as a standard ERC 20 token on Robinhood Chain. It is the external game currency used for approved economy actions such as marketplace settlement, crafting fees, rerolls, high tier repair, organ surgery, binding, insurance, guild creation, special keys, cosmetics, and selected enchantments.
+Create a project memecoin as a standard Solana token. It is the external game currency used for approved economy actions such as marketplace settlement, crafting fees, rerolls, high tier repair, organ surgery, binding, insurance, guild creation, special keys, cosmetics, and selected enchantments.
 
 The design must avoid pay to win. The token can improve access, customization, trade, convenience, and build experimentation, but buying tokens must not guarantee combat victory.
 
@@ -30,7 +20,7 @@ Gameplay is not a blockchain simulation. Movement, attacks, enemy state, ordinar
 
 Blockchain responsibilities include:
 
-1. ERC 20 custody and transfer.
+1. Token custody and transfer.
 2. Player deposits and withdrawals.
 3. Marketplace settlement where approved.
 4. Auditable burns or treasury allocation.
@@ -45,15 +35,15 @@ Backend responsibilities include:
 5. Fraud detection and rate limits.
 6. Idempotent economy operations.
 
-## Contract requirements
+## Program requirements
 
-Use a reviewed OpenZeppelin ERC 20 base. Decide supply, minting, burning, pausing, ownership, treasury, upgradeability, and emergency controls through explicit architecture decisions. Do not leave an unrestricted owner mint function as an accidental default.
+Use the standard Solana token program for the token, and a small Anchor program for the vault. Decide supply, minting, burning, pausing, ownership, treasury, upgradeability, and emergency controls through explicit architecture decisions. Do not leave an unrestricted mint authority, or any freeze authority, as an accidental default.
 
-Use Foundry tests for access control, total supply invariants, transfers, burns, paused behavior, and adversarial cases. Deploy test contracts with a temporary testnet key held outside the repository.
+Test access control, account substitution, total supply invariants, transfers, burns, paused behavior, and adversarial cases. Deploy test programs with a temporary devnet key held outside the repository.
 
 ## Wallet experience
 
-Support an EVM wallet connection and signed login challenge. Plan for account abstraction, session keys, batching, and sponsored transactions so players are not asked to approve a wallet prompt during ordinary gameplay.
+Support a Solana wallet connection and signed login challenge. Plan for sponsored transactions so players are not asked to approve a wallet prompt during ordinary gameplay.
 
 Wallet connection must be optional during the earliest gameplay prototype. A local mock economy provider enables tests and offline development.
 
@@ -62,9 +52,9 @@ Wallet connection must be optional during the earliest gameplay prototype. A loc
 Deposit flow:
 
 1. Player connects a wallet and signs a login challenge.
-2. Player transfers tokens to the approved custody or deposit contract.
-3. Backend waits for the required confirmations.
-4. Indexer records the event once.
+2. Player transfers tokens to the approved vault.
+3. Backend waits for the transaction to be finalized.
+4. Indexer records the transfer once.
 5. Authoritative ledger credits the player once.
 
 Withdrawal flow:
@@ -90,7 +80,7 @@ Set by the owner on 2026-09-20 and recorded in full in [decision 0013](decisions
 
 The loop closes because sinks refill what the faucet drains: each sink burns a configurable share and routes the remainder to the treasury, so the treasury is not a countdown to zero. The marketplace is player to player and creates nothing.
 
-Only the treasury allocation is minted. The remaining nine tenths do not exist, because supply that has not been created cannot be lost, stolen or spent by mistake. Whether it is ever minted is a Phase 10 decision, and the cap holds either way.
+The whole billion is minted once, and the mint authority is then given up for good. The treasury allocation goes to the vault. The remaining 900,000,000 goes on the open market, not to a wallet the owner holds. The owner set this on 29 December 2026, replacing the earlier rule that it stay unminted ([Solana plan](SOLANA_PLAN.md)). No mainnet launch is authorised yet.
 
 **A fixed supply cannot fund a faucet.** The game's own extraction reward, at a thousand concurrent players, would issue roughly eight million a day and empty the treasury in under a fortnight. That reward is therefore removed when the server owns settlement. Until contracts, bounties and the marketplace exist, the economy has no faucet at all, and they are on the critical path for a playable one.
 
@@ -102,5 +92,5 @@ Watch the pay to win boundary closely here. With a single currency, the route to
 
 ## Prohibited shortcuts
 
-Do not put private keys in Godot, commit secrets, trust client balances, accept transaction hashes without verifying logs and recipients, credit deposits twice, deploy unaudited contracts to mainnet, or make the rarest gear an unbeatable purchase.
+Do not put private keys in Godot, commit secrets, trust client balances, accept transaction signatures without verifying the token, amounts and recipients, credit deposits twice, deploy unaudited programs to mainnet, or make the rarest gear an unbeatable purchase.
 
