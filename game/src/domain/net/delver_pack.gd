@@ -58,7 +58,8 @@ func _init() -> void:
 
 
 ## A pack as the service describes a player's run ([code]GET /v1/instances/:id/players/:id[/code]),
-## with the run's issued supplies added.
+## with whatever of a first kit was packed put on (decision 0076), and the run's issued supplies
+## added.
 static func from_service(body: Dictionary, catalogue: ItemCatalogue) -> DelverPack:
 	var pack: DelverPack = DelverPack.new()
 	var run: Dictionary = body.get("run", {}) as Dictionary
@@ -88,6 +89,7 @@ static func from_service(body: Dictionary, catalogue: ItemCatalogue) -> DelverPa
 	var definition: ClassDefinition = pack.class_definition()
 	if definition != null:
 		pack.carried.worn.base_carry_capacity = definition.carry_capacity
+	ClassKit.put_on(pack.carried)
 	pack.issue(chosen == 0)
 	return pack
 

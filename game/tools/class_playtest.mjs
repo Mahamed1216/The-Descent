@@ -191,6 +191,8 @@ async function measure(id, child, player, plan, kit) {
   const after = await call(player, 'GET', '/v1/stash');
   const items = after.body.items ?? [];
   return {
+    // What it stood in when it arrived, before it touched its pack (decision 0076).
+    wornAtTheDoor: packs[0]?.worn ?? 0,
     worn: packs.reduce((most, p) => Math.max(most, p.worn ?? 0), 0),
     struck: [...creatures.values()].filter((c) => c.struck || c.dead).length,
     killed: killed.length,
@@ -294,6 +296,10 @@ try {
     report[id] = r;
     console.log(`--- ${id}`);
     check(r.welcomed, `the ${id} came in`);
+    check(
+      r.wornAtTheDoor >= plan.worn,
+      `the ${id} arrived wearing its kit (${r.wornAtTheDoor} worn)`,
+    );
     check(r.worn >= plan.worn, `the ${id} wore its kit from the pack (${r.worn} worn)`);
     check(r.struck > 0, `the ${id} struck what it fought (${r.struck} struck, ${r.killed} killed)`);
     if (id === 'ranger') {

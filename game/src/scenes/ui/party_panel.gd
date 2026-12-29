@@ -5,9 +5,10 @@ extends Control
 ## A party is three, as the bible has it and the owner chose on 7 October 2026. Online, a friend is
 ## invited by name: type it, and Enter sends the invitation; an invitation from somebody else shows
 ## here to join or decline. Whoever is in the party is shown with the skulls they carry, as their
-## name is everywhere. The party goes down together: ENTER THE DARK TOGETHER, or the camp's
-## descent, seats every member in the same instance, at the same entrance. The main menu does the
-## asking on [signal enter_requested], and tells the panel what came of it.
+## name is everywhere. The party goes down together: the camp's descent seats every member in the
+## same instance, at the same entrance. PACK FOR THE DARK leads to the camp, where each packs what
+## they carry (decision 0076). The main menu does it on [signal enter_requested], and tells the
+## panel if it could not.
 ##
 ## What the party is comes from the vault, asked again every few seconds while the panel is open.
 ## Offline there is nobody to invite, and the panel says so. Opened over the main menu, which hands
@@ -16,7 +17,7 @@ extends Control
 
 ## Emitted when the panel is closed.
 signal closed
-## Emitted when the player asks to go down among others.
+## Emitted when the player asks to get ready to go down among others.
 signal enter_requested
 
 ## How many go down together.
@@ -32,8 +33,11 @@ const NOTE_ONLINE: String = "Type a name, Enter invites. Three at most."
 ## Kept for whatever reads the note as one: the line shown offline.
 const NOTE: String = NOTE_OFFLINE
 
-## The way in, offered while the game is online.
-const ENTER: String = "ENTER THE DARK TOGETHER"
+## The way in, offered while the game is online: by the camp, where the gear is.
+const ENTER: String = "PACK FOR THE DARK"
+
+## What the camp says to a player sent there by the party.
+const CAMP_NOTE: String = "Pack your gear, then go down. Your party goes in together."
 
 ## How often the party is asked of the vault while the panel is open, in seconds.
 const REFRESH_EVERY: float = 3.0
@@ -57,6 +61,9 @@ const COLOUR_SLOT: Color = Color(0.1, 0.09, 0.11, 1.0)
 const COLOUR_TEXT: Color = Color(0.82, 0.8, 0.76, 1.0)
 const COLOUR_FAINT: Color = Color(0.55, 0.53, 0.5, 1.0)
 const COLOUR_CHOSEN: Color = Color(0.95, 0.72, 0.38, 1.0)
+
+## Whether the party has just sent the player to the camp, which says why once.
+static var sent_to_camp: bool = false
 
 ## What the panel says under the way in: that it is being found, or why it is closed.
 var words: String = ""
@@ -278,7 +285,7 @@ func _enter() -> void:
 	if not can_enter():
 		return
 	_asking = true
-	words = "Finding a way in..."
+	words = "Going to the camp..."
 	queue_redraw()
 	enter_requested.emit()
 

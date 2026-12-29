@@ -16,7 +16,7 @@ extends Control
 ## the game: this is the only screen where a dropped item would be gone for good
 ## rather than lying on a dungeon floor.
 ##
-## Wearing armour is still the pack screen's job, one keypress into the run. At
+## Wearing found armour is still the pack screen's job, one keypress into the run. At
 ## 320x180 there is not room for a worn column beside two grids, and splitting
 ## them costs nothing: nothing can hurt you in the hub.
 
@@ -122,7 +122,9 @@ func _ready() -> void:
 
 	refresh()
 	await _sync_with_server()
-	_character_panel.ask()
+	if not _character_panel.ask() and PartyPanel.sent_to_camp:
+		_say(PartyPanel.CAMP_NOTE)
+	PartyPanel.sent_to_camp = false
 
 
 ## Online, the stash and gold are the server's: fetched on arriving, and shown once here.

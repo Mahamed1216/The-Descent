@@ -63,6 +63,44 @@ static func place_all(kit: Array[ItemInstance], stash: InventoryGrid) -> bool:
 	return true
 
 
+## Puts on whatever of a first kit is packed in [param carried]'s bag, each piece in its slot while
+## the slot is free, as a run begins: a new character walks in armed and dressed rather than with
+## their gear on their back. Decision 0076. What was put on.
+##
+## Lights go first, so where a kit's torch and its shield want the same hand the torch has it:
+## behind the shield a delver alone sees nothing. The shield waits in the bag. Nothing else packed
+## is touched, nor the safe box, whose contents were put there to be kept.
+static func put_on(carried: CarriedLoadout) -> Array[ItemInstance]:
+	var worn: Array[ItemInstance] = []
+	if carried == null:
+		return worn
+	var lights: Array[ItemInstance] = []
+	var others: Array[ItemInstance] = []
+	for placement in carried.bag.get_placements():
+		var item: ItemInstance = placement.item
+		if item == null or not item.is_kit() or not Loadout.is_wearable(item):
+			continue
+		if item.definition is LightItem:
+			lights.append(item)
+		else:
+			others.append(item)
+	for item in lights + others:
+		var slot: int = item.get_slot()
+		if carried.worn.get_item(slot) != null:
+			continue
+		_take_out(carried.bag, item)
+		carried.worn.equip(slot, item)
+		worn.append(item)
+	return worn
+
+
+static func _take_out(bag: InventoryGrid, item: ItemInstance) -> void:
+	for placement in bag.get_placements():
+		if placement.item == item:
+			bag.take(bag.index_at(placement.origin))
+			return
+
+
 ## Takes every piece of the kit given to [param character_id] out of [param stash]. Returns how
 ## many crumbled.
 static func crumble(character_id: String, stash: InventoryGrid) -> int:

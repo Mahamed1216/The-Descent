@@ -225,6 +225,23 @@ func _on_step(step: String) -> void:
 				)
 
 
+## Takes a light out of the off hand where a shield is packed for it, into the shield's own cells:
+## a first kit goes on by itself at the door with its torch in hand (decision 0076).
+func _free_hand_for_shield(worn: Array, cells: Array, taken: Dictionary, bases: Dictionary) -> void:
+	for cell: Variant in cells:
+		if not bases.get(str((cell as Dictionary).get("id", ""))) is ShieldItem:
+			continue
+		for row: Variant in worn:
+			var held: Dictionary = row as Dictionary
+			if bases.get(str(held.get("id", ""))) is LightItem:
+				worn.erase(row)
+				taken.erase(int(held["slot"]))
+				var at: Dictionary = (cell as Dictionary).duplicate()
+				at["id"] = held["id"]
+				cells.append(at)
+				return
+
+
 ## Wears what it carries that can be worn, each in its slot while the slot is free, as a player
 ## opening the pack would: a shield before a torch in the off hand, unless [param prefer] is
 ## "torch". Asks the server to take the arrangement, as the pack shutting does (decision 0055).
@@ -241,6 +258,8 @@ func _wear(prefer: String) -> void:
 	for row: Variant in worn:
 		taken[int((row as Dictionary).get("slot", -1))] = true
 	var cells: Array = (_pack.get("bag", []) as Array).duplicate(true)
+	if prefer != "torch":
+		_free_hand_for_shield(worn, cells, taken, bases)
 	var first: Callable = func(cell: Variant) -> int:
 		var base: ItemDefinition = bases.get(str((cell as Dictionary).get("id", "")))
 		var wanted: bool = base is ShieldItem if prefer != "torch" else base is LightItem

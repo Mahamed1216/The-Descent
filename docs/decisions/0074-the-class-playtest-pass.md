@@ -78,6 +78,9 @@ player's hands.
 
 ### For the owner: what a new player meets
 
+The first two were taken as recommended on 2026-12-29 and built in
+[decision 0076](0076-the-kit-goes-on-at-the-door.md).
+
 1. **A new character arrives unarmed.** The kit lands in the stash and goes down in the pack.
    Wearing it is the pack screen's job, "one keypress into the run" by design. Until then a Knight
    has no weapon, no guard and no armour, and carries its kit's weight. Recommended: a character's

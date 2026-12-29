@@ -124,25 +124,21 @@ func choose(entry: int) -> void:
 	queue_redraw()
 
 
-## The way into the dark among others, from the party panel (decision 0054): a seat from the
-## server, then the floor. A player with no name is asked for one first, since others see it.
+## The way into the dark among others, from the party panel: to the camp, where each packs and goes
+## down, and the server seats the party together (decisions 0054 and 0076). Going straight down from
+## here left every class's gear in the stash. A player with no name is asked for one first, since
+## others see it and the camp cannot ask.
 func _enter_together() -> void:
-	var seat: Dictionary = await Online.play()
-	match str(seat.get("error", "")):
-		"":
-			OnlineFloor.pending = seat
-			SceneRouter.goto(OnlineFloor.SCENE)
-		"needs_name":
-			_party.close()
-			_wallet.open_for_name()
-		"not_entitled":
-			_party.say("Your wallet does not hold the entry.")
-		"needs_character":
-			# Characters are made in the camp, where the kit lands in the stash; decision 0069.
-			_party.close()
-			SceneRouter.goto_hub()
-		_:
-			_party.say("The way in is closed for now.")
+	var answer: GameApi.Response = await GameApi.get_json("/v1/account")
+	if not answer.is_ok():
+		_party.say("The vault does not answer.")
+		return
+	_party.close()
+	if not answer.body.get("username", null) is String:
+		_wallet.open_for_name()
+		return
+	PartyPanel.sent_to_camp = true
+	SceneRouter.goto_hub()
 
 
 ## Where entry [param index] is drawn, in the interface's pixels.

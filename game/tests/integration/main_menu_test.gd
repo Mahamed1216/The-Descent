@@ -262,3 +262,27 @@ func test_online_the_party_offers_the_way_in_once_and_says_what_came_of_it() -> 
 	assert_str(party.words).is_equal("The way in is closed for now.")
 	GameApi.set_session("", "")
 	GameApi.enabled = false
+
+
+func test_the_camp_tells_a_player_the_party_sent_there_to_pack_once() -> void:
+	assert_int(Profile.data.make_character(ClassRoster.shipped().find(&"knight"), 1)).is_equal(
+		PlayerProfile.MakeRefusal.NONE
+	)
+	PartyPanel.sent_to_camp = true
+	var hub: HubScreen = auto_free(load(HUB_SCENE).instantiate())
+	add_child(hub)
+	await get_tree().process_frame
+	assert_str((hub.get_node("%Message") as PixelLabel).text).is_equal(PartyPanel.CAMP_NOTE)
+	assert_bool(PartyPanel.sent_to_camp).is_false()
+
+
+func test_the_party_does_not_send_anyone_anywhere_when_the_vault_is_silent() -> void:
+	var menu: MainMenu = _menu()
+	await get_tree().process_frame
+	SceneRouter.last_requested_path = ""
+	menu.choose(MainMenu.Entry.PARTY)
+	await menu._enter_together()
+	var party: PartyPanel = menu.get_node("%Party")
+	assert_str(SceneRouter.last_requested_path).is_empty()
+	assert_str(party.words).is_equal("The vault does not answer.")
+	assert_bool(PartyPanel.sent_to_camp).is_false()
