@@ -1,7 +1,8 @@
 # 0073: Balancing the classes
 
 Date: 2026-11-04
-Status: Accepted. The owner kept all four changed numbers on 2026-11-04. Milestone 13e of the
+Status: Accepted. On 2026-11-04 the owner kept all four changed numbers and took the three other
+recommendations below. Milestone 13e of the
 [Phase 13 plan](../PHASE_13_PLAN.md), its last.
 
 ## Context
@@ -164,20 +165,21 @@ at twice the price (`class_supplies_double`):
 
 - The Phase 13 plan's last test holds: no class is dominant in the duel tests.
 - Four numbers changed, each written in its resource with this decision's number. The owner kept
-  all four. The rest below is still the owner's to decide.
+  all four, and settled the rest below as recommended.
 
 ## Decisions for the owner
 
 1. **The four balance changes above.** Settled 2026-11-04: the owner kept all four, as
    recommended. Without them the Knight beats every class and the Mystic loses to every class.
-2. **The Knight standing its ground.** Most Knight duels now end undecided. Recommended: accept it
-   for now, as the class that "blocks passages and protects allies", and revisit after playtests.
+2. **The Knight standing its ground.** Settled 2026-11-04: accepted, as recommended. Most Knight
+   duels now end undecided. Accepted for now, as the class that "blocks passages and protects allies", and revisit after playtests.
    The alternative is weaker plate on the Knight's kit, which would also change every floor it
    fights.
-3. **The Assassin in a lit room.** Recommended: accept it. Its strength is the dark, which the next
+3. **The Assassin in a lit room.** Settled 2026-11-04: accepted, as recommended. Its strength is
+   the dark, which the next
    pass of this table should model with a first blow struck unseen. The alternatives are a harder
    dagger or a strike from behind worth more, which did little here.
-4. **Arrows at 25 gold a bundle and mana draughts at 45** (from decisions 0070 and 0071).
-   Recommended: keep both. Arrows cost a Ranger about 6.5% of what a run makes. At twice the price
+4. **Arrows at 25 gold a bundle and mana draughts at 45** (from decisions 0070 and 0071). Settled
+   2026-11-04: both kept, as recommended. Arrows cost a Ranger about 6.5% of what a run makes. At twice the price
    it would be 13%, a tax on one class. Mana draughts are barely bought at 45, because the floors
    supply them.

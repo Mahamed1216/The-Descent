@@ -26,6 +26,9 @@ const TEST_SESSION_PATH: String = "user://test_saves/session.cfg"
 
 ## The biome every run starts in, as the server names it.
 const FIRST_BIOME: String = "forgotten_catacombs"
+## How long PLAY is waited for, in seconds of real time: past the service's own thirty-second wait
+## for a new instance to start listening.
+const PLAY_SECONDS: float = 45.0
 
 var _signing_in: bool = false
 ## Titles of the contracts the last extraction finished, until the hub has said so.
@@ -249,8 +252,10 @@ func push_stash(stash: InventoryGrid) -> bool:
 func play(carry: Array[ItemInstance] = [], safe_box: Array[ItemInstance] = []) -> Dictionary:
 	if not is_online():
 		return {"error": "offline"}
+	# Longer than the service waits for a new instance to start (its launcher's thirty seconds):
+	# the first player in starts one, and a shorter wait gave up on a seat the service had kept.
 	var answer: GameApi.Response = await GameApi.post(
-		"/v1/play", {"carry": _ids_of(carry), "safe_box": _ids_of(safe_box)}
+		"/v1/play", {"carry": _ids_of(carry), "safe_box": _ids_of(safe_box)}, "", PLAY_SECONDS
 	)
 	if answer.status == 200:
 		return {

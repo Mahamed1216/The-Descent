@@ -43,6 +43,8 @@ const MOST_SECONDS: float = 14400.0
 
 var _steps: PackedStringArray = PackedStringArray()
 var _limit: float = LIMIT_SECONDS
+## Words any of which, heard said, ends an await step: for players filmed together.
+var _release_on: PackedStringArray = PackedStringArray()
 var _clock: float = 0.0
 var _since_position: float = 0.0
 var _delver: NetDelver = null
@@ -87,6 +89,8 @@ func _ready() -> void:
 			_steps = FileAccess.get_file_as_string(value).strip_edges().split(",", false)
 		elif argument.begins_with("--limit="):
 			_limit = clampf(value.to_float(), 1.0, MOST_SECONDS)
+		elif argument.begins_with("--release-on="):
+			_release_on = value.split("|", false)
 	var where: Dictionary = InstanceLink.parse_address(address)
 	if int(where["port"]) == 0 or ticket.is_empty():
 		_say("refused", {"reason": "no --join or ticket"})
@@ -104,7 +108,7 @@ func _ready() -> void:
 	_feed.things_vanished.connect(_on_vanished)
 	_feed.told.connect(func(text: String) -> void: _say("told", {"text": text}))
 	_feed.packed.connect(_on_packed)
-	_feed.vitals_shown.connect(func(state: Dictionary) -> void: _say("vitals", state))
+	_feed.vitals_shown.connect(_on_vitals)
 	_feed.effect_taken.connect(_on_effect)
 	_feed.run_ended.connect(_on_run_ended)
 	_talk.invited.connect(_on_invited)
@@ -129,6 +133,11 @@ func _ready() -> void:
 	_player.leave_wanted.connect(_leave)
 	_player.aim_at = _nearest_of
 	_player.finished.connect(func() -> void: _finish("done"))
+	_player.drink_wanted.connect(
+		func(kind: String) -> void:
+			_say("drinking", {"kind": kind})
+			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, kind)
+	)
 	var error: int = _link.join(str(where["host"]), int(where["port"]), ticket)
 	if error != OK:
 		_on_refused(error_string(error))
@@ -144,7 +153,15 @@ func _process(delta: float) -> void:
 	_since_position += delta
 	if _since_position >= POSITION_EVERY:
 		_since_position = 0.0
-		_say("position", {"x": _delver.global_position.x, "y": _delver.global_position.y})
+		# Where it stands, and its mana as its own machine predicts it (decision 0071).
+		_say(
+			"position",
+			{
+				"x": _delver.global_position.x,
+				"y": _delver.global_position.y,
+				"mana": snappedf(_delver.mana.get_current(), 0.1),
+			}
+		)
 
 
 ## The steps the scripted player does not know itself, read as it reaches them.
@@ -158,7 +175,11 @@ func _on_step(step: String) -> void:
 			# Everything after the step's name: a kind, or player:<name>.
 			_feed.warp.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, step.substr(5))
 		"drink":
-			_feed.drink.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, "")
+			_feed.drink.rpc_id(
+				MultiplayerPeer.TARGET_PEER_SERVER, parts[1] if parts.size() > 1 else ""
+			)
+		"wear":
+			_wear(parts[1] if parts.size() > 1 else "shield")
 		"invite":
 			var asked: int = _id_named(parts[1]) if parts.size() > 1 else _nearest_id_of("delver")
 			_say("inviting", {"id": asked})
@@ -204,6 +225,41 @@ func _on_step(step: String) -> void:
 				)
 
 
+## Wears what it carries that can be worn, each in its slot while the slot is free, as a player
+## opening the pack would: a shield before a torch in the off hand, unless [param prefer] is
+## "torch". Asks the server to take the arrangement, as the pack shutting does (decision 0055).
+func _wear(prefer: String) -> void:
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var bases: Dictionary = {}
+	for entry: Variant in _pack.get("items", []):
+		var item: Dictionary = entry as Dictionary
+		bases[str(item.get("item_id", ""))] = catalogue.find_definition(
+			StringName(str(item.get("definition", "")))
+		)
+	var worn: Array = (_pack.get("worn", []) as Array).duplicate(true)
+	var taken: Dictionary = {}
+	for row: Variant in worn:
+		taken[int((row as Dictionary).get("slot", -1))] = true
+	var cells: Array = (_pack.get("bag", []) as Array).duplicate(true)
+	var first: Callable = func(cell: Variant) -> int:
+		var base: ItemDefinition = bases.get(str((cell as Dictionary).get("id", "")))
+		var wanted: bool = base is ShieldItem if prefer != "torch" else base is LightItem
+		return 0 if wanted else 1
+	cells.sort_custom(func(a: Variant, b: Variant) -> bool: return first.call(a) < first.call(b))
+	var bag: Array = []
+	for cell: Variant in cells:
+		var base: ItemDefinition = bases.get(str((cell as Dictionary).get("id", "")))
+		if base != null and base.is_wearable() and not taken.has(base.slot):
+			worn.append({"id": str((cell as Dictionary)["id"]), "slot": base.slot})
+			taken[base.slot] = true
+		else:
+			bag.append(cell)
+	_say("wearing", {"worn": worn.size(), "bag": bag.size()})
+	_feed.arrange.rpc_id(
+		MultiplayerPeer.TARGET_PEER_SERVER, {"bag": bag, "box": _pack.get("box", []), "worn": worn}
+	)
+
+
 ## Asks the server to [param action] the nearest other player it was shown, or whoever said the
 ## last line it heard unseen.
 func _act(action: String, by_line: bool) -> void:
@@ -217,6 +273,11 @@ func _on_heard(line: Dictionary) -> void:
 	if not line.has("name"):
 		_unseen_line = int(line.get("id", 0))
 	_say("heard", line)
+	# A line it was told to wait for ends an await step (--release-on=<word>|<word>).
+	for word in _release_on:
+		if str(line.get("text", "")).containsn(word):
+			_player.release()
+			break
 
 
 ## A tone at the rate the microphone would give it, as time passes and no faster.
@@ -389,7 +450,33 @@ func _stand(facts: Dictionary) -> void:
 	_delver.name = str(peer)
 	_delver.peer_id = peer
 	_delver.position = Vector2(float(facts.get("x", 0.0)), float(facts.get("y", 0.0)))
+	# Its class's numbers, as the game's own delver is given them, before it is in the tree so its
+	# health and stamina are made at the class's size (decision 0069).
+	var definition: ClassDefinition = ClassRoster.shipped().find(
+		StringName(str(facts.get("class", "")))
+	)
+	ClassEffects.apply_to_net_delver(_delver, definition)
 	_delvers.add_child(_delver)
+	_dress()
+
+
+## Dresses its own delver in what the server last said it wears, as the game's does, so what it
+## predicts and what its fights choose follow the weapon in hand.
+func _dress() -> void:
+	if _delver == null or not is_instance_valid(_delver) or _pack.is_empty():
+		return
+	var catalogue: ItemCatalogue = Profile.get_catalogue()
+	var by_id: Dictionary = {}
+	for row: Variant in _pack.get("items", []):
+		var item: ItemInstance = ItemInstance.from_dictionary(row as Dictionary, catalogue)
+		if item != null:
+			by_id[item.item_id] = item
+	var worn: Loadout = Loadout.new()
+	for row: Variant in _pack.get("worn", []):
+		var item: ItemInstance = by_id.get(str((row as Dictionary).get("id", "")), null)
+		if item != null:
+			worn.equip(int((row as Dictionary).get("slot", -1)), item)
+	_delver.equip(LoadoutEffects.of(worn, 0.0))
 
 
 func _on_ground(_tiles_shown: PackedInt32Array, kinds: PackedByteArray) -> void:
@@ -425,6 +512,12 @@ func _on_packed(snapshot: Dictionary) -> void:
 	var worn: Array = []
 	for slot: Variant in snapshot.get("worn", []):
 		worn.append(str((slot as Dictionary).get("id", "")))
+	# The arrows it carries, counted out of every bundle (decision 0070).
+	var arrows: int = 0
+	for entry: Variant in snapshot.get("items", []):
+		var item: Dictionary = entry as Dictionary
+		if str(item.get("definition", "")) == "arrows":
+			arrows += maxi(0, int(item.get("charges_remaining", 0)))
 	_say(
 		"pack",
 		{
@@ -432,8 +525,18 @@ func _on_packed(snapshot: Dictionary) -> void:
 			"bag": (snapshot.get("bag", []) as Array).size(),
 			"worn": worn.size(),
 			"gold": snapshot.get("gold", 0),
+			"arrows": arrows,
 		}
 	)
+	_dress()
+
+
+## Its health as the server tells it, passed to the scripted player's fights.
+func _on_vitals(state: Dictionary) -> void:
+	_say("vitals", state)
+	var most: float = float(state.get("max", 0.0))
+	if most > 0.0:
+		_player.fighter.health_ratio = float(state.get("hp", most)) / most
 
 
 func _on_effect(tick: int, kind: StringName, amount: float) -> void:

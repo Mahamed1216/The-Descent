@@ -133,9 +133,9 @@ func is_signed_in() -> bool:
 	return enabled and not _access_token.is_empty()
 
 
-## Waits for [param http] to answer, for at most [constant TIMEOUT_SECONDS] of real time.
+## Waits for [param http] to answer, for at most [param seconds] of real time.
 ## The request's [signal HTTPRequest.request_completed] arguments, or a timeout in their shape.
-func _wait_for(http: HTTPRequest) -> Array:
+func _wait_for(http: HTTPRequest, seconds: float = TIMEOUT_SECONDS) -> Array:
 	var outcome: Array = []
 	http.request_completed.connect(
 		func(result: int, code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -144,7 +144,7 @@ func _wait_for(http: HTTPRequest) -> Array:
 	)
 	var started: int = Time.get_ticks_msec()
 	while outcome.is_empty():
-		if Time.get_ticks_msec() - started > int(TIMEOUT_SECONDS * 1000.0):
+		if Time.get_ticks_msec() - started > int(seconds * 1000.0):
 			http.cancel_request()
 			return [HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray()]
 		await get_tree().process_frame
@@ -157,9 +157,14 @@ func _wait_for(http: HTTPRequest) -> Array:
 ## the client knows whether a call is a new act or a retry of one whose answer
 ## it never received, so only the client can say. The server scopes the key to
 ## the account, so it can collide with nothing but this player's own earlier
-## requests.
+## requests. It waits at most [param seconds] of real time: longer only for a request the server
+## is known to take its time over, as PLAY's launching an instance.
 func request(
-	method: int, path: String, payload: Dictionary = {}, idempotency_key: String = ""
+	method: int,
+	path: String,
+	payload: Dictionary = {},
+	idempotency_key: String = "",
+	seconds: float = TIMEOUT_SECONDS
 ) -> Response:
 	var answer: Response = Response.new()
 	if not enabled:
@@ -181,7 +186,7 @@ func request(
 		unreachable.emit("could not send the request")
 		return answer
 
-	var outcome: Array = await _wait_for(http)
+	var outcome: Array = await _wait_for(http, seconds)
 	http.queue_free()
 
 	# [result, response_code, headers, body]
@@ -271,8 +276,13 @@ func get_json(path: String) -> Response:
 	return await request(HTTPClient.METHOD_GET, path)
 
 
-func post(path: String, payload: Dictionary = {}, idempotency_key: String = "") -> Response:
-	return await request(HTTPClient.METHOD_POST, path, payload, idempotency_key)
+func post(
+	path: String,
+	payload: Dictionary = {},
+	idempotency_key: String = "",
+	seconds: float = TIMEOUT_SECONDS
+) -> Response:
+	return await request(HTTPClient.METHOD_POST, path, payload, idempotency_key, seconds)
 
 
 func put(path: String, payload: Dictionary = {}) -> Response:

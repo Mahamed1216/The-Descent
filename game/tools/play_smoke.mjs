@@ -122,6 +122,16 @@ async function register(name) {
       body: JSON.stringify({ username: name }),
     });
     if (named.status !== 200) throw new Error(`could not name ${name}: ${named.status}`);
+    // Nobody goes down without a character (decision 0069): a Knight, its kit in the stash.
+    const made = await fetch(`${API}/v1/characters`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${player.access_token}`,
+      },
+      body: JSON.stringify({ classId: 'knight' }),
+    });
+    if (made.status !== 200) throw new Error(`could not make ${name} a character: ${made.status}`);
   }
   return player;
 }
@@ -150,11 +160,12 @@ function sql(query) {
   return out.toString().trim();
 }
 
-/** Puts an item of the game's in [player]'s stash at [x], and answers its id. */
+/** Puts an item of the game's in [player]'s stash at [x], on a row below the kit the character
+ *  was given, and answers its id. */
 function stashItem(player, x, definition = 'iron_sword') {
   return sql(
     `INSERT INTO items (account_id, definition, rarity, quality, condition, location, stash_x, stash_y, minted_from)
-     VALUES ('${player.account_id}', '${definition}', 1, 0.5, 1.0, 'stash', ${x}, 0, 'smoke') RETURNING id`,
+     VALUES ('${player.account_id}', '${definition}', 1, 0.5, 1.0, 'stash', ${x}, 6, 'smoke') RETURNING id`,
   )
     .split('\n')[0]
     .trim();

@@ -254,6 +254,9 @@ func _on_welcomed(facts: Dictionary) -> void:
 	_equipment.name = "Equipment"
 	for path in DelverPack.ARMOUR_SETS:
 		_equipment.armour_sets.append(load(path) as ArmourSet)
+	# The class's carrying room, as the server counts it: the pack screen read the default 22 kg
+	# for every class until the playtest found a Knight shown over-burdened (decision 0069).
+	_equipment.base_carry_capacity = RunState.carried.worn.base_carry_capacity
 	add_child(_equipment)
 	_pack.bind(_equipment, null)
 	_status.text = ""
@@ -391,9 +394,8 @@ func _on_development_step(step: String) -> void:
 	var parts: PackedStringArray = step.split(":")
 	match parts[0]:
 		"warp":
-			_feed.warp.rpc_id(
-				MultiplayerPeer.TARGET_PEER_SERVER, parts[1] if parts.size() > 1 else ""
-			)
+			# Everything after the step's name: a kind, player:<name> or wound:<health>.
+			_feed.warp.rpc_id(MultiplayerPeer.TARGET_PEER_SERVER, step.substr(5))
 		"use":
 			if parts.size() > 1:
 				_use_target()

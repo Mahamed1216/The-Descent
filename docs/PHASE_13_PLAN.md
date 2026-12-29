@@ -161,10 +161,13 @@ own body, dressed in the camp before it is made, with looks kept by name and oth
 their class and colours; bows are drawn and spells cast with clips of their own.
 13e is built (decision [0073](decisions/0073-balancing-the-classes.md)): a duel table on the game's
 own combat rules and the economy simulation with classes. At the old numbers the Knight beat every
-class, so four numbers changed and no class is now dominant. The owner kept all four changes; the
-arrows' and mana draughts' prices, the Knight's stalemates and the Assassin in a lit room are still
-put to the owner.
-**Phase 13 is complete.**
+class, so four numbers changed and no class is now dominant. The owner kept all four changes and
+accepted the Knight's stalemates, the Assassin in a lit room, and the arrows' and mana draughts'
+prices as they are.
+**Phase 13 is complete.** The playtest pass that followed (decision
+[0074](decisions/0074-the-class-playtest-pass.md)) played every class online from the camp to the
+gate, fixed two bugs, put five findings about a new player's first minutes to the owner, and made a
+film of the game online.
 
 ## Tests
 

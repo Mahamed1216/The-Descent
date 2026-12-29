@@ -6,9 +6,13 @@ extends Node
 ## Steps, separated by commas: wait:<seconds>, torch:on, torch:off,
 ## steer:<x>:<y>:<seconds>[:sprint], door, use, leave, quit; and from milestone 11d (decision
 ## 0055) attack[:<seconds held>], block:on, block:off, dodge:<x>:<y>, face:<x>:<y>, and
-## seek:<what>:<seconds>, steering at whatever [member aim_at] says that is. It only fills
-## the delver's input, as a keyboard would: everything it asks for is decided by the instance
-## server like anything else.
+## seek:<what>:<seconds>, steering at whatever [member aim_at] says that is; and from Phase 13
+## aim:<what> (a bow or a spell aimed at it from then on; aim:off for the way it faces),
+## spell:<index>, the focus's spell chosen, fight:<seconds>, the nearest creature fought the
+## way what is held is fought with ([ScriptedFighter]), and await:<seconds>, standing until
+## [method release] is called or the seconds run out. It only fills the delver's input, as
+## a keyboard would: everything it asks for is decided by the instance server like anything
+## else.
 
 ## A step began.
 signal stepped(step: String)
@@ -20,10 +24,14 @@ signal use_wanted
 signal leave_wanted
 ## The steps ran out, or a quit step.
 signal finished
+## A fight asked for a draught of [param kind]: empty for healing, else a definition's id.
+signal drink_wanted(kind: String)
 
 ## Where the nearest of what a seek step names is, in the world, or [constant Vector2.INF]: given
 ## by whoever runs this.
 var aim_at: Callable = Callable()
+## Fights for a fight step; whoever runs this tells it the delver's health as it hears it.
+var fighter: ScriptedFighter = ScriptedFighter.new()
 
 var _delver: NetDelver = null
 var _steps: PackedStringArray = PackedStringArray()
@@ -36,10 +44,23 @@ var _done: bool = false
 var _attack_left: float = 0.0
 ## What a seek step steers at, while one runs.
 var _seeking: String = ""
+## What an aim step aims at, until it is told otherwise.
+var _aiming: String = ""
+## Whether an await step is standing.
+var _awaiting: bool = false
+
+
+## Ends an await step at once: whoever runs this has heard what it was waiting for.
+func release() -> void:
+	if _awaiting:
+		_awaiting = false
+		_left = 0.0
 
 
 ## Starts playing [param delver] by [param steps].
 func play(delver: NetDelver, steps: PackedStringArray) -> void:
+	if not fighter.drink_wanted.is_connected(drink_wanted.emit):
+		fighter.drink_wanted.connect(drink_wanted.emit)
 	_delver = delver
 	_steps = steps
 	_delver.get_input().scripted = true
@@ -56,6 +77,13 @@ func _process(delta: float) -> void:
 	if _delver == null or _done or not is_instance_valid(_delver):
 		return
 	var input: DelverInput = _delver.get_input()
+	if fighter.is_fighting():
+		var foe: Vector2 = aim_at.call("creature") if aim_at.is_valid() else Vector2.INF
+		fighter.step(delta, _delver, input, foe)
+		_left -= delta
+		if _left <= 0.0:
+			_advance()
+		return
 	input.steer = _steering
 	if not _seeking.is_empty() and aim_at.is_valid():
 		var toward: Vector2 = aim_at.call(_seeking)
@@ -64,6 +92,13 @@ func _process(delta: float) -> void:
 			Vector2.ZERO if toward == Vector2.INF or gap.length() < 40.0 else gap.normalized()
 		)
 	input.sprint = _sprinting
+	if not _aiming.is_empty() and aim_at.is_valid():
+		var target: Vector2 = aim_at.call(_aiming)
+		input.aim = (
+			Vector2.ZERO
+			if target == Vector2.INF
+			else (target - _delver.global_position).normalized()
+		)
 	_attack_left -= delta
 	input.attack = _attack_left > 0.0
 	_left -= delta
@@ -72,6 +107,7 @@ func _process(delta: float) -> void:
 
 
 func _advance() -> void:
+	_awaiting = false
 	_steering = Vector2.ZERO
 	_sprinting = false
 	_seeking = ""
@@ -109,6 +145,18 @@ func _advance() -> void:
 		"seek":
 			_seeking = parts[1] if parts.size() > 1 else "delver"
 			_left = parts[2].to_float() if parts.size() > 2 else 1.0
+		"aim":
+			_aiming = "" if parts.size() < 2 or parts[1] == "off" else parts[1]
+			if _aiming.is_empty():
+				_delver.get_input().aim = Vector2.ZERO
+		"spell":
+			_delver.get_input().spell = parts[1].to_int() if parts.size() > 1 else 0
+		"fight":
+			_left = parts[1].to_float() if parts.size() > 1 else 20.0
+			fighter.begin(_left)
+		"await":
+			_left = parts[1].to_float() if parts.size() > 1 else 30.0
+			_awaiting = true
 		"face":
 			# Turned by a moment's steering, too short to go anywhere much.
 			if parts.size() >= 3:
